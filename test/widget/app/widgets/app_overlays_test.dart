@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_confirmation.dart';
@@ -65,10 +67,7 @@ void main() {
         );
         final box = panel.decoration! as BoxDecoration;
         expect(box.color, colors.surface);
-        expect(
-          box.borderRadius,
-          const BorderRadius.vertical(top: Radius.circular(28)),
-        );
+        expect(box.borderRadius, AppRadii.sheetTop);
         expect(box.boxShadow, colors.cardShadow);
         final barrier = tester.widget<ModalBarrier>(
           find.byType(ModalBarrier).last,
@@ -107,7 +106,7 @@ void main() {
         );
         expect(
           (panel.decoration! as BoxDecoration).borderRadius,
-          BorderRadius.circular(28),
+          AppRadii.xlAll,
         );
       });
     }
@@ -434,9 +433,9 @@ void main() {
           );
           final box = pill.decoration! as BoxDecoration;
           expect(box.color, colors.textPrimary);
-          expect(box.borderRadius, BorderRadius.circular(999));
+          expect(box.borderRadius, AppRadii.fullAll);
           expect(
-            tester.widget<Icon>(find.byIcon(Icons.check_rounded)).color,
+            tester.widget<Icon>(find.byIcon(AppIcons.check)).color,
             colors.background,
           );
           await tester.tap(find.byKey(const Key('toast')));

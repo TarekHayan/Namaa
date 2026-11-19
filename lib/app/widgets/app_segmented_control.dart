@@ -31,7 +31,6 @@ class AppSegmentedControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppCard(
     tone: AppCardTone.secondary,
-    radius: 20,
     padding: const EdgeInsets.all(4),
     child: Row(
       children: [
@@ -81,11 +80,9 @@ final class _Segment extends StatelessWidget {
             child: Text(
               label,
               textAlign: TextAlign.center,
-              style: AppTypography.fixed(
-                15,
-                selected ? FontWeight.w700 : FontWeight.w600,
+              style: AppTypography.role(
+                AppTextRole.bodyStrong,
                 selected ? colors.accentStrong : colors.textSecondary,
-                height: 1.35,
               ),
             ),
           ),

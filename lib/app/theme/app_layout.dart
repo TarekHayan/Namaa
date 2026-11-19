@@ -1,5 +1,17 @@
 import 'package:flutter/widgets.dart';
 
+/// How the app shell lays out navigation at a window width.
+enum AppNavigationLayout {
+  /// Below [AppLayout.railBreakpoint]: the bottom bar.
+  bottomBar,
+
+  /// From [AppLayout.railBreakpoint] up to [AppLayout.sideBarBreakpoint].
+  rail,
+
+  /// From [AppLayout.sideBarBreakpoint]: the side bar (expanded by default).
+  sideBar,
+}
+
 /// Layout breakpoints and widths shared by every screen. A redesign changes
 /// them here, once.
 abstract final class AppLayout {
@@ -10,7 +22,49 @@ abstract final class AppLayout {
   /// The readable column width on wide windows.
   static const double columnMaxWidth = 720;
 
+  /// From this width the bottom bar gives way to the rail.
+  static const double railBreakpoint = 600;
+
+  /// From this width the rail gives way to the side bar.
+  static const double sideBarBreakpoint = 1100;
+
+  /// The bottom bar's height (five equal slots).
+  static const double bottomBarHeight = 72;
+
+  /// The expanded side bar's width.
+  static const double sideBarWidth = 280;
+
+  /// The rail's (and the collapsed side bar's) width.
+  static const double railWidth = 72;
+
+  /// A world's header and its tab strip.
+  static const double worldHeaderHeight = 56;
+  static const double worldTabsHeight = 48;
+
+  /// A task or details side panel on wide windows.
+  static const double sidePanelWidth = 440;
+
+  /// Page padding: phone, middle, wide.
+  static const double pagePaddingPhone = 20;
+  static const double pagePaddingMiddle = 24;
+  static const double pagePaddingWide = 40;
+
   /// Whether the window is wide enough for the wide layout.
   static bool isWide(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= wideBreakpoint;
+
+  /// The navigation layout for a window [width].
+  static AppNavigationLayout navigationFor(double width) =>
+      width >= sideBarBreakpoint
+      ? AppNavigationLayout.sideBar
+      : width >= railBreakpoint
+      ? AppNavigationLayout.rail
+      : AppNavigationLayout.bottomBar;
+
+  /// The page padding for a window [width].
+  static double pagePaddingFor(double width) => switch (navigationFor(width)) {
+    AppNavigationLayout.bottomBar => pagePaddingPhone,
+    AppNavigationLayout.rail => pagePaddingMiddle,
+    AppNavigationLayout.sideBar => pagePaddingWide,
+  };
 }

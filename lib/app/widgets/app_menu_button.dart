@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_menu_design.dart';
+import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 
 /// One entry of an [AppMenuButton]. The [label] is translated by the caller.
@@ -22,7 +24,7 @@ final class AppMenuEntry<T> {
 }
 
 /// The three-dot overflow button (48 px) that opens a menu with the shared
-/// menu design ([AppMenuDesign]): the surface, outline and 18 px corners.
+/// menu design ([AppMenuDesign]): the surface, outline and `AppRadii.lg` corners.
 /// [tooltip] is the accessibility label.
 class AppMenuButton<T> extends StatelessWidget {
   const AppMenuButton({
@@ -69,9 +71,8 @@ class AppMenuButton<T> extends StatelessWidget {
                 Flexible(
                   child: Text(
                     entry.label,
-                    style: AppTypography.fixed(
-                      16,
-                      FontWeight.w600,
+                    style: AppTypography.role(
+                      AppTextRole.bodyStrong,
                       entry.destructive ? colors.errorText : colors.textPrimary,
                     ),
                   ),
@@ -83,7 +84,11 @@ class AppMenuButton<T> extends StatelessWidget {
       child: SizedBox(
         width: 48,
         height: 48,
-        child: Icon(Icons.more_vert, size: 22, color: colors.textPrimary),
+        child: Icon(
+          AppIcons.menu,
+          size: AppSizes.icon,
+          color: colors.textPrimary,
+        ),
       ),
     );
   }

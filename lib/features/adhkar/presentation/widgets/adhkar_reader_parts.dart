@@ -245,7 +245,6 @@ final class AdhkarDoneBar extends StatelessWidget {
       child: AppCard(
         key: const Key('adhkar_reader_done_bar'),
         tone: AppCardTone.accent,
-        radius: 16,
         constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Wrap(
@@ -455,7 +454,6 @@ final class _AdhkarCountButtonState extends State<AdhkarCountButton> {
                   shape: BoxShape.circle,
                   color: locked ? colors.surfaceSecondary : colors.accentStrong,
                   border: locked ? Border.all(color: colors.border) : null,
-                  boxShadow: locked ? null : colors.buttonShadow,
                 ),
                 child: face,
               ),

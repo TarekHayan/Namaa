@@ -36,23 +36,13 @@ class AppEmptyState extends StatelessWidget {
         Text(
           title!,
           textAlign: TextAlign.center,
-          style: AppTypography.fixed(
-            20,
-            FontWeight.w800,
-            colors.textPrimary,
-            height: 1.45,
-          ),
+          style: AppTypography.role(AppTextRole.heading, colors.textPrimary),
         ),
       if (body != null)
         Text(
           body!,
           textAlign: TextAlign.center,
-          style: AppTypography.fixed(
-            16,
-            FontWeight.w400,
-            colors.textSecondary,
-            height: 1.8,
-          ),
+          style: AppTypography.role(AppTextRole.body, colors.textSecondary),
         ),
       ?action,
     ];

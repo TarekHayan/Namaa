@@ -38,9 +38,8 @@ class AppFilterChip extends StatelessWidget {
       label: Text(
         label,
         textDirection: textDirection,
-        style: AppTypography.fixed(
-          14,
-          selected ? FontWeight.w700 : FontWeight.w600,
+        style: AppTypography.role(
+          AppTextRole.labelStrong,
           selected ? colors.accentStrong : colors.textPrimary,
         ),
       ),

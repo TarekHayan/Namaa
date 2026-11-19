@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_layout.dart';
+import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 
 /// Opens a modal bottom sheet with the app's scrim and a transparent route
@@ -66,17 +67,18 @@ class AppSheetHandle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 40,
-    height: 4,
+    width: AppSizes.sheetHandleWidth,
+    height: AppSizes.sheetHandleHeight,
     decoration: BoxDecoration(
       color: AppColors.of(context).border,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: AppRadii.fullAll,
     ),
   );
 }
 
-/// The surface of a sheet: the page color, a hairline border, the soft glow
-/// and 28 px corners (top corners only unless [fullyRounded], as in a dialog).
+/// The surface of a sheet: the page color, a hairline border, elevation 1
+/// and `AppRadii.xl` corners (top corners only unless [fullyRounded], as in a
+/// dialog).
 class AppSheetPanel extends StatelessWidget {
   const AppSheetPanel({
     super.key,
@@ -96,9 +98,7 @@ class AppSheetPanel extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: fullyRounded
-            ? BorderRadius.circular(28)
-            : const BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: fullyRounded ? AppRadii.xlAll : AppRadii.sheetTop,
         border: Border.all(color: colors.border),
         boxShadow: colors.cardShadow,
       ),
@@ -147,11 +147,9 @@ class AppFormSheet extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
               child: Text(
                 title,
-                style: AppTypography.fixed(
-                  20,
-                  FontWeight.w700,
+                style: AppTypography.role(
+                  AppTextRole.heading,
                   colors.textPrimary,
-                  height: 1.45,
                 ),
               ),
             ),

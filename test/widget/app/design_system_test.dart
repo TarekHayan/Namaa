@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
@@ -108,6 +109,6 @@ void main() {
       ),
     );
     expect(find.text('تم الحفظ'), findsOneWidget);
-    expect(find.byIcon(Icons.check_circle_outline_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.check), findsOneWidget);
   });
 }

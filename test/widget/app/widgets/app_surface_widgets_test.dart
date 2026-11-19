@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
 import 'package:namma_project/app/widgets/app_icon_badge.dart';
@@ -492,10 +493,19 @@ void main() {
           ),
         );
         expect(text('warn').style!.color, colors.textPrimary);
-        expect(text('warn').style!.fontWeight, FontWeight.w400);
+        expect(
+          text('warn').style!.fontWeight,
+          AppTypography.role(AppTextRole.label, colors.textPrimary).fontWeight,
+        );
         expect(icon('warn').color, colors.warning);
         expect(text('error').style!.color, colors.errorText);
-        expect(text('error').style!.fontWeight, FontWeight.w600);
+        expect(
+          text('error').style!.fontWeight,
+          AppTypography.role(
+            AppTextRole.labelStrong,
+            colors.textPrimary,
+          ).fontWeight,
+        );
         expect(icon('error').color, colors.errorText);
       });
     }

@@ -3,6 +3,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_pill.dart';
 
 import '../../domain/today_adhkar_qiyam_reference.dart';
@@ -47,7 +48,7 @@ class TodayFocusReflectionCard extends StatelessWidget {
   Widget _sampleBadge(BuildContext context, FoundationLocalizations copy) =>
       AppPill(
         label: copy.dashboardSampleBadge,
-        fontSize: 10,
+        textRole: AppTextRole.caption,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       );
 

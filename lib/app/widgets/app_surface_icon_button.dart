@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_shape.dart';
 
 /// An icon button on a bordered surface: a rounded square by default, a circle
 /// with [circle]. It dims when [onTap] is null. [label] is the accessibility
@@ -27,7 +28,7 @@ class AppSurfaceIconButton extends StatelessWidget {
   final double iconSize;
   final bool circle;
 
-  /// The page-surface fill with the soft glow, instead of the secondary
+  /// The page-surface fill with elevation 1, instead of the secondary
   /// surface fill (a floating control beside a column).
   final bool raised;
   final double disabledOpacity;
@@ -38,13 +39,10 @@ class AppSurfaceIconButton extends StatelessWidget {
     final side = BorderSide(color: colors.border);
     final ShapeBorder shape = circle
         ? CircleBorder(side: side)
-        : RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: side,
-          );
+        : RoundedRectangleBorder(borderRadius: AppRadii.lgAll, side: side);
     final ShapeBorder ripple = circle
         ? const CircleBorder()
-        : RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+        : RoundedRectangleBorder(borderRadius: AppRadii.lgAll);
     final Widget button = Material(
       color: raised ? colors.surface : colors.surfaceSecondary,
       shape: shape,
@@ -70,7 +68,7 @@ class AppSurfaceIconButton extends StatelessWidget {
             ? Container(
                 decoration: BoxDecoration(
                   shape: circle ? BoxShape.circle : BoxShape.rectangle,
-                  borderRadius: circle ? null : BorderRadius.circular(16),
+                  borderRadius: circle ? null : AppRadii.lgAll,
                   boxShadow: colors.cardShadow,
                 ),
                 child: button,

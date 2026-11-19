@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 import 'app_notice.dart';
 
@@ -17,9 +18,8 @@ class AppLabeledField extends StatelessWidget {
     children: [
       Text(
         label,
-        style: AppTypography.fixed(
-          14,
-          FontWeight.w700,
+        style: AppTypography.role(
+          AppTextRole.labelStrong,
           AppColors.of(context).textPrimary,
         ),
       ),
@@ -43,7 +43,7 @@ InputDecoration appCountedFieldDecoration(
   String? helperText,
 }) {
   OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(16),
+    borderRadius: AppRadii.lgAll,
     borderSide: BorderSide(color: color, width: width),
   );
   return InputDecoration(
@@ -62,12 +62,7 @@ InputDecoration appCountedFieldDecoration(
         ? null
         : Text(
             helperText,
-            style: AppTypography.fixed(
-              14,
-              FontWeight.w400,
-              colors.textSecondary,
-              height: 1.6,
-            ),
+            style: AppTypography.role(AppTextRole.label, colors.textSecondary),
           ),
     helperMaxLines: 3,
     counter: Directionality(
@@ -75,9 +70,8 @@ InputDecoration appCountedFieldDecoration(
       child: Text(
         counterText,
         key: counterKey,
-        style: AppTypography.fixed(
-          14,
-          FontWeight.w400,
+        style: AppTypography.role(
+          AppTextRole.label,
           counterError ? colors.errorText : colors.textSecondary,
         ),
       ),

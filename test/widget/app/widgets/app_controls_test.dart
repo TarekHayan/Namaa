@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_menu_design.dart';
+import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/widgets/app_action_tile.dart';
 import 'package:namma_project/app/widgets/app_back_link.dart';
 import 'package:namma_project/app/widgets/app_filter_chip.dart';
@@ -124,7 +126,6 @@ void main() {
               key: const Key('tile'),
               color: AppColors.light.surfaceSecondary,
               borderColor: AppColors.light.border,
-              radius: 18,
               minHeight: 56,
               padding: const EdgeInsets.all(8),
               onTap: () => taps++,
@@ -150,7 +151,7 @@ void main() {
       expect(material.color, AppColors.light.surfaceSecondary);
       expect(
         (material.shape! as RoundedRectangleBorder).borderRadius,
-        BorderRadius.circular(18),
+        AppRadii.lgAll,
       );
       expect(tester.getSize(find.byKey(const Key('tile'))).height, 56);
       final stadium = tester.widget<Material>(
@@ -437,7 +438,7 @@ void main() {
         expect(menu.color, colors.surface);
         expect(
           (menu.shape! as RoundedRectangleBorder).borderRadius,
-          BorderRadius.circular(18),
+          AppMenuDesign.radius,
         );
         await tester.tap(find.text('Delete'));
         await tester.pumpAndSettle();

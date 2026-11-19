@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 import 'app_button.dart';
 import 'app_card.dart';
@@ -61,7 +62,7 @@ Future<bool?> showAppConfirmDialog({
     final colors = AppColors.of(dialogContext);
     return AppCard(
       key: panelKey,
-      radius: 28,
+      radius: AppRadii.xl,
       padding: const EdgeInsets.all(24),
       elevated: true,
       child: SingleChildScrollView(
@@ -71,22 +72,15 @@ Future<bool?> showAppConfirmDialog({
           children: [
             Text(
               title,
-              style: AppTypography.fixed(
-                20,
-                FontWeight.w700,
+              style: AppTypography.role(
+                AppTextRole.heading,
                 colors.textPrimary,
-                height: 1.4,
               ),
             ),
             const SizedBox(height: 12),
             Text(
               body,
-              style: AppTypography.fixed(
-                16,
-                FontWeight.w400,
-                colors.textSecondary,
-                height: 1.7,
-              ),
+              style: AppTypography.role(AppTextRole.body, colors.textSecondary),
             ),
             const SizedBox(height: 20),
             AppButtonPair(
@@ -158,14 +152,16 @@ class AppInlineConfirmation extends StatelessWidget {
     final colors = AppColors.of(context);
     return AppCard(
       tone: AppCardTone.error,
-      radius: 22,
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             title,
-            style: AppTypography.fixed(17, FontWeight.w700, colors.textPrimary),
+            style: AppTypography.role(
+              AppTextRole.bodyStrong,
+              colors.textPrimary,
+            ),
           ),
           if (subtitle != null)
             Align(
@@ -176,9 +172,8 @@ class AppInlineConfirmation extends StatelessWidget {
                   subtitle!,
                   Directionality.of(context),
                 ),
-                style: AppTypography.fixed(
-                  14,
-                  FontWeight.w600,
+                style: AppTypography.role(
+                  AppTextRole.labelStrong,
                   colors.textSecondary,
                 ),
               ),
@@ -186,12 +181,7 @@ class AppInlineConfirmation extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             body,
-            style: AppTypography.fixed(
-              14,
-              FontWeight.w400,
-              colors.textPrimary,
-              height: 1.7,
-            ),
+            style: AppTypography.role(AppTextRole.label, colors.textPrimary),
           ),
           const SizedBox(height: 14),
           AppButtonPair(

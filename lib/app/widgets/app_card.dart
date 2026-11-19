@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_shape.dart';
 
 /// The fill and outline of an [AppCard].
 enum AppCardTone {
@@ -20,14 +21,14 @@ enum AppCardTone {
   error,
 }
 
-/// A rounded card whose fill, border and glow come from the theme tokens.
+/// A rounded card whose fill, border and elevation come from the theme tokens.
 /// Use it for any boxed block instead of hand-built `BoxDecoration`s.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
     required this.child,
     this.tone = AppCardTone.surface,
-    this.radius = 24,
+    this.radius = AppRadii.lg,
     this.padding,
     this.constraints,
     this.elevated = false,
@@ -39,7 +40,7 @@ class AppCard extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final BoxConstraints? constraints;
 
-  /// Adds the soft card glow.
+  /// Adds elevation 1 (`AppColors.cardShadow`).
   final bool elevated;
 
   @override

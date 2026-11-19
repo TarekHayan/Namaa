@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 
 /// An accent text link with a back arrow, for returning one level inside a
@@ -16,7 +18,7 @@ class AppBackLink extends StatelessWidget {
     final colors = AppColors.of(context);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: AppRadii.mdAll,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: Padding(
@@ -24,14 +26,17 @@ class AppBackLink extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.arrow_back, size: 20, color: colors.accentStrong),
+              Icon(
+                AppIcons.back,
+                size: AppSizes.iconMd,
+                color: colors.accentStrong,
+              ),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
                   label,
-                  style: AppTypography.fixed(
-                    16,
-                    FontWeight.w700,
+                  style: AppTypography.role(
+                    AppTextRole.bodyStrong,
                     colors.accentStrong,
                   ),
                 ),

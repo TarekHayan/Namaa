@@ -46,9 +46,8 @@ class AppChoiceChip extends StatelessWidget {
             child: Text(
               label,
               textAlign: TextAlign.center,
-              style: AppTypography.fixed(
-                16,
-                selected ? FontWeight.w700 : FontWeight.w600,
+              style: AppTypography.role(
+                AppTextRole.bodyStrong,
                 selected ? colors.accentStrong : colors.textPrimary,
               ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
             ),

@@ -634,7 +634,6 @@ final class _CompleteView extends StatelessWidget {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: colors.accentStrong,
-                                boxShadow: colors.buttonShadow,
                               ),
                               child: Icon(
                                 Icons.check_rounded,
@@ -662,7 +661,7 @@ final class _CompleteView extends StatelessWidget {
                           key: const Key('adhkar_reader_points'),
                           label: copy.points,
                           hairline: true,
-                          fontSize: 16,
+                          textRole: AppTextRole.bodyStrong,
                           minHeight: 44,
                           padding: const EdgeInsets.symmetric(horizontal: 20),
                         ),

@@ -26,36 +26,36 @@ Before writing a card, pill, sheet, toast, menu, button or empty state in a
 feature, check the lists below. Other features still use their own older
 widgets; they move to these components when they are redesigned.
 
-## Theme and type
+## Tokens: one place for every value
 
-- `AppColors` holds the approved light and dark palette. Feature widgets read
-  the active palette with `AppColors.of(context)`. Besides the base colors it
-  holds the design tokens `accentStrong` and `onAccentStrong` (text, icons and
-  filled actions), `track`, `warningSoft`, `errorSoft`, `errorText`, `onError`,
-  `scrim`, `glow`, and the shadows `cardShadow` and `buttonShadow`.
-- `AppLayout` holds the wide breakpoint (720 px) and the readable column width;
-  use `AppLayout.isWide(context)` instead of a feature constant.
-- `AppTheme` supplies the default Scaffold background, AppBar, buttons, dialogs,
-  menus, progress indicators, and SnackBars. A feature can override these only
-  when its prototype has a distinct surface, such as the Dashboard's transparent
-  scrolling header or the Mind Map canvas.
-- `AppTypography` defines semantic text sizes and weights. The app root updates
-  the `TextTheme` at width breakpoints below 360, 600, and 1024 logical pixels.
-  Flutter's user text scaling applies separately. Prefer `AppText` with an
-  `AppTextRole`, or `Theme.of(context).textTheme`, over literal font sizes.
-  When a design fixes an exact size, use `AppTypography.fixed(size, weight,
-  color, height:)`. `AppTypography.directionFor(text, fallback)` gives the
-  direction of user-entered text.
+Every design value is defined once in `lib/app/theme/` and used by name. A
+widget never writes a hex color, `Colors.*`, a literal radius, font size,
+duration or a Material/Lucide glyph.
+
+| File | Holds |
+|---|---|
+| `app_colors.dart` | `AppColors`: the neutral base and semantic colors, tinted per world. Read with `AppColors.of(context)`. It travels in `ThemeData` as an extension. |
+| `app_world.dart` | `AppWorld` (home, achieve, serenity, balance, wellbeing) and each world's `AppWorldPalette`. See `docs/design/colors.md`. |
+| `app_world_theme.dart` | `AppWorldTheme(world:)`: wraps a world's pages once, at the shell, so every widget below takes the world's accent. `AppWorldTheme.of(context)` gives the world. |
+| `app_typography.dart` | The type scale as `AppTextRole`: display 32/40, title 24/32, heading 20/28, body and bodyStrong 16/24, label and labelStrong 14/20, caption 12/16. Use `AppTypography.role(role, color)`. |
+| `app_shape.dart` | `AppRadii` (sm 8, md 12, lg 16, xl 24, full), `AppSpacing` (4 px steps), `AppSizes` (touch target 48, buttons 48/52/58, icons 16/20/24/28, tiles, nav pill, tab indicator). |
+| `app_layout.dart` | Breakpoints: bottom bar below 600, rail 600 to 1099, side bar from 1100; widths (side bar 280, rail 72, side panel 440); world header 56 and tabs 48; page padding 20/24/40. |
+| `app_motion.dart` | Each world's motion (`AppMotion.of(world)`: Achieve crisp 160 ms, Serenity soft 320 ms, Balance precise 200 ms, Wellbeing springy 240 ms, Home 200 ms) and shared timings (cover fade, stagger, undo toast 5 s, swipe 112 px). `AppMotion.reduced(context)` skips motion. |
+| `app_icons.dart` | `AppIcons`: every icon by role (Lucide, 2 px stroke). `AppIcons.world(world)` gives a world's icon. Directional icons mirror in RTL. |
+
+`AppTheme` maps these tokens onto Material's themes; `AppLayout.isWide`
+(720 px) still decides sheet versus dialog. `AppTypography.fixed(...)` is
+legacy: older feature screens still use it and move to roles when redesigned.
 
 ## Reusable controls
 
 - `AppButton` has primary, secondary, outline, text, and danger variants; small,
   medium, and large sizes; optional icon, loading state, and full-width layout.
   Use it for feature actions unless the prototype calls for a distinct control.
-  `look: AppButtonLook.refined` is the approved 2026-11 design (accent fill
-  with a soft glow, quiet buttons on the secondary surface, 48/52/58 px
-  heights, wrapping labels, an optional `trailingIcon`). `classic` is the
-  default and is what the older screens use. `tuning: AppButtonTuning(...)` is
+  `look: AppButtonLook.refined` is the approved design (the world's accent
+  fill, quiet buttons on the secondary surface, 48/52/58 px heights, wrapping
+  labels, an optional `trailingIcon`). `classic` is the default and is what
+  the older screens use; it goes away with the last of them. `tuning: AppButtonTuning(...)` is
   for a one-off radius, height, padding, weight or line height; every use is an
   exception to the system.
 - `AppSelectField` is the shared form selector; popup menus inherit
@@ -64,15 +64,15 @@ widgets; they move to these components when they are redesigned.
   Error and success views can expose an action. Callers supply localized text.
 - Buttons inherit animated hover/focus feedback from `AppTheme`; `AppButton`
   keeps the same behavior for its intent variants. Use `AppHoverSurface` for
-  interactive cards and navigation rows that need a subtle emerald edge and
-  glow. Its decoration must not change the card's bounds, so nearby content
+  interactive cards that need a hover edge in the world's accent and
+  elevation 2. Its decoration must not change the card's bounds, so nearby content
   stays still. A touch does not activate hover; disabled actions stay quiet.
 
 ## Shared components
 
 | Component | Use it for |
 | --- | --- |
-| `AppCard` | Any boxed block. Tones: surface, secondary, accent, warning, error; optional glow. |
+| `AppCard` | Any boxed block. Tones: surface, secondary, accent, warning, error; optional elevation 1. |
 | `AppIconBadge` | A round icon: an empty, finished or error mark, or a leading list icon. |
 | `AppPill` | A small rounded label (a count, a tag, a "deleted" mark, a notice chip), with an optional icon. Tones: accent, neutral, filled, error, warning; `iconColor` and `radius` for a chip whose label wraps. |
 | `AppFilterChip` | One selectable choice in a multi-select group. |
@@ -83,7 +83,7 @@ widgets; they move to these components when they are redesigned.
 | `AppInkSurface` | The base of a tappable rounded row, tab or tile. |
 | `AppActionTile` | A bordered tappable row with an icon, a label and a chevron. |
 | `AppBackLink` | The text link that goes back one level inside a page (there is no app-bar back arrow). |
-| `AppSurfaceIconButton` | A square or round icon button on a bordered surface; `raised` adds the glow. |
+| `AppSurfaceIconButton` | A square or round icon button on a bordered surface; `raised` puts it on the page surface with elevation 1. |
 | `AppMenuButton` | The three-dot overflow menu with the shared menu design. |
 | `AppProgressRing`, `AppLinearProgress` | Circular and thin linear progress from the progress tokens. |
 | `AppInlineNote` | A line of warning or error text with an icon (limits, field errors). |
@@ -98,6 +98,10 @@ widgets; they move to these components when they are redesigned.
 | `AppButtonPair` | Two actions side by side, stacked when narrow. |
 | `AppLabeledField`, `appCountedFieldDecoration` | A form field with its label above it, and the filled input look with a counter. |
 | `AppTextScaleClamp` | Caps the text scale for a banner or chip so it wraps instead of clipping. |
+| `AppWorldMotif` | The world's decorative pattern in its accent (grid and path, eight-point star and arch, ledger rings, pulse, dots and leaf). Fills its parent; hidden from screen readers. |
+| `AppWorldCover` | The cover of a world's overview: soft tint, motif, icon tile, world name, greeting and summary; fades in once. |
+| `AppWorldHeader`, `AppWorldTabs` | A world's 56 px header and its 48 px tab strip (active tab in the accent with a 3 px indicator; "coming soon" tabs). |
+| `AppWorldWelcome` | The one-time welcome of a world: motif, icon, name, one sentence, its tools, «ابدأ» and «تخطٍّ». |
 | `AppKeyCap` | A keyboard key cap for shortcut hints on desktop. |
 
 Keep existing widget keys when replacing a control so navigation and action

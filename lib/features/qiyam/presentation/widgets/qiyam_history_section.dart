@@ -66,7 +66,6 @@ final class QiyamHistorySection extends StatelessWidget {
         const SizedBox(height: 12),
         if (entries.isNotEmpty)
           AppCard(
-            radius: 16,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(15),
               child: Column(
@@ -229,7 +228,6 @@ final class _HistoryError extends StatelessWidget {
   Widget build(BuildContext context) => AppCard(
     key: const Key('qiyam_history_failed'),
     tone: AppCardTone.error,
-    radius: 16,
     padding: const EdgeInsets.all(16),
     child: Semantics(
       liveRegion: true,

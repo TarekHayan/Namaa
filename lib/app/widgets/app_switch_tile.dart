@@ -33,9 +33,8 @@ class AppSwitchTile extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: AppTypography.fixed(
-                  16,
-                  FontWeight.w600,
+                style: AppTypography.role(
+                  AppTextRole.bodyStrong,
                   colors.textPrimary,
                 ),
               ),

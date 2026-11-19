@@ -297,7 +297,7 @@ final class _VersionView extends StatelessWidget {
         label: deletedLabel,
         tone: AppPillTone.error,
         icon: Icons.delete_outline,
-        fontSize: 16,
+        textRole: AppTextRole.bodyStrong,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       );
     } else if (text != null && longText) {

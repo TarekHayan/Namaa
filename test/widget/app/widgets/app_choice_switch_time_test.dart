@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/widgets/app_choice_chip.dart';
 import 'package:namma_project/app/widgets/app_switch_tile.dart';
 import 'package:namma_project/app/widgets/app_time_field.dart';
@@ -243,13 +244,13 @@ void main() {
           direction: direction,
         );
         expect(find.text('13:05'), findsOneWidget);
-        expect(find.byIcon(Icons.schedule_rounded), findsOneWidget);
+        expect(find.byIcon(AppIcons.time), findsOneWidget);
         // It is not a text input: nothing to type into.
         expect(find.byType(TextField), findsNothing);
         expect(find.byType(EditableText), findsNothing);
         // The clock sits on the right whatever the page direction.
         expect(
-          tester.getCenter(find.byIcon(Icons.schedule_rounded)).dx,
+          tester.getCenter(find.byIcon(AppIcons.time)).dx,
           greaterThan(tester.getCenter(find.text('13:05')).dx),
         );
       });

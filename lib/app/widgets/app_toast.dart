@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 
 /// A short confirmation toast: a pill in the main text color on the page
@@ -41,30 +43,19 @@ final class AppToast {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               decoration: BoxDecoration(
                 color: _colors.textPrimary,
-                borderRadius: BorderRadius.circular(999),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x4D000000),
-                    blurRadius: 20,
-                    offset: Offset(0, 6),
-                  ),
-                ],
+                borderRadius: AppRadii.fullAll,
+                boxShadow: _colors.raisedShadow,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.check_rounded,
-                    size: 20,
-                    color: _colors.background,
-                  ),
+                  Icon(AppIcons.check, size: 20, color: _colors.background),
                   const SizedBox(width: 10),
                   Flexible(
                     child: Text(
                       message,
-                      style: AppTypography.fixed(
-                        16,
-                        FontWeight.w700,
+                      style: AppTypography.role(
+                        AppTextRole.bodyStrong,
                         _colors.background,
                       ),
                     ),
