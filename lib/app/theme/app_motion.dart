@@ -18,34 +18,74 @@ final class AppWorldMotion {
 }
 
 abstract final class AppMotion {
-  /// The motion of [world] (Claude Design canvas, 2026-11-19).
+  /// The motion of [world] (Claude Design transitions board, 2026-11-19).
   static AppWorldMotion of(AppWorld world) => switch (world) {
     // Calm and neutral.
     AppWorld.home => const AppWorldMotion(
       duration: Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
+      curve: standard,
     ),
     // Crisp and quick.
     AppWorld.achieve => const AppWorldMotion(
       duration: Duration(milliseconds: 160),
-      curve: Cubic(0.2, 0, 0, 1),
+      curve: standard,
     ),
-    // Slow and soft, symmetric, never bouncing.
+    // Slow and soft, never bouncing.
     AppWorld.serenity => const AppWorldMotion(
       duration: Duration(milliseconds: 320),
-      curve: Curves.easeInOutSine,
+      curve: Cubic(0.4, 0, 0.2, 1),
     ),
-    // Precise, close to linear, no overshoot.
+    // Precise, no overshoot.
     AppWorld.balance => const AppWorldMotion(
       duration: Duration(milliseconds: 200),
-      curve: Cubic(0.25, 0.1, 0.25, 1),
+      curve: Cubic(0.3, 0, 0.3, 1),
     ),
     // Springy, with a light overshoot.
     AppWorld.wellbeing => const AppWorldMotion(
       duration: Duration(milliseconds: 240),
-      curve: Cubic(0.34, 1.3, 0.64, 1),
+      curve: Cubic(0.34, 1.4, 0.64, 1),
     ),
   };
+
+  /// The standard curve (navigation pill, collapse, scroll to top).
+  static const Curve standard = Cubic(0.2, 0, 0, 1);
+
+  /// Switching worlds fades the old content out for this share of the
+  /// destination world's duration, then fades the new content in.
+  static const double worldSwitchOutShare = 0.35;
+  static const Curve worldSwitchOut = Cubic(0.4, 0, 1, 1);
+  static const Curve worldSwitchIn = Cubic(0, 0, 0.2, 1);
+
+  /// The new content's scale as it fades in after a world switch.
+  static const double worldSwitchInScale = 0.98;
+
+  /// How far a tab's content slides in the reading direction.
+  static const double tabSlide = 24;
+
+  /// Sheets rise and fall; dialogs fade and grow from [dialogScale].
+  static const Duration sheetOpen = Duration(milliseconds: 280);
+  static const Duration sheetClose = Duration(milliseconds: 200);
+  static const Curve sheetOpenCurve = Cubic(0.05, 0.7, 0.1, 1);
+  static const Curve sheetCloseCurve = Cubic(0.3, 0, 0.8, 0.15);
+  static const Duration dialog = Duration(milliseconds: 200);
+  static const double dialogScale = 0.96;
+
+  /// The active navigation pill growing from the icon's centre.
+  static const Duration navPill = Duration(milliseconds: 200);
+
+  /// The side bar collapsing to the rail and back.
+  static const Duration sideBarCollapse = Duration(milliseconds: 200);
+
+  /// Scrolling back to the top on re-tapping the active slot: at most this
+  /// long, faster for short distances.
+  static const Duration scrollToTopMax = Duration(milliseconds: 320);
+
+  /// The scroll-to-top duration for a [distance] in logical pixels.
+  static Duration scrollToTop(double distance) => Duration(
+    milliseconds: (distance / 4)
+        .clamp(0, scrollToTopMax.inMilliseconds)
+        .round(),
+  );
 
   /// The scale a completion mark grows from.
   static const double completeMarkFrom = 0.9;

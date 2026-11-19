@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_layout.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 
@@ -17,6 +18,14 @@ Future<T?> showAppBottomSheet<T>({
   useSafeArea: useSafeArea,
   backgroundColor: Colors.transparent,
   barrierColor: AppColors.of(context).scrim,
+  sheetAnimationStyle: AppMotion.reduced(context)
+      ? AnimationStyle.noAnimation
+      : AnimationStyle(
+          duration: AppMotion.sheetOpen,
+          reverseDuration: AppMotion.sheetClose,
+          curve: AppMotion.sheetOpenCurve,
+          reverseCurve: AppMotion.sheetCloseCurve,
+        ),
   builder: builder,
 );
 
@@ -25,11 +34,14 @@ Future<T?> showAppBottomSheet<T>({
 Future<T?> showAppDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
-  double maxWidth = 340,
-  double inset = 24,
+  double maxWidth = AppLayout.compactDialogMaxWidth,
+  double inset = AppSpacing.s6,
 }) => showDialog<T>(
   context: context,
   barrierColor: AppColors.of(context).scrim,
+  animationStyle: AppMotion.reduced(context)
+      ? AnimationStyle.noAnimation
+      : AnimationStyle(duration: AppMotion.dialog),
   builder: (dialogContext) => Dialog(
     backgroundColor: Colors.transparent,
     elevation: 0,
@@ -52,8 +64,8 @@ Future<T?> showAppAdaptiveSheet<T>(
     ? showAppDialog<T>(
         context: context,
         builder: builder,
-        maxWidth: 520,
-        inset: 40,
+        maxWidth: AppLayout.dialogMaxWidth,
+        inset: AppLayout.dialogInset,
       )
     : showAppBottomSheet<T>(
         context: context,

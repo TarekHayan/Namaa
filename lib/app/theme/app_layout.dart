@@ -41,6 +41,13 @@ abstract final class AppLayout {
   static const double worldHeaderHeight = 56;
   static const double worldTabsHeight = 48;
 
+  /// A small confirmation dialog's largest width.
+  static const double compactDialogMaxWidth = 340;
+
+  /// A dialog's largest width and its distance from the window edges.
+  static const double dialogMaxWidth = 520;
+  static const double dialogInset = 40;
+
   /// A task or details side panel on wide windows.
   static const double sidePanelWidth = 440;
 

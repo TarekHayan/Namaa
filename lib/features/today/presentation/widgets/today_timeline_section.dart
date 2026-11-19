@@ -10,7 +10,7 @@ import '../dashboard_preview_data.dart';
 import '../today_dashboard_view.dart';
 import '../today_state.dart';
 import '../today_strings.dart';
-import 'today_navigation_shell.dart';
+import 'today_preview_scope.dart';
 
 /// Prototype-aligned Smart Daily Timeline featuring a continuous vertical rail,
 /// status-indicated nodes, real task integration, and sample spiritual/focus events.
@@ -422,12 +422,7 @@ class TodayTimelineSection extends StatelessWidget {
                 if (!item.isSample) {
                   onOpenTasks();
                 } else if (item.feature != null) {
-                  TodayNavigationShell.openPreview(
-                    context,
-                    title: item.title,
-                    feature: item.feature!,
-                    colors: colors,
-                  );
+                  TodayPreviewScope.open(context, item.feature!);
                 }
               },
               borderRadius: BorderRadius.circular(16),

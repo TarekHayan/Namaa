@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
+import 'package:namma_project/app/widgets/app_full_screen.dart';
 import 'package:namma_project/features/adhkar/application/adhkar_catalog_port.dart';
 import 'package:namma_project/features/adhkar/domain/adhkar_clock.dart';
 import 'package:namma_project/features/adhkar/presentation/adhkar_conflicts_view.dart';
@@ -79,35 +80,51 @@ final class AdhkarHarness {
     });
     cubit = buildCubit();
     _open.add(cubit);
-    Widget shell(BuildContext context, Widget page) => Stack(
-      children: [
-        Positioned.fill(child: page),
-        const Positioned(
-          left: 0,
-          top: 0,
-          child: SizedBox(key: kHarnessShellKey, width: 1, height: 1),
-        ),
-      ],
-    );
-    Widget screen(BuildContext context) => MultiBlocProvider(
-      providers: [
-        BlocProvider.value(value: cubit),
-        if (myAdhkarCubit != null) BlocProvider.value(value: myAdhkarCubit),
-      ],
-      child: AdhkarScreen(
-        conflicts: conflicts,
-        onOpenPrayerSetup: onOpenPrayerSetup,
-        shellBuilder: (context, page) => useRouter
-            ? PopScope(
-                canPop: false,
-                onPopInvokedWithResult: (didPop, _) {
-                  if (!didPop) router!.go('/');
-                },
-                child: shell(context, page),
-              )
-            : shell(context, page),
+    // A stand-in frame: a 1 px marker that hides, like the app frame's
+    // navigation, while a full-screen page (the reader) is open.
+    final fullScreen = ValueNotifier<int>(0);
+    addTearDown(fullScreen.dispose);
+    Widget frame(Widget page) => AppFullScreenScope(
+      requests: fullScreen,
+      child: Stack(
+        children: [
+          Positioned.fill(child: page),
+          ValueListenableBuilder<int>(
+            valueListenable: fullScreen,
+            builder: (context, open, _) => open > 0
+                ? const SizedBox.shrink()
+                : const Positioned(
+                    left: 0,
+                    top: 0,
+                    child: SizedBox(key: kHarnessShellKey, width: 1, height: 1),
+                  ),
+          ),
+        ],
       ),
     );
+    Widget screen(BuildContext context) {
+      final page = frame(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: cubit),
+            if (myAdhkarCubit != null) BlocProvider.value(value: myAdhkarCubit),
+          ],
+          child: AdhkarScreen(
+            conflicts: conflicts,
+            onOpenPrayerSetup: onOpenPrayerSetup,
+          ),
+        ),
+      );
+      if (!useRouter) return page;
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) router!.go('/');
+        },
+        child: page,
+      );
+    }
+
     final theme = ThemeData(brightness: brightness, useMaterial3: true);
     if (useRouter) {
       router = GoRouter(

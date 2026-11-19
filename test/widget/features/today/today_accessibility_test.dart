@@ -34,9 +34,7 @@ import 'package:namma_project/features/today/domain/today_models.dart';
 import 'package:namma_project/features/today/domain/today_scope.dart';
 import 'package:namma_project/features/today/presentation/today_cubit.dart';
 import 'package:namma_project/features/today/presentation/today_screen.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_bottom_navigation.dart';
 import 'package:namma_project/features/today/presentation/widgets/today_dashboard_header.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_sidebar.dart';
 import 'package:namma_project/features/xp/application/award_ledger.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
@@ -404,9 +402,8 @@ void main() {
             rootBuilder: (context) => TodayScreen(
               cubit: cubit,
               stringsResolver: resolveTodayStrings,
-              onTasks: () => GoRouter.of(context).push<void>(kTasksRoute),
-              onHabits: () => GoRouter.of(context).push<void>(kHabitsRoute),
-              onMindMaps: () {},
+              onTasks: () => GoRouter.of(context).go(kTasksRoute),
+              onHabits: () => GoRouter.of(context).go(kHabitsRoute),
               onPreferences: () {},
             ),
             cloudSession: session,
@@ -495,20 +492,22 @@ void main() {
           if (keyboardOnly) {
             await _activateByKeyboard(tester, taskAction);
             await waitForTaskCompletion();
-            await _activateByKeyboard(tester, find.byKey(kTodayBottomTasksKey));
+            await _activateByKeyboard(
+              tester,
+              find.byKey(kTodayTasksNavigationKey),
+            );
             await _finishRouteTransition(tester);
             expect(find.byKey(kTasksMobileLayoutKey), findsOneWidget);
             expect(find.byKey(kTasksHistoryFilterKey), findsOneWidget);
-            await _activateByKeyboard(tester, find.byType(BackButton));
+            // Sections are tabs: device back returns Home.
+            await tester.binding.handlePopRoute();
             await _finishRouteTransition(tester);
             expect(find.byKey(kTodayScreenKey), findsOneWidget);
 
-            // Open Habits via More bottom navigation destination
-            await _activateByKeyboard(tester, find.byKey(kTodayBottomMoreKey));
-            await tester.pumpAndSettle();
+            // Open Habits from Home's progress link
             await _activateByKeyboard(
               tester,
-              find.byKey(kTodayBottomHabitsKey),
+              find.byKey(kTodayHabitsNavigationKey),
             );
             await _finishRouteTransition(tester);
             expect(find.byKey(kHabitsMobileLayoutKey), findsOneWidget);
@@ -518,7 +517,8 @@ void main() {
               find.byKey(const ValueKey('habit-complete-habit')),
             );
             await waitForHabitCompletion();
-            await _activateByKeyboard(tester, find.byType(BackButton));
+            // Sections are tabs: device back returns Home.
+            await tester.binding.handlePopRoute();
             await _finishRouteTransition(tester);
             expect(find.byKey(kTodayScreenKey), findsOneWidget);
           } else {
@@ -538,18 +538,27 @@ void main() {
             await tester.tap(taskAction);
             await waitForTaskCompletion();
 
-            await tester.tap(find.byKey(kTodayBottomTasksKey));
+            await Scrollable.ensureVisible(
+              tester.element(find.byKey(kTodayTasksNavigationKey)),
+              alignment: 0.5,
+            );
+            await tester.pumpAndSettle();
+            await tester.tap(find.byKey(kTodayTasksNavigationKey));
             await _finishRouteTransition(tester);
             expect(find.byKey(kTasksMobileLayoutKey), findsOneWidget);
             expect(find.byKey(kTasksHistoryFilterKey), findsOneWidget);
-            await tester.tap(find.byType(BackButton));
+            // Sections are tabs: device back returns Home.
+            await tester.binding.handlePopRoute();
             await _finishRouteTransition(tester);
             expect(find.byKey(kTodayScreenKey), findsOneWidget);
 
-            // Open Habits via More bottom navigation destination
-            await tester.tap(find.byKey(kTodayBottomMoreKey));
+            // Open Habits from Home's progress link
+            await Scrollable.ensureVisible(
+              tester.element(find.byKey(kTodayHabitsNavigationKey)),
+              alignment: 0.5,
+            );
             await tester.pumpAndSettle();
-            await tester.tap(find.byKey(kTodayBottomHabitsKey));
+            await tester.tap(find.byKey(kTodayHabitsNavigationKey));
             await _finishRouteTransition(tester);
             expect(find.byKey(kHabitsMobileLayoutKey), findsOneWidget);
             expect(find.text(_habitTitle), findsOneWidget);
@@ -561,7 +570,8 @@ void main() {
               find.byKey(const ValueKey('habit-complete-habit')),
             );
             await waitForHabitCompletion();
-            await tester.tap(find.byType(BackButton));
+            // Sections are tabs: device back returns Home.
+            await tester.binding.handlePopRoute();
             await _finishRouteTransition(tester);
             expect(find.byKey(kTodayScreenKey), findsOneWidget);
           }
@@ -632,7 +642,6 @@ void main() {
                     stringsResolver: resolveTodayStrings,
                     onTasks: () {},
                     onHabits: () {},
-                    onMindMaps: () {},
                     onPreferences: () {},
                   ),
                 ),
@@ -691,8 +700,6 @@ void main() {
             await tester.pumpAndSettle();
             expect(lastCard, findsOneWidget);
 
-            // 5. Assert bottom navigation remains present and visible
-            expect(find.byKey(kTodayBottomNavigationKey), findsOneWidget);
             expect(tester.takeException(), isNull);
           },
         );
@@ -736,7 +743,6 @@ void main() {
               stringsResolver: resolveTodayStrings,
               onTasks: () {},
               onHabits: () {},
-              onMindMaps: () {},
               onPreferences: () {},
             ),
           ),
@@ -790,7 +796,6 @@ void main() {
               stringsResolver: resolveTodayStrings,
               onTasks: () {},
               onHabits: () {},
-              onMindMaps: () {},
               onPreferences: () {},
             ),
           ),
@@ -799,18 +804,12 @@ void main() {
         habits.updates.add(habits);
         await tester.pumpAndSettle();
 
-        // On desktop, sidebar is shown and bottom navigation is hidden
-        expect(find.byKey(kTodaySidebarKey), findsOneWidget);
-        expect(find.byKey(kTodayBottomNavigationKey), findsNothing);
         expect(tester.takeException(), isNull);
 
         // Switch to tablet 768px
         tester.view.physicalSize = const Size(768, 1024);
         await tester.pumpAndSettle();
 
-        // On tablet, bottom navigation is shown and sidebar is hidden
-        expect(find.byKey(kTodayBottomNavigationKey), findsOneWidget);
-        expect(find.byKey(kTodaySidebarKey), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

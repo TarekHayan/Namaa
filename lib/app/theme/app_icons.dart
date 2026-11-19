@@ -28,6 +28,9 @@ abstract final class AppIcons {
   static const IconData wellbeing = LucideIcons.activity;
   static const IconData more = LucideIcons.ellipsis;
   static const IconData preferences = LucideIcons.slidersHorizontal;
+  static const IconData sideBarCollapse = LucideIcons.panelLeftCloseDir;
+  static const IconData sideBarExpand = LucideIcons.panelLeftOpenDir;
+  static const IconData notFound = LucideIcons.compass;
 
   // Achieve tools.
   static const IconData overview = LucideIcons.layoutDashboard;

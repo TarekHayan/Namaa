@@ -1,0 +1,536 @@
+/// The frame around every page: the navigation in its three layouts, the
+/// world header and tabs, the world's colors, device back and full-screen
+/// modes. The pages themselves never draw navigation.
+library;
+
+import 'package:flutter/material.dart';
+
+import '../l10n/generated/app_localizations.dart';
+import '../l10n/today_localization_adapter.dart';
+import '../routing/app_routes.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_layout.dart';
+import '../theme/app_motion.dart';
+import '../theme/app_shape.dart';
+import '../theme/app_typography.dart';
+import '../theme/app_world.dart';
+import '../theme/app_world_theme.dart';
+import '../widgets/app_full_screen.dart';
+import '../widgets/app_navigation.dart';
+import '../widgets/app_sheets.dart';
+import '../widgets/app_world_header.dart';
+import 'app_frame_destinations.dart';
+
+const Key kFrameBottomBarKey = Key('frame_bottom_bar');
+const Key kFrameRailKey = Key('frame_rail');
+const Key kFrameSideBarKey = Key('frame_side_bar');
+const Key kFrameCollapseKey = Key('frame_collapse');
+const Key kFrameMoreKey = Key('frame_more');
+const Key kFramePreferencesKey = Key('frame_preferences');
+const Key kFrameWorldHeaderKey = Key('frame_world_header');
+
+/// Where the frame keeps the side bar's collapsed state (on this device).
+abstract interface class AppFrameSideBarStore {
+  Future<bool> readCollapsed();
+  Future<void> saveCollapsed(bool collapsed);
+}
+
+/// Scrolls a world's page back to the top when its slot is chosen again.
+abstract final class AppFrameScroll {
+  /// Animates the first vertical scrollable under [root] that is not at the
+  /// top. Nothing happens when it is already there.
+  static void toTop(BuildContext root) {
+    ScrollableState? found;
+    void visit(Element element) {
+      if (found != null) return;
+      if (element is StatefulElement && element.state is ScrollableState) {
+        final scrollable = element.state as ScrollableState;
+        final vertical =
+            axisDirectionToAxis(scrollable.axisDirection) == Axis.vertical;
+        if (vertical && scrollable.position.pixels > 0) {
+          found = scrollable;
+          return;
+        }
+      }
+      element.visitChildElements(visit);
+    }
+
+    root.visitChildElements(visit);
+    final scrollable = found;
+    if (scrollable == null) return;
+    final position = scrollable.position;
+    final duration = AppMotion.reduced(root)
+        ? Duration.zero
+        : AppMotion.scrollToTop(position.pixels);
+    if (duration == Duration.zero) {
+      position.jumpTo(0);
+    } else {
+      position.animateTo(0, duration: duration, curve: AppMotion.standard);
+    }
+  }
+}
+
+/// The direction of the last tab change inside a world, read by the tab
+/// transition: forward slides in the reading direction, back reverses it.
+abstract final class AppFrameTabMotion {
+  static bool forward = true;
+}
+
+class AppFrame extends StatefulWidget {
+  const AppFrame({
+    super.key,
+    required this.location,
+    required this.child,
+    required this.onWorld,
+    required this.onTab,
+    required this.onReselect,
+    required this.onPreferences,
+    required this.sideBarStore,
+    this.points,
+  });
+
+  /// The path of the page on screen.
+  final String location;
+
+  /// The page area (every world's pages).
+  final Widget child;
+
+  /// Opens a world where the user left it.
+  final void Function(AppFrameWorld world) onWorld;
+
+  /// Opens one tab of the current world.
+  final void Function(AppFrameTab tab) onTab;
+
+  /// The active world was chosen again: scroll its page to the top.
+  final VoidCallback onReselect;
+  final VoidCallback onPreferences;
+  final AppFrameSideBarStore sideBarStore;
+
+  /// The total points for the side bar, when known.
+  final int? points;
+
+  @override
+  State<AppFrame> createState() => _AppFrameState();
+}
+
+class _AppFrameState extends State<AppFrame> {
+  final ValueNotifier<int> _fullScreen = ValueNotifier<int>(0);
+  bool _collapsed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreCollapsed();
+  }
+
+  Future<void> _restoreCollapsed() async {
+    final collapsed = await widget.sideBarStore.readCollapsed();
+    if (mounted && collapsed != _collapsed) {
+      setState(() => _collapsed = collapsed);
+    }
+  }
+
+  void _toggleCollapsed() {
+    setState(() => _collapsed = !_collapsed);
+    widget.sideBarStore.saveCollapsed(_collapsed);
+  }
+
+  @override
+  void dispose() {
+    _fullScreen.dispose();
+    super.dispose();
+  }
+
+  AppFrameWorld get _world =>
+      AppFrameDestinations.worldFor(widget.location) ??
+      AppFrameDestinations.worlds.first;
+
+  void _selectWorld(AppFrameWorld world) {
+    if (world.world == _world.world) {
+      widget.onReselect();
+    } else {
+      widget.onWorld(world);
+    }
+  }
+
+  void _selectTab(AppFrameTab tab) {
+    final world = _world;
+    final current = world.tabFor(widget.location);
+    if (current == tab) {
+      widget.onReselect();
+      return;
+    }
+    if (current != null) {
+      AppFrameTabMotion.forward =
+          world.tabs.indexOf(tab) >= world.tabs.indexOf(current);
+    }
+    widget.onTab(tab);
+  }
+
+  void _openMore(BuildContext context) {
+    final copy = FoundationLocalizations.of(context);
+    final strings = resolveTodayStrings(context);
+    showAppBottomSheet<void>(
+      context: context,
+      builder: (sheet) {
+        final colors = AppColors.of(sheet);
+        return AppSheetPanel(
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.s4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: AppSheetHandle()),
+                  const SizedBox(height: AppSpacing.s3),
+                  Text(
+                    copy.dashboardMore,
+                    style: AppTypography.role(
+                      AppTextRole.heading,
+                      colors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.s3),
+                  _MoreRow(
+                    key: kFramePreferencesKey,
+                    icon: AppIcons.preferences,
+                    label: strings.preferences,
+                    onTap: () {
+                      Navigator.of(sheet).pop();
+                      widget.onPreferences();
+                    },
+                  ),
+                  _MoreRow(
+                    icon: AppIcons.wellbeing,
+                    label: copy.frameWellbeingLater,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = FoundationLocalizations.of(context);
+    final world = _world;
+    final atHome = widget.location == kFoundationRootRoute;
+    return AppFullScreenScope(
+      requests: _fullScreen,
+      child: PopScope(
+        // Device back never walks through visited pages: from any world it
+        // returns to Home, and from Home it leaves the app.
+        canPop: atHome,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) widget.onWorld(AppFrameDestinations.worlds.first);
+        },
+        child: ValueListenableBuilder<int>(
+          valueListenable: _fullScreen,
+          builder: (context, fullScreen, _) => LayoutBuilder(
+            builder: (context, constraints) {
+              final page = AppWorldTheme(
+                world: world.world,
+                child: _PageArea(
+                  world: world,
+                  location: widget.location,
+                  showHeader:
+                      fullScreen == 0 &&
+                      (AppLayout.navigationFor(constraints.maxWidth) !=
+                              AppNavigationLayout.sideBar ||
+                          _collapsed),
+                  onTab: _selectTab,
+                  child: widget.child,
+                ),
+              );
+              if (fullScreen > 0) return page;
+              return switch (AppLayout.navigationFor(constraints.maxWidth)) {
+                AppNavigationLayout.bottomBar => Scaffold(
+                  body: page,
+                  bottomNavigationBar: AppBottomBar(
+                    key: kFrameBottomBarKey,
+                    selectedIndex: AppFrameDestinations.worlds.indexOf(world),
+                    items: [
+                      for (final entry in AppFrameDestinations.worlds)
+                        _worldItem(copy, entry),
+                      AppNavItem(
+                        key: kFrameMoreKey,
+                        label: copy.dashboardMore,
+                        icon: AppIcons.more,
+                        world: AppWorld.home,
+                        onTap: () => _openMore(context),
+                      ),
+                    ],
+                  ),
+                ),
+                AppNavigationLayout.rail => Row(
+                  children: [
+                    AppNavRail(
+                      key: kFrameRailKey,
+                      selectedIndex: AppFrameDestinations.worlds.indexOf(world),
+                      items: [
+                        for (final entry in AppFrameDestinations.worlds)
+                          _worldItem(copy, entry),
+                      ],
+                      trailing: [
+                        AppNavItem(
+                          key: kFrameMoreKey,
+                          label: copy.dashboardMore,
+                          icon: AppIcons.more,
+                          world: AppWorld.home,
+                          onTap: () => _openMore(context),
+                        ),
+                      ],
+                    ),
+                    Expanded(child: page),
+                  ],
+                ),
+                AppNavigationLayout.sideBar => Row(
+                  children: [
+                    _sideBar(context, copy, world),
+                    Expanded(child: page),
+                  ],
+                ),
+              };
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  AppNavItem _worldItem(FoundationLocalizations copy, AppFrameWorld entry) =>
+      AppNavItem(
+        key: entry.slotKey,
+        label: entry.name(copy),
+        icon: AppIcons.world(entry.world),
+        world: entry.world,
+        soonLabel: entry.soon ? copy.dashboardComingSoon : null,
+        onTap: () => _selectWorld(entry),
+      );
+
+  Widget _sideBar(
+    BuildContext context,
+    FoundationLocalizations copy,
+    AppFrameWorld active,
+  ) {
+    final colors = AppColors.of(context);
+    final strings = resolveTodayStrings(context);
+    final points = widget.points;
+    final entries = <AppSideBarEntry>[];
+    for (final entry in AppFrameDestinations.worlds) {
+      if (entry.tabs.isEmpty && !entry.soon) {
+        entries.add(
+          AppSideBarItem(
+            selected: entry == active,
+            item: _worldItem(copy, entry),
+          ),
+        );
+        continue;
+      }
+      entries.add(
+        AppSideBarGroup(
+          key: entry.groupKey,
+          world: entry.world,
+          label: entry.name(copy),
+          soonLabel: entry.soon ? copy.dashboardComingSoon : null,
+          onTap: entry.soon ? () => _selectWorld(entry) : null,
+        ),
+      );
+      for (final tab in entry.tabs) {
+        entries.add(
+          AppSideBarItem(
+            indented: true,
+            selected: widget.location == tab.route,
+            item: AppNavItem(
+              key: tab.sideBarKey,
+              label: tab.sideBarLabel(copy),
+              icon: tab.icon,
+              world: entry.world,
+              soonLabel: tab.soon ? copy.dashboardComingSoon : null,
+              onTap: () =>
+                  entry == active ? _selectTab(tab) : widget.onTab(tab),
+            ),
+          ),
+        );
+      }
+    }
+    return AppSideBar(
+      key: kFrameSideBarKey,
+      collapseKey: kFrameCollapseKey,
+      brandIcon: ClipRRect(
+        borderRadius: AppRadii.mdAll,
+        child: Image.asset(
+          'assets/images/namaa_icon.png',
+          width: AppSizes.touchTarget,
+          height: AppSizes.touchTarget,
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) => Container(
+            width: AppSizes.touchTarget,
+            height: AppSizes.touchTarget,
+            color: colors.primary,
+            child: Icon(AppIcons.home, color: colors.onAccentStrong),
+          ),
+        ),
+      ),
+      brandName: copy.appTitle,
+      tagline: copy.dashboardSidebarTagline,
+      entries: entries,
+      collapsed: _collapsed,
+      collapseLabel: copy.frameCollapse,
+      expandLabel: copy.frameExpand,
+      onToggleCollapsed: _toggleCollapsed,
+      points: points == null
+          ? null
+          : AppSideBarPoints(
+              full: '${AppFramePointsFormat.full(points)} XP',
+              compact: AppFramePointsFormat.compact(points),
+              label: copy.framePoints,
+            ),
+      footer: [
+        AppSideBarItem(
+          item: AppNavItem(
+            key: kFramePreferencesKey,
+            label: strings.preferences,
+            icon: AppIcons.preferences,
+            world: AppWorld.home,
+            onTap: widget.onPreferences,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// How the side bar writes the total points: Latin digits with a thousands
+/// separator, and a short form for the collapsed bar.
+abstract final class AppFramePointsFormat {
+  static String full(int points) {
+    final digits = points.abs().toString();
+    final grouped = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(',');
+      grouped.write(digits[i]);
+    }
+    return '${points < 0 ? '-' : ''}$grouped';
+  }
+
+  static String compact(int points) {
+    if (points.abs() < 1000) return '$points';
+    final thousands = points / 1000;
+    final text = thousands.abs() >= 100
+        ? thousands.round().toString()
+        : thousands.toStringAsFixed(1).replaceAll(RegExp(r'\.0$'), '');
+    return '${text}k';
+  }
+}
+
+class _PageArea extends StatelessWidget {
+  const _PageArea({
+    required this.world,
+    required this.location,
+    required this.showHeader,
+    required this.onTab,
+    required this.child,
+  });
+
+  final AppFrameWorld world;
+  final String location;
+  final bool showHeader;
+  final void Function(AppFrameTab tab) onTab;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = FoundationLocalizations.of(context);
+    final colors = AppColors.of(context);
+    final header = showHeader && world.world != AppWorld.home;
+    final tabs = world.tabs;
+    final selected = tabs.indexWhere((tab) => tab.route == location);
+    return Material(
+      color: colors.background,
+      child: Column(
+        children: [
+          if (header) ...[
+            SafeArea(
+              bottom: false,
+              child: AppWorldHeader(
+                key: kFrameWorldHeaderKey,
+                worldName: world.name(copy),
+              ),
+            ),
+            if (tabs.isNotEmpty)
+              AppWorldTabs(
+                selectedIndex: selected,
+                onSelected: (index) => onTab(tabs[index]),
+                tabs: [
+                  for (final tab in tabs)
+                    AppWorldTab(
+                      key: tab.key,
+                      label: tab.tabLabel(copy),
+                      soonLabel: tab.soon ? copy.dashboardComingSoon : null,
+                    ),
+                ],
+              ),
+          ],
+          Expanded(
+            child: header
+                ? MediaQuery.removePadding(
+                    context: context,
+                    removeTop: true,
+                    child: child,
+                  )
+                : child,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MoreRow extends StatelessWidget {
+  const _MoreRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final enabled = onTap != null;
+    final color = enabled ? colors.textPrimary : colors.textMuted;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadii.mdAll,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
+          child: Row(
+            children: [
+              Icon(icon, size: AppSizes.iconMd, color: color),
+              const SizedBox(width: AppSpacing.s3),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTypography.role(AppTextRole.label, color),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

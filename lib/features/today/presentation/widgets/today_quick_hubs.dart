@@ -7,7 +7,7 @@ import 'package:namma_project/app/widgets/app_hover_surface.dart';
 
 import '../dashboard_preview_data.dart';
 import '../today_dashboard_view.dart';
-import 'today_navigation_shell.dart';
+import 'today_preview_scope.dart';
 
 /// Prototype-aligned Quick Action Hubs presenting exactly six hubs in order:
 /// 1. Prayer, 2. Focus, 3. Quran, 4. Adhkar, 5. Qiyam, 6. Counters.
@@ -52,12 +52,7 @@ class TodayQuickHubs extends StatelessWidget {
       onOpenHub!(feature);
       return;
     }
-    TodayNavigationShell.openPreview(
-      context,
-      title: title,
-      feature: feature,
-      colors: colors,
-    );
+    TodayPreviewScope.open(context, feature);
   }
 
   @override

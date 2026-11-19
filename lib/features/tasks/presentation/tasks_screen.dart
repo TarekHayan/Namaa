@@ -602,7 +602,15 @@ class _TasksScreenState extends State<TasksScreen> with WidgetsBindingObserver {
     TasksStrings l10n,
   ) {
     if (state.visibleTasks.isEmpty) {
-      return Center(child: _buildEmptyCard(context, l10n));
+      // Scrolls when the frame's header leaves too little height.
+      return LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(child: _buildEmptyCard(context, l10n)),
+          ),
+        ),
+      );
     }
 
     return ListView.builder(

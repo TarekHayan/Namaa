@@ -5,6 +5,9 @@ import 'package:integration_test/integration_test.dart';
 import 'package:namma_project/app/app.dart';
 import 'package:namma_project/app/composition/configure_dependencies.dart';
 import 'package:namma_project/app/composition/habits_preview_adapters.dart';
+import 'package:namma_project/app/frame/app_frame.dart';
+import 'package:namma_project/app/frame/app_frame_destinations.dart';
+import 'package:namma_project/app/routing/app_router.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/data/local/drift_local_store.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
@@ -20,8 +23,6 @@ import 'package:namma_project/features/habits/domain/habit_day.dart';
 import 'package:namma_project/features/habits/presentation/habits_screen.dart';
 import 'package:namma_project/features/habits/presentation/habits_state.dart';
 import 'package:namma_project/features/today/presentation/today_screen.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_bottom_navigation.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_sidebar.dart';
 
 import '../test/support/foundation_test_support.dart';
 import '../test/support/habits_test_support.dart';
@@ -316,12 +317,16 @@ void main() {
     tester,
   ) async {
     Future<void> openHabitsFromToday() async {
-      if (find.byKey(kTodaySidebarKey).evaluate().isNotEmpty) {
-        await tester.tap(find.byKey(kTodaySidebarHabitsKey));
+      final achieve = AppFrameDestinations.worlds[1];
+      final habits = achieve.tabFor(kHabitsRoute)!;
+      if (find.byKey(kFrameSideBarKey).evaluate().isNotEmpty) {
+        await tester.ensureVisible(find.byKey(habits.sideBarKey));
+        await tester.tap(find.byKey(habits.sideBarKey));
       } else {
-        await tester.tap(find.byKey(kTodayBottomMoreKey));
+        await tester.tap(find.byKey(achieve.slotKey));
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(kTodayBottomHabitsKey));
+        await tester.ensureVisible(find.byKey(habits.key));
+        await tester.tap(find.byKey(habits.key));
       }
       await tester.pumpAndSettle();
       expect(find.byType(HabitsScreen), findsOneWidget);

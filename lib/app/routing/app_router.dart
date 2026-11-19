@@ -9,25 +9,16 @@ import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 
+import '../frame/app_frame.dart';
+import '../frame/app_frame_destinations.dart';
+import '../frame/app_frame_pages.dart';
+import '../frame/app_frame_transitions.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_world.dart';
+import 'app_routes.dart';
 import 'owner_entry_intent.dart';
 
-/// The only registered route in the Foundation scope.
-const String kFoundationRootRoute = '/';
-
-/// Today occupies the existing ready root; startup and failure still use it.
-const String kTodayRoute = kFoundationRootRoute;
-
-/// Account-scoped Tasks entry point.
-const String kTasksRoute = '/tasks';
-const String kHabitsRoute = '/habits';
-const String kMindMapsRoute = '/mind-maps';
-const String kPrayerRoute = '/prayer';
-
-/// Adhkar (Morning, Evening and My Adhkar), a top-level sibling like /prayer.
-const String kAdhkarRoute = '/adhkar';
-
-/// Qiyam (night prayer), a top-level sibling like /adhkar.
-const String kQiyamRoute = '/qiyam';
+export 'app_routes.dart';
 
 /// Key used by tests and diagnostics to identify handled route failures.
 const Key kFoundationUnknownRouteKey = Key('foundation_unknown_route');
@@ -60,11 +51,14 @@ typedef AuthenticatedAdhkarBuilder =
 typedef AuthenticatedQiyamBuilder =
     Widget Function(BuildContext context, String accountId);
 
-/// Owns Foundation routing only. Future features register their own entries;
-/// no product feature route or screen is created here.
+/// Owns the app's routes: Home, then one branch per world. Each branch keeps
+/// its pages alive while another world is on screen, so a world opens again
+/// on the tab and scroll position the user left. Every page sits inside the
+/// app frame.
 class FoundationAppRouter {
   FoundationAppRouter({
     required WidgetBuilder rootBuilder,
+    AppFrameServices frame = const AppFrameServices(),
     CloudSessionPort? cloudSession,
     AuthenticatedTasksBuilder? tasksBuilder,
     CloudSessionPort? habitsSession,
@@ -77,122 +71,370 @@ class FoundationAppRouter {
     AuthenticatedAdhkarBuilder? adhkarBuilder,
     CloudSessionPort? qiyamSession,
     AuthenticatedQiyamBuilder? qiyamBuilder,
-  }) : router = GoRouter(
-         initialLocation: kFoundationRootRoute,
-         routes: _routes(
-           rootBuilder,
-           cloudSession,
-           tasksBuilder,
-           habitsSession,
-           habitsBuilder,
-           mindMapsSession,
-           mindMapsBuilder,
-           prayerSession,
-           prayerBuilder,
-           adhkarSession,
-           adhkarBuilder,
-           qiyamSession,
-           qiyamBuilder,
-         ),
-         errorBuilder: (context, state) => const _UnknownRouteBoundary(),
-       );
+  }) {
+    Widget gate(
+      CloudSessionPort? session,
+      AuthenticatedTasksBuilder? builder,
+      _GateKind kind, {
+      OwnerEntryIntent? intent,
+    }) => session == null || builder == null
+        ? const _UnavailablePage()
+        : _TasksRouteGate(
+            cloudSession: session,
+            tasksBuilder: builder,
+            kind: kind,
+            intent: intent,
+          );
 
-  final GoRouter router;
+    Widget soon(
+      BuildContext context,
+      String Function(FoundationLocalizations) world,
+      String Function(FoundationLocalizations) title,
+      String Function(FoundationLocalizations) body,
+    ) {
+      final copy = FoundationLocalizations.of(context);
+      return AppWorldSoonPage(
+        worldName: world(copy),
+        title: title(copy),
+        body: body(copy),
+      );
+    }
+
+    router = GoRouter(
+      initialLocation: kFoundationRootRoute,
+      errorBuilder: (context, state) =>
+          _FrameHost(frame: frame, location: null, child: const _NotFound()),
+      routes: [
+        StatefulShellRoute(
+          builder: (context, state, shell) => _FrameHost(
+            frame: frame,
+            location: state.uri.path,
+            shell: shell,
+            branchKeys: _branchKeys,
+            child: shell,
+          ),
+          navigatorContainerBuilder: (context, shell, children) =>
+              AppWorldSwitcher(
+                currentIndex: shell.currentIndex,
+                worlds: [
+                  for (final world in AppFrameDestinations.worlds) world.world,
+                ],
+                children: [
+                  for (var i = 0; i < children.length; i++)
+                    KeyedSubtree(key: _branchKeys[i], child: children[i]),
+                ],
+              ),
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: kFoundationRootRoute,
+                  name: 'foundation-root',
+                  builder: (context, _) => rootBuilder(context),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                _tab(
+                  AppWorld.achieve,
+                  kAchieveRoute,
+                  (context, _) => soon(
+                    context,
+                    (l) => l.worldAchieve,
+                    (l) => l.soonAchieveTitle,
+                    (l) => l.soonAchieveBody,
+                  ),
+                ),
+                _tab(
+                  AppWorld.achieve,
+                  kTasksRoute,
+                  (context, state) => gate(
+                    cloudSession,
+                    tasksBuilder,
+                    _GateKind.tasks,
+                    intent: switch (state.extra) {
+                      OwnerEntryIntent.newTask ||
+                      OwnerEntryIntent.taskOverdue =>
+                        state.extra as OwnerEntryIntent,
+                      _ => null,
+                    },
+                  ),
+                  name: 'tasks',
+                ),
+                _tab(
+                  AppWorld.achieve,
+                  kMatrixRoute,
+                  (context, _) => gate(
+                    cloudSession,
+                    tasksBuilder,
+                    _GateKind.tasks,
+                    intent: OwnerEntryIntent.taskMatrix,
+                  ),
+                  name: 'matrix',
+                ),
+                _tab(
+                  AppWorld.achieve,
+                  kHabitsRoute,
+                  (context, state) => gate(
+                    habitsSession,
+                    habitsBuilder,
+                    _GateKind.habits,
+                    intent: state.extra == OwnerEntryIntent.newHabit
+                        ? OwnerEntryIntent.newHabit
+                        : null,
+                  ),
+                  name: 'habits',
+                ),
+                _tab(
+                  AppWorld.achieve,
+                  kMindMapsRoute,
+                  (context, _) => gate(
+                    mindMapsSession,
+                    mindMapsBuilder,
+                    _GateKind.mindMaps,
+                  ),
+                  name: 'mind-maps',
+                ),
+                _tab(
+                  AppWorld.achieve,
+                  kFocusRoute,
+                  (context, _) => soon(
+                    context,
+                    (l) => l.worldAchieve,
+                    (l) => l.soonFocusTitle,
+                    (l) => l.soonFocusBody,
+                  ),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                _tab(
+                  AppWorld.serenity,
+                  kSerenityRoute,
+                  (context, _) =>
+                      frame.serenityOverview?.call(context) ??
+                      const _UnavailablePage(),
+                ),
+                _tab(
+                  AppWorld.serenity,
+                  kPrayerRoute,
+                  (context, _) =>
+                      gate(prayerSession, prayerBuilder, _GateKind.prayer),
+                  name: 'prayer',
+                ),
+                _tab(
+                  AppWorld.serenity,
+                  kAdhkarRoute,
+                  (context, _) =>
+                      gate(adhkarSession, adhkarBuilder, _GateKind.adhkar),
+                  name: 'adhkar',
+                ),
+                _tab(
+                  AppWorld.serenity,
+                  kQiyamRoute,
+                  (context, _) =>
+                      gate(qiyamSession, qiyamBuilder, _GateKind.qiyam),
+                  name: 'qiyam',
+                ),
+                _tab(
+                  AppWorld.serenity,
+                  kQuranRoute,
+                  (context, _) => soon(
+                    context,
+                    (l) => l.worldSerenity,
+                    (l) => l.soonQuranTitle,
+                    (l) => l.soonQuranBody,
+                  ),
+                ),
+                _tab(
+                  AppWorld.serenity,
+                  kCountersRoute,
+                  (context, _) => soon(
+                    context,
+                    (l) => l.worldSerenity,
+                    (l) => l.soonCountersTitle,
+                    (l) => l.soonCountersBody,
+                  ),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                _tab(
+                  AppWorld.balance,
+                  kBalanceRoute,
+                  (context, _) => soon(
+                    context,
+                    (l) => l.worldBalance,
+                    (l) => l.soonBalanceTitle,
+                    (l) => l.soonBalanceBody,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// One per world, to find the active world's page when it scrolls to top.
+  final List<GlobalKey> _branchKeys = [
+    for (final _ in AppFrameDestinations.worlds) GlobalKey(),
+  ];
+
+  late final GoRouter router;
 
   void go(String location) => router.go(location);
 
   void dispose() => router.dispose();
 
-  static List<RouteBase> _routes(
-    WidgetBuilder rootBuilder,
-    CloudSessionPort? cloudSession,
-    AuthenticatedTasksBuilder? tasksBuilder,
-    CloudSessionPort? habitsSession,
-    AuthenticatedHabitsBuilder? habitsBuilder,
-    CloudSessionPort? mindMapsSession,
-    AuthenticatedMindMapsBuilder? mindMapsBuilder,
-    CloudSessionPort? prayerSession,
-    AuthenticatedPrayerBuilder? prayerBuilder,
-    CloudSessionPort? adhkarSession,
-    AuthenticatedAdhkarBuilder? adhkarBuilder,
-    CloudSessionPort? qiyamSession,
-    AuthenticatedQiyamBuilder? qiyamBuilder,
-  ) => <RouteBase>[
-    GoRoute(
-      path: kFoundationRootRoute,
-      name: 'foundation-root',
-      builder: (context, _) => rootBuilder(context),
+  static GoRoute _tab(
+    AppWorld world,
+    String path,
+    Widget Function(BuildContext, GoRouterState) builder, {
+    String? name,
+  }) => GoRoute(
+    path: path,
+    name: name,
+    pageBuilder: (context, state) => AppTabPage<void>(
+      key: state.pageKey,
+      name: path,
+      world: world,
+      child: builder(context, state),
     ),
-    if (cloudSession != null && tasksBuilder != null)
-      GoRoute(
-        path: kTasksRoute,
-        name: 'tasks',
-        builder: (context, state) => _TasksRouteGate(
-          cloudSession: cloudSession,
-          tasksBuilder: tasksBuilder,
-          intent: switch (state.extra) {
-            OwnerEntryIntent.newTask ||
-            OwnerEntryIntent.taskMatrix ||
-            OwnerEntryIntent.taskOverdue => state.extra as OwnerEntryIntent,
-            _ => null,
-          },
-        ),
-      ),
-    if (habitsSession != null && habitsBuilder != null)
-      GoRoute(
-        path: kHabitsRoute,
-        name: 'habits',
-        builder: (context, state) => _TasksRouteGate(
-          cloudSession: habitsSession,
-          tasksBuilder: habitsBuilder,
-          habits: true,
-          intent: state.extra == OwnerEntryIntent.newHabit
-              ? OwnerEntryIntent.newHabit
-              : null,
-        ),
-      ),
-    if (mindMapsSession != null && mindMapsBuilder != null)
-      GoRoute(
-        path: kMindMapsRoute,
-        name: 'mind-maps',
-        builder: (context, _) => _TasksRouteGate(
-          cloudSession: mindMapsSession,
-          tasksBuilder: mindMapsBuilder,
-          mindMaps: true,
-        ),
-      ),
-    if (prayerSession != null && prayerBuilder != null)
-      GoRoute(
-        path: kPrayerRoute,
-        name: 'prayer',
-        builder: (context, _) => _TasksRouteGate(
-          cloudSession: prayerSession,
-          tasksBuilder: prayerBuilder,
-          prayer: true,
-        ),
-      ),
-    if (adhkarSession != null && adhkarBuilder != null)
-      GoRoute(
-        path: kAdhkarRoute,
-        name: 'adhkar',
-        builder: (context, _) => _TasksRouteGate(
-          cloudSession: adhkarSession,
-          tasksBuilder: adhkarBuilder,
-          adhkar: true,
-        ),
-      ),
-    if (qiyamSession != null && qiyamBuilder != null)
-      GoRoute(
-        path: kQiyamRoute,
-        name: 'qiyam',
-        builder: (context, _) => _TasksRouteGate(
-          cloudSession: qiyamSession,
-          tasksBuilder: qiyamBuilder,
-          qiyam: true,
-        ),
-      ),
-  ];
+  );
 }
+
+/// What the frame needs from the rest of the app.
+@immutable
+final class AppFrameServices {
+  const AppFrameServices({
+    this.onPreferences,
+    this.sideBarStore,
+    this.watchPoints,
+    this.serenityOverview,
+  });
+
+  final void Function(BuildContext context)? onPreferences;
+
+  /// Where the side bar keeps its collapsed state; in memory when null.
+  final AppFrameSideBarStore? sideBarStore;
+
+  /// The user's total points, for the side bar.
+  final Stream<int> Function()? watchPoints;
+
+  /// The «نظرة عامة» page of سكينة.
+  final WidgetBuilder? serenityOverview;
+}
+
+class _MemorySideBarStore implements AppFrameSideBarStore {
+  bool _collapsed = false;
+
+  @override
+  Future<bool> readCollapsed() async => _collapsed;
+
+  @override
+  Future<void> saveCollapsed(bool collapsed) async => _collapsed = collapsed;
+}
+
+/// Puts the app frame around the pages and connects it to the router.
+class _FrameHost extends StatefulWidget {
+  const _FrameHost({
+    required this.frame,
+    required this.location,
+    required this.child,
+    this.shell,
+    this.branchKeys = const [],
+  });
+
+  final AppFrameServices frame;
+
+  /// The page's path; null on a path that is no page (Home is then active).
+  final String? location;
+  final StatefulNavigationShell? shell;
+  final List<GlobalKey> branchKeys;
+  final Widget child;
+
+  @override
+  State<_FrameHost> createState() => _FrameHostState();
+}
+
+class _FrameHostState extends State<_FrameHost> {
+  late final AppFrameSideBarStore _store =
+      widget.frame.sideBarStore ?? _MemorySideBarStore();
+  late final Stream<int>? _points = widget.frame.watchPoints?.call();
+
+  void _world(AppFrameWorld world) {
+    final shell = widget.shell;
+    if (shell != null) {
+      shell.goBranch(AppFrameDestinations.worlds.indexOf(world));
+    } else {
+      GoRouter.of(context).go(world.root);
+    }
+  }
+
+  void _reselect() {
+    final shell = widget.shell;
+    if (shell == null) return;
+    final branch = widget.branchKeys[shell.currentIndex].currentContext;
+    if (branch != null) AppFrameScroll.toTop(branch);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget frame(int? points) => AppFrame(
+      location: widget.location ?? kFoundationRootRoute,
+      onWorld: _world,
+      onTab: (tab) => GoRouter.of(context).go(tab.route),
+      onReselect: _reselect,
+      onPreferences: () => widget.frame.onPreferences?.call(context),
+      sideBarStore: _store,
+      points: points,
+      child: widget.child,
+    );
+    final points = _points;
+    if (points == null) return frame(null);
+    return StreamBuilder<int>(
+      stream: points,
+      builder: (context, snapshot) => frame(snapshot.data),
+    );
+  }
+}
+
+/// A route whose feature is not available in this build.
+class _UnavailablePage extends StatelessWidget {
+  const _UnavailablePage();
+
+  @override
+  Widget build(BuildContext context) => AppFrameMessage(
+    key: kFoundationUnknownRouteKey,
+    title: FoundationLocalizations.of(context).foundationRouteUnavailable,
+  );
+}
+
+/// A path that is no page.
+class _NotFound extends StatelessWidget {
+  const _NotFound();
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = FoundationLocalizations.of(context);
+    return AppFrameMessage(
+      key: kFoundationUnknownRouteKey,
+      icon: AppIcons.notFound,
+      title: copy.frameNotFoundTitle,
+      body: copy.frameNotFoundBody,
+      actionLabel: copy.frameBackHome,
+      onAction: () => GoRouter.of(context).go(kFoundationRootRoute),
+    );
+  }
+}
+
+/// Which section a route gate opens: its keys and signed-out message.
+enum _GateKind { tasks, habits, mindMaps, prayer, adhkar, qiyam }
 
 /// Resolves the non-secret account identity before creating the Tasks graph.
 /// A signed-out session stays at a localized boundary and cannot resolve an
@@ -201,21 +443,13 @@ class _TasksRouteGate extends StatefulWidget {
   const _TasksRouteGate({
     required this.cloudSession,
     required this.tasksBuilder,
-    this.habits = false,
-    this.mindMaps = false,
-    this.prayer = false,
-    this.adhkar = false,
-    this.qiyam = false,
+    required this.kind,
     this.intent,
   });
 
   final CloudSessionPort cloudSession;
   final AuthenticatedTasksBuilder tasksBuilder;
-  final bool habits;
-  final bool mindMaps;
-  final bool prayer;
-  final bool adhkar;
-  final bool qiyam;
+  final _GateKind kind;
   final OwnerEntryIntent? intent;
 
   @override
@@ -318,22 +552,12 @@ class _TasksRouteGateState extends State<_TasksRouteGate> {
   @override
   Widget build(BuildContext context) {
     final accountId = _accountId;
+    final copy = FoundationLocalizations.of(context);
     if (_lookupFailed) {
-      return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                FoundationLocalizations.of(context).foundationRouteUnavailable,
-              ),
-              TextButton(
-                onPressed: () => unawaited(_resolveInitialSession()),
-                child: Text(FoundationLocalizations.of(context).retry),
-              ),
-            ],
-          ),
-        ),
+      return AppFrameMessage(
+        title: copy.foundationRouteUnavailable,
+        actionLabel: copy.retry,
+        onAction: () => unawaited(_resolveInitialSession()),
       );
     }
     if (_status == CloudSessionStatus.signedIn && accountId != null) {
@@ -343,64 +567,35 @@ class _TasksRouteGateState extends State<_TasksRouteGate> {
       );
     }
     if (_status == CloudSessionStatus.signedOut) {
-      return Scaffold(
-        key: widget.qiyam
-            ? kQiyamRouteSignedOutKey
-            : widget.adhkar
-            ? kAdhkarRouteSignedOutKey
-            : widget.prayer
-            ? kPrayerRouteSignedOutKey
-            : widget.mindMaps
-            ? kMindMapsRouteSignedOutKey
-            : widget.habits
-            ? kHabitsRouteSignedOutKey
-            : kTasksRouteSignedOutKey,
-        body: Center(
-          child: Text(
-            widget.qiyam
-                ? FoundationLocalizations.of(context).qiyamSignInRequired
-                : widget.adhkar
-                ? FoundationLocalizations.of(context).adhkarSignInRequired
-                : widget.prayer
-                ? FoundationLocalizations.of(context).prayerSignInRequired
-                : widget.mindMaps
-                ? FoundationLocalizations.of(context).mindMapsSignInRequired
-                : widget.habits
-                ? FoundationLocalizations.of(context).habitsSignInRequired
-                : FoundationLocalizations.of(context).tasksSignInRequired,
-            textAlign: TextAlign.center,
-          ),
-        ),
+      return AppFrameMessage(
+        key: switch (widget.kind) {
+          _GateKind.tasks => kTasksRouteSignedOutKey,
+          _GateKind.habits => kHabitsRouteSignedOutKey,
+          _GateKind.mindMaps => kMindMapsRouteSignedOutKey,
+          _GateKind.prayer => kPrayerRouteSignedOutKey,
+          _GateKind.adhkar => kAdhkarRouteSignedOutKey,
+          _GateKind.qiyam => kQiyamRouteSignedOutKey,
+        },
+        title: switch (widget.kind) {
+          _GateKind.tasks => copy.tasksSignInRequired,
+          _GateKind.habits => copy.habitsSignInRequired,
+          _GateKind.mindMaps => copy.mindMapsSignInRequired,
+          _GateKind.prayer => copy.prayerSignInRequired,
+          _GateKind.adhkar => copy.adhkarSignInRequired,
+          _GateKind.qiyam => copy.qiyamSignInRequired,
+        },
       );
     }
-    return Scaffold(
-      key: widget.qiyam
-          ? kQiyamRouteLoadingKey
-          : widget.adhkar
-          ? kAdhkarRouteLoadingKey
-          : widget.prayer
-          ? kPrayerRouteLoadingKey
-          : widget.mindMaps
-          ? kMindMapsRouteLoadingKey
-          : widget.habits
-          ? kHabitsRouteLoadingKey
-          : kTasksRouteLoadingKey,
-      body: const Center(child: CircularProgressIndicator()),
+    return AppFrameChecking(
+      key: switch (widget.kind) {
+        _GateKind.tasks => kTasksRouteLoadingKey,
+        _GateKind.habits => kHabitsRouteLoadingKey,
+        _GateKind.mindMaps => kMindMapsRouteLoadingKey,
+        _GateKind.prayer => kPrayerRouteLoadingKey,
+        _GateKind.adhkar => kAdhkarRouteLoadingKey,
+        _GateKind.qiyam => kQiyamRouteLoadingKey,
+      },
+      label: copy.frameChecking,
     );
   }
-}
-
-/// Safe, localized presentation for an unresolved route.
-class _UnknownRouteBoundary extends StatelessWidget {
-  const _UnknownRouteBoundary();
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    key: kFoundationUnknownRouteKey,
-    body: Center(
-      child: Text(
-        FoundationLocalizations.of(context).foundationRouteUnavailable,
-      ),
-    ),
-  );
 }

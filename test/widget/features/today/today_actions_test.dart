@@ -16,7 +16,6 @@ import 'package:namma_project/features/today/domain/today_scope.dart';
 import 'package:namma_project/features/today/presentation/today_cubit.dart';
 import 'package:namma_project/features/today/presentation/today_screen.dart';
 import 'package:namma_project/features/today/presentation/today_state.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_bottom_navigation.dart';
 import 'package:namma_project/features/today/presentation/widgets/today_habit_list.dart';
 import 'package:namma_project/features/today/presentation/widgets/today_task_list.dart';
 
@@ -214,7 +213,6 @@ void main() {
             stringsResolver: resolveTodayStrings,
             onTasks: () => tasksOpened++,
             onHabits: () => habitsOpened++,
-            onMindMaps: () {},
             onPreferences: () {},
             onTaskMatrix: () => matrixOpened++,
           ),
@@ -235,14 +233,6 @@ void main() {
       await tester.tap(find.byKey(kTodayHabitsNavigationKey));
       await tester.pumpAndSettle();
       expect(habitsOpened, 1);
-
-      // 3. More -> Habits owner flow
-      await tester.tap(find.byKey(kTodayBottomMoreKey));
-      await tester.pumpAndSettle();
-      expect(find.byKey(kTodayBottomHabitsKey), findsOneWidget);
-      await tester.tap(find.byKey(kTodayBottomHabitsKey));
-      await tester.pumpAndSettle();
-      expect(habitsOpened, 2);
 
       // 4. Existing Task completion in Do First section
       final taskAction = find.byKey(const ValueKey('today_task_action_task'));

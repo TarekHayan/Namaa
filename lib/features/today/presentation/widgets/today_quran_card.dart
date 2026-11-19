@@ -6,7 +6,7 @@ import 'package:namma_project/app/theme/app_colors.dart';
 
 import '../dashboard_preview_data.dart';
 import '../today_dashboard_view.dart';
-import 'today_navigation_shell.dart';
+import 'today_preview_scope.dart';
 
 /// Prototype-aligned Daily Quran Wird card presenting portion title, reading progress,
 /// sample status, and read/mushaf actions.
@@ -21,12 +21,7 @@ class TodayQuranCard extends StatelessWidget {
       onTap!();
       return;
     }
-    TodayNavigationShell.openPreview(
-      context,
-      title: copy.dashboardComingSoonQuranTitle,
-      feature: DashboardPreviewFeature.quran,
-      colors: colors,
-    );
+    TodayPreviewScope.open(context, DashboardPreviewFeature.quran);
   }
 
   @override

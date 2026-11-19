@@ -102,11 +102,22 @@ legacy: older feature screens still use it and move to roles when redesigned.
 | `AppWorldCover` | The cover of a world's overview: soft tint, motif, icon tile, world name, greeting and summary; fades in once. |
 | `AppWorldHeader`, `AppWorldTabs` | A world's 56 px header and its 48 px tab strip (active tab in the accent with a 3 px indicator; "coming soon" tabs). |
 | `AppWorldWelcome` | The one-time welcome of a world: motif, icon, name, one sentence, its tools, «ابدأ» and «تخطٍّ». |
+| `AppBottomBar`, `AppNavRail`, `AppSideBar` (`AppSideBarGroup`, `AppSideBarItem`, `AppSideBarPoints`), `AppNavItem`, `AppSoonMarker` | The navigation pieces the app frame composes: a destination belongs to a world and takes that world's color when active; the side bar collapses to the rail. |
+| `AppFullScreen` | Hides the app frame's navigation while it is in the tree (a full-screen reader). |
 | `AppKeyCap` | A keyboard key cap for shortcut hints on desktop. |
 
 Keep existing widget keys when replacing a control so navigation and action
 tests continue to locate the same behavior. Check narrow Arabic and English
 screens at enlarged text sizes before adopting a new shared component broadly.
+
+## The app frame (`lib/app/frame/`)
+
+`AppFrame` puts every page inside the navigation; `app_frame_destinations.dart`
+lists each world's tabs once; `app_frame_pages.dart` holds the frame's own
+pages (`AppWorldSoonPage` for anything not built yet, `AppFrameChecking`,
+`AppFrameMessage` for signed out, not found and unavailable); and
+`app_frame_transitions.dart` holds the motion (`AppWorldSwitcher` fades
+worlds through, `AppTabPage` slides a tab in the reading direction).
 
 ## Content-first sizing
 

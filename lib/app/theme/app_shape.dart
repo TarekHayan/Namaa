@@ -83,6 +83,9 @@ abstract final class AppSizes {
   static const double navPillWidth = 56;
   static const double navPillHeight = 32;
 
+  /// A collapsed side bar's world group line.
+  static const double groupLineWidth = 24;
+
   /// The "coming soon" dot on a navigation icon.
   static const double soonDot = 6;
 

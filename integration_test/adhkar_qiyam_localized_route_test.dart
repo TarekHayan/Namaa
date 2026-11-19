@@ -7,13 +7,14 @@ import 'package:get_it/get_it.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:namma_project/app/app.dart';
 import 'package:namma_project/app/composition/configure_dependencies.dart';
+import 'package:namma_project/app/frame/app_frame.dart';
+import 'package:namma_project/app/frame/app_frame_destinations.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
+import 'package:namma_project/app/routing/app_router.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/core/platform/secure_credential_vault.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
 import 'package:namma_project/features/today/presentation/today_dashboard_view.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_bottom_navigation.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_sidebar.dart';
 
 /// T067: the Adhkar and Qiyam routes on the real debug-preview graph (real
 /// encrypted store, real catalog, no network), in Arabic and English, by
@@ -224,9 +225,11 @@ void main() {
       );
       final adhkarHub = hub(copy.dashboardComingSoonAdhkarTitle);
       final qiyamHub = hub(copy.dashboardComingSoonQiyamTitle);
+      final serenity = AppFrameDestinations.worlds[2];
+      // The «سكينة» overview: its side-bar entry when wide, else its slot.
       final track = variant.wide
-          ? find.byKey(kTodaySidebarTrackKey)
-          : find.byKey(kTodayBottomTrackKey);
+          ? find.byKey(serenity.tabs.first.sideBarKey)
+          : find.byKey(serenity.slotKey);
 
       // 1. Home shows the live Adhkar value (the Morning list).
       final homeBefore = await settledHomeTile(copy.adhkarTabMorning, ratio);
@@ -369,7 +372,7 @@ void main() {
           120,
           scrollable: find
               .descendant(
-                of: find.byKey(kTodaySidebarKey),
+                of: find.byKey(kFrameSideBarKey),
                 matching: find.byType(Scrollable),
               )
               .first,
@@ -378,12 +381,14 @@ void main() {
       }
 
       if (variant.wide) {
-        await revealInSidebar(kTodaySidebarAdhkarKey);
-        await activate(find.byKey(kTodaySidebarAdhkarKey));
+        final adhkar = serenity.tabFor(kAdhkarRoute)!.sideBarKey;
+        final qiyam = serenity.tabFor(kQiyamRoute)!.sideBarKey;
+        await revealInSidebar(adhkar);
+        await activate(find.byKey(adhkar));
         await pumpUntil(find.byKey(const Key('adhkar_progress_card')));
         await deviceBackToHome(find.byKey(const Key('adhkar_header')));
-        await revealInSidebar(kTodaySidebarQiyamKey);
-        await activate(find.byKey(kTodaySidebarQiyamKey));
+        await revealInSidebar(qiyam);
+        await activate(find.byKey(qiyam));
         await pumpUntil(find.byKey(const Key('qiyam_header')));
         await deviceBackToHome(find.byKey(const Key('qiyam_header')));
       }

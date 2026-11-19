@@ -104,11 +104,7 @@ void main() {
           children: [
             TextButton(
               key: const Key('enter_matrix'),
-              onPressed: () => unawaited(
-                GoRouter.of(
-                  context,
-                ).push<void>(kTasksRoute, extra: OwnerEntryIntent.taskMatrix),
-              ),
+              onPressed: () => GoRouter.of(context).go(kMatrixRoute),
               child: const Text('Matrix'),
             ),
             TextButton(
@@ -144,7 +140,7 @@ void main() {
     await tester.pump();
     expect(find.byType(GridView), findsOneWidget);
 
-    routing.router.pop();
+    routing.router.go(kFoundationRootRoute);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('enter_overdue')));
     await tester.pumpAndSettle();
@@ -155,7 +151,7 @@ void main() {
     );
     expect(find.text('Owner overdue work'), findsOneWidget);
 
-    routing.router.pop();
+    routing.router.go(kFoundationRootRoute);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('enter_matrix')), findsOneWidget);
   });

@@ -96,80 +96,87 @@ class AppWorldTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final motion = AppMotion.of(AppWorldTheme.of(context));
     return Material(
       type: MaterialType.transparency,
       shape: Border(bottom: BorderSide(color: colors.border)),
       child: SizedBox(
         height: AppLayout.worldTabsHeight,
-        child: ListView.separated(
+        child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2),
-          itemCount: tabs.length,
-          separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s1),
-          itemBuilder: (context, index) {
-            final tab = tabs[index];
-            final selected = index == selectedIndex;
-            final soon = tab.soonLabel != null;
-            final color = selected
-                ? colors.accentText
-                : soon
-                ? colors.textMuted
-                : colors.textSecondary;
-            return Semantics(
-              selected: selected,
-              button: true,
-              child: InkWell(
-                key: tab.key,
-                onTap: () => onSelected(index),
-                borderRadius: AppRadii.mdAll,
-                child: AnimatedContainer(
-                  duration: motion.duration,
-                  curve: motion.curve,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s3,
+          child: Row(
+            children: [
+              for (var index = 0; index < tabs.length; index++)
+                Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: index == 0 ? 0 : AppSpacing.s1,
                   ),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: selected ? colors.primary : Colors.transparent,
-                        width: AppSizes.tabIndicator,
-                      ),
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (tab.icon != null) ...[
-                        Icon(tab.icon, size: AppSizes.iconMd, color: color),
-                        const SizedBox(width: AppSpacing.s2),
-                      ],
-                      Text(
-                        tab.label,
-                        style: AppTypography.role(
-                          selected
-                              ? AppTextRole.labelStrong
-                              : AppTextRole.label,
-                          color,
-                        ),
-                      ),
-                      if (soon) ...[
-                        const SizedBox(width: AppSpacing.s1),
-                        Text(
-                          tab.soonLabel!,
-                          style: AppTypography.role(
-                            AppTextRole.caption,
-                            colors.textMuted,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+                  child: _tab(context, index),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tab(BuildContext context, int index) {
+    final colors = AppColors.of(context);
+    final motion = AppMotion.of(AppWorldTheme.of(context));
+    final tab = tabs[index];
+    final selected = index == selectedIndex;
+    final soon = tab.soonLabel != null;
+    final color = selected
+        ? colors.accentText
+        : soon
+        ? colors.textMuted
+        : colors.textSecondary;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        key: tab.key,
+        onTap: () => onSelected(index),
+        borderRadius: AppRadii.mdAll,
+        child: AnimatedContainer(
+          duration: motion.duration,
+          curve: motion.curve,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: selected ? colors.primary : Colors.transparent,
+                width: AppSizes.tabIndicator,
+              ),
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (tab.icon != null) ...[
+                Icon(tab.icon, size: AppSizes.iconMd, color: color),
+                const SizedBox(width: AppSpacing.s2),
+              ],
+              Text(
+                tab.label,
+                style: AppTypography.role(
+                  selected ? AppTextRole.labelStrong : AppTextRole.label,
+                  color,
                 ),
               ),
-            );
-          },
+              if (soon) ...[
+                const SizedBox(width: AppSpacing.s1),
+                Text(
+                  tab.soonLabel!,
+                  style: AppTypography.role(
+                    AppTextRole.caption,
+                    colors.textMuted,
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

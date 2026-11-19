@@ -6,7 +6,7 @@ import 'package:namma_project/app/theme/app_colors.dart';
 
 import '../dashboard_preview_data.dart';
 import '../today_dashboard_view.dart';
-import 'today_navigation_shell.dart';
+import 'today_preview_scope.dart';
 
 /// Prototype-aligned Finance summary featuring two structured tiles:
 /// 1. Spending Summary tile, and 2. Savings Milestone tile, with clear sample provenance.
@@ -21,12 +21,7 @@ class TodayFinanceCard extends StatelessWidget {
       onTap!();
       return;
     }
-    TodayNavigationShell.openPreview(
-      context,
-      title: copy.dashboardComingSoonFinanceTitle,
-      feature: DashboardPreviewFeature.finance,
-      colors: colors,
-    );
+    TodayPreviewScope.open(context, DashboardPreviewFeature.finance);
   }
 
   @override

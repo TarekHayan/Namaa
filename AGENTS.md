@@ -95,14 +95,21 @@ Other rules:
   `lib/app/composition/configure_dependencies.dart`, with no injectable
   codegen. Debug "preview" adapters live next to it.
 - **State.** Use BLoC/Cubit only.
-- **Navigation.**
-  - GoRouter lives in `lib/app/routing/app_router.dart`, with top-level
-    sibling routes `/`, `/tasks`, `/habits`, `/mind-maps`, `/prayer`,
-    `/adhkar` and `/qiyam`.
-  - The shell is `TodayNavigationShell`, which behaves as tabs. Sections are
-    switched with `go`, and pages never stack.
-  - Overlay sections (track, finance, preview) replace one another.
-  - There is no app-bar back arrow. Device back returns to Home.
+- **Navigation (the app frame).**
+  - The app is grouped into worlds: «الرئيسية» (Home), «إنجاز» (Achieve),
+    «سكينة» (Serenity) and «ميزان» (Balance, coming soon); «عافية» comes
+    later. Each world's tabs and routes are listed once in
+    `lib/app/frame/app_frame_destinations.dart`; every path is in
+    `lib/app/routing/app_routes.dart`.
+  - GoRouter (`lib/app/routing/app_router.dart`) has one
+    `StatefulShellRoute` branch per world, so a world reopens on the tab and
+    scroll position the user left. `AppFrame` (`lib/app/frame/`) draws the
+    navigation around every page: bottom bar below 600 px, rail to 1099 px,
+    side bar (collapsible, remembered on the device) from 1100 px, plus the
+    world header and tabs. Pages never draw navigation themselves.
+  - Tabs are switched with `go`; pages never stack. There is no app-bar back
+    arrow. Device back returns to Home. `AppFullScreen` hides the frame
+    (the Adhkar reader).
 - **Local DB.** It is an encrypted Drift/SQLite database,
   `lib/core/data/local/foundation_database.dart`, now at
   `kFoundationSchemaVersion = 11`.

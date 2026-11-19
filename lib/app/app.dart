@@ -15,6 +15,7 @@ import 'package:namma_project/app/composition/habits_preview_adapters.dart';
 import 'package:namma_project/app/composition/prayer_preview_adapters.dart';
 import 'package:namma_project/app/composition/qiyam_preview_adapters.dart';
 import 'package:namma_project/app/composition/today_scope_resolver.dart';
+import 'package:namma_project/app/frame/app_frame.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/l10n/habits_strings_adapter.dart';
 import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
@@ -23,7 +24,6 @@ import 'package:namma_project/app/l10n/today_localization_adapter.dart';
 import 'package:namma_project/app/preferences/app_preferences_sheet.dart';
 import 'package:namma_project/app/routing/app_router.dart';
 import 'package:namma_project/app/routing/owner_entry_intent.dart';
-import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
@@ -61,12 +61,13 @@ import 'package:namma_project/features/qiyam/presentation/qiyam_screen.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
 import 'package:namma_project/features/today/application/today_adhkar_qiyam_port.dart';
+import 'package:namma_project/features/today/application/today_xp_port.dart';
 import 'package:namma_project/features/today/domain/today_adhkar_qiyam_reference.dart';
 import 'package:namma_project/features/today/domain/today_scope.dart';
+import 'package:namma_project/features/today/presentation/dashboard_preview_data.dart';
 import 'package:namma_project/features/today/presentation/today_cubit.dart';
 import 'package:namma_project/features/today/presentation/today_screen.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_shell.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_sidebar.dart';
+import 'package:namma_project/features/today/presentation/widgets/prayer_track_hub.dart';
 
 export 'theme/app_theme.dart' show kProjectFontFamily;
 
@@ -357,6 +358,23 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
         getIt.isRegistered<CloudSessionPort>();
     _router = FoundationAppRouter(
       rootBuilder: (_) => widget.home,
+      frame: AppFrameServices(
+        onPreferences: showAppPreferencesSheet,
+        sideBarStore: getIt.isRegistered<LocalStorePort>()
+            ? _LocalSideBarStore(getIt<LocalStorePort>())
+            : null,
+        watchPoints: _watchPoints(),
+        serenityOverview: (context) => PrayerTrackHub(
+          watchAdhkarQiyam: _trackAdhkarQiyam(),
+          onPrayer: () => GoRouter.of(context).go(kPrayerRoute),
+          onAdhkar: adhkarAvailable
+              ? () => GoRouter.of(context).go(kAdhkarRoute)
+              : null,
+          onQiyam: qiyamAvailable
+              ? () => GoRouter.of(context).go(kQiyamRoute)
+              : null,
+        ),
+      ),
       cloudSession: tasksAvailable ? getIt<CloudSessionPort>() : null,
       tasksBuilder: tasksAvailable
           ? (_, accountId) => _TasksRouteScope(accountId: accountId)
@@ -692,14 +710,11 @@ class _TodayBoundViewState extends State<_TodayBoundView> {
       // Sections are tabs: switching replaces the page instead of
       // stacking it, so no back arrow appears.
       onTasks: () => GoRouter.of(context).go(kTasksRoute),
-      onTaskMatrix: () => GoRouter.of(
-        context,
-      ).go(kTasksRoute, extra: OwnerEntryIntent.taskMatrix),
+      onTaskMatrix: () => GoRouter.of(context).go(kMatrixRoute),
       onTaskOverdue: () => GoRouter.of(
         context,
       ).go(kTasksRoute, extra: OwnerEntryIntent.taskOverdue),
       onHabits: () => GoRouter.of(context).go(kHabitsRoute),
-      onMindMaps: () => GoRouter.of(context).go(kMindMapsRoute),
       onPrayer: () => GoRouter.of(context).go(kPrayerRoute),
       onAdhkar: GetIt.instance.isRegistered<AdhkarCubit>()
           ? () => GoRouter.of(context).go(kAdhkarRoute)
@@ -713,7 +728,15 @@ class _TodayBoundViewState extends State<_TodayBoundView> {
       onNewHabit: () => GoRouter.of(
         context,
       ).go(kHabitsRoute, extra: OwnerEntryIntent.newHabit),
-      watchAdhkarQiyam: _trackAdhkarQiyam(),
+      onOpenPreview: (feature) => GoRouter.of(context).go(switch (feature) {
+        DashboardPreviewFeature.prayer => kPrayerRoute,
+        DashboardPreviewFeature.quran => kQuranRoute,
+        DashboardPreviewFeature.focus => kFocusRoute,
+        DashboardPreviewFeature.qiyam => kQiyamRoute,
+        DashboardPreviewFeature.adhkar => kAdhkarRoute,
+        DashboardPreviewFeature.finance => kBalanceRoute,
+        DashboardPreviewFeature.counters => kCountersRoute,
+      }),
     ),
   );
 }
@@ -772,16 +795,13 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
   }
 
   @override
-  Widget build(BuildContext context) => _FeatureNavigationShell(
-    section: TodayNavigationSection.tasks,
-    child: TasksScreen(
-      cubit: _cubit,
-      accountId: widget.accountId,
-      stringsResolver: resolveTasksStrings,
-      session: GetIt.instance<CloudSessionPort>(),
-      entryIntent: OwnerEntryIntentScope.maybeOf(context),
-      onMindMaps: () => GoRouter.of(context).go(kMindMapsRoute),
-    ),
+  Widget build(BuildContext context) => TasksScreen(
+    cubit: _cubit,
+    accountId: widget.accountId,
+    stringsResolver: resolveTasksStrings,
+    session: GetIt.instance<CloudSessionPort>(),
+    entryIntent: OwnerEntryIntentScope.maybeOf(context),
+    onMindMaps: () => GoRouter.of(context).go(kMindMapsRoute),
   );
 }
 
@@ -804,14 +824,11 @@ class _HabitsRouteScopeState extends State<_HabitsRouteScope> {
   }
 
   @override
-  Widget build(BuildContext context) => _FeatureNavigationShell(
-    section: TodayNavigationSection.habits,
-    child: HabitsScreen(
-      cubit: _cubit,
-      accountId: widget.accountId,
-      stringsResolver: resolveHabitsStrings,
-      entryIntent: OwnerEntryIntentScope.maybeOf(context),
-    ),
+  Widget build(BuildContext context) => HabitsScreen(
+    cubit: _cubit,
+    accountId: widget.accountId,
+    stringsResolver: resolveHabitsStrings,
+    entryIntent: OwnerEntryIntentScope.maybeOf(context),
   );
 }
 
@@ -833,65 +850,11 @@ class _MindMapsRouteScopeState extends State<_MindMapsRouteScope> {
   }
 
   @override
-  Widget build(BuildContext context) => _FeatureNavigationShell(
-    section: TodayNavigationSection.mindMaps,
-    child: MapLibraryScreen(
-      cubit: _cubit,
-      ownerId: widget.accountId,
-      stringsResolver: resolveMindMapsStrings,
-    ),
+  Widget build(BuildContext context) => MapLibraryScreen(
+    cubit: _cubit,
+    ownerId: widget.accountId,
+    stringsResolver: resolveMindMapsStrings,
   );
-}
-
-class _FeatureNavigationShell extends StatelessWidget {
-  const _FeatureNavigationShell({required this.section, required this.child});
-
-  final TodayNavigationSection section;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.dark
-        : AppColors.light;
-    final router = GoRouter.of(context);
-    return TodayNavigationShell(
-      colors: colors,
-      section: section,
-      onHome: () => router.go(kTodayRoute),
-      onTasks: () {
-        if (section != TodayNavigationSection.tasks) router.go(kTasksRoute);
-      },
-      onHabits: () {
-        if (section != TodayNavigationSection.habits) router.go(kHabitsRoute);
-      },
-      onMindMaps: () {
-        if (section != TodayNavigationSection.mindMaps) {
-          router.go(kMindMapsRoute);
-        }
-      },
-      onPrayer: () {
-        if (section != TodayNavigationSection.prayer) router.go(kPrayerRoute);
-      },
-      onAdhkar: GetIt.instance.isRegistered<AdhkarCubit>()
-          ? () {
-              if (section != TodayNavigationSection.adhkar) {
-                router.go(kAdhkarRoute);
-              }
-            }
-          : null,
-      onQiyam: GetIt.instance.isRegistered<QiyamCubit>()
-          ? () {
-              if (section != TodayNavigationSection.qiyam) {
-                router.go(kQiyamRoute);
-              }
-            }
-          : null,
-      onPreferences: () => showAppPreferencesSheet(context),
-      watchAdhkarQiyam: _trackAdhkarQiyam(),
-      child: child,
-    );
-  }
 }
 
 class _PrayerRouteScope extends StatefulWidget {
@@ -933,15 +896,12 @@ class _PrayerRouteScopeState extends State<_PrayerRouteScope> {
   }
 
   @override
-  Widget build(BuildContext context) => _FeatureNavigationShell(
-    section: TodayNavigationSection.prayer,
-    child: PrayerScreen(
-      ownerId: widget.accountId,
-      cubit: _cubit,
-      commands: GetIt.instance<PrayerPreferencesCommands>(),
-      location: GetIt.instance<PrayerDeviceLocationPort>(),
-      conflicts: _conflicts,
-    ),
+  Widget build(BuildContext context) => PrayerScreen(
+    ownerId: widget.accountId,
+    cubit: _cubit,
+    commands: GetIt.instance<PrayerPreferencesCommands>(),
+    location: GetIt.instance<PrayerDeviceLocationPort>(),
+    conflicts: _conflicts,
   );
 }
 
@@ -1014,10 +974,6 @@ class _AdhkarRouteScopeState extends State<_AdhkarRouteScope> {
       // above it (contracts/adhkar-qiyam-ui.md).
       child: AdhkarScreen(
         conflicts: _conflicts,
-        shellBuilder: (context, page) => _FeatureNavigationShell(
-          section: TodayNavigationSection.adhkar,
-          child: page,
-        ),
         onOpenPrayerSetup: () => GoRouter.of(context).go(kPrayerRoute),
       ),
     );
@@ -1064,10 +1020,6 @@ class _QiyamRouteScopeState extends State<_QiyamRouteScope> {
     value: _cubit,
     child: QiyamScreen(
       conflicts: _conflicts,
-      shellBuilder: (context, page) => _FeatureNavigationShell(
-        section: TodayNavigationSection.qiyam,
-        child: page,
-      ),
       onOpenPrayerSetup: () => GoRouter.of(context).go(kPrayerRoute),
     ),
   );
@@ -1115,4 +1067,45 @@ String _localizedFoundationMessage(BuildContext context, String messageKey) {
     kMessageKeyThemeRecoverable => l10n.foundationThemeRecoverable,
     _ => l10n.foundationGenericFailure,
   };
+}
+
+/// The user's total points for the frame's side bar: every award the XP
+/// owner holds, counted once. Null when the XP port is not registered.
+Stream<int> Function()? _watchPoints() {
+  final getIt = GetIt.instance;
+  if (!getIt.isRegistered<TodayScopeResolver>() ||
+      !getIt.isRegistered<TodayXpPort>()) {
+    return null;
+  }
+  return () async* {
+    final scope = await getIt<TodayScopeResolver>().resolveInitial();
+    if (scope == null) return;
+    final owner = scope.xpOwnerId;
+    yield* getIt<TodayXpPort>().watchAwards(owner).map((awards) {
+      final seen = <String>{};
+      var total = 0;
+      for (final award in awards) {
+        if (award.ownerId == owner && seen.add(award.uniqueKey)) {
+          total += award.amount;
+        }
+      }
+      return total;
+    });
+  };
+}
+
+/// Keeps the side bar's collapsed state on this device only.
+final class _LocalSideBarStore implements AppFrameSideBarStore {
+  _LocalSideBarStore(this._store);
+
+  static const String _key = 'frame.side_bar_collapsed';
+  final LocalStorePort _store;
+
+  @override
+  Future<bool> readCollapsed() async =>
+      (await _store.readPreference(_key)).valueOrNull == 'true';
+
+  @override
+  Future<void> saveCollapsed(bool collapsed) =>
+      _store.savePreference(_key, '$collapsed');
 }

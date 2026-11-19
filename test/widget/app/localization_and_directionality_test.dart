@@ -471,7 +471,7 @@ void main() {
         // Verify English labels and Sample badges
         expect(find.text('SAMPLE DATA'), findsAtLeast(1));
         expect(find.text('Home'), findsOneWidget);
-        expect(find.text('Tasks'), findsAtLeast(1));
+        expect(find.text('Achieve'), findsAtLeast(1));
 
         // Zero overflow check at 1.5x scale
         expect(tester.takeException(), isNull);

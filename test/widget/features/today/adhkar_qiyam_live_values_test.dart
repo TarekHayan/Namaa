@@ -13,10 +13,7 @@ import 'package:namma_project/features/today/domain/today_section.dart';
 import 'package:namma_project/features/today/presentation/today_dashboard_view.dart';
 import 'package:namma_project/features/today/presentation/today_state.dart';
 import 'package:namma_project/features/today/presentation/widgets/prayer_track_hub.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_bottom_navigation.dart';
 import 'package:namma_project/features/today/presentation/widgets/today_focus_reflection_card.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_shell.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_sidebar.dart';
 import 'package:namma_project/features/today/presentation/widgets/today_progress_hero.dart';
 
 /// T057: Home and the Track hub show the Adhkar/Qiyam port's live values, the
@@ -96,7 +93,6 @@ void main() {
         onRefresh: () {},
         onTasks: () {},
         onHabits: () {},
-        onMindMaps: () {},
         onPreferences: () {},
         onAdhkar: onAdhkar,
         onQiyam: onQiyam,
@@ -284,37 +280,6 @@ void main() {
           findsOneWidget,
         );
       }
-    });
-
-    testWidgets('the shell passes the live source to the hub it opens', (
-      tester,
-    ) async {
-      phone(tester);
-      var opened = 0;
-      await tester.pumpWidget(
-        app(
-          TodayNavigationShell(
-            colors: AppColors.light,
-            section: TodayNavigationSection.home,
-            onHome: () {},
-            onTasks: () {},
-            onHabits: () {},
-            onMindMaps: () {},
-            onPrayer: () {},
-            onAdhkar: () => opened++,
-            onQiyam: () {},
-            onPreferences: () {},
-            watchAdhkarQiyam: () => Stream.value(reference()),
-            child: const Scaffold(body: Text('home')),
-          ),
-        ),
-      );
-      await tester.tap(find.byKey(kTodayBottomTrackKey));
-      await tester.pumpAndSettle();
-      expect(find.text('Morning 3/10 · Evening 0/9'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('prayer_track_3')));
-      await tester.pumpAndSettle();
-      expect(opened, 1);
     });
   });
 

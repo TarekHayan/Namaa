@@ -6,10 +6,11 @@ import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/features/prayer/domain/prayer_name.dart';
 import 'package:namma_project/features/today/domain/today_prayer_reference.dart';
 import 'package:namma_project/features/today/domain/today_section.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_coming_soon_page.dart';
+import 'package:namma_project/features/today/presentation/dashboard_preview_data.dart';
 import 'package:namma_project/features/today/presentation/widgets/today_counters_card.dart';
 import 'package:namma_project/features/today/presentation/widgets/today_finance_card.dart';
 import 'package:namma_project/features/today/presentation/widgets/today_prayer_card.dart';
+import 'package:namma_project/features/today/presentation/widgets/today_preview_scope.dart';
 import 'package:namma_project/features/today/presentation/widgets/today_quran_card.dart';
 
 void main() {
@@ -144,6 +145,7 @@ void main() {
 
       final colors = AppColors.light;
       var prayerOpens = 0;
+      final previews = <DashboardPreviewFeature>[];
 
       await tester.pumpWidget(
         MaterialApp(
@@ -151,25 +153,28 @@ void main() {
           supportedLocales: FoundationLocalizations.supportedLocales,
           localizationsDelegates:
               FoundationLocalizations.localizationsDelegates,
-          home: Scaffold(
-            body: Builder(
-              builder: (context) {
-                final strings = resolveTodayStrings(context);
-                return SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      TodayPrayerCard(
-                        colors: colors,
-                        prayer: prayer,
-                        onTap: () => prayerOpens++,
-                      ),
-                      TodayQuranCard(colors: colors),
-                      TodayFinanceCard(colors: colors),
-                      TodayCountersCard(colors: colors, strings: strings),
-                    ],
-                  ),
-                );
-              },
+          home: TodayPreviewScope(
+            onOpen: previews.add,
+            child: Scaffold(
+              body: Builder(
+                builder: (context) {
+                  final strings = resolveTodayStrings(context);
+                  return SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        TodayPrayerCard(
+                          colors: colors,
+                          prayer: prayer,
+                          onTap: () => prayerOpens++,
+                        ),
+                        TodayQuranCard(colors: colors),
+                        TodayFinanceCard(colors: colors),
+                        TodayCountersCard(colors: colors, strings: strings),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -187,53 +192,35 @@ void main() {
       await tester.tap(find.byType(TodayPrayerCard));
       await tester.pumpAndSettle();
       expect(prayerOpens, 1);
-      expect(find.byType(TodayComingSoonPage), findsNothing);
+      expect(previews, isEmpty);
 
-      // 2. Tap Quran Card action -> Navigates to TodayComingSoonPage (Quran)
+      // 2. The Quran card opens the Quran page.
       await tester.ensureVisible(find.text(copy.dashboardQuranContinueReading));
       await tester.tap(find.text(copy.dashboardQuranContinueReading));
       await tester.pumpAndSettle();
-      expect(find.byType(TodayComingSoonPage), findsOneWidget);
-      expect(find.text(copy.dashboardComingSoonQuranTitle), findsOneWidget);
+      expect(previews.last, DashboardPreviewFeature.quran);
 
-      // Navigate back
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.byType(TodayComingSoonPage), findsNothing);
-
-      // 3. Tap Finance Card action -> Navigates to TodayComingSoonPage (Finance)
+      // 3. The Finance card opens Balance.
       await tester.ensureVisible(
         find.text(copy.dashboardComingSoonFinanceTitle).first,
       );
       await tester.tap(find.text(copy.dashboardComingSoonFinanceTitle).first);
       await tester.pumpAndSettle();
-      expect(find.byType(TodayComingSoonPage), findsOneWidget);
-      expect(find.text(copy.dashboardComingSoonFinanceTitle), findsWidgets);
+      expect(previews.last, DashboardPreviewFeature.finance);
 
-      // Navigate back
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.byType(TodayComingSoonPage), findsNothing);
-
-      // 4. Tap Counters Card Show More -> Navigates to TodayComingSoonPage (Counters)
+      // 4. The Counters card's «show more» opens Counters.
       await tester.ensureVisible(find.text(strings.showMore));
       await tester.tap(find.text(strings.showMore));
       await tester.pumpAndSettle();
-      expect(find.byType(TodayComingSoonPage), findsOneWidget);
-      expect(find.text(copy.dashboardComingSoonCountersTitle), findsOneWidget);
+      expect(previews.last, DashboardPreviewFeature.counters);
 
-      // Navigate back
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.byType(TodayComingSoonPage), findsNothing);
-
-      // 5. Counter increment is a preview destination, not a saved increment.
+      // 5. A counter increment opens Counters too; nothing is saved.
       final increment = find.byKey(const ValueKey('counter_increment_0'));
       await tester.ensureVisible(increment);
       await tester.tap(increment);
       await tester.pumpAndSettle();
-      expect(find.byType(TodayComingSoonPage), findsOneWidget);
-      expect(find.text(copy.dashboardComingSoonCountersTitle), findsOneWidget);
+      expect(previews, hasLength(4));
+      expect(previews.last, DashboardPreviewFeature.counters);
     },
   );
 }
