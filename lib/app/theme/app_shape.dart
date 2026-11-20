@@ -62,6 +62,62 @@ abstract final class AppSizes {
   /// The completion button of a task row.
   static const double completeButton = 52;
 
+  /// The height of a text field (a title, a quick-add field).
+  static const double field = 52;
+
+  /// The add button inside the quick-add field.
+  static const double fieldButton = 44;
+
+  /// The round completion mark of a task row, and the glyph inside it.
+  static const double markCircle = 24;
+  static const double markIcon = 16;
+
+  /// The square check box of a task step, and the glyph inside it.
+  static const double stepBox = 20;
+  static const double stepBoxIcon = 14;
+
+  /// The dot of a priority tag, a priority option and a priority menu entry.
+  static const double dotSm = 8;
+  static const double dotMd = 10;
+  static const double dotLg = 12;
+
+  /// The outline of an unfilled priority dot, thick and thin.
+  static const double dotRing = 2;
+  static const double dotRingThin = 1.5;
+
+  /// The smallest height of a priority tag.
+  static const double tagHeight = 22;
+
+  /// A small count badge inside a chip, and the XP badge of a task row.
+  static const double countBadge = 20;
+
+  /// The thin progress meter beside a list heading.
+  static const double meterWidth = 56;
+  static const double meterHeight = 6;
+
+  /// The width of a row menu and of the category menu.
+  static const double menuWidth = 260;
+  static const double categoryMenuWidth = 220;
+
+  /// The height of a priority card in the wide matrix.
+  static const double matrixCard = 260;
+
+  /// The width of a short numeric field (a duration).
+  static const double durationField = 140;
+
+  /// The smallest height of an option inside a menu.
+  static const double menuOption = 52;
+
+  /// The smallest height of a selectable option tile (a priority).
+  static const double optionTile = 56;
+
+  /// The thick outline of a focused or invalid field and of a focused row.
+  static const double outline = 2;
+
+  /// A skeleton line (a title, a description) and its tag.
+  static const double skeletonLine = 12;
+  static const double skeletonTag = 18;
+
   /// Icon sizes.
   static const double iconSm = 16;
   static const double iconMd = 20;

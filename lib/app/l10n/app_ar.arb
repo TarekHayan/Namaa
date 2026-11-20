@@ -33,17 +33,12 @@
   "retry": "إعادة المحاولة",
   "tasksSignInRequired": "سجّل الدخول للوصول إلى مهامك.",
   "tasksTitle": "المهام",
-  "tasksEmptyHint": "أضف مهمة جديدة لتبدأ تنظيم يومك.",
+  "tasksEmptyHint": "اكتب أول مهمة في الحقل أعلاه واضغط Enter، أو افتح النموذج الكامل.",
   "tasksFilterToday": "اليوم",
-  "tasksFilterUrgent": "عاجل",
   "tasksFilterAll": "الكل",
   "tasksFilterCompleted": "المكتملة",
-  "tasksFilterHistory": "السجل",
   "tasksFilterOverdue": "المتأخرة",
-  "tasksViewList": "قائمة",
-  "tasksViewMatrix": "المصفوفة",
   "tasksCategoryFilter": "التصنيف",
-  "tasksAllCategories": "جميع التصنيفات",
   "taskCategoryWork": "عمل",
   "taskCategoryStudy": "دراسة",
   "taskCategoryPersonal": "شخصي",
@@ -62,13 +57,11 @@
   "taskCreate": "مهمة جديدة",
   "taskEdit": "تعديل المهمة",
   "taskDelete": "حذف",
-  "taskComplete": "إكمال",
+  "taskComplete": "إنجاز",
   "taskReopen": "إعادة الفتح",
   "taskChecklistTitle": "قائمة الخطوات",
-  "taskChecklistNewHint": "أضف خطوة",
-  "taskChecklistAdd": "إضافة خطوة",
-  "taskChecklistSave": "حفظ الخطوة",
-  "taskChecklistRemove": "حذف الخطوة",
+  "taskChecklistAdd": "أضف خطوة",
+  "taskChecklistRemove": "إزالة الخطوة",
   "taskChecklistTextRequired": "نص الخطوة مطلوب",
   "taskCompletedAt": "اكتملت في {timestamp}",
   "@taskCompletedAt": {
@@ -79,31 +72,155 @@
   "taskSave": "حفظ",
   "taskCancel": "إلغاء",
   "taskMoreDetails": "تفاصيل إضافية",
-  "taskLessDetails": "إخفاء التفاصيل",
-  "taskMatrixLabel": "مصفوفة آيزنهاور",
   "taskTitleLabel": "العنوان",
   "taskTitleHint": "ما الذي ترغب في إنجازه اليوم؟",
   "taskDescriptionLabel": "الوصف",
-  "taskDescriptionHint": "أضف ملاحظات أو تفاصيل اختيارية...",
+  "taskDescriptionHint": "اختياري",
   "taskDurationLabel": "المدة التقديرية (بالدقائق)",
-  "taskDurationHint": "30",
   "taskScheduledDateLabel": "التاريخ المجدول",
   "taskScheduledTimeLabel": "الوقت",
   "taskDeadlineLabel": "الموعد النهائي",
-  "taskDateTodayDefault": "اليوم (افتراضي)",
-  "taskNotSet": "غير محدد",
   "taskClear": "مسح",
   "taskCategoryLabel": "التصنيف",
   "taskQuadrantLabel": "الأولوية",
   "taskTitleRequired": "العنوان مطلوب",
   "taskDurationInvalid": "يجب أن تكون المدة إيجابية",
-  "taskDurationUnit": "دقيقة",
   "tasksEmpty": "لا توجد مهام حتى الآن",
-  "tasksLoading": "جاري تحميل المهام...",
-  "tasksFailure": "تعذر تحميل المهام",
-  "tasksConflictNotice": "تم اكتشاف تعارض في المزامنة. تم الاحتفاظ بالتغييرات المحلية بجانب التغييرات البعيدة.",
-  "tasksActiveLocal": "النسخة المحلية",
-  "tasksRetainedRemote": "النسخة البعيدة",
+  "tasksFailure": "تعذّر تحميل المهام.",
+  "tasksConflictNotice": "اختلفت نسختان من مهمة واحدة بين أجهزتك.",
+  "tasksLoading": "جارٍ تحميل المهام…",
+  "tasksQuickAdd": "أضف مهمة…",
+  "tasksQuickAddButton": "إضافة",
+  "tasksQuickAddDetails": "مهمة بتفاصيل كاملة",
+  "tasksFilters": "تصفية المهام",
+  "tasksTodayHeading": "اليوم · {date}",
+  "@tasksTodayHeading": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "tasksHeadingOverdue": "المتأخرة · مفتوحة من أيام سابقة أو انتهى موعدها",
+  "tasksProgress": "{done} من {total} مكتملة",
+  "@tasksProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "tasksCompletedToday": "مكتملة اليوم",
+  "tasksEarlierDays": "{count, plural, one{مهمة واحدة من أيام سابقة} two{مهمتان من أيام سابقة} few{{count} مهام من أيام سابقة} many{{count} مهمة من أيام سابقة} other{{count} مهمة من أيام سابقة}}",
+  "@tasksEarlierDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "tasksSyncing": "جارٍ المزامنة…",
+  "tasksSyncFailed": "تعذّرت المزامنة؛ تغييراتك محفوظة على هذا الجهاز وستُعاد المحاولة تلقائيًا.",
+  "tasksConflictView": "عرض الاختلافات",
+  "tasksConflictsTitle": "اختلافات المزامنة",
+  "tasksConflictsBack": "العودة إلى المهام",
+  "tasksConflictEntry": "مهمة",
+  "tasksConflictActive": "النسخة النشطة",
+  "tasksConflictSaved": "النسخة المحفوظة",
+  "tasksConflictsFooter": "للعرض فقط؛ لا يوجد إجراء.",
+  "tasksAllDone": "أنجزت كل مهام اليوم",
+  "tasksAllDoneBody": "يوم مرتب. خذ استراحة، أو جهّز شيئًا للغد.",
+  "tasksOverdueEmpty": "لا مهام متأخرة",
+  "tasksOverdueEmptyBody": "كل مهامك المفتوحة في موعدها.",
+  "tasksCompletedEmpty": "لا مهام مكتملة بعد",
+  "tasksCompletedEmptyBody": "تظهر هنا المهام التي تنجزها.",
+  "tasksCategoryEmptyToday": "لا مهام في «{category}» اليوم",
+  "@tasksCategoryEmptyToday": {
+    "placeholders": {
+      "category": {"type": "String"}
+    }
+  },
+  "tasksCategoryEmpty": "لا مهام في «{category}»",
+  "@tasksCategoryEmpty": {
+    "placeholders": {
+      "category": {"type": "String"}
+    }
+  },
+  "tasksClearCategory": "مسح التصنيف",
+  "tasksFailureBody": "مهامك محفوظة على هذا الجهاز؛ حاول مرة أخرى.",
+  "taskSaveFailed": "تعذّر الحفظ. حاول مرة أخرى.",
+  "taskStaleDay": "بدأ يوم جديد فتحدّثت القائمة، ولم يُحفظ الإنجاز. حاول مرة أخرى.",
+  "taskToastCompletedXp": "أحسنت! +{xp} XP",
+  "@taskToastCompletedXp": {
+    "placeholders": {
+      "xp": {"type": "int"}
+    }
+  },
+  "taskToastCompleted": "اكتملت المهمة",
+  "taskUndo": "تراجع",
+  "tasksMoreActions": "إجراءات أخرى",
+  "taskEditAction": "تعديل",
+  "taskMovePriority": "نقل الأولوية",
+  "taskCompleteAction": "إنجاز المهمة",
+  "taskPointsKept": "نقاط الإنجاز تبقى محفوظة، ولا تتكرر عند الإنجاز مرة أخرى.",
+  "taskChangedElsewhere": "تغيّرت هذه المهمة على جهاز آخر. تعديلاتك هنا باقية، و«حفظ» يعتمدها.",
+  "taskTodayDay": "اليوم، {day}",
+  "@taskTodayDay": {
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "taskNoTime": "بلا وقت",
+  "taskNoDeadline": "بلا موعد",
+  "taskMoreDetailsHint": "الوصف، الموعد، المدة، الخطوات",
+  "taskStepCheck": "تحديد الخطوة",
+  "taskStepText": "نص الخطوة",
+  "taskDeleteTask": "حذف المهمة",
+  "taskDeleteQuestion": "حذف هذه المهمة؟",
+  "taskDiscardQuestion": "تجاهل التغييرات؟",
+  "taskDiscard": "تجاهل",
+  "taskKeepEditing": "متابعة التعديل",
+  "taskSaving": "جارٍ الحفظ…",
+  "taskClose": "إغلاق",
+  "taskMinutesShort": "{count} د",
+  "@taskMinutesShort": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "taskDeadlineMeta": "الموعد النهائي {when}",
+  "@taskDeadlineMeta": {
+    "placeholders": {
+      "when": {"type": "String"}
+    }
+  },
+  "taskOverdueWeekday": "من يوم {weekday}",
+  "@taskOverdueWeekday": {
+    "placeholders": {
+      "weekday": {"type": "String"}
+    }
+  },
+  "taskOverdueDate": "من {date}",
+  "@taskOverdueDate": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "taskOverdueDeadline": "انتهى الموعد {time}",
+  "@taskOverdueDeadline": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "tasksDayPattern": "EEEE d MMMM",
+  "taskDayTime": "{day}، {time}",
+  "@taskDayTime": {
+    "placeholders": {
+      "day": {"type": "String"},
+      "time": {"type": "String"}
+    }
+  },
+  "taskXpBadge": "+{xp} XP",
+  "@taskXpBadge": {
+    "placeholders": {
+      "xp": {"type": "int"}
+    }
+  },
   "habitsTitle": "العادات",
   "habitsEmpty": "لا توجد عادات بعد",
   "habitsCreate": "عادة جديدة",

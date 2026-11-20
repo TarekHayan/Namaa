@@ -114,13 +114,11 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get tasksTitle => 'Tasks';
 
   @override
-  String get tasksEmptyHint => 'Add a task to start organizing your day.';
+  String get tasksEmptyHint =>
+      'Type your first task in the field above and press Enter, or open the full form.';
 
   @override
   String get tasksFilterToday => 'Today';
-
-  @override
-  String get tasksFilterUrgent => 'Urgent';
 
   @override
   String get tasksFilterAll => 'All';
@@ -129,22 +127,10 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get tasksFilterCompleted => 'Completed';
 
   @override
-  String get tasksFilterHistory => 'History';
-
-  @override
   String get tasksFilterOverdue => 'Overdue';
 
   @override
-  String get tasksViewList => 'List';
-
-  @override
-  String get tasksViewMatrix => 'Matrix';
-
-  @override
   String get tasksCategoryFilter => 'Category';
-
-  @override
-  String get tasksAllCategories => 'All Categories';
 
   @override
   String get taskCategoryWork => 'Work';
@@ -210,13 +196,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get taskChecklistTitle => 'Checklist';
 
   @override
-  String get taskChecklistNewHint => 'Add a step';
-
-  @override
   String get taskChecklistAdd => 'Add step';
-
-  @override
-  String get taskChecklistSave => 'Save step';
 
   @override
   String get taskChecklistRemove => 'Remove step';
@@ -239,12 +219,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get taskMoreDetails => 'More details';
 
   @override
-  String get taskLessDetails => 'Less details';
-
-  @override
-  String get taskMatrixLabel => 'Eisenhower Matrix';
-
-  @override
   String get taskTitleLabel => 'Title';
 
   @override
@@ -254,13 +228,10 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get taskDescriptionLabel => 'Description';
 
   @override
-  String get taskDescriptionHint => 'Add optional notes or details...';
+  String get taskDescriptionHint => 'Optional';
 
   @override
   String get taskDurationLabel => 'Estimated Duration (minutes)';
-
-  @override
-  String get taskDurationHint => '30';
 
   @override
   String get taskScheduledDateLabel => 'Scheduled Date';
@@ -270,12 +241,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get taskDeadlineLabel => 'Deadline';
-
-  @override
-  String get taskDateTodayDefault => 'Today (default)';
-
-  @override
-  String get taskNotSet => 'Not set';
 
   @override
   String get taskClear => 'Clear';
@@ -293,26 +258,238 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get taskDurationInvalid => 'Duration must be positive';
 
   @override
-  String get taskDurationUnit => 'min';
-
-  @override
   String get tasksEmpty => 'No tasks yet';
 
   @override
-  String get tasksLoading => 'Loading tasks...';
-
-  @override
-  String get tasksFailure => 'Failed to load tasks';
+  String get tasksFailure => 'Could not load tasks.';
 
   @override
   String get tasksConflictNotice =>
-      'Sync conflict detected. Local changes are preserved beside remote changes.';
+      'Two versions of one task differ between your devices.';
 
   @override
-  String get tasksActiveLocal => 'Local version';
+  String get tasksLoading => 'Loading tasks…';
 
   @override
-  String get tasksRetainedRemote => 'Remote version';
+  String get tasksQuickAdd => 'Add a task…';
+
+  @override
+  String get tasksQuickAddButton => 'Add';
+
+  @override
+  String get tasksQuickAddDetails => 'Task with full details';
+
+  @override
+  String get tasksFilters => 'Filter tasks';
+
+  @override
+  String tasksTodayHeading(String date) {
+    return 'Today · $date';
+  }
+
+  @override
+  String get tasksHeadingOverdue =>
+      'Overdue · open from earlier days or past their deadline';
+
+  @override
+  String tasksProgress(int done, int total) {
+    return '$done of $total done';
+  }
+
+  @override
+  String get tasksCompletedToday => 'Completed today';
+
+  @override
+  String tasksEarlierDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tasks from earlier days',
+      one: '1 task from an earlier day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tasksSyncing => 'Syncing…';
+
+  @override
+  String get tasksSyncFailed =>
+      'Sync failed; your changes are saved on this device and will retry automatically.';
+
+  @override
+  String get tasksConflictView => 'View differences';
+
+  @override
+  String get tasksConflictsTitle => 'Sync differences';
+
+  @override
+  String get tasksConflictsBack => 'Back to Tasks';
+
+  @override
+  String get tasksConflictEntry => 'Task';
+
+  @override
+  String get tasksConflictActive => 'Active version';
+
+  @override
+  String get tasksConflictSaved => 'Saved version';
+
+  @override
+  String get tasksConflictsFooter => 'View only; there is no action to take.';
+
+  @override
+  String get tasksAllDone => 'All of today’s tasks are done';
+
+  @override
+  String get tasksAllDoneBody =>
+      'A tidy day. Take a break, or prepare something for tomorrow.';
+
+  @override
+  String get tasksOverdueEmpty => 'No overdue tasks';
+
+  @override
+  String get tasksOverdueEmptyBody => 'All your open tasks are on time.';
+
+  @override
+  String get tasksCompletedEmpty => 'No completed tasks yet';
+
+  @override
+  String get tasksCompletedEmptyBody => 'Tasks you complete appear here.';
+
+  @override
+  String tasksCategoryEmptyToday(String category) {
+    return 'No $category tasks today';
+  }
+
+  @override
+  String tasksCategoryEmpty(String category) {
+    return 'No $category tasks';
+  }
+
+  @override
+  String get tasksClearCategory => 'Clear category';
+
+  @override
+  String get tasksFailureBody =>
+      'Your tasks are saved on this device; try again.';
+
+  @override
+  String get taskSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String get taskStaleDay =>
+      'A new day started and the list refreshed, so the completion was not saved. Try again.';
+
+  @override
+  String taskToastCompletedXp(int xp) {
+    return 'Well done! +$xp XP';
+  }
+
+  @override
+  String get taskToastCompleted => 'Task completed';
+
+  @override
+  String get taskUndo => 'Undo';
+
+  @override
+  String get tasksMoreActions => 'More actions';
+
+  @override
+  String get taskEditAction => 'Edit';
+
+  @override
+  String get taskMovePriority => 'Move priority';
+
+  @override
+  String get taskCompleteAction => 'Complete task';
+
+  @override
+  String get taskPointsKept =>
+      'Your completion points stay, and are not given again if you complete it again.';
+
+  @override
+  String get taskChangedElsewhere =>
+      'This task changed on another device. Your edits here stay, and “Save” keeps them.';
+
+  @override
+  String taskTodayDay(String day) {
+    return 'Today, $day';
+  }
+
+  @override
+  String get taskNoTime => 'No time';
+
+  @override
+  String get taskNoDeadline => 'No deadline';
+
+  @override
+  String get taskMoreDetailsHint => 'Description, deadline, duration, steps';
+
+  @override
+  String get taskStepCheck => 'Check step';
+
+  @override
+  String get taskStepText => 'Step text';
+
+  @override
+  String get taskDeleteTask => 'Delete task';
+
+  @override
+  String get taskDeleteQuestion => 'Delete this task?';
+
+  @override
+  String get taskDiscardQuestion => 'Discard changes?';
+
+  @override
+  String get taskDiscard => 'Discard';
+
+  @override
+  String get taskKeepEditing => 'Keep editing';
+
+  @override
+  String get taskSaving => 'Saving…';
+
+  @override
+  String get taskClose => 'Close';
+
+  @override
+  String taskMinutesShort(int count) {
+    return '$count min';
+  }
+
+  @override
+  String taskDeadlineMeta(String when) {
+    return 'Due $when';
+  }
+
+  @override
+  String taskOverdueWeekday(String weekday) {
+    return 'From $weekday';
+  }
+
+  @override
+  String taskOverdueDate(String date) {
+    return 'From $date';
+  }
+
+  @override
+  String taskOverdueDeadline(String time) {
+    return 'Deadline was $time';
+  }
+
+  @override
+  String get tasksDayPattern => 'EEE d MMM';
+
+  @override
+  String taskDayTime(String day, String time) {
+    return '$day, $time';
+  }
+
+  @override
+  String taskXpBadge(int xp) {
+    return '+$xp XP';
+  }
 
   @override
   String get habitsTitle => 'Habits';
@@ -919,9 +1096,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get dashboardMindMapsHint => 'Turn ideas into clear paths';
 
   @override
-  String get dashboardPreviewTitle => 'Coming into focus';
-
-  @override
   String get dashboardPreviewDescription =>
       'A glimpse of the spaces we are building next.';
 
@@ -960,9 +1134,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get dashboardFinance => 'Personal finances';
-
-  @override
-  String get dashboardNavFinance => 'Finance';
 
   @override
   String get dashboardFinanceDetail => 'Monthly goal · 4,250 / 8,000';
@@ -1135,6 +1306,14 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get dashboardAdhkarQiyam => 'Qiyam & Witr';
 
   @override
+  String dashboardTrackAdhkarSubtitle(String morning, String evening) {
+    return 'Morning $morning · Evening $evening';
+  }
+
+  @override
+  String get dashboardTrackQiyamRecorded => 'Recorded';
+
+  @override
   String get dashboardReflectionTitle => 'Daily Reflection';
 
   @override
@@ -1143,9 +1322,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get dashboardReflectionAction => 'Write reflection';
-
-  @override
-  String get dashboardHome => 'Home';
 
   @override
   String get dashboardTrack => 'Track';
@@ -1249,9 +1425,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get dashboardHijriDhuAlHijjah => 'Dhu al-Hijjah';
 
   @override
-  String get dashboardComingSoonTrackTitle => 'Track';
-
-  @override
   String get dashboardComingSoonPrayerTitle => 'Prayer';
 
   @override
@@ -1271,13 +1444,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get dashboardComingSoonFinanceTitle => 'Finance';
-
-  @override
-  String get dashboardComingSoonDescription =>
-      'This space is being prepared and will be available soon.';
-
-  @override
-  String get dashboardBackToHome => 'Back to Home';
 
   @override
   String get prayerSaveFailed => 'Could not save. Try again.';
@@ -1477,6 +1643,12 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get prayerSignInRequired => 'Open Prayer after signing in.';
 
   @override
+  String get adhkarSignInRequired => 'Open Adhkar after signing in.';
+
+  @override
+  String get qiyamSignInRequired => 'Open Night prayer after signing in.';
+
+  @override
   String get prayerStatusOnTime => 'On time';
 
   @override
@@ -1527,16 +1699,17 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get prayerSettingsSave => 'Save';
 
   @override
-  String get adhkarTitle => 'Adhkar & Remembrance';
+  String get adhkarTitle => 'Adhkar';
 
   @override
-  String get adhkarSubtitle => 'Authentic Morning and Evening supplications';
+  String get adhkarSubtitle =>
+      'Morning and evening adhkar from authentic hadith';
 
   @override
-  String get adhkarTabMorning => 'Morning Adhkar';
+  String get adhkarTabMorning => 'Morning';
 
   @override
-  String get adhkarTabEvening => 'Evening Adhkar';
+  String get adhkarTabEvening => 'Evening';
 
   @override
   String adhkarProgress(String list, int count, int total) {
@@ -1549,53 +1722,13 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   }
 
   @override
-  String adhkarCompletedSummary(int completed) {
-    String _temp0 = intl.Intl.pluralLogic(
-      completed,
-      locale: localeName,
-      other: '$completed items completed',
-      one: 'One item completed',
-      zero: 'No completed items yet',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String adhkarStartsAt(String time) {
-    return 'Its time starts at $time';
+    return 'Starts at $time';
   }
 
   @override
   String get adhkarSetupPrompt =>
-      'Set up the Prayer location so the Adhkar times apply';
-
-  @override
-  String get adhkarVirtueAndSource => 'Virtue & Hadith Reference';
-
-  @override
-  String get adhkarVirtueLabel => 'Virtue:';
-
-  @override
-  String get adhkarSourceLabel => 'Source:';
-
-  @override
-  String get adhkarResetTooltip => 'Reset Counter';
-
-  @override
-  String adhkarTarget(int count, int target) {
-    return 'Target $count / $target';
-  }
-
-  @override
-  String get adhkarTapToCount => 'Tap to Count';
-
-  @override
-  String adhkarTapToCountN(int count) {
-    return 'Tap to Count ($count)';
-  }
-
-  @override
-  String get adhkarCompleted => 'Completed';
+      'Turn on prayer location so adhkar times apply';
 
   @override
   String adhkarCountSemantic(int count, int target) {
@@ -1604,56 +1737,323 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String adhkarStreak(int days) {
-    return 'Streak: $days days';
+    return 'Day streak: $days';
   }
 
   @override
-  String get adhkarSetComplete => 'Set complete! +15 XP';
+  String get quranAttribution =>
+      'Quran text and font: King Fahd Glorious Quran Printing Complex (KFGQPC), Madinah Mushaf, Hafs — provided through the Quran Foundation.';
 
   @override
-  String get adhkarContentUnavailable =>
-      'The Adhkar content could not be loaded.';
+  String get myAdhkarTab => 'My adhkar';
+
+  @override
+  String get myAdhkarHeading => 'Your own adhkar and duas';
+
+  @override
+  String get myAdhkarNote =>
+      'Your personal collection. The app does not review it, and it has no points or streak.';
+
+  @override
+  String get myAdhkarLoadFailed => 'Your collection could not be loaded.';
+
+  @override
+  String get myAdhkarCreateGroup => 'Create group';
+
+  @override
+  String get myAdhkarCreateGroupDisabled =>
+      'You have reached the limit: 100 groups.';
+
+  @override
+  String myAdhkarGroupEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count adhkar',
+      one: '1 dhikr',
+      zero: 'No adhkar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myAdhkarRename => 'Rename';
+
+  @override
+  String get myAdhkarDelete => 'Delete';
+
+  @override
+  String get myAdhkarGroupSheetTitleCreate => 'Create group';
+
+  @override
+  String get myAdhkarGroupSheetTitleRename => 'Rename group';
+
+  @override
+  String get myAdhkarGroupNameLabel => 'Group name';
+
+  @override
+  String myAdhkarCounter(int used, int limit) {
+    return '$used / $limit';
+  }
+
+  @override
+  String get myAdhkarGroupNameInvalid => 'Enter a name of 1 to 60 characters.';
+
+  @override
+  String get myAdhkarGroupDeleteTitle => 'Delete this group?';
+
+  @override
+  String myAdhkarGroupDeleteBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count adhkar will be deleted.',
+      one: 'One dhikr will be deleted.',
+      zero: 'No adhkar will be deleted.',
+    );
+    return '$_temp0 Adhkar that are also in other groups stay there.';
+  }
+
+  @override
+  String get myAdhkarCancel => 'Cancel';
+
+  @override
+  String get myAdhkarSave => 'Save';
+
+  @override
+  String get myAdhkarEmptyTitle => 'Start your own group';
+
+  @override
+  String get myAdhkarEmptyBody =>
+      'Create groups like “Fajr”, “Ramadan” and “Duas for distress”, then save your duas and adhkar in them.';
+
+  @override
+  String get myAdhkarAdd => 'Add';
+
+  @override
+  String get myAdhkarAddDisabled => 'You have reached the limit: 1000 adhkar.';
+
+  @override
+  String get myAdhkarGroupEmpty =>
+      'No adhkar in this group yet. Use “Add” to save your first one.';
+
+  @override
+  String get myAdhkarBackToGroups => 'Back to groups';
+
+  @override
+  String myAdhkarOtherGroups(String names) {
+    return 'Also in: $names';
+  }
+
+  @override
+  String get myAdhkarEdit => 'Edit';
+
+  @override
+  String get myAdhkarCopy => 'Copy';
+
+  @override
+  String get myAdhkarCopied => 'Copied';
+
+  @override
+  String get myAdhkarEntrySheetTitleAdd => 'Add a dhikr or dua';
+
+  @override
+  String get myAdhkarEntrySheetTitleEdit => 'Edit dhikr or dua';
+
+  @override
+  String get myAdhkarTextLabel => 'Text';
+
+  @override
+  String get myAdhkarTextHint => 'The supplication or dhikr text';
+
+  @override
+  String get myAdhkarSourceLabel => 'Source (optional)';
+
+  @override
+  String get myAdhkarSourceHint => 'A book, a scholar or a link';
+
+  @override
+  String get myAdhkarGroupsLabel => 'Groups';
+
+  @override
+  String get myAdhkarTextInvalid => 'Enter text of 1 to 2000 characters.';
+
+  @override
+  String get myAdhkarSourceInvalid =>
+      'The source can have at most 500 characters.';
+
+  @override
+  String get myAdhkarGroupSetInvalid => 'Choose at least one group.';
+
+  @override
+  String get myAdhkarGroupDeleted => 'That group was deleted.';
+
+  @override
+  String get myAdhkarItemDeleted => 'That dhikr was deleted.';
+
+  @override
+  String get myAdhkarGroupUnknown => 'That group no longer exists.';
+
+  @override
+  String get myAdhkarItemUnknown => 'That dhikr no longer exists.';
+
+  @override
+  String get myAdhkarSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String get myAdhkarEntryDeleteTitle => 'Delete this dhikr?';
+
+  @override
+  String get myAdhkarEntryDeleteBody =>
+      'It will be deleted from all its groups on all your devices, and cannot be restored.';
+
+  @override
+  String get adhkarContentUnavailable => 'Could not load the adhkar content.';
 
   @override
   String get adhkarCountingLocked =>
-      'The times are unavailable; counting is paused until they return.';
+      'Prayer times are not available right now; counting is paused until they return.';
 
   @override
-  String get adhkarOpenPrayerSetup => 'Set up Prayer location';
+  String get adhkarOpenPrayerSetup => 'Set up prayer location';
 
   @override
-  String get qiyamTitle => 'Qiyam Al-Layl';
+  String get adhkarListMorning => 'Morning adhkar';
 
   @override
-  String get qiyamSubtitle => 'Night prayer & intimate supplication';
+  String get adhkarListEvening => 'Evening adhkar';
+
+  @override
+  String adhkarDoneCount(int count) {
+    return '$count complete';
+  }
+
+  @override
+  String get adhkarStart => 'Start';
+
+  @override
+  String adhkarContinueFrom(int position) {
+    return 'Continue from dhikr $position';
+  }
+
+  @override
+  String get adhkarReadAgain => 'Read the list again';
+
+  @override
+  String get adhkarCompleteTitle => 'Adhkar complete!';
+
+  @override
+  String get adhkarPoints => '+15 points';
+
+  @override
+  String get adhkarListButton => 'Adhkar list';
+
+  @override
+  String get adhkarClose => 'Close';
+
+  @override
+  String get adhkarResetCount => 'Reset count';
+
+  @override
+  String get adhkarVirtue => 'Virtue of this dhikr';
+
+  @override
+  String get adhkarDone => 'Done';
+
+  @override
+  String get adhkarNext => 'Next';
+
+  @override
+  String adhkarRepeat(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times',
+      two: 'Twice',
+      one: 'Once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adhkarPosition(int position, int total) {
+    return '$position | $total';
+  }
+
+  @override
+  String get adhkarBackToAdhkar => 'Back to Adhkar';
+
+  @override
+  String get adhkarRetry => 'Try again';
+
+  @override
+  String get adhkarResetTitle => 'Reset this count?';
+
+  @override
+  String get adhkarResetBody =>
+      'The count for this dhikr will go back to zero.';
+
+  @override
+  String get adhkarResetConfirm => 'Reset';
+
+  @override
+  String get adhkarKeyCount => 'Count';
+
+  @override
+  String get adhkarKeyMove => 'Move';
+
+  @override
+  String get adhkarPreviousItem => 'Previous dhikr';
+
+  @override
+  String get adhkarNextItem => 'Next dhikr';
+
+  @override
+  String get myAdhkarMenuLabel => 'Options';
+
+  @override
+  String adhkarSyncToday(String time) {
+    return 'Today $time';
+  }
+
+  @override
+  String adhkarSyncYesterday(String time) {
+    return 'Yesterday $time';
+  }
+
+  @override
+  String get qiyamTitle => 'Night prayer';
+
+  @override
+  String get qiyamSubtitle => 'Prayer of the night and quiet supplication';
 
   @override
   String qiyamLastThird(String time) {
-    return 'Last 1/3 of Night $time';
+    return 'Last third of the night $time';
   }
 
   @override
   String get qiyamLastThirdUnavailable =>
-      'The last third of the night cannot be computed now';
+      'Cannot work out the last third of the night right now';
 
   @override
-  String get qiyamOpenPrayerSetup => 'Set up Prayer location';
+  String get qiyamOpenPrayerSetup => 'Set up prayer location';
 
   @override
   String get qiyamDidYouPray => 'Did you pray Qiyam tonight?';
 
   @override
   String get qiyamBestTime =>
-      'The best time for Qiyam is the last third of the night before Fajr.';
+      'The best time for Qiyam is the last third of the night, before Fajr.';
 
   @override
-  String get qiyamYesXp => 'Yes, Alhamdulillah (+30 XP)';
+  String get qiyamYesXp => 'Yes, praise be to God (+30 points)';
 
   @override
   String get qiyamNo => 'Not yet';
 
   @override
-  String get qiyamRakahsLabel => 'Number of Rak\'ahs';
+  String get qiyamRakahsLabel => 'Number of rak’ahs';
 
   @override
   String qiyamRakahsCount(int count) {
@@ -1670,20 +2070,20 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   }
 
   @override
-  String get qiyamStartTime => 'Start Time';
+  String get qiyamStartTime => 'Start time';
 
   @override
-  String get qiyamEndTime => 'End Time';
+  String get qiyamEndTime => 'End time';
 
   @override
-  String get qiyamWitr => 'Include Witr Prayer';
+  String get qiyamWitr => 'I prayed Witr';
 
   @override
-  String get qiyamNotesLabel => 'Reflection / Duas made';
+  String get qiyamNotesLabel => 'Thoughts and supplication';
 
   @override
   String get qiyamNotesPlaceholder =>
-      'Special supplications or reflections (optional)';
+      'Private thoughts or supplications (optional)';
 
   @override
   String qiyamNoteCounter(int count) {
@@ -1692,7 +2092,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get qiyamSupplicationsTitle =>
-      'Recommended Supplication in Sujood & Qunoot';
+      'Transmitted supplications for prostration and Qunut';
 
   @override
   String get qiyamSaving => 'Saving…';
@@ -1705,17 +2105,14 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get qiyamNightInvalidRakahs =>
-      'Choose a valid rak\'ah count: 2, 4, 8 or 11.';
-
-  @override
-  String get qiyamNightInvalidTime => 'Enter a valid 24-hour time, like 02:41.';
+      'Choose a whole number of rak’ahs (2, 4, 8 or 11).';
 
   @override
   String get qiyamNightNoteTooLong => 'The note is longer than 500 characters.';
 
   @override
   String get qiyamNightNotPerformedDetails =>
-      'Details cannot be saved with a \"Not yet\" answer.';
+      'Details are not kept with the answer “Not yet”.';
 
   @override
   String get qiyamNightChanged =>
@@ -1723,13 +2120,13 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get qiyamRecordingLocked =>
-      'The times are unavailable; recording is paused until they return.';
+      'Times are not available right now; recording is paused until they return.';
 
   @override
-  String get qiyamReadOnly => 'This night\'s record is read-only.';
+  String get qiyamReadOnly => 'This night’s record is view only.';
 
   @override
-  String get qiyamXpEarned => 'Qiyam complete! +30 XP';
+  String get qiyamXpEarned => 'Qiyam complete! +30 points';
 
   @override
   String qiyamStreak(int nights) {
@@ -1737,19 +2134,19 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   }
 
   @override
-  String get qiyamStreakFailed => 'Could not load the streak.';
+  String get qiyamStreakFailed => 'Could not load the Qiyam streak.';
 
   @override
   String get qiyamHistoryTitle => 'Previous nights';
 
   @override
   String qiyamHistoryPrayedWithWitr(int count) {
-    return 'Prayed · $count rak\'ahs · Witr';
+    return 'Prayed · $count rak’ahs · with Witr';
   }
 
   @override
   String qiyamHistoryPrayed(int count) {
-    return 'Prayed · $count rak\'ahs';
+    return 'Prayed · $count rak’ahs';
   }
 
   @override
@@ -1762,5 +2159,239 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get qiyamHistoryLoadMore => 'Load more';
 
   @override
-  String get qiyamHistoryFailed => 'Could not load the previous nights.';
+  String get qiyamHistoryFailed => 'Could not load previous nights.';
+
+  @override
+  String get qiyamSegYes => 'Yes';
+
+  @override
+  String get qiyamNoCalm =>
+      'There is still time; you can change your answer to “Yes” at any point tonight.';
+
+  @override
+  String get qiyamDetailsTitle => 'Details (optional)';
+
+  @override
+  String get qiyamSupplicationWitr => 'Witr supplication';
+
+  @override
+  String get qiyamSupplicationQunut => 'Qunut';
+
+  @override
+  String get qiyamShowAll => 'Show all';
+
+  @override
+  String get qiyamShowLess => 'Show less';
+
+  @override
+  String get qiyamPickTime => 'Pick a time';
+
+  @override
+  String qiyamTimeOutsideWindow(String isha, String fajr) {
+    return 'Pick a time between Isha ($isha) and Fajr ($fajr).';
+  }
+
+  @override
+  String get qiyamEndAfterStart => 'The end time comes after the start time.';
+
+  @override
+  String get qiyamStartBeforeEnd => 'The start time comes before the end time.';
+
+  @override
+  String get qiyamNightDetailsTitle => 'Night details';
+
+  @override
+  String get qiyamDetailStatus => 'Status';
+
+  @override
+  String get qiyamDetailWitr => 'Witr';
+
+  @override
+  String get qiyamDetailPrayed => 'Prayed';
+
+  @override
+  String get qiyamDetailNo => 'No';
+
+  @override
+  String get qiyamClose => 'Close';
+
+  @override
+  String get qiyamNoNote => 'No note';
+
+  @override
+  String get qiyamConflictBack => 'Back to Qiyam';
+
+  @override
+  String get qiyamConflictTonight => 'Qiyam · Tonight';
+
+  @override
+  String qiyamConflictNight(String date) {
+    return 'Qiyam · $date';
+  }
+
+  @override
+  String qiyamConflictAnswerYes(int count) {
+    return 'Yes · $count rak’ahs';
+  }
+
+  @override
+  String qiyamConflictAnswerYesWitr(int count) {
+    return 'Yes · $count rak’ahs · with Witr';
+  }
+
+  @override
+  String get adhkarConflicts => 'Sync differences';
+
+  @override
+  String get adhkarConflictActive => 'Active version';
+
+  @override
+  String get adhkarConflictRetained => 'Saved version';
+
+  @override
+  String get adhkarConflictReadOnly => 'View only; there is no action to take.';
+
+  @override
+  String adhkarConflictCount(int count) {
+    return 'Count: $count';
+  }
+
+  @override
+  String get qiyamConflicts => 'Sync differences';
+
+  @override
+  String get qiyamConflictActive => 'Active version';
+
+  @override
+  String get qiyamConflictRetained => 'Saved version';
+
+  @override
+  String get qiyamConflictReadOnly => 'View only; there is no action to take.';
+
+  @override
+  String get adhkarConflictListMorning => 'Morning adhkar';
+
+  @override
+  String get adhkarConflictListEvening => 'Evening adhkar';
+
+  @override
+  String get myAdhkarConflictGroup => 'My adhkar · Group';
+
+  @override
+  String get myAdhkarConflictEntry => 'My adhkar · Dhikr';
+
+  @override
+  String get myAdhkarConflictDeleted => 'Deleted';
+
+  @override
+  String adhkarConflictItem(int position) {
+    return 'Dhikr $position';
+  }
+
+  @override
+  String get worldHome => 'Home';
+
+  @override
+  String get worldAchieve => 'Achieve';
+
+  @override
+  String get worldSerenity => 'Serenity';
+
+  @override
+  String get worldBalance => 'Balance';
+
+  @override
+  String get worldWellbeing => 'Wellbeing';
+
+  @override
+  String get tabOverview => 'Overview';
+
+  @override
+  String get tabTasks => 'Tasks';
+
+  @override
+  String get tabMatrix => 'Matrix';
+
+  @override
+  String get tabHabits => 'Habits';
+
+  @override
+  String get tabMindMaps => 'Maps';
+
+  @override
+  String get tabFocus => 'Focus';
+
+  @override
+  String get tabTimes => 'Times';
+
+  @override
+  String get tabAdhkar => 'Adhkar';
+
+  @override
+  String get tabQiyam => 'Qiyam';
+
+  @override
+  String get tabQuran => 'Quran';
+
+  @override
+  String get tabCounters => 'Counters';
+
+  @override
+  String get frameCollapse => 'Collapse side bar';
+
+  @override
+  String get frameExpand => 'Expand side bar';
+
+  @override
+  String get framePoints => 'Your total points';
+
+  @override
+  String get frameWellbeingLater => 'Wellbeing · later';
+
+  @override
+  String get frameChecking => 'Checking your account';
+
+  @override
+  String get frameNotFoundTitle => 'We couldn\'t find this page';
+
+  @override
+  String get frameNotFoundBody => 'It may have moved or no longer exists.';
+
+  @override
+  String get frameBackHome => 'Back to Home';
+
+  @override
+  String get soonAchieveTitle => 'Achieve overview is coming soon';
+
+  @override
+  String get soonAchieveBody =>
+      'Your day\'s tasks and habits in one place. Nothing to do here yet.';
+
+  @override
+  String get soonFocusTitle => 'Focus is coming soon';
+
+  @override
+  String get soonFocusBody =>
+      'Calm focus sessions for your tasks. Nothing to do here yet.';
+
+  @override
+  String get soonQuranTitle => 'Quran is coming soon';
+
+  @override
+  String get soonQuranBody =>
+      'Quran reading and your daily portion in one place. Nothing to do here yet.';
+
+  @override
+  String get soonCountersTitle => 'Counters are coming soon';
+
+  @override
+  String get soonCountersBody =>
+      'Tasbih and free dhikr counters. Nothing to do here yet.';
+
+  @override
+  String get soonBalanceTitle => 'Balance is coming soon';
+
+  @override
+  String get soonBalanceBody =>
+      'Expenses, income and budgets in one place. Nothing to do here yet.';
 }

@@ -85,12 +85,18 @@ class _OwnerState extends State<_Owner> {
   }
 
   @override
-  Widget build(BuildContext context) => TasksScreen(
-    cubit: cubit,
-    accountId: widget.accountId,
-    stringsResolver: resolveTasksStrings,
-    entryIntent: OwnerEntryIntentScope.maybeOf(context),
-  );
+  Widget build(BuildContext context) {
+    final intent = OwnerEntryIntentScope.maybeOf(context);
+    return TasksScreen(
+      cubit: cubit,
+      accountId: widget.accountId,
+      stringsResolver: resolveTasksStrings,
+      entryIntent: intent,
+      view: intent == OwnerEntryIntent.taskMatrix
+          ? TasksView.matrix
+          : TasksView.list,
+    );
+  }
 }
 
 void main() {
@@ -134,7 +140,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('enter_matrix')));
     await tester.pumpAndSettle();
-    expect(find.byKey(kTasksMatrixToggleKey), findsOneWidget);
+    expect(find.byKey(kTasksCategoryFilterKey), findsOneWidget);
+    expect(find.byKey(kTasksTodayFilterKey), findsNothing);
     expect(find.byType(GridView), findsOneWidget);
     expect(find.text('Owner overdue work'), findsOneWidget);
     await tester.pump();

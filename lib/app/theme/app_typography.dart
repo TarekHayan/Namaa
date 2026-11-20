@@ -31,6 +31,9 @@ enum AppTextRole {
 
   /// 12 / 16, medium: captions and the bottom-bar labels.
   caption,
+
+  /// 12 / 16, bold: tags, badges and group labels.
+  captionStrong,
 }
 
 abstract final class AppTypography {
@@ -147,6 +150,11 @@ abstract final class AppTypography {
       fontSize: 12,
       height: 16 / 12,
       fontWeight: FontWeight.w500,
+    ),
+    AppTextRole.captionStrong: TextStyle(
+      fontSize: 12,
+      height: 16 / 12,
+      fontWeight: FontWeight.w700,
     ),
   };
 }

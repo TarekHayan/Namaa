@@ -126,7 +126,7 @@ class AppInlineConfirmation extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
-    required this.body,
+    this.body,
     required this.confirmLabel,
     required this.cancelLabel,
     required this.onConfirm,
@@ -138,7 +138,10 @@ class AppInlineConfirmation extends StatelessWidget {
 
   final String title;
   final String? subtitle;
-  final String body;
+
+  /// The explanation under the title; none when the title and the subtitle
+  /// say it all.
+  final String? body;
   final String confirmLabel;
   final String cancelLabel;
   final VoidCallback onConfirm;
@@ -178,11 +181,13 @@ class AppInlineConfirmation extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: 10),
-          Text(
-            body,
-            style: AppTypography.role(AppTextRole.label, colors.textPrimary),
-          ),
+          if (body != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              body!,
+              style: AppTypography.role(AppTextRole.label, colors.textPrimary),
+            ),
+          ],
           const SizedBox(height: 14),
           AppButtonPair(
             primary: AppButton(

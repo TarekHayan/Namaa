@@ -365,6 +365,23 @@ void main() {
       });
     }
 
+    testWidgets('the body is optional', (tester) async {
+      await pumpShared(
+        tester,
+        AppInlineConfirmation(
+          title: 'Delete this task?',
+          subtitle: 'Pay the bill',
+          confirmLabel: 'Delete',
+          cancelLabel: 'Cancel',
+          onConfirm: () {},
+          onCancel: () {},
+        ),
+      );
+      expect(find.text('Delete this task?'), findsOneWidget);
+      expect(find.text('Pay the bill'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+    });
+
     testWidgets('busy disables both actions; the subtitle follows its text', (
       tester,
     ) async {
@@ -449,6 +466,50 @@ void main() {
           expect(find.byKey(const Key('toast_bar')), findsNothing);
         },
       );
+    }
+
+    for (final (name, brightness, direction) in kSharedMatrix) {
+      testWidgets('an action runs once, dismisses and stays for its '
+          'duration ($name)', (tester) async {
+        var undone = 0;
+        await pumpShared(
+          tester,
+          Builder(
+            builder: (context) => TextButton(
+              key: const Key('toast'),
+              onPressed: () => AppToast.of(context).show(
+                'Done',
+                key: const Key('toast_bar'),
+                icon: AppIcons.undo,
+                actionLabel: 'Undo',
+                actionKey: const Key('toast_action'),
+                duration: const Duration(seconds: 5),
+                onAction: () => undone++,
+              ),
+              child: const Text('go'),
+            ),
+          ),
+          brightness: brightness,
+          direction: direction,
+        );
+        await tester.tap(find.byKey(const Key('toast')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byIcon(AppIcons.undo), findsOneWidget);
+        expect(find.byIcon(AppIcons.check), findsNothing);
+        expect(
+          tester.getSize(find.byKey(const Key('toast_action'))).height,
+          greaterThanOrEqualTo(48),
+        );
+        // Still there after the plain two seconds.
+        await tester.pump(const Duration(seconds: 3));
+        expect(find.byKey(const Key('toast_bar')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('toast_action')));
+        await tester.pumpAndSettle();
+        expect(undone, 1);
+        expect(find.byKey(const Key('toast_bar')), findsNothing);
+      });
     }
 
     testWidgets('outside a Scaffold messenger it does nothing', (tester) async {

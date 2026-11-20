@@ -7,6 +7,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/l10n/tasks_strings_adapter.dart';
 import 'package:namma_project/app/routing/app_router.dart';
+import 'package:namma_project/app/routing/owner_entry_intent.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/core/data/local/task_completion_unit_of_work.dart';
@@ -97,11 +98,20 @@ void main() {
       final router = FoundationAppRouter(
         rootBuilder: (_) => const Scaffold(body: Text('Root')),
         cloudSession: session,
-        tasksBuilder: (_, accountId) => TasksScreen(
-          cubit: cubit,
-          accountId: accountId,
-          stringsResolver: resolveTasksStrings,
-          session: session,
+        tasksBuilder: (_, accountId) => Builder(
+          builder: (context) {
+            final intent = OwnerEntryIntentScope.maybeOf(context);
+            return TasksScreen(
+              cubit: cubit,
+              accountId: accountId,
+              stringsResolver: resolveTasksStrings,
+              session: session,
+              entryIntent: intent,
+              view: intent == OwnerEntryIntent.taskMatrix
+                  ? TasksView.matrix
+                  : TasksView.list,
+            );
+          },
         ),
       );
       await tester.pumpWidget(
@@ -128,20 +138,14 @@ void main() {
         Directionality.of(tester.element(layout)),
         locale.languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
       );
-      expect(
-        find.text(
-          FoundationLocalizations.of(tester.element(layout)).tasksTitle,
-        ),
-        findsOneWidget,
-      );
+      expect(find.byKey(kTaskQuickAddFieldKey), findsOneWidget);
 
-      await tester.tap(find.byKey(kTasksMatrixToggleKey));
+      router.go(kMatrixRoute);
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey<String>('matrix-task-$kTasksTestTaskId')),
         findsOneWidget,
       );
-      cubit.showList();
       await tester.pumpWidget(const SizedBox.shrink());
       router.dispose();
     }

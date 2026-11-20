@@ -7,15 +7,18 @@ import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 
 /// Opens a modal bottom sheet with the app's scrim and a transparent route
-/// background: the content draws its own [AppSheetPanel].
+/// background: the content draws its own [AppSheetPanel]. A form that asks
+/// before it closes passes `enableDrag: false` and handles the pull itself.
 Future<T?> showAppBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool useSafeArea = false,
+  bool enableDrag = true,
 }) => showModalBottomSheet<T>(
   context: context,
   isScrollControlled: true,
   useSafeArea: useSafeArea,
+  enableDrag: enableDrag,
   backgroundColor: Colors.transparent,
   barrierColor: AppColors.of(context).scrim,
   sheetAnimationStyle: AppMotion.reduced(context)

@@ -795,14 +795,19 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
   }
 
   @override
-  Widget build(BuildContext context) => TasksScreen(
-    cubit: _cubit,
-    accountId: widget.accountId,
-    stringsResolver: resolveTasksStrings,
-    session: GetIt.instance<CloudSessionPort>(),
-    entryIntent: OwnerEntryIntentScope.maybeOf(context),
-    onMindMaps: () => GoRouter.of(context).go(kMindMapsRoute),
-  );
+  Widget build(BuildContext context) {
+    final entryIntent = OwnerEntryIntentScope.maybeOf(context);
+    return TasksScreen(
+      cubit: _cubit,
+      accountId: widget.accountId,
+      stringsResolver: resolveTasksStrings,
+      session: GetIt.instance<CloudSessionPort>(),
+      entryIntent: entryIntent,
+      view: entryIntent == OwnerEntryIntent.taskMatrix
+          ? TasksView.matrix
+          : TasksView.list,
+    );
+  }
 }
 
 /// Creates an account-scoped controller only after the router resolves the

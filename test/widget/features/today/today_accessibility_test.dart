@@ -498,7 +498,7 @@ void main() {
             );
             await _finishRouteTransition(tester);
             expect(find.byKey(kTasksMobileLayoutKey), findsOneWidget);
-            expect(find.byKey(kTasksHistoryFilterKey), findsOneWidget);
+            expect(find.byKey(kTasksCompletedFilterKey), findsOneWidget);
             // Sections are tabs: device back returns Home.
             await tester.binding.handlePopRoute();
             await _finishRouteTransition(tester);
@@ -546,7 +546,7 @@ void main() {
             await tester.tap(find.byKey(kTodayTasksNavigationKey));
             await _finishRouteTransition(tester);
             expect(find.byKey(kTasksMobileLayoutKey), findsOneWidget);
-            expect(find.byKey(kTasksHistoryFilterKey), findsOneWidget);
+            expect(find.byKey(kTasksCompletedFilterKey), findsOneWidget);
             // Sections are tabs: device back returns Home.
             await tester.binding.handlePopRoute();
             await _finishRouteTransition(tester);

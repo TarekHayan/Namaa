@@ -6,19 +6,21 @@ import 'package:flutter/widgets.dart';
 abstract interface class TasksStrings {
   String get retry;
   String get tasksSignInRequired;
-  String get tasksTitle;
-  String get mindMapsTitle;
-  String get tasksEmptyHint;
+
+  // Filters, headings and the list.
+  String get tasksFilters;
   String get tasksFilterToday;
-  String get tasksFilterUrgent;
   String get tasksFilterAll;
   String get tasksFilterCompleted;
-  String get tasksFilterHistory;
   String get tasksFilterOverdue;
-  String get tasksViewList;
-  String get tasksViewMatrix;
   String get tasksCategoryFilter;
-  String get tasksAllCategories;
+  String tasksTodayHeading(String date);
+  String get tasksHeadingOverdue;
+  String tasksProgress(int done, int total);
+  String get tasksCompletedToday;
+  String tasksEarlierDays(int count);
+
+  // Categories and priorities.
   String get taskCategoryWork;
   String get taskCategoryStudy;
   String get taskCategoryPersonal;
@@ -34,45 +36,105 @@ abstract interface class TasksStrings {
   String get quadrantSchedule;
   String get quadrantDelegate;
   String get quadrantEliminate;
-  String get taskCreate;
-  String get taskEdit;
+
+  // Quick add.
+  String get tasksQuickAdd;
+  String get tasksQuickAddButton;
+  String get tasksQuickAddDetails;
+
+  // The task row and its menu.
+  String get tasksMoreActions;
+  String get taskEditAction;
+  String get taskMovePriority;
   String get taskDelete;
   String get taskComplete;
   String get taskReopen;
-  String get taskChecklistTitle;
-  String get taskChecklistNewHint;
-  String get taskChecklistAdd;
-  String get taskChecklistSave;
-  String get taskChecklistRemove;
-  String get taskChecklistTextRequired;
-  String taskCompletedAt(String timestamp);
-  String get taskSave;
+  String get taskDeleteQuestion;
   String get taskCancel;
-  String get taskMoreDetails;
-  String get taskLessDetails;
-  String get taskMatrixLabel;
+  String taskCompletedAt(String timestamp);
+  String taskMinutesShort(int count);
+  String taskDeadlineMeta(String when);
+  String taskOverdueWeekday(String weekday);
+  String taskOverdueDate(String date);
+  String taskOverdueDeadline(String time);
+  String taskXpBadge(int xp);
+
+  // Toasts.
+  String taskToastCompletedXp(int xp);
+  String get taskToastCompleted;
+  String get taskUndo;
+  String get taskSaveFailed;
+  String get taskStaleDay;
+
+  // States, banners and the sync differences page.
+  String get tasksEmpty;
+  String get tasksEmptyHint;
+  String get taskCreate;
+  String get tasksAllDone;
+  String get tasksAllDoneBody;
+  String get tasksOverdueEmpty;
+  String get tasksOverdueEmptyBody;
+  String get tasksCompletedEmpty;
+  String get tasksCompletedEmptyBody;
+  String tasksCategoryEmptyToday(String category);
+  String tasksCategoryEmpty(String category);
+  String get tasksClearCategory;
+  String get tasksLoading;
+  String get tasksFailure;
+  String get tasksFailureBody;
+  String get tasksSyncing;
+  String get tasksSyncFailed;
+  String get tasksConflictNotice;
+  String get tasksConflictView;
+  String get tasksConflictsTitle;
+  String get tasksConflictsBack;
+  String get tasksConflictEntry;
+  String get tasksConflictActive;
+  String get tasksConflictSaved;
+  String get tasksConflictsFooter;
+
+  // The task sheet.
+  String get taskEdit;
+  String get taskClose;
+  String get taskSave;
+  String get taskSaving;
   String get taskTitleLabel;
   String get taskTitleHint;
-  String get taskDescriptionLabel;
-  String get taskDescriptionHint;
-  String get taskDurationLabel;
-  String get taskDurationHint;
+  String get taskTitleRequired;
   String get taskScheduledDateLabel;
   String get taskScheduledTimeLabel;
   String get taskDeadlineLabel;
-  String get taskDateTodayDefault;
-  String get taskNotSet;
+  String taskTodayDay(String day);
+  String get taskNoTime;
+  String get taskNoDeadline;
   String get taskClear;
-  String get taskCategoryLabel;
   String get taskQuadrantLabel;
-  String get taskTitleRequired;
+  String get taskCategoryLabel;
+  String get taskMoreDetails;
+  String get taskMoreDetailsHint;
+  String get taskDescriptionLabel;
+  String get taskDescriptionHint;
+  String get taskDurationLabel;
   String get taskDurationInvalid;
-  String get taskDurationUnit;
-  String get tasksEmpty;
-  String get tasksFailure;
-  String get tasksConflictNotice;
-  String get tasksActiveLocal;
-  String get tasksRetainedRemote;
+  String get taskChecklistTitle;
+  String get taskChecklistAdd;
+  String get taskChecklistRemove;
+  String get taskChecklistTextRequired;
+  String get taskStepCheck;
+  String get taskStepText;
+  String get taskCompleteAction;
+  String get taskPointsKept;
+  String get taskChangedElsewhere;
+  String get taskDeleteTask;
+  String get taskDiscardQuestion;
+  String get taskDiscard;
+  String get taskKeepEditing;
+
+  // Dates and times in the active language (Latin digits).
+  String formatDay(DateTime day);
+  String formatWeekday(DateTime day);
+  String formatTime(DateTime time);
+  String formatDayTime(DateTime moment);
 }
 
 typedef TasksStringsResolver = TasksStrings Function(BuildContext context);

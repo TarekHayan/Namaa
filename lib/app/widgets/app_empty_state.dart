@@ -14,10 +14,14 @@ class AppEmptyState extends StatelessWidget {
     this.title,
     this.body,
     this.action,
-    this.badgeSize = 88,
-    this.iconSize = 40,
+    this.badgeSize = defaultBadgeSize,
+    this.iconSize = defaultIconSize,
     this.tone = AppBadgeTone.accent,
   });
+
+  /// The badge and icon sizes when the caller does not choose.
+  static const double defaultBadgeSize = 88;
+  static const double defaultIconSize = 40;
 
   final IconData icon;
   final String? title;

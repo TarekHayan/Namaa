@@ -37,8 +37,8 @@ duration or a Material/Lucide glyph.
 | `app_colors.dart` | `AppColors`: the neutral base and semantic colors, tinted per world. Read with `AppColors.of(context)`. It travels in `ThemeData` as an extension. |
 | `app_world.dart` | `AppWorld` (home, achieve, serenity, balance, wellbeing) and each world's `AppWorldPalette`. See `docs/design/colors.md`. |
 | `app_world_theme.dart` | `AppWorldTheme(world:)`: wraps a world's pages once, at the shell, so every widget below takes the world's accent. `AppWorldTheme.of(context)` gives the world. |
-| `app_typography.dart` | The type scale as `AppTextRole`: display 32/40, title 24/32, heading 20/28, body and bodyStrong 16/24, label and labelStrong 14/20, caption 12/16. Use `AppTypography.role(role, color)`. |
-| `app_shape.dart` | `AppRadii` (sm 8, md 12, lg 16, xl 24, full), `AppSpacing` (4 px steps), `AppSizes` (touch target 48, buttons 48/52/58, icons 16/20/24/28, tiles, nav pill, tab indicator). |
+| `app_typography.dart` | The type scale as `AppTextRole`: display 32/40, title 24/32, heading 20/28, body and bodyStrong 16/24, label and labelStrong 14/20, caption and captionStrong 12/16. Use `AppTypography.role(role, color)`. |
+| `app_shape.dart` | `AppRadii` (sm 8, md 12, lg 16, xl 24, full), `AppSpacing` (4 px steps), `AppSizes` (touch target 48, buttons 48/52/58, icons 16/20/24/28, tiles, nav pill, tab indicator, fields, completion mark and step box, priority dots, tags, menus, outline widths). |
 | `app_layout.dart` | Breakpoints: bottom bar below 600, rail 600 to 1099, side bar from 1100; widths (side bar 280, rail 72, side panel 440); world header 56 and tabs 48; page padding 20/24/40. |
 | `app_motion.dart` | Each world's motion (`AppMotion.of(world)`: Achieve crisp 160 ms, Serenity soft 320 ms, Balance precise 200 ms, Wellbeing springy 240 ms, Home 200 ms) and shared timings (cover fade, stagger, undo toast 5 s, swipe 112 px). `AppMotion.reduced(context)` skips motion. |
 | `app_icons.dart` | `AppIcons`: every icon by role (Lucide, 2 px stroke). `AppIcons.world(world)` gives a world's icon. Directional icons mirror in RTL. |
@@ -76,6 +76,7 @@ legacy: older feature screens still use it and move to roles when redesigned.
 | `AppIconBadge` | A round icon: an empty, finished or error mark, or a leading list icon. |
 | `AppPill` | A small rounded label (a count, a tag, a "deleted" mark, a notice chip), with an optional icon. Tones: accent, neutral, filled, error, warning; `iconColor` and `radius` for a chip whose label wraps. |
 | `AppFilterChip` | One selectable choice in a multi-select group. |
+| `AppChipButton` | A filter pill (36 px in a 48 px tap area) for a row of filters: soft accent fill and outline when selected, an optional count badge, a caret for a chip that opens a menu or a × for a chip that holds a choice, and the world's focus ring. Tasks' filters use it. |
 | `AppChoiceChip` | One choice of a single-select group (a 56 x 48 px pill, the selected one soft accent with an accent outline); the rak'ah choices of Qiyam. |
 | `AppSwitchTile` | A label with an on/off switch in the theme's colors, at least 48 px tall. |
 | `AppTimeField` | A 24-hour time the user never types: the whole field is a read-only tap target (a tap, Enter or Space) that opens the Material clock dial, dial only with no keyboard entry, and shows the choice as `HH:mm` in the active locale's digits (`DateFormat.Hm`, so Arabic shows Arabic-Indic digits like the rest of the app), always left to right. The caller passes the `value`, `onPicked`, the translated name, hint and placeholder, and an optional `validator`: a message refuses the pick, which is then not passed on and shows under the field. `AppTimeWindow` (start, end, may cross midnight) gives the caller `contains`, `offsetOf` and `shifted` to build that validator. |
@@ -90,11 +91,11 @@ legacy: older feature screens still use it and move to roles when redesigned.
 | `AppBanner` | A tinted notice with an icon, a message and an optional action button. Tones: warning, accent (an informative state). |
 | `AppConflictsPage`, `AppConflictEntryCard`, `AppConflictVersionCard`, `appConflictStamp` | The read-only "Sync differences" page: back link, title, one card per entry with the active and the saved version (stacked on a phone, side by side when wide), the footer; Adhkar and Qiyam compose it with their own version content. |
 | `AppEmptyState` | A centered empty state: badge, title, body, action. |
-| `AppToast` | A short confirmation toast. Capture with `AppToast.of(context)` before an `await`. |
+| `AppToast` | A short toast. Capture with `AppToast.of(context)` before an `await`. Plain it stays 2 s; pass `actionLabel` and `onAction` (an undo) with `duration: AppMotion.undoToast`, and `icon` for a notice. It has a fixed width so its transparent snack bar never covers what sits beside it. |
 | `showAppAdaptiveSheet` | Opens a form as a bottom sheet on phones and a dialog from 720 px. Build its content with `AppFormSheet`. |
 | `showAppBottomSheet`, `showAppDialog`, `AppSheetPanel`, `AppSheetHandle` | The sheet and dialog hosts and their surface, for content that is not a form. |
 | `showAppConfirmDialog` | A confirmation dialog with a destructive confirm button. |
-| `AppInlineConfirmation` | A delete confirmation that replaces a row in place. |
+| `AppInlineConfirmation` | A delete confirmation that replaces a row in place: a title, an optional subtitle (the user's text) and optional body, and the destructive and cancel buttons. |
 | `AppButtonPair` | Two actions side by side, stacked when narrow. |
 | `AppLabeledField`, `appCountedFieldDecoration` | A form field with its label above it, and the filled input look with a counter. |
 | `AppTextScaleClamp` | Caps the text scale for a banner or chip so it wraps instead of clipping. |

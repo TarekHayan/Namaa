@@ -33,17 +33,12 @@
   "retry": "Retry",
   "tasksSignInRequired": "Sign in to access your tasks.",
   "tasksTitle": "Tasks",
-  "tasksEmptyHint": "Add a task to start organizing your day.",
+  "tasksEmptyHint": "Type your first task in the field above and press Enter, or open the full form.",
   "tasksFilterToday": "Today",
-  "tasksFilterUrgent": "Urgent",
   "tasksFilterAll": "All",
   "tasksFilterCompleted": "Completed",
-  "tasksFilterHistory": "History",
   "tasksFilterOverdue": "Overdue",
-  "tasksViewList": "List",
-  "tasksViewMatrix": "Matrix",
   "tasksCategoryFilter": "Category",
-  "tasksAllCategories": "All Categories",
   "taskCategoryWork": "Work",
   "taskCategoryStudy": "Study",
   "taskCategoryPersonal": "Personal",
@@ -65,9 +60,7 @@
   "taskComplete": "Complete",
   "taskReopen": "Reopen",
   "taskChecklistTitle": "Checklist",
-  "taskChecklistNewHint": "Add a step",
   "taskChecklistAdd": "Add step",
-  "taskChecklistSave": "Save step",
   "taskChecklistRemove": "Remove step",
   "taskChecklistTextRequired": "Step text is required",
   "taskCompletedAt": "Completed {timestamp}",
@@ -79,31 +72,155 @@
   "taskSave": "Save",
   "taskCancel": "Cancel",
   "taskMoreDetails": "More details",
-  "taskLessDetails": "Less details",
-  "taskMatrixLabel": "Eisenhower Matrix",
   "taskTitleLabel": "Title",
   "taskTitleHint": "What would you like to accomplish today?",
   "taskDescriptionLabel": "Description",
-  "taskDescriptionHint": "Add optional notes or details...",
+  "taskDescriptionHint": "Optional",
   "taskDurationLabel": "Estimated Duration (minutes)",
-  "taskDurationHint": "30",
   "taskScheduledDateLabel": "Scheduled Date",
   "taskScheduledTimeLabel": "Time",
   "taskDeadlineLabel": "Deadline",
-  "taskDateTodayDefault": "Today (default)",
-  "taskNotSet": "Not set",
   "taskClear": "Clear",
   "taskCategoryLabel": "Category",
   "taskQuadrantLabel": "Priority",
   "taskTitleRequired": "Title is required",
   "taskDurationInvalid": "Duration must be positive",
-  "taskDurationUnit": "min",
   "tasksEmpty": "No tasks yet",
-  "tasksLoading": "Loading tasks...",
-  "tasksFailure": "Failed to load tasks",
-  "tasksConflictNotice": "Sync conflict detected. Local changes are preserved beside remote changes.",
-  "tasksActiveLocal": "Local version",
-  "tasksRetainedRemote": "Remote version",
+  "tasksFailure": "Could not load tasks.",
+  "tasksConflictNotice": "Two versions of one task differ between your devices.",
+  "tasksLoading": "Loading tasks…",
+  "tasksQuickAdd": "Add a task…",
+  "tasksQuickAddButton": "Add",
+  "tasksQuickAddDetails": "Task with full details",
+  "tasksFilters": "Filter tasks",
+  "tasksTodayHeading": "Today · {date}",
+  "@tasksTodayHeading": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "tasksHeadingOverdue": "Overdue · open from earlier days or past their deadline",
+  "tasksProgress": "{done} of {total} done",
+  "@tasksProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "tasksCompletedToday": "Completed today",
+  "tasksEarlierDays": "{count, plural, =1{1 task from an earlier day} other{{count} tasks from earlier days}}",
+  "@tasksEarlierDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "tasksSyncing": "Syncing…",
+  "tasksSyncFailed": "Sync failed; your changes are saved on this device and will retry automatically.",
+  "tasksConflictView": "View differences",
+  "tasksConflictsTitle": "Sync differences",
+  "tasksConflictsBack": "Back to Tasks",
+  "tasksConflictEntry": "Task",
+  "tasksConflictActive": "Active version",
+  "tasksConflictSaved": "Saved version",
+  "tasksConflictsFooter": "View only; there is no action to take.",
+  "tasksAllDone": "All of today’s tasks are done",
+  "tasksAllDoneBody": "A tidy day. Take a break, or prepare something for tomorrow.",
+  "tasksOverdueEmpty": "No overdue tasks",
+  "tasksOverdueEmptyBody": "All your open tasks are on time.",
+  "tasksCompletedEmpty": "No completed tasks yet",
+  "tasksCompletedEmptyBody": "Tasks you complete appear here.",
+  "tasksCategoryEmptyToday": "No {category} tasks today",
+  "@tasksCategoryEmptyToday": {
+    "placeholders": {
+      "category": {"type": "String"}
+    }
+  },
+  "tasksCategoryEmpty": "No {category} tasks",
+  "@tasksCategoryEmpty": {
+    "placeholders": {
+      "category": {"type": "String"}
+    }
+  },
+  "tasksClearCategory": "Clear category",
+  "tasksFailureBody": "Your tasks are saved on this device; try again.",
+  "taskSaveFailed": "Could not save. Try again.",
+  "taskStaleDay": "A new day started and the list refreshed, so the completion was not saved. Try again.",
+  "taskToastCompletedXp": "Well done! +{xp} XP",
+  "@taskToastCompletedXp": {
+    "placeholders": {
+      "xp": {"type": "int"}
+    }
+  },
+  "taskToastCompleted": "Task completed",
+  "taskUndo": "Undo",
+  "tasksMoreActions": "More actions",
+  "taskEditAction": "Edit",
+  "taskMovePriority": "Move priority",
+  "taskCompleteAction": "Complete task",
+  "taskPointsKept": "Your completion points stay, and are not given again if you complete it again.",
+  "taskChangedElsewhere": "This task changed on another device. Your edits here stay, and “Save” keeps them.",
+  "taskTodayDay": "Today, {day}",
+  "@taskTodayDay": {
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "taskNoTime": "No time",
+  "taskNoDeadline": "No deadline",
+  "taskMoreDetailsHint": "Description, deadline, duration, steps",
+  "taskStepCheck": "Check step",
+  "taskStepText": "Step text",
+  "taskDeleteTask": "Delete task",
+  "taskDeleteQuestion": "Delete this task?",
+  "taskDiscardQuestion": "Discard changes?",
+  "taskDiscard": "Discard",
+  "taskKeepEditing": "Keep editing",
+  "taskSaving": "Saving…",
+  "taskClose": "Close",
+  "taskMinutesShort": "{count} min",
+  "@taskMinutesShort": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "taskDeadlineMeta": "Due {when}",
+  "@taskDeadlineMeta": {
+    "placeholders": {
+      "when": {"type": "String"}
+    }
+  },
+  "taskOverdueWeekday": "From {weekday}",
+  "@taskOverdueWeekday": {
+    "placeholders": {
+      "weekday": {"type": "String"}
+    }
+  },
+  "taskOverdueDate": "From {date}",
+  "@taskOverdueDate": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "taskOverdueDeadline": "Deadline was {time}",
+  "@taskOverdueDeadline": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "tasksDayPattern": "EEE d MMM",
+  "taskDayTime": "{day}, {time}",
+  "@taskDayTime": {
+    "placeholders": {
+      "day": {"type": "String"},
+      "time": {"type": "String"}
+    }
+  },
+  "taskXpBadge": "+{xp} XP",
+  "@taskXpBadge": {
+    "placeholders": {
+      "xp": {"type": "int"}
+    }
+  },
   "habitsTitle": "Habits",
   "habitsEmpty": "No habits yet",
   "habitsCreate": "New habit",

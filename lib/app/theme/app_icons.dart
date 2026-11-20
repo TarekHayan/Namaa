@@ -73,6 +73,7 @@ abstract final class AppIcons {
   // Values and states.
   static const IconData calendar = LucideIcons.calendar;
   static const IconData time = LucideIcons.clock;
+  static const IconData duration = LucideIcons.hourglass;
   static const IconData deadline = LucideIcons.flag;
   static const IconData link = LucideIcons.link;
   static const IconData streak = LucideIcons.flame;

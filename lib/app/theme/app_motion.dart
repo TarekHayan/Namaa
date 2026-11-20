@@ -102,8 +102,16 @@ abstract final class AppMotion {
   /// How long a toast with an undo action stays.
   static const Duration undoToast = Duration(seconds: 5);
 
+  /// A sync must last this long before its «جارٍ المزامنة…» note appears.
+  static const Duration syncNoteDelay = Duration(seconds: 2);
+
   /// How long a completed row stays in place before it moves down.
-  static const Duration completedRowHold = Duration(seconds: 2);
+  static const Duration completedRowHold = Duration(milliseconds: 1500);
+
+  /// A downward pull on a sheet's handle closes it when it is this fast
+  /// (logical pixels per second) or goes this far.
+  static const double sheetPullVelocity = 300;
+  static const double sheetPullDistance = 80;
 
   /// The swipe distance that commits a row action.
   static const double swipeCommitDistance = 112;
