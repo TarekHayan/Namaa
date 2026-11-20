@@ -48,13 +48,13 @@ abstract final class AppLayout {
   static const double dialogMaxWidth = 520;
   static const double dialogInset = 40;
 
-  /// A task or details side panel on wide windows.
+  /// A form or details side panel on wide windows (the task and habit sheets).
   static const double sidePanelWidth = 440;
 
-  /// The task sheet as a dialog: its width, its tallest height, and a phone
+  /// A form sheet as a dialog: its width, its tallest height, and a phone
   /// bottom sheet's share of the window height.
-  static const double taskDialogWidth = 560;
-  static const double taskDialogMaxHeight = 860;
+  static const double sheetDialogWidth = 560;
+  static const double sheetDialogMaxHeight = 860;
   static const double tallSheetHeightFactor = 0.92;
 
   /// Page padding: phone, middle, wide.

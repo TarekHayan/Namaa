@@ -142,10 +142,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(kTasksCategoryFilterKey), findsOneWidget);
     expect(find.byKey(kTasksTodayFilterKey), findsNothing);
-    expect(find.byType(GridView), findsOneWidget);
+    expect(
+      find.byKey(matrixCardKey(EisenhowerQuadrant.urgentImportant)),
+      findsOneWidget,
+    );
     expect(find.text('Owner overdue work'), findsOneWidget);
     await tester.pump();
-    expect(find.byType(GridView), findsOneWidget);
+    expect(
+      find.byKey(matrixCardKey(EisenhowerQuadrant.urgentImportant)),
+      findsOneWidget,
+    );
 
     routing.router.go(kFoundationRootRoute);
     await tester.pumpAndSettle();

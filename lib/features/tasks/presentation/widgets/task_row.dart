@@ -5,6 +5,7 @@ import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
+import 'package:namma_project/app/widgets/app_check_mark.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
@@ -17,7 +18,9 @@ import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 /// Tapping anywhere opens the task. The row is one keyboard stop: Enter opens
 /// it and Space completes or reopens it. On a phone it also swipes: toward the
 /// reading start completes (or reopens), toward the end asks to delete; both
-/// need a drag past [AppMotion.swipeCommitDistance] and spring back.
+/// need a drag past [AppMotion.swipeCommitDistance] and spring back. The
+/// priority tag is hidden with [showPriority] false, where the row already
+/// sits under its priority (the matrix).
 class TaskRow extends StatefulWidget {
   const TaskRow({
     super.key,
@@ -33,6 +36,7 @@ class TaskRow extends StatefulWidget {
     required this.onMovePriority,
     required this.onDelete,
     this.focusNode,
+    this.showPriority = true,
   });
 
   final Task task;
@@ -52,6 +56,9 @@ class TaskRow extends StatefulWidget {
   final ValueChanged<EisenhowerQuadrant> onMovePriority;
   final VoidCallback onDelete;
   final FocusNode? focusNode;
+
+  /// Shows the row's priority tag.
+  final bool showPriority;
 
   @override
   State<TaskRow> createState() => _TaskRowState();
@@ -158,9 +165,18 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _CompleteMark(
-                    task: task,
-                    l10n: widget.l10n,
+                  AppCheckMark(
+                    inkKey: ValueKey<String>(
+                      done
+                          ? 'task-reopen-${task.id}'
+                          : 'task-complete-${task.id}',
+                    ),
+                    done: done,
+                    label: done
+                        ? widget.l10n.taskReopen
+                        : widget.l10n.taskComplete,
+                    emphasized:
+                        task.quadrant == EisenhowerQuadrant.urgentImportant,
                     quiet: quiet,
                     glow: widget.justCompleted,
                     onTap: widget.onToggleComplete,
@@ -178,6 +194,7 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
                         quiet: quiet,
                         reason: reason,
                         showXp: widget.showXp,
+                        showPriority: widget.showPriority,
                       ),
                     ),
                   ),
@@ -286,93 +303,6 @@ class _SwipeBackground extends StatelessWidget {
   }
 }
 
-/// The completion circle in its 52 px tap area. Completing fills it with the
-/// world's accent in the world's motion; tapping a completed circle reopens.
-class _CompleteMark extends StatelessWidget {
-  const _CompleteMark({
-    required this.task,
-    required this.l10n,
-    required this.quiet,
-    required this.glow,
-    required this.onTap,
-  });
-
-  final Task task;
-  final TasksStrings l10n;
-  final bool quiet;
-  final bool glow;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final motion = AppMotion.of(colors.world);
-    final done = task.isCompleted;
-    final ring = task.quadrant == EisenhowerQuadrant.urgentImportant
-        ? colors.primary
-        : colors.textMuted;
-    final Color? fill = !done
-        ? null
-        : quiet
-        ? colors.textMuted
-        : colors.primary;
-    return Semantics(
-      button: true,
-      toggled: done,
-      label: done ? l10n.taskReopen : l10n.taskComplete,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: Focus(
-        canRequestFocus: false,
-        descendantsAreFocusable: false,
-        child: InkResponse(
-          key: ValueKey<String>(
-            done ? 'task-reopen-${task.id}' : 'task-complete-${task.id}',
-          ),
-          onTap: onTap,
-          radius: AppSizes.completeButton / 2,
-          child: SizedBox(
-            width: AppSizes.completeButton,
-            height: AppSizes.completeButton,
-            child: Center(
-              child: AnimatedContainer(
-                duration: AppMotion.reduced(context)
-                    ? Duration.zero
-                    : motion.duration,
-                curve: motion.curve,
-                width: AppSizes.markCircle,
-                height: AppSizes.markCircle,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: fill,
-                  border: done
-                      ? null
-                      : Border.all(color: ring, width: AppSizes.dotRing),
-                  boxShadow: glow
-                      ? [
-                          BoxShadow(
-                            color: colors.accentSoft,
-                            spreadRadius: AppSpacing.s1 * 1.5,
-                          ),
-                        ]
-                      : null,
-                ),
-                child: done
-                    ? Icon(
-                        AppIcons.check,
-                        size: AppSizes.markIcon,
-                        color: colors.onAccentStrong,
-                      )
-                    : null,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// The text of a row: title, description, overdue reason and the meta line.
 class _Details extends StatelessWidget {
   const _Details({
@@ -382,6 +312,7 @@ class _Details extends StatelessWidget {
     required this.quiet,
     required this.reason,
     required this.showXp,
+    required this.showPriority,
   });
 
   final Task task;
@@ -390,6 +321,7 @@ class _Details extends StatelessWidget {
   final bool quiet;
   final String? reason;
   final bool showXp;
+  final bool showPriority;
 
   @override
   Widget build(BuildContext context) {
@@ -435,7 +367,8 @@ class _Details extends StatelessWidget {
           runSpacing: AppSpacing.s1,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            TaskPriorityTag(quadrant: task.quadrant, l10n: l10n),
+            if (showPriority)
+              TaskPriorityTag(quadrant: task.quadrant, l10n: l10n),
             if (task.completedAt != null)
               _Meta(
                 key: ValueKey<String>('task-completed-at-${task.id}'),

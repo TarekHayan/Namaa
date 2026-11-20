@@ -142,6 +142,41 @@
     }
   },
   "tasksClearCategory": "Clear category",
+  "tasksMatrixEmpty": "No open tasks",
+  "tasksMatrixEmptyBody": "Add a task and set its priority to see it here.",
+  "tasksMatrixQuadrantEmpty": "No tasks in “{name}”",
+  "@tasksMatrixQuadrantEmpty": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "tasksMatrixAddHere": "Add a task here",
+  "tasksMatrixAddIn": "Add a task in “{name}”",
+  "@tasksMatrixAddIn": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "tasksMatrixMore": "+ {count} more",
+  "@tasksMatrixMore": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "tasksMatrixShowAll": "Show all ({count})",
+  "@tasksMatrixShowAll": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "tasksMatrixAll": "All",
+  "tasksMatrixDropHere": "Drop here to move it to “{name}”",
+  "@tasksMatrixDropHere": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "tasksMatrixDropHint": "Drop on a quadrant to move it there",
   "tasksFailureBody": "Your tasks are saved on this device; try again.",
   "taskSaveFailed": "Could not save. Try again.",
   "taskStaleDay": "A new day started and the list refreshed, so the completion was not saved. Try again.",
@@ -222,42 +257,65 @@
     }
   },
   "habitsTitle": "Habits",
-  "habitsEmpty": "No habits yet",
+  "habitsSignInRequired": "Sign in to access your habits.",
   "habitsCreate": "New habit",
   "habitEdit": "Edit habit",
-  "habitDelete": "Delete habit",
-  "habitDeleteConfirmation": "Delete this habit? Its history will be kept for recovery, but it will disappear from your habits.",
-  "habitReminderTime": "Reminder time",
-  "habitReminderClear": "Clear time",
-  "habitReminderInactive": "Notifications are not active yet. A chosen time is saved for later.",
-  "habitsSyncing": "Syncing habits…",
-  "habitsSyncFailed": "Habits could not finish syncing. Your saved changes remain on this device.",
-  "habitsSyncRetry": "Retry sync",
-  "habitsConflict": "A habit change needs review",
-  "habitsActiveVersion": "Current version",
-  "habitsRetainedVersion": "Retained version",
-  "habitsUnresolvedConflict": "The versions have the same time and need review.",
-  "habitNameLabel": "Name",
-  "habitNameRequired": "Enter a habit name",
-  "habitWeekdaysRequired": "Choose at least one day",
-  "habitSave": "Save habit",
-  "habitCancel": "Cancel",
-  "habitComplete": "Complete today",
-  "habitUndo": "Undo today",
-  "habitDueToday": "Due today",
-  "habitNotDueToday": "Not due today",
-  "habitsLoadFailure": "Could not load habits. Try again.",
-  "habitsSaveFailure": "Could not save your change. Please try again.",
-  "habitsSignInRequired": "Sign in to access your habits.",
-  "habitHistory": "History",
-  "habitCurrentStreak": "Current streak (days)",
-  "habitCompletedDates": "Completed dates",
-  "habitNoCompletedDates": "No completed dates yet",
-  "habitPendingToday": "Today is still in progress",
-  "habitScheduleHistory": "Schedule history",
-  "habitEffectiveFrom": "Effective from",
-  "habitCompletedOn": "Completed on",
-  "habitCloseHistory": "Close history",
+  "habitsEmpty": "No habits yet",
+  "habitsEmptyHint": "Start with one small habit; repeating it is enough.",
+  "habitsLoading": "Loading habits…",
+  "habitsLoadFailure": "Could not load habits.",
+  "habitsLoadFailureBody": "Your habits are saved on this device; try again.",
+  "habitsSyncing": "Syncing…",
+  "habitsSyncFailed": "Sync failed; your changes are saved on this device and will retry automatically.",
+  "habitsConflictNotice": "Two versions of one habit differ between your devices.",
+  "habitsConflictView": "View differences",
+  "habitsConflictsTitle": "Sync differences",
+  "habitsConflictsBack": "Back to Habits",
+  "habitsConflictEntry": "Habit",
+  "habitsConflictActive": "Active version",
+  "habitsConflictSaved": "Saved version",
+  "habitsConflictsFooter": "View only; there is no action to take.",
+  "habitsSaveFailed": "Could not save. Try again.",
+  "habitsSummary": "{done} of {total} {total, plural, =1{habit} other{habits}} due today done",
+  "@habitsSummary": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "habitsNoneDue": "No habits due today",
+  "habitsGroupDue": "Due today",
+  "habitsGroupNotDue": "Not due today",
+  "habitStreak": "{count, plural, =1{1-day streak} other{{count}-day streak}}",
+  "@habitStreak": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "habitRowLine": "{days} · {streak}",
+  "@habitRowLine": {
+    "placeholders": {
+      "days": {"type": "String"},
+      "streak": {"type": "String"}
+    }
+  },
+  "habitEveryDay": "Every day",
+  "habitEveryDaySentence": "every day",
+  "habitDayRange": "{from}–{to}",
+  "@habitDayRange": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "habitDayRangeSentence": "{from} to {to}",
+  "@habitDayRangeSentence": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "habitDaySeparator": ", ",
   "habitMonday": "Monday",
   "habitTuesday": "Tuesday",
   "habitWednesday": "Wednesday",
@@ -265,6 +323,109 @@
   "habitFriday": "Friday",
   "habitSaturday": "Saturday",
   "habitSunday": "Sunday",
+  "habitWeekdayShort": "{day, select, mon{Mon} tue{Tue} wed{Wed} thu{Thu} fri{Fri} sat{Sat} sun{Sun} other{}}",
+  "@habitWeekdayShort": {
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "habitWeekdayLetter": "{day, select, mon{M} tue{T} wed{W} thu{T} fri{F} sat{S} sun{S} other{}}",
+  "@habitWeekdayLetter": {
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "habitCheckIn": "Check in today",
+  "habitUndoCheckIn": "Undo today’s check-in",
+  "habitPlusOne": "Add 1",
+  "habitMinusOne": "Subtract 1",
+  "habitPlusFive": "Add 5",
+  "habitReset": "Reset",
+  "habitCountOf": "{count} of {target}",
+  "@habitCountOf": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "target": {"type": "int"}
+    }
+  },
+  "habitClose": "Close",
+  "habitSave": "Save",
+  "habitSaving": "Saving…",
+  "habitCancel": "Cancel",
+  "habitDiscardQuestion": "Discard changes?",
+  "habitDiscard": "Discard",
+  "habitKeepEditing": "Keep editing",
+  "habitChangedElsewhere": "This habit changed on another device. Your edits here stay, and “Save” keeps them.",
+  "habitToday": "Today",
+  "habitSavedAtOnce": "Each change is saved at once.",
+  "habitDoneToday": "Done today",
+  "habitNameLabel": "Habit name",
+  "habitNamePlaceholder": "For example: read 10 pages",
+  "habitNameRequired": "Write the habit name",
+  "habitDaysLabel": "Repeat on",
+  "habitDaysRequired": "Choose at least one day",
+  "habitScheduleNote": "Changing the days starts a new schedule from today; past days keep the old one.",
+  "habitTargetLabel": "Daily target",
+  "habitTargetDecrease": "Decrease",
+  "habitTargetIncrease": "Increase",
+  "habitTargetInvalid": "Enter a target from 1 to 9999",
+  "habitTargetHelp": "A target of 1 means one check-in a day; anything above is a counter.",
+  "habitTargetFixed": "The target is set when the habit is created and does not change.",
+  "habitTargetPerDay": "{count, plural, =1{Once a day} other{{count} a day}}",
+  "@habitTargetPerDay": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "habitPerDaySentence": "{count, plural, =1{once a day} other{{count} a day}}",
+  "@habitPerDaySentence": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "habitReminderLabel": "Reminder time (optional)",
+  "habitReminderNone": "No time",
+  "habitReminderClear": "Clear time",
+  "habitReminderNote": "Notifications are not active yet. The chosen time is saved to turn them on later.",
+  "habitHistory": "History and streak",
+  "habitNoCompletedDays": "No completed days yet",
+  "habitLegendDone": "Done",
+  "habitLegendOpen": "Due, not done",
+  "habitLegendNotDue": "Not due",
+  "habitLegendToday": "Today",
+  "habitCellLabel": "{date}, {state}",
+  "@habitCellLabel": {
+    "placeholders": {
+      "date": {"type": "String"},
+      "state": {"type": "String"}
+    }
+  },
+  "habitStarted": "Habit started: {days}, {perDay}",
+  "@habitStarted": {
+    "placeholders": {
+      "days": {"type": "String"},
+      "perDay": {"type": "String"}
+    }
+  },
+  "habitDaysChanged": "Days changed to {days} (was {previous})",
+  "@habitDaysChanged": {
+    "placeholders": {
+      "days": {"type": "String"},
+      "previous": {"type": "String"}
+    }
+  },
+  "habitFromDate": "From {date}",
+  "@habitFromDate": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "habitDatePattern": "EEE d MMM",
+  "habitDeleteAction": "Delete habit",
+  "habitDeleteQuestion": "Delete this habit?",
+  "habitDeleteBody": "The habit leaves your list, and its record is kept.",
+  "habitDeleteConfirm": "Delete",
+  "habitKeepAction": "Keep habit",
   "mindMapsTitle": "Mind Maps",
   "mindMapsCreate": "New map",
   "mindMapsSearch": "Search maps",

@@ -9,13 +9,16 @@ import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_conflicts.dart';
+import 'package:namma_project/app/widgets/app_list_skeleton.dart';
 import 'package:namma_project/app/widgets/app_notice.dart';
+import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
 import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_actions.dart';
+import 'package:namma_project/features/tasks/presentation/task_defaults.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
@@ -24,7 +27,6 @@ import 'package:namma_project/features/tasks/presentation/widgets/task_list_view
 import 'package:namma_project/features/tasks/presentation/widgets/task_matrix_view.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_quick_add.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_sheet.dart';
-import 'package:namma_project/features/tasks/presentation/widgets/task_sheet_host.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_states.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
@@ -42,8 +44,17 @@ export 'widgets/task_list_view.dart'
         kTasksEarlierKey,
         kTasksAllDoneKey,
         kTasksCompletedGroupKey,
-        kTasksSyncingKey,
         kTasksProgressKey;
+export 'widgets/task_matrix_view.dart'
+    show
+        kMatrixAllChipKey,
+        kMatrixEmptyAddKey,
+        matrixAddKey,
+        matrixCardKey,
+        matrixChipKey,
+        matrixMoreKey,
+        matrixPreviewKey,
+        matrixTileKey;
 export 'widgets/task_quick_add.dart'
     show kTaskQuickAddFieldKey, kTaskQuickAddButtonKey, kTaskAddButtonKey;
 export 'widgets/task_sheet.dart'
@@ -74,6 +85,7 @@ export 'widgets/task_sheet.dart'
         kTaskSheetDeleteConfirmKey,
         kTaskSheetDeleteCancelKey,
         TaskSheet;
+export 'widgets/task_states.dart' show kTasksSyncingKey;
 
 const Key kTasksConflictBannerKey = Key('tasks_conflict_banner');
 const Key kTasksConflictViewKey = Key('tasks_conflict_view');
@@ -119,11 +131,17 @@ class TasksScreen extends StatefulWidget {
 
 /// What the side panel was opened for.
 final class _PanelRequest {
-  const _PanelRequest({this.task, this.title = '', this.date});
+  const _PanelRequest({
+    this.task,
+    this.title = '',
+    this.date,
+    this.quadrant = TaskDefaults.quadrant,
+  });
 
   final Task? task;
   final String title;
   final DateTime? date;
+  final EisenhowerQuadrant quadrant;
 }
 
 class _TasksScreenState extends State<TasksScreen>
@@ -141,7 +159,7 @@ class _TasksScreenState extends State<TasksScreen>
 
   _PanelRequest? _panel;
   int _panelRevision = 0;
-  TaskSheetHandle _panelHandle = TaskSheetHandle();
+  AppSheetController _panelHandle = AppSheetController();
 
   @override
   void initState() {
@@ -249,13 +267,14 @@ class _TasksScreenState extends State<TasksScreen>
   // The sheet ------------------------------------------------------------
 
   Widget _sheet(
-    TaskSheetPlacement placement,
+    AppSheetPlacement placement,
     VoidCallback close, {
     Key? key,
     Task? task,
     String title = '',
     DateTime? date,
-    TaskSheetHandle? handle,
+    EisenhowerQuadrant quadrant = TaskDefaults.quadrant,
+    AppSheetController? handle,
   }) => TaskSheet(
     key: key,
     cubit: widget.cubit,
@@ -269,12 +288,14 @@ class _TasksScreenState extends State<TasksScreen>
     task: task,
     initialTitle: title,
     initialScheduledDate: date,
+    initialQuadrant: quadrant,
   );
 
   Future<void> _openSheet({
     Task? task,
     String title = '',
     DateTime? date,
+    EisenhowerQuadrant quadrant = TaskDefaults.quadrant,
   }) async {
     final state = widget.cubit.state;
     final today = state is TasksReady ? state.today : null;
@@ -285,13 +306,18 @@ class _TasksScreenState extends State<TasksScreen>
         return;
       }
       setState(() {
-        _panel = _PanelRequest(task: task, title: title, date: date ?? today);
+        _panel = _PanelRequest(
+          task: task,
+          title: title,
+          date: date ?? today,
+          quadrant: quadrant,
+        );
         _panelRevision++;
-        _panelHandle = TaskSheetHandle();
+        _panelHandle = AppSheetController();
       });
       return;
     }
-    await showTaskSheet(
+    await showAppSheetHost(
       context,
       (placement, close) => _sheet(
         placement,
@@ -299,6 +325,7 @@ class _TasksScreenState extends State<TasksScreen>
         task: task,
         title: title,
         date: date ?? today,
+        quadrant: quadrant,
       ),
     );
     _restoreFocus();
@@ -484,10 +511,16 @@ class _TasksScreenState extends State<TasksScreen>
               child: ListView(
                 padding: _pagePadding(context),
                 children: [
-                  TaskListSkeleton(
-                    key: kTasksLoadingKey,
-                    label: l10n.tasksLoading,
-                  ),
+                  if (widget.view == TasksView.matrix)
+                    TaskMatrixSkeleton(
+                      key: kTasksLoadingKey,
+                      label: l10n.tasksLoading,
+                    )
+                  else
+                    AppListSkeleton(
+                      key: kTasksLoadingKey,
+                      label: l10n.tasksLoading,
+                    ),
                 ],
               ),
             ),
@@ -590,13 +623,22 @@ class _TasksScreenState extends State<TasksScreen>
             const SizedBox(height: AppSpacing.s1),
           ],
           if (matrix)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TaskCategoryChip(
-                l10n: l10n,
-                category: state.selectedCategory,
-                onChanged: widget.cubit.selectCategory,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TaskCategoryChip(
+                  l10n: l10n,
+                  category: state.selectedCategory,
+                  onChanged: widget.cubit.selectCategory,
+                ),
+                if (_syncingVisible)
+                  Flexible(
+                    child: AppSyncingNote(
+                      key: kTasksSyncingKey,
+                      text: l10n.tasksSyncing,
+                    ),
+                  ),
+              ],
             )
           else
             TaskFilterBar(
@@ -640,6 +682,10 @@ class _TasksScreenState extends State<TasksScreen>
             actions: actions,
             rows: rows,
             padding: bodyPadding,
+            onAdd: (quadrant) =>
+                _openSheet(date: state.today, quadrant: quadrant),
+            onCreate: () => _openSheet(date: state.today),
+            onClearCategory: () => widget.cubit.selectCategory(null),
           )
         : TaskListView(
             state: state,
@@ -693,12 +739,13 @@ class _TasksScreenState extends State<TasksScreen>
                     ),
                   ),
                   child: _sheet(
-                    TaskSheetPlacement.panel,
+                    AppSheetPlacement.panel,
                     _closePanel,
                     key: ValueKey<int>(_panelRevision),
                     task: panel.task,
                     title: panel.title,
                     date: panel.date,
+                    quadrant: panel.quadrant,
                     handle: _panelHandle,
                   ),
                 ),

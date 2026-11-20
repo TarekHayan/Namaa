@@ -4,6 +4,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
+import 'app_dashed_border.dart';
 
 /// A pill button for a row of filters: a [label], an optional count badge, an
 /// optional trailing mark ([AppChipTrailing.caret] for a chip that opens a
@@ -13,6 +14,9 @@ import '../theme/app_typography.dart';
 /// and shows the world's focus ring while it has keyboard focus. Callers pass
 /// the translated [label]; [semanticLabel] replaces it for assistive
 /// technology (for a chip whose label hides a count or a clear action).
+/// [leading] puts a small mark before the label (an icon or a priority dot);
+/// [dropTarget] shows the chip as the place a dragged item will land: the soft
+/// accent fill and a dashed accent outline.
 class AppChipButton extends StatefulWidget {
   const AppChipButton({
     super.key,
@@ -22,6 +26,8 @@ class AppChipButton extends StatefulWidget {
     this.count,
     this.trailing = AppChipTrailing.none,
     this.semanticLabel,
+    this.leading,
+    this.dropTarget = false,
   });
 
   final String label;
@@ -33,6 +39,12 @@ class AppChipButton extends StatefulWidget {
   final AppChipTrailing trailing;
   final String? semanticLabel;
 
+  /// A mark shown before the label.
+  final Widget? leading;
+
+  /// The chip is where a dragged item would land.
+  final bool dropTarget;
+
   @override
   State<AppChipButton> createState() => _AppChipButtonState();
 }
@@ -43,11 +55,39 @@ enum AppChipTrailing { none, caret, clear }
 class _AppChipButtonState extends State<AppChipButton> {
   bool _focused = false;
 
+  /// The pill around [child]: filled and outlined by state, or dashed while
+  /// it is a drop target.
+  Widget _outline(AppColors colors, {required Widget child}) {
+    final selected = widget.selected;
+    final dropping = widget.dropTarget;
+    final pill = Container(
+      constraints: const BoxConstraints(minHeight: AppSizes.chip),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+      decoration: BoxDecoration(
+        color: selected || dropping ? colors.accentSoft : colors.surface,
+        borderRadius: AppRadii.fullAll,
+        border: dropping
+            ? null
+            : Border.all(color: selected ? colors.primary : colors.border),
+        boxShadow: _focused ? colors.focusRing : null,
+      ),
+      child: child,
+    );
+    if (!dropping) return pill;
+    return AppDashedBorder(
+      color: colors.primary,
+      radius: AppRadii.full,
+      width: AppSizes.dropOutline,
+      child: pill,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final selected = widget.selected;
-    final textColor = selected ? colors.accentText : colors.textPrimary;
+    final highlighted = selected || widget.dropTarget;
+    final textColor = highlighted ? colors.accentText : colors.textPrimary;
     final trailingIcon = switch (widget.trailing) {
       AppChipTrailing.none => null,
       AppChipTrailing.caret => AppIcons.expand,
@@ -70,20 +110,15 @@ class _AppChipButtonState extends State<AppChipButton> {
           child: Center(
             widthFactor: 1,
             heightFactor: 1,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: AppSizes.chip),
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
-              decoration: BoxDecoration(
-                color: selected ? colors.accentSoft : colors.surface,
-                borderRadius: AppRadii.fullAll,
-                border: Border.all(
-                  color: selected ? colors.primary : colors.border,
-                ),
-                boxShadow: _focused ? colors.focusRing : null,
-              ),
+            child: _outline(
+              colors,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (widget.leading != null) ...[
+                    widget.leading!,
+                    const SizedBox(width: AppSpacing.s2),
+                  ],
                   Flexible(
                     child: Text(
                       widget.label,

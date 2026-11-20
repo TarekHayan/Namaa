@@ -332,6 +332,16 @@ void main() {
       expect(find.byType(HabitsScreen), findsOneWidget);
     }
 
+    String previewHabitId() {
+      final cubit = tester
+          .widget<HabitsScreen>(find.byType(HabitsScreen))
+          .cubit;
+      return (cubit.state as HabitsReady).today
+          .firstWhere((value) => value.habit.name == 'Preview reading')
+          .habit
+          .id;
+    }
+
     Future<void> waitForPreviewHabit({required bool completed}) async {
       final cubit = tester
           .widget<HabitsScreen>(find.byType(HabitsScreen))
@@ -381,22 +391,23 @@ void main() {
     await tester.tap(find.byKey(kHabitAddButtonKey));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(kHabitNameFieldKey), 'Preview reading');
-    for (var weekday = 1; weekday <= 7; weekday++) {
-      final chip = find.byKey(Key('habit-weekday-$weekday'));
-      await tester.ensureVisible(chip);
-      await tester.tap(chip);
-    }
+    // A new habit repeats every day by default.
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(kHabitSaveButtonKey));
     await waitForPreviewHabit(completed: false);
     expect(find.text('Preview reading'), findsOneWidget);
-    final completeAction = find.byIcon(Icons.check_circle_outline);
+    final completeAction = find.byKey(
+      ValueKey('habit-complete-${previewHabitId()}'),
+    );
     await tester.ensureVisible(completeAction);
     await tester.pumpAndSettle();
     await tester.tap(completeAction);
     await waitForPreviewHabit(completed: true);
-    expect(find.byIcon(Icons.undo), findsOneWidget);
+    expect(
+      find.byKey(ValueKey('habit-undo-${previewHabitId()}')),
+      findsOneWidget,
+    );
 
     await tester.pumpWidget(const SizedBox.shrink());
     await GetIt.instance.reset();
@@ -406,12 +417,16 @@ void main() {
     await openHabitsFromToday();
     await waitForPreviewHabit(completed: true);
     expect(find.text('Preview reading'), findsOneWidget);
-    expect(find.byIcon(Icons.undo), findsOneWidget);
-    await tester.ensureVisible(find.byIcon(Icons.undo));
+    final undoAction = find.byKey(ValueKey('habit-undo-${previewHabitId()}'));
+    expect(undoAction, findsOneWidget);
+    await tester.ensureVisible(undoAction);
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.undo));
+    await tester.tap(undoAction);
     await waitForPreviewHabit(completed: false);
-    expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+    expect(
+      find.byKey(ValueKey('habit-complete-${previewHabitId()}')),
+      findsOneWidget,
+    );
   });
 }
 

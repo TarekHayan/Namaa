@@ -49,6 +49,7 @@ abstract final class AppIcons {
 
   // Actions.
   static const IconData add = LucideIcons.plus;
+  static const IconData minus = LucideIcons.minus;
   static const IconData search = LucideIcons.search;
   static const IconData check = LucideIcons.check;
   static const IconData menu = LucideIcons.ellipsisVertical;
@@ -77,6 +78,7 @@ abstract final class AppIcons {
   static const IconData deadline = LucideIcons.flag;
   static const IconData link = LucideIcons.link;
   static const IconData streak = LucideIcons.flame;
+  static const IconData locked = LucideIcons.lock;
   static const IconData list = LucideIcons.list;
   static const IconData text = LucideIcons.alignLeftDir;
   static const IconData category = LucideIcons.tag;

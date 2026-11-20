@@ -18,6 +18,7 @@ import 'package:namma_project/features/habits/domain/habit.dart';
 import 'package:namma_project/features/habits/domain/habit_day.dart';
 import 'package:namma_project/features/habits/presentation/habits_cubit.dart';
 import 'package:namma_project/features/habits/presentation/habits_screen.dart';
+import 'package:namma_project/features/habits/presentation/widgets/habit_row.dart';
 import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_completion_service.dart';
 import 'package:namma_project/features/tasks/application/task_completion_unit_of_work.dart';
@@ -269,7 +270,11 @@ bool _focusWithin(WidgetTester tester, Finder target) {
   return found;
 }
 
-Future<void> _activateByKeyboard(WidgetTester tester, Finder target) async {
+Future<void> _activateByKeyboard(
+  WidgetTester tester,
+  Finder target, {
+  LogicalKeyboardKey activation = LogicalKeyboardKey.enter,
+}) async {
   if (FocusManager.instance.primaryFocus == null) {
     FocusManager.instance.rootScope.requestFocus();
     await tester.pump();
@@ -284,7 +289,7 @@ Future<void> _activateByKeyboard(WidgetTester tester, Finder target) async {
     reason:
         'Control must be reachable using Tab; built=${target.evaluate().length} focus=${FocusManager.instance.primaryFocus?.debugLabel} scroll=${tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels}',
   );
-  await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+  await tester.sendKeyEvent(activation);
   await tester.pump();
 }
 
@@ -512,9 +517,11 @@ void main() {
             await _finishRouteTransition(tester);
             expect(find.byKey(kHabitsMobileLayoutKey), findsOneWidget);
             expect(find.text(_habitTitle), findsOneWidget);
+            // A habit row is one keyboard stop: Space checks it in.
             await _activateByKeyboard(
               tester,
-              find.byKey(const ValueKey('habit-complete-habit')),
+              find.byType(HabitRow),
+              activation: LogicalKeyboardKey.space,
             );
             await waitForHabitCompletion();
             // Sections are tabs: device back returns Home.

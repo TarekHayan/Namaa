@@ -833,6 +833,9 @@ class _HabitsRouteScopeState extends State<_HabitsRouteScope> {
     cubit: _cubit,
     accountId: widget.accountId,
     stringsResolver: resolveHabitsStrings,
+    session: GetIt.instance.isRegistered<HabitsPreviewSession>()
+        ? GetIt.instance<HabitsPreviewSession>()
+        : GetIt.instance<CloudSessionPort>(),
     entryIntent: OwnerEntryIntentScope.maybeOf(context),
   );
 }

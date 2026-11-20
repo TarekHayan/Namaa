@@ -367,6 +367,46 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get tasksClearCategory => 'مسح التصنيف';
 
   @override
+  String get tasksMatrixEmpty => 'لا مهام مفتوحة';
+
+  @override
+  String get tasksMatrixEmptyBody => 'أضف مهمة وحدد أولويتها لتظهر هنا.';
+
+  @override
+  String tasksMatrixQuadrantEmpty(String name) {
+    return 'لا مهام في «$name»';
+  }
+
+  @override
+  String get tasksMatrixAddHere => 'أضف مهمة هنا';
+
+  @override
+  String tasksMatrixAddIn(String name) {
+    return 'أضف مهمة في «$name»';
+  }
+
+  @override
+  String tasksMatrixMore(int count) {
+    return '+ $count أخرى';
+  }
+
+  @override
+  String tasksMatrixShowAll(int count) {
+    return 'عرض الكل ($count)';
+  }
+
+  @override
+  String get tasksMatrixAll => 'الكل';
+
+  @override
+  String tasksMatrixDropHere(String name) {
+    return 'أفلت هنا لنقلها إلى «$name»';
+  }
+
+  @override
+  String get tasksMatrixDropHint => 'أفلت على مربع لنقلها إليه';
+
+  @override
   String get tasksFailureBody => 'مهامك محفوظة على هذا الجهاز؛ حاول مرة أخرى.';
 
   @override
@@ -490,7 +530,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get habitsTitle => 'العادات';
 
   @override
-  String get habitsEmpty => 'لا توجد عادات بعد';
+  String get habitsSignInRequired => 'سجّل الدخول للوصول إلى عاداتك.';
 
   @override
   String get habitsCreate => 'عادة جديدة';
@@ -499,107 +539,116 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get habitEdit => 'تعديل العادة';
 
   @override
-  String get habitDelete => 'حذف العادة';
+  String get habitsEmpty => 'لا توجد عادات بعد';
 
   @override
-  String get habitDeleteConfirmation =>
-      'هل تريد حذف هذه العادة؟ سيُحتفظ بسجلها للاسترجاع، لكنها ستختفي من قائمة العادات.';
+  String get habitsEmptyHint => 'ابدأ بعادة صغيرة واحدة، يكفي أن تتكرر.';
 
   @override
-  String get habitReminderTime => 'وقت التذكير';
+  String get habitsLoading => 'جارٍ تحميل العادات…';
 
   @override
-  String get habitReminderClear => 'مسح الوقت';
+  String get habitsLoadFailure => 'تعذّر تحميل العادات.';
 
   @override
-  String get habitReminderInactive =>
-      'الإشعارات غير مفعّلة بعد. سيُحفظ الوقت المختار لتفعيلها لاحقًا.';
+  String get habitsLoadFailureBody =>
+      'عاداتك محفوظة على هذا الجهاز؛ حاول مرة أخرى.';
 
   @override
-  String get habitsSyncing => 'جارٍ مزامنة العادات…';
+  String get habitsSyncing => 'جارٍ المزامنة…';
 
   @override
   String get habitsSyncFailed =>
-      'تعذر إكمال مزامنة العادات. تغييراتك المحفوظة ما زالت على هذا الجهاز.';
+      'تعذّرت المزامنة؛ تغييراتك محفوظة على هذا الجهاز وستُعاد المحاولة تلقائيًا.';
 
   @override
-  String get habitsSyncRetry => 'إعادة المزامنة';
+  String get habitsConflictNotice => 'اختلفت نسختان من عادة واحدة بين أجهزتك.';
 
   @override
-  String get habitsConflict => 'تغيير في العادة يحتاج للمراجعة';
+  String get habitsConflictView => 'عرض الاختلافات';
 
   @override
-  String get habitsActiveVersion => 'النسخة الحالية';
+  String get habitsConflictsTitle => 'اختلافات المزامنة';
 
   @override
-  String get habitsRetainedVersion => 'النسخة المحفوظة';
+  String get habitsConflictsBack => 'العودة إلى العادات';
 
   @override
-  String get habitsUnresolvedConflict =>
-      'للنسختين التوقيت نفسه وتحتاجان للمراجعة.';
+  String get habitsConflictEntry => 'عادة';
 
   @override
-  String get habitNameLabel => 'اسم العادة';
+  String get habitsConflictActive => 'النسخة النشطة';
 
   @override
-  String get habitNameRequired => 'اكتب اسم العادة';
+  String get habitsConflictSaved => 'النسخة المحفوظة';
 
   @override
-  String get habitWeekdaysRequired => 'اختر يومًا واحدًا على الأقل';
+  String get habitsConflictsFooter => 'للعرض فقط؛ لا يوجد إجراء.';
 
   @override
-  String get habitSave => 'حفظ العادة';
+  String get habitsSaveFailed => 'تعذّر الحفظ. حاول مرة أخرى.';
 
   @override
-  String get habitCancel => 'إلغاء';
+  String habitsSummary(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'أنجزت $done من $total عادة مطلوبة اليوم',
+      many: 'أنجزت $done من $total عادة مطلوبة اليوم',
+      few: 'أنجزت $done من $total عادات مطلوبة اليوم',
+      two: 'أنجزت $done من عادتين مطلوبتين اليوم',
+      one: 'أنجزت $done من عادة واحدة مطلوبة اليوم',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get habitComplete => 'إنجاز اليوم';
+  String get habitsNoneDue => 'لا عادات مطلوبة اليوم';
 
   @override
-  String get habitUndo => 'التراجع عن إنجاز اليوم';
+  String get habitsGroupDue => 'مطلوبة اليوم';
 
   @override
-  String get habitDueToday => 'مطلوبة اليوم';
+  String get habitsGroupNotDue => 'غير مطلوبة اليوم';
 
   @override
-  String get habitNotDueToday => 'غير مطلوبة اليوم';
+  String habitStreak(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'سلسلة $count يوم',
+      many: 'سلسلة $count يومًا',
+      few: 'سلسلة $count أيام',
+      two: 'سلسلة يومين',
+      one: 'سلسلة يوم واحد',
+      zero: 'سلسلة 0 أيام',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get habitsLoadFailure => 'تعذر تحميل العادات. حاول مرة أخرى.';
+  String habitRowLine(String days, String streak) {
+    return '$days · $streak';
+  }
 
   @override
-  String get habitsSaveFailure => 'تعذر حفظ التغيير. حاول مرة أخرى.';
+  String get habitEveryDay => 'كل يوم';
 
   @override
-  String get habitsSignInRequired => 'سجّل الدخول للوصول إلى عاداتك.';
+  String get habitEveryDaySentence => 'كل يوم';
 
   @override
-  String get habitHistory => 'السجل';
+  String habitDayRange(String from, String to) {
+    return '$from–$to';
+  }
 
   @override
-  String get habitCurrentStreak => 'السلسلة الحالية (أيام)';
+  String habitDayRangeSentence(String from, String to) {
+    return '$from إلى $to';
+  }
 
   @override
-  String get habitCompletedDates => 'تواريخ الإنجاز';
-
-  @override
-  String get habitNoCompletedDates => 'لا توجد أيام مكتملة بعد';
-
-  @override
-  String get habitPendingToday => 'اليوم لم ينته بعد';
-
-  @override
-  String get habitScheduleHistory => 'سجل الجدول';
-
-  @override
-  String get habitEffectiveFrom => 'سارٍ من';
-
-  @override
-  String get habitCompletedOn => 'أُنجزت في';
-
-  @override
-  String get habitCloseHistory => 'إغلاق السجل';
+  String get habitDaySeparator => '، ';
 
   @override
   String get habitMonday => 'الاثنين';
@@ -621,6 +670,223 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get habitSunday => 'الأحد';
+
+  @override
+  String habitWeekdayShort(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'الاثنين',
+      'tue': 'الثلاثاء',
+      'wed': 'الأربعاء',
+      'thu': 'الخميس',
+      'fri': 'الجمعة',
+      'sat': 'السبت',
+      'sun': 'الأحد',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String habitWeekdayLetter(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'ن',
+      'tue': 'ث',
+      'wed': 'ر',
+      'thu': 'خ',
+      'fri': 'ج',
+      'sat': 'س',
+      'sun': 'ح',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get habitCheckIn => 'إنجاز اليوم';
+
+  @override
+  String get habitUndoCheckIn => 'التراجع عن إنجاز اليوم';
+
+  @override
+  String get habitPlusOne => 'زيادة 1';
+
+  @override
+  String get habitMinusOne => 'إنقاص 1';
+
+  @override
+  String get habitPlusFive => 'زيادة 5';
+
+  @override
+  String get habitReset => 'تصفير';
+
+  @override
+  String habitCountOf(int count, int target) {
+    return '$count من $target';
+  }
+
+  @override
+  String get habitClose => 'إغلاق';
+
+  @override
+  String get habitSave => 'حفظ';
+
+  @override
+  String get habitSaving => 'جارٍ الحفظ…';
+
+  @override
+  String get habitCancel => 'إلغاء';
+
+  @override
+  String get habitDiscardQuestion => 'تجاهل التغييرات؟';
+
+  @override
+  String get habitDiscard => 'تجاهل';
+
+  @override
+  String get habitKeepEditing => 'متابعة التعديل';
+
+  @override
+  String get habitChangedElsewhere =>
+      'تغيّرت هذه العادة على جهاز آخر. تعديلاتك هنا باقية، و«حفظ» يعتمدها.';
+
+  @override
+  String get habitToday => 'اليوم';
+
+  @override
+  String get habitSavedAtOnce => 'يُحفظ كل تغيير فورًا.';
+
+  @override
+  String get habitDoneToday => 'تم اليوم';
+
+  @override
+  String get habitNameLabel => 'اسم العادة';
+
+  @override
+  String get habitNamePlaceholder => 'مثال: قراءة 10 صفحات';
+
+  @override
+  String get habitNameRequired => 'اكتب اسم العادة';
+
+  @override
+  String get habitDaysLabel => 'أيام التكرار';
+
+  @override
+  String get habitDaysRequired => 'اختر يومًا واحدًا على الأقل';
+
+  @override
+  String get habitScheduleNote =>
+      'تغيير الأيام يبدأ جدولًا جديدًا من اليوم؛ الأيام الماضية تبقى على جدولها القديم.';
+
+  @override
+  String get habitTargetLabel => 'الهدف اليومي';
+
+  @override
+  String get habitTargetDecrease => 'إنقاص';
+
+  @override
+  String get habitTargetIncrease => 'زيادة';
+
+  @override
+  String get habitTargetInvalid => 'اكتب هدفًا من 1 إلى 9999';
+
+  @override
+  String get habitTargetHelp =>
+      'الهدف 1 يعني إنجاز اليوم مرة واحدة، وما فوقه عدّاد.';
+
+  @override
+  String get habitTargetFixed =>
+      'يُحدَّد الهدف عند إنشاء العادة ولا يتغير بعدها.';
+
+  @override
+  String habitTargetPerDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count في اليوم',
+      one: 'مرة واحدة في اليوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String habitPerDaySentence(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count في اليوم',
+      one: 'مرة واحدة في اليوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get habitReminderLabel => 'وقت التذكير (اختياري)';
+
+  @override
+  String get habitReminderNone => 'بلا وقت';
+
+  @override
+  String get habitReminderClear => 'مسح الوقت';
+
+  @override
+  String get habitReminderNote =>
+      'الإشعارات غير مفعّلة بعد. سيُحفظ الوقت المختار لتفعيلها لاحقًا.';
+
+  @override
+  String get habitHistory => 'السجل والسلسلة';
+
+  @override
+  String get habitNoCompletedDays => 'لا توجد أيام مكتملة بعد';
+
+  @override
+  String get habitLegendDone => 'مكتمل';
+
+  @override
+  String get habitLegendOpen => 'مطلوب ولم يكتمل';
+
+  @override
+  String get habitLegendNotDue => 'غير مطلوب';
+
+  @override
+  String get habitLegendToday => 'اليوم';
+
+  @override
+  String habitCellLabel(String date, String state) {
+    return '$date، $state';
+  }
+
+  @override
+  String habitStarted(String days, String perDay) {
+    return 'بدأت العادة: $days، $perDay';
+  }
+
+  @override
+  String habitDaysChanged(String days, String previous) {
+    return 'تغيّرت الأيام إلى $days (كانت $previous)';
+  }
+
+  @override
+  String habitFromDate(String date) {
+    return 'من $date';
+  }
+
+  @override
+  String get habitDatePattern => 'EEEE d MMMM';
+
+  @override
+  String get habitDeleteAction => 'حذف العادة';
+
+  @override
+  String get habitDeleteQuestion => 'حذف هذه العادة؟';
+
+  @override
+  String get habitDeleteBody => 'ستختفي العادة من قائمتك، ويبقى سجلها محفوظًا.';
+
+  @override
+  String get habitDeleteConfirm => 'حذف';
+
+  @override
+  String get habitKeepAction => 'إبقاء العادة';
 
   @override
   String get mindMapsTitle => 'الخرائط الذهنية';

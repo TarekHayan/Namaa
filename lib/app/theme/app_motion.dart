@@ -113,6 +113,14 @@ abstract final class AppMotion {
   static const double sheetPullVelocity = 300;
   static const double sheetPullDistance = 80;
 
+  /// How long a finger rests on a row before the row can be dragged. It is
+  /// longer than a tap and shorter than a pause, so a short horizontal swipe
+  /// (complete or delete) never turns into a drag.
+  static const Duration dragLongPress = Duration(milliseconds: 400);
+
+  /// The tilt of a row being dragged, in radians (about two degrees).
+  static const double dragTilt = -0.035;
+
   /// The swipe distance that commits a row action.
   static const double swipeCommitDistance = 112;
 

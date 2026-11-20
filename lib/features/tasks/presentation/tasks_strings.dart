@@ -79,6 +79,18 @@ abstract interface class TasksStrings {
   String tasksCategoryEmptyToday(String category);
   String tasksCategoryEmpty(String category);
   String get tasksClearCategory;
+
+  // The matrix.
+  String get tasksMatrixEmpty;
+  String get tasksMatrixEmptyBody;
+  String tasksMatrixQuadrantEmpty(String name);
+  String get tasksMatrixAddHere;
+  String tasksMatrixAddIn(String name);
+  String tasksMatrixMore(int count);
+  String tasksMatrixShowAll(int count);
+  String get tasksMatrixAll;
+  String tasksMatrixDropHere(String name);
+  String get tasksMatrixDropHint;
   String get tasksLoading;
   String get tasksFailure;
   String get tasksFailureBody;

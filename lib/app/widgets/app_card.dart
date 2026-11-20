@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_shape.dart';
+import 'app_dashed_border.dart';
 
 /// The fill and outline of an [AppCard].
 enum AppCardTone {
@@ -22,7 +23,9 @@ enum AppCardTone {
 }
 
 /// A rounded card whose fill, border and elevation come from the theme tokens.
-/// Use it for any boxed block instead of hand-built `BoxDecoration`s.
+/// Use it for any boxed block instead of hand-built `BoxDecoration`s. With
+/// [dropTarget] the card shows where a dragged item would land: the soft
+/// accent fill and a dashed accent outline instead of its own.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -32,6 +35,7 @@ class AppCard extends StatelessWidget {
     this.padding,
     this.constraints,
     this.elevated = false,
+    this.dropTarget = false,
   });
 
   final Widget child;
@@ -43,6 +47,9 @@ class AppCard extends StatelessWidget {
   /// Adds elevation 1 (`AppColors.cardShadow`).
   final bool elevated;
 
+  /// The card is where a dragged item would land.
+  final bool dropTarget;
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
@@ -53,16 +60,23 @@ class AppCard extends StatelessWidget {
       AppCardTone.warning => (colors.warningSoft, colors.warning),
       AppCardTone.error => (colors.errorSoft, colors.error),
     };
-    return Container(
+    final card = Container(
       constraints: constraints,
       padding: padding,
       decoration: BoxDecoration(
-        color: fill,
+        color: dropTarget ? colors.accentSoft : fill,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: outline),
-        boxShadow: elevated ? colors.cardShadow : null,
+        border: Border.all(color: dropTarget ? Colors.transparent : outline),
+        boxShadow: elevated && !dropTarget ? colors.cardShadow : null,
       ),
       child: child,
+    );
+    if (!dropTarget) return card;
+    return AppDashedBorder(
+      color: colors.primary,
+      radius: radius,
+      width: AppSizes.dropOutline,
+      child: card,
     );
   }
 }

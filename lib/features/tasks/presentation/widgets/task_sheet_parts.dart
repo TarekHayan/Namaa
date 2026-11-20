@@ -4,209 +4,13 @@ import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_choice_chip.dart';
+import 'package:namma_project/app/widgets/app_form_field.dart';
 import 'package:namma_project/app/widgets/app_notice.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_priority_mark.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_sheet_saver.dart';
-
-/// The filled input look of the sheet: the secondary surface, a hairline
-/// border, a thick accent border while focused and a thick error border when
-/// the field is wrong.
-InputDecoration taskFieldDecoration(
-  AppColors colors, {
-  String? hint,
-  bool error = false,
-}) {
-  OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-    borderRadius: AppRadii.mdAll,
-    borderSide: BorderSide(color: color, width: width),
-  );
-  return InputDecoration(
-    filled: true,
-    fillColor: colors.surfaceSecondary,
-    hintText: hint,
-    hintStyle: AppTypography.role(AppTextRole.body, colors.textMuted),
-    contentPadding: const EdgeInsets.symmetric(
-      horizontal: AppSpacing.s4,
-      vertical: AppSpacing.s3,
-    ),
-    border: border(
-      error ? colors.error : colors.border,
-      error ? AppSizes.outline : 1,
-    ),
-    enabledBorder: border(
-      error ? colors.error : colors.border,
-      error ? AppSizes.outline : 1,
-    ),
-    focusedBorder: border(error ? colors.error : colors.primary, 2),
-  );
-}
-
-/// A field's label above it, with a required mark when [required].
-class TaskFieldLabel extends StatelessWidget {
-  const TaskFieldLabel(this.text, {super.key, this.required = false});
-
-  final String text;
-  final bool required;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Text.rich(
-      TextSpan(
-        text: text,
-        children: [
-          if (required)
-            TextSpan(
-              text: ' *',
-              style: TextStyle(color: colors.errorText),
-            ),
-        ],
-      ),
-      style: AppTypography.role(AppTextRole.labelStrong, colors.textPrimary),
-    );
-  }
-}
-
-/// A rejected input's message under its field.
-class TaskFieldError extends StatelessWidget {
-  const TaskFieldError(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: AppSpacing.s2),
-    child: AppInlineNote(text: text, tone: AppNoticeTone.error),
-  );
-}
-
-/// One line of the sheet's bordered groups: an icon, a label, the value and,
-/// when the value can be cleared, a clear button. The whole line opens the
-/// picker.
-class TaskValueRow extends StatelessWidget {
-  const TaskValueRow({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.muted,
-    required this.onTap,
-    this.clearLabel,
-    this.onClear,
-    this.clearKey,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  /// The value is the empty one («بلا وقت»), drawn quieter.
-  final bool muted;
-  final VoidCallback onTap;
-  final String? clearLabel;
-  final VoidCallback? onClear;
-  final Key? clearKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: InkWell(
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppSizes.completeButton,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.s4,
-                  vertical: AppSpacing.s2,
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      icon,
-                      size: AppSizes.iconMd,
-                      color: colors.textSecondary,
-                    ),
-                    const SizedBox(width: AppSpacing.s3),
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: AppTypography.role(
-                          AppTextRole.label,
-                          colors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.s2),
-                    Flexible(
-                      child: Text(
-                        value,
-                        textAlign: TextAlign.end,
-                        style: AppTypography.role(
-                          muted ? AppTextRole.label : AppTextRole.labelStrong,
-                          muted ? colors.textSecondary : colors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (onClear != null)
-          IconButton(
-            key: clearKey,
-            tooltip: clearLabel,
-            onPressed: onClear,
-            constraints: const BoxConstraints(
-              minWidth: AppSizes.touchTarget,
-              minHeight: AppSizes.touchTarget,
-            ),
-            icon: Icon(
-              AppIcons.close,
-              size: AppSizes.iconMd,
-              color: colors.textSecondary,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// The group of lines the sheet draws inside one hairline border.
-class TaskValueGroup extends StatelessWidget {
-  const TaskValueGroup({super.key, required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: AppRadii.mdAll,
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: colors.border),
-            children[i],
-          ],
-        ],
-      ),
-    );
-  }
-}
 
 /// «الأولوية»: the four priorities as a 2 x 2 grid, each with its meaning.
 class TaskPriorityOptions extends StatelessWidget {
@@ -395,7 +199,7 @@ class TaskStepsEditor extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Flexible(child: TaskFieldLabel(l10n.taskChecklistTitle)),
+            Flexible(child: AppFieldLabel(l10n.taskChecklistTitle)),
             if (steps.isNotEmpty) const SizedBox(width: AppSpacing.s2),
             if (steps.isNotEmpty)
               Directionality(

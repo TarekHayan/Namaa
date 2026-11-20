@@ -142,6 +142,27 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get tasksClearCategory => _l10n.tasksClearCategory;
   @override
+  String get tasksMatrixEmpty => _l10n.tasksMatrixEmpty;
+  @override
+  String get tasksMatrixEmptyBody => _l10n.tasksMatrixEmptyBody;
+  @override
+  String tasksMatrixQuadrantEmpty(String name) =>
+      _l10n.tasksMatrixQuadrantEmpty(name);
+  @override
+  String get tasksMatrixAddHere => _l10n.tasksMatrixAddHere;
+  @override
+  String tasksMatrixAddIn(String name) => _l10n.tasksMatrixAddIn(name);
+  @override
+  String tasksMatrixMore(int count) => _l10n.tasksMatrixMore(count);
+  @override
+  String tasksMatrixShowAll(int count) => _l10n.tasksMatrixShowAll(count);
+  @override
+  String get tasksMatrixAll => _l10n.tasksMatrixAll;
+  @override
+  String tasksMatrixDropHere(String name) => _l10n.tasksMatrixDropHere(name);
+  @override
+  String get tasksMatrixDropHint => _l10n.tasksMatrixDropHint;
+  @override
   String get tasksLoading => _l10n.tasksLoading;
   @override
   String get tasksFailure => _l10n.tasksFailure;

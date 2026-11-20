@@ -371,6 +371,47 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get tasksClearCategory => 'Clear category';
 
   @override
+  String get tasksMatrixEmpty => 'No open tasks';
+
+  @override
+  String get tasksMatrixEmptyBody =>
+      'Add a task and set its priority to see it here.';
+
+  @override
+  String tasksMatrixQuadrantEmpty(String name) {
+    return 'No tasks in “$name”';
+  }
+
+  @override
+  String get tasksMatrixAddHere => 'Add a task here';
+
+  @override
+  String tasksMatrixAddIn(String name) {
+    return 'Add a task in “$name”';
+  }
+
+  @override
+  String tasksMatrixMore(int count) {
+    return '+ $count more';
+  }
+
+  @override
+  String tasksMatrixShowAll(int count) {
+    return 'Show all ($count)';
+  }
+
+  @override
+  String get tasksMatrixAll => 'All';
+
+  @override
+  String tasksMatrixDropHere(String name) {
+    return 'Drop here to move it to “$name”';
+  }
+
+  @override
+  String get tasksMatrixDropHint => 'Drop on a quadrant to move it there';
+
+  @override
   String get tasksFailureBody =>
       'Your tasks are saved on this device; try again.';
 
@@ -495,7 +536,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get habitsTitle => 'Habits';
 
   @override
-  String get habitsEmpty => 'No habits yet';
+  String get habitsSignInRequired => 'Sign in to access your habits.';
 
   @override
   String get habitsCreate => 'New habit';
@@ -504,108 +545,111 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get habitEdit => 'Edit habit';
 
   @override
-  String get habitDelete => 'Delete habit';
+  String get habitsEmpty => 'No habits yet';
 
   @override
-  String get habitDeleteConfirmation =>
-      'Delete this habit? Its history will be kept for recovery, but it will disappear from your habits.';
+  String get habitsEmptyHint =>
+      'Start with one small habit; repeating it is enough.';
 
   @override
-  String get habitReminderTime => 'Reminder time';
+  String get habitsLoading => 'Loading habits…';
 
   @override
-  String get habitReminderClear => 'Clear time';
+  String get habitsLoadFailure => 'Could not load habits.';
 
   @override
-  String get habitReminderInactive =>
-      'Notifications are not active yet. A chosen time is saved for later.';
+  String get habitsLoadFailureBody =>
+      'Your habits are saved on this device; try again.';
 
   @override
-  String get habitsSyncing => 'Syncing habits…';
+  String get habitsSyncing => 'Syncing…';
 
   @override
   String get habitsSyncFailed =>
-      'Habits could not finish syncing. Your saved changes remain on this device.';
+      'Sync failed; your changes are saved on this device and will retry automatically.';
 
   @override
-  String get habitsSyncRetry => 'Retry sync';
+  String get habitsConflictNotice =>
+      'Two versions of one habit differ between your devices.';
 
   @override
-  String get habitsConflict => 'A habit change needs review';
+  String get habitsConflictView => 'View differences';
 
   @override
-  String get habitsActiveVersion => 'Current version';
+  String get habitsConflictsTitle => 'Sync differences';
 
   @override
-  String get habitsRetainedVersion => 'Retained version';
+  String get habitsConflictsBack => 'Back to Habits';
 
   @override
-  String get habitsUnresolvedConflict =>
-      'The versions have the same time and need review.';
+  String get habitsConflictEntry => 'Habit';
 
   @override
-  String get habitNameLabel => 'Name';
+  String get habitsConflictActive => 'Active version';
 
   @override
-  String get habitNameRequired => 'Enter a habit name';
+  String get habitsConflictSaved => 'Saved version';
 
   @override
-  String get habitWeekdaysRequired => 'Choose at least one day';
+  String get habitsConflictsFooter => 'View only; there is no action to take.';
 
   @override
-  String get habitSave => 'Save habit';
+  String get habitsSaveFailed => 'Could not save. Try again.';
 
   @override
-  String get habitCancel => 'Cancel';
+  String habitsSummary(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'habits',
+      one: 'habit',
+    );
+    return '$done of $total $_temp0 due today done';
+  }
 
   @override
-  String get habitComplete => 'Complete today';
+  String get habitsNoneDue => 'No habits due today';
 
   @override
-  String get habitUndo => 'Undo today';
+  String get habitsGroupDue => 'Due today';
 
   @override
-  String get habitDueToday => 'Due today';
+  String get habitsGroupNotDue => 'Not due today';
 
   @override
-  String get habitNotDueToday => 'Not due today';
+  String habitStreak(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count-day streak',
+      one: '1-day streak',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get habitsLoadFailure => 'Could not load habits. Try again.';
+  String habitRowLine(String days, String streak) {
+    return '$days · $streak';
+  }
 
   @override
-  String get habitsSaveFailure =>
-      'Could not save your change. Please try again.';
+  String get habitEveryDay => 'Every day';
 
   @override
-  String get habitsSignInRequired => 'Sign in to access your habits.';
+  String get habitEveryDaySentence => 'every day';
 
   @override
-  String get habitHistory => 'History';
+  String habitDayRange(String from, String to) {
+    return '$from–$to';
+  }
 
   @override
-  String get habitCurrentStreak => 'Current streak (days)';
+  String habitDayRangeSentence(String from, String to) {
+    return '$from to $to';
+  }
 
   @override
-  String get habitCompletedDates => 'Completed dates';
-
-  @override
-  String get habitNoCompletedDates => 'No completed dates yet';
-
-  @override
-  String get habitPendingToday => 'Today is still in progress';
-
-  @override
-  String get habitScheduleHistory => 'Schedule history';
-
-  @override
-  String get habitEffectiveFrom => 'Effective from';
-
-  @override
-  String get habitCompletedOn => 'Completed on';
-
-  @override
-  String get habitCloseHistory => 'Close history';
+  String get habitDaySeparator => ', ';
 
   @override
   String get habitMonday => 'Monday';
@@ -627,6 +671,224 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get habitSunday => 'Sunday';
+
+  @override
+  String habitWeekdayShort(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'Mon',
+      'tue': 'Tue',
+      'wed': 'Wed',
+      'thu': 'Thu',
+      'fri': 'Fri',
+      'sat': 'Sat',
+      'sun': 'Sun',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String habitWeekdayLetter(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'M',
+      'tue': 'T',
+      'wed': 'W',
+      'thu': 'T',
+      'fri': 'F',
+      'sat': 'S',
+      'sun': 'S',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get habitCheckIn => 'Check in today';
+
+  @override
+  String get habitUndoCheckIn => 'Undo today’s check-in';
+
+  @override
+  String get habitPlusOne => 'Add 1';
+
+  @override
+  String get habitMinusOne => 'Subtract 1';
+
+  @override
+  String get habitPlusFive => 'Add 5';
+
+  @override
+  String get habitReset => 'Reset';
+
+  @override
+  String habitCountOf(int count, int target) {
+    return '$count of $target';
+  }
+
+  @override
+  String get habitClose => 'Close';
+
+  @override
+  String get habitSave => 'Save';
+
+  @override
+  String get habitSaving => 'Saving…';
+
+  @override
+  String get habitCancel => 'Cancel';
+
+  @override
+  String get habitDiscardQuestion => 'Discard changes?';
+
+  @override
+  String get habitDiscard => 'Discard';
+
+  @override
+  String get habitKeepEditing => 'Keep editing';
+
+  @override
+  String get habitChangedElsewhere =>
+      'This habit changed on another device. Your edits here stay, and “Save” keeps them.';
+
+  @override
+  String get habitToday => 'Today';
+
+  @override
+  String get habitSavedAtOnce => 'Each change is saved at once.';
+
+  @override
+  String get habitDoneToday => 'Done today';
+
+  @override
+  String get habitNameLabel => 'Habit name';
+
+  @override
+  String get habitNamePlaceholder => 'For example: read 10 pages';
+
+  @override
+  String get habitNameRequired => 'Write the habit name';
+
+  @override
+  String get habitDaysLabel => 'Repeat on';
+
+  @override
+  String get habitDaysRequired => 'Choose at least one day';
+
+  @override
+  String get habitScheduleNote =>
+      'Changing the days starts a new schedule from today; past days keep the old one.';
+
+  @override
+  String get habitTargetLabel => 'Daily target';
+
+  @override
+  String get habitTargetDecrease => 'Decrease';
+
+  @override
+  String get habitTargetIncrease => 'Increase';
+
+  @override
+  String get habitTargetInvalid => 'Enter a target from 1 to 9999';
+
+  @override
+  String get habitTargetHelp =>
+      'A target of 1 means one check-in a day; anything above is a counter.';
+
+  @override
+  String get habitTargetFixed =>
+      'The target is set when the habit is created and does not change.';
+
+  @override
+  String habitTargetPerDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count a day',
+      one: 'Once a day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String habitPerDaySentence(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count a day',
+      one: 'once a day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get habitReminderLabel => 'Reminder time (optional)';
+
+  @override
+  String get habitReminderNone => 'No time';
+
+  @override
+  String get habitReminderClear => 'Clear time';
+
+  @override
+  String get habitReminderNote =>
+      'Notifications are not active yet. The chosen time is saved to turn them on later.';
+
+  @override
+  String get habitHistory => 'History and streak';
+
+  @override
+  String get habitNoCompletedDays => 'No completed days yet';
+
+  @override
+  String get habitLegendDone => 'Done';
+
+  @override
+  String get habitLegendOpen => 'Due, not done';
+
+  @override
+  String get habitLegendNotDue => 'Not due';
+
+  @override
+  String get habitLegendToday => 'Today';
+
+  @override
+  String habitCellLabel(String date, String state) {
+    return '$date, $state';
+  }
+
+  @override
+  String habitStarted(String days, String perDay) {
+    return 'Habit started: $days, $perDay';
+  }
+
+  @override
+  String habitDaysChanged(String days, String previous) {
+    return 'Days changed to $days (was $previous)';
+  }
+
+  @override
+  String habitFromDate(String date) {
+    return 'From $date';
+  }
+
+  @override
+  String get habitDatePattern => 'EEE d MMM';
+
+  @override
+  String get habitDeleteAction => 'Delete habit';
+
+  @override
+  String get habitDeleteQuestion => 'Delete this habit?';
+
+  @override
+  String get habitDeleteBody =>
+      'The habit leaves your list, and its record is kept.';
+
+  @override
+  String get habitDeleteConfirm => 'Delete';
+
+  @override
+  String get habitKeepAction => 'Keep habit';
 
   @override
   String get mindMapsTitle => 'Mind Maps';

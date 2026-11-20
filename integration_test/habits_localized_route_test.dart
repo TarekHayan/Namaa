@@ -74,7 +74,16 @@ void main() {
       router.go(kHabitsRoute);
       await tester.pumpAndSettle();
       expect(find.byKey(kHabitsMobileLayoutKey), findsOneWidget);
-      expect(find.text('العادات'), findsOneWidget);
+      // No app bar of its own: the button and the first-use state.
+      expect(find.byType(AppBar), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(kHabitAddButtonKey),
+          matching: find.text('عادة جديدة'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('لا توجد عادات بعد'), findsOneWidget);
       expect(
         Directionality.of(tester.element(find.byKey(kHabitsMobileLayoutKey))),
         TextDirection.rtl,
@@ -84,20 +93,34 @@ void main() {
       await tester.tap(find.byKey(kHabitNameFieldKey));
       expect(
         tester
-            .widget<EditableText>(find.byType(EditableText))
+            .widget<EditableText>(
+              find.descendant(
+                of: find.byKey(kHabitNameFieldKey),
+                matching: find.byType(EditableText),
+              ),
+            )
             .focusNode
             .hasFocus,
         isTrue,
       );
       await tester.enterText(find.byKey(kHabitNameFieldKey), 'قراءة');
-      await tester.tap(find.text('إلغاء'));
+      await tester.tap(find.byKey(kHabitCancelButtonKey));
       await tester.pumpAndSettle();
+      expect(find.byKey(kHabitSheetKey), findsNothing);
 
       tester.view.physicalSize = const Size(1000, 800);
       await tester.pumpWidget(app(const Locale('en')));
       await tester.pumpAndSettle();
       expect(find.byKey(kHabitsDesktopLayoutKey), findsOneWidget);
-      expect(find.text('Habits'), findsOneWidget);
+      expect(find.byType(AppBar), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(kHabitAddButtonKey),
+          matching: find.text('New habit'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('No habits yet'), findsOneWidget);
     },
   );
 }

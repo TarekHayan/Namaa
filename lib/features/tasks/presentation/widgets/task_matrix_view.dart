@@ -1,21 +1,37 @@
 import 'package:flutter/material.dart';
-import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_layout.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
-import 'package:namma_project/app/theme/app_typography.dart';
-import 'package:namma_project/app/widgets/app_pill.dart';
+import 'package:namma_project/app/widgets/app_button.dart';
+import 'package:namma_project/app/widgets/app_empty_state.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
-import 'package:namma_project/features/tasks/presentation/task_labels.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_list_view.dart';
-import 'package:namma_project/features/tasks/presentation/widgets/task_priority_mark.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/task_matrix_cards.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/task_matrix_drag.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/task_matrix_parts.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/task_matrix_phone.dart';
 
-/// The Matrix tab: the open tasks of every day in the four Eisenhower cards,
-/// one column on a phone and two on a wide window. Its tasks are the same
-/// rows as the list, so editing, moving and deleting work the same way. Its
-/// own redesign comes later; the layout is unchanged.
-class TaskMatrixView extends StatelessWidget {
+export 'task_matrix_parts.dart'
+    show
+        kMatrixAllChipKey,
+        kMatrixEmptyAddKey,
+        matrixAddKey,
+        matrixCardKey,
+        matrixChipKey,
+        matrixMoreKey,
+        matrixPreviewKey,
+        matrixTileKey;
+
+/// The Matrix tab: the open tasks of every day by priority (Eisenhower
+/// quadrant). On a phone a 2x2 overview of tiles opens one priority at a time;
+/// from the wide breakpoint four cards show their rows at once. Its tasks are
+/// the same rows as the Tasks list, so completing, editing, moving and
+/// deleting work the same way, and a row can also be dragged to another
+/// priority. Which priority is open and which cards are expanded are the
+/// page's own state: they are not kept across visits.
+class TaskMatrixView extends StatefulWidget {
   const TaskMatrixView({
     super.key,
     required this.state,
@@ -23,6 +39,9 @@ class TaskMatrixView extends StatelessWidget {
     required this.actions,
     required this.rows,
     required this.padding,
+    required this.onAdd,
+    required this.onCreate,
+    required this.onClearCategory,
   });
 
   final TasksReady state;
@@ -31,169 +50,134 @@ class TaskMatrixView extends StatelessWidget {
   final TaskRowsContext rows;
   final EdgeInsets padding;
 
+  /// Opens the task sheet for a new task of the given priority.
+  final ValueChanged<EisenhowerQuadrant> onAdd;
+
+  /// Opens the task sheet with the defaults (the empty state's button).
+  final VoidCallback onCreate;
+  final VoidCallback onClearCategory;
+
   @override
-  Widget build(BuildContext context) {
-    final wide = AppLayout.isWide(context);
-    final cards = [
-      for (final quadrant in EisenhowerQuadrant.values)
-        _QuadrantCard(
-          quadrant: quadrant,
-          tasks: state.matrix[quadrant] ?? const <Task>[],
-          state: state,
-          l10n: l10n,
-          actions: actions,
-          rows: rows,
-          scrollsInside: wide,
-        ),
-    ];
-    if (wide) {
-      return GridView.count(
-        crossAxisCount: 2,
-        crossAxisSpacing: AppSpacing.s4,
-        mainAxisSpacing: AppSpacing.s4,
-        mainAxisExtent: AppSizes.matrixCard,
-        padding: padding,
-        children: cards,
-      );
-    }
-    return ListView(
-      padding: padding,
-      children: [
-        for (var i = 0; i < cards.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.s4),
-          cards[i],
-        ],
-      ],
-    );
-  }
+  State<TaskMatrixView> createState() => _TaskMatrixViewState();
 }
 
-class _QuadrantCard extends StatelessWidget {
-  const _QuadrantCard({
-    required this.quadrant,
-    required this.tasks,
-    required this.state,
-    required this.l10n,
-    required this.actions,
-    required this.rows,
-    required this.scrollsInside,
-  });
+class _TaskMatrixViewState extends State<TaskMatrixView> {
+  final MatrixDragging _dragging = ValueNotifier<Task?>(null);
+  final Set<EisenhowerQuadrant> _expanded = <EisenhowerQuadrant>{};
+  EisenhowerQuadrant? _open;
 
-  final EisenhowerQuadrant quadrant;
-  final List<Task> tasks;
-  final TasksReady state;
-  final TasksStrings l10n;
-  final TaskRowActions actions;
-  final TaskRowsContext rows;
+  @override
+  void dispose() {
+    _dragging.dispose();
+    super.dispose();
+  }
 
-  /// The card has a fixed height, so its tasks scroll inside it.
-  final bool scrollsInside;
+  /// The tasks of each priority: the open ones, plus the ones completed a
+  /// moment ago that stay in place until their hold ends.
+  Map<EisenhowerQuadrant, List<Task>> _lists() {
+    final state = widget.state;
+    final held = widget.rows.justCompleted;
+    if (held.isEmpty) return state.matrix;
+    final category = state.selectedCategory;
+    final order = <String, int>{
+      for (var i = 0; i < state.allTasks.length; i++) state.allTasks[i].id: i,
+    };
+    final heldTasks = [
+      for (final task in state.allTasks)
+        if (held.contains(task.id) &&
+            task.isCompleted &&
+            !task.isDeleted &&
+            (category == null || task.category == category))
+          task,
+    ];
+    return {
+      for (final quadrant in EisenhowerQuadrant.values)
+        quadrant: [
+          ...?state.matrix[quadrant],
+          ...heldTasks.where((task) => task.quadrant == quadrant),
+        ]..sort((a, b) => order[a.id]!.compareTo(order[b.id]!)),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final (fill, outline) = switch (quadrant) {
-      EisenhowerQuadrant.urgentImportant => (colors.errorSoft, colors.error),
-      EisenhowerQuadrant.notUrgentImportant => (
-        colors.accentSoft,
-        colors.primary,
-      ),
-      EisenhowerQuadrant.urgentNotImportant => (
-        colors.warningSoft,
-        colors.warning,
-      ),
-      EisenhowerQuadrant.notUrgentNotImportant => (
-        colors.surfaceSecondary,
-        colors.borderStrong,
-      ),
-    };
-    final list = tasks.isEmpty
+    final state = widget.state;
+    final l10n = widget.l10n;
+    final lists = _lists();
+    final total = lists.values.fold<int>(0, (sum, tasks) => sum + tasks.length);
+    if (total == 0 && state.selectedCategory == null) {
+      return ListView(
+        padding: widget.padding,
+        children: [
+          AppEmptyCard(
+            motif: true,
+            icon: AppIcons.matrix,
+            title: l10n.tasksMatrixEmpty,
+            body: l10n.tasksMatrixEmptyBody,
+            actionLabel: l10n.taskCreate,
+            actionKey: kTasksEmptyCreateKey,
+            onAction: widget.onCreate,
+          ),
+        ],
+      );
+    }
+    final env = MatrixEnv(
+      state: state,
+      l10n: l10n,
+      actions: widget.actions,
+      rows: widget.rows,
+      lists: lists,
+      dragging: _dragging,
+      onAdd: widget.onAdd,
+    );
+    // A category with nothing in it leaves every priority empty: show them
+    // all, with the way to clear the category.
+    final clear = total == 0
         ? Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s5),
+            padding: const EdgeInsets.only(top: AppSpacing.s4),
             child: Center(
-              child: Text(
-                l10n.tasksEmpty,
-                style: AppTypography.role(
-                  AppTextRole.label,
-                  colors.textSecondary,
-                ),
+              child: AppButton(
+                key: kTasksClearCategoryKey,
+                label: l10n.tasksClearCategory,
+                onPressed: widget.onClearCategory,
+                look: AppButtonLook.refined,
+                variant: AppButtonVariant.secondary,
               ),
             ),
           )
-        : Column(
-            children: [
-              for (final task in tasks)
-                KeyedSubtree(
-                  key: ValueKey<String>('matrix-task-${task.id}'),
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.s2),
-                    child: ClipRRect(
-                      borderRadius: AppRadii.lgAll,
-                      child: TaskRowTile(
-                        task: task,
-                        state: state,
-                        l10n: l10n,
-                        actions: actions,
-                        rows: rows,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          );
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.s4),
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: AppRadii.xlAll,
-        border: Border.all(color: outline),
-      ),
-      child: Column(
-        mainAxisSize: scrollsInside ? MainAxisSize.max : MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        : null;
+    if (AppLayout.isWide(context)) {
+      return ListView(
+        padding: widget.padding,
         children: [
-          Row(
-            children: [
-              TaskPriorityDot(quadrant: quadrant, size: AppSizes.dotLg),
-              const SizedBox(width: AppSpacing.s3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      TaskLabels.quadrant(quadrant, l10n),
-                      style: AppTypography.role(
-                        AppTextRole.bodyStrong,
-                        colors.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      TaskLabels.quadrantMeaning(quadrant, l10n),
-                      style: AppTypography.role(
-                        AppTextRole.caption,
-                        colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              AppPill(
-                label: '${tasks.length}',
-                tone: AppPillTone.neutral,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.s3,
-                  vertical: AppSpacing.s1,
-                ),
-              ),
-            ],
+          MatrixCards(
+            env: env,
+            expanded: _expanded,
+            onExpand: (quadrant) => setState(() => _expanded.add(quadrant)),
           ),
-          const SizedBox(height: AppSpacing.s3),
-          if (scrollsInside)
-            Expanded(child: SingleChildScrollView(child: list))
-          else
-            list,
+          ?clear,
         ],
-      ),
+      );
+    }
+    final open = total == 0 ? null : _open;
+    if (open == null) {
+      return ListView(
+        padding: widget.padding,
+        children: [
+          MatrixOverview(
+            env: env,
+            onOpen: (quadrant) => setState(() => _open = quadrant),
+          ),
+          ?clear,
+        ],
+      );
+    }
+    return MatrixQuadrantPage(
+      env: env,
+      quadrant: open,
+      padding: widget.padding,
+      onSelect: (quadrant) => setState(() => _open = quadrant),
+      onShowAll: () => setState(() => _open = null),
     );
   }
 }

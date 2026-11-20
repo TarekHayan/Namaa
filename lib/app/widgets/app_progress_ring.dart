@@ -6,14 +6,16 @@ import '../theme/app_colors.dart';
 
 /// A circular progress ring: a full track circle and a primary arc from the
 /// top, clockwise, covering [progress] (0 to 1). The colors come from the
-/// theme tokens. Give it a [size], or put it in a box and let it fill that box;
-/// an optional [child] is laid out inside it.
+/// theme tokens; [fill] replaces the arc's color (a quieter ring). Give it a
+/// [size], or put it in a box and let it fill that box; an optional [child] is
+/// laid out inside it.
 class AppProgressRing extends StatelessWidget {
   const AppProgressRing({
     super.key,
     required this.progress,
     required this.strokeWidth,
     this.size,
+    this.fill,
     this.child,
   });
 
@@ -22,6 +24,7 @@ class AppProgressRing extends StatelessWidget {
   /// The stroke, drawn inside the ring's box.
   final double strokeWidth;
   final double? size;
+  final Color? fill;
   final Widget? child;
 
   @override
@@ -32,7 +35,7 @@ class AppProgressRing extends StatelessWidget {
       painter: _RingPainter(
         progress: progress,
         strokeWidth: strokeWidth,
-        fill: colors.primary,
+        fill: fill ?? colors.primary,
         track: colors.track,
       ),
       child: child,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
+import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 import 'app_button.dart';
 import 'app_card.dart';
@@ -151,6 +152,43 @@ class AppBanner extends StatelessWidget {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// «جارٍ المزامنة…»: the small note shown once a sync has lasted a while,
+/// beside a list's heading. It is a live region, so a screen reader hears it.
+/// Callers pass the translated text and, for tests, a key.
+class AppSyncingNote extends StatelessWidget {
+  const AppSyncingNote({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Semantics(
+      liveRegion: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            AppIcons.sync,
+            size: AppSizes.iconSm,
+            color: colors.textSecondary,
+          ),
+          const SizedBox(width: AppSpacing.s1),
+          Flexible(
+            child: Text(
+              text,
+              style: AppTypography.role(
+                AppTextRole.caption,
+                colors.textSecondary,
+              ),
+            ),
+          ),
         ],
       ),
     );

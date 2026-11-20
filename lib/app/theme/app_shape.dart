@@ -99,8 +99,15 @@ abstract final class AppSizes {
   static const double menuWidth = 260;
   static const double categoryMenuWidth = 220;
 
-  /// The height of a priority card in the wide matrix.
-  static const double matrixCard = 260;
+  /// The smallest height of a priority tile in the phone matrix overview.
+  static const double matrixTile = 176;
+
+  /// The dashed outline of a drop target and of the gap a dragged row leaves,
+  /// and the length of one dash and of the gap between dashes.
+  static const double dashedOutline = 1.5;
+  static const double dropOutline = 2;
+  static const double dashLength = 6;
+  static const double dashGap = 4;
 
   /// The width of a short numeric field (a duration).
   static const double durationField = 140;
@@ -147,4 +154,40 @@ abstract final class AppSizes {
 
   /// The active-tab indicator under a world tab.
   static const double tabIndicator = 3;
+
+  /// The smallest height of a list row that has two lines of text (a habit).
+  static const double listRow = 64;
+
+  /// The progress ring of a counter row (a habit with a daily target above
+  /// one): its outer size, its stroke and the core inside it.
+  static const double counterRing = 26;
+  static const double counterRingStroke = 4;
+  static const double counterRingCore = 18;
+  static const double counterRingIcon = 12;
+
+  /// The icon tile of the «عادة جديدة» button.
+  static const double addTile = 32;
+
+  /// A counter row keeps its count and «+1» beside the name while the row is
+  /// at least this wide at the default text size (it scales with the text);
+  /// narrower, they go under the name.
+  static const double counterInlineWidth = 300;
+
+  /// The «+1» button of a counter row.
+  static const double stepButtonWidth = 52;
+  static const double stepButtonHeight = 48;
+
+  /// The width of the number field between a stepper's − and + buttons.
+  static const double stepperField = 96;
+
+  /// A weekday toggle's largest width (it is round, 48 px tall).
+  static const double dayToggle = 48;
+
+  /// A day cell of the history strip, and the swatch in its legend.
+  static const double stripCell = 28;
+  static const double legendSwatch = 12;
+
+  /// A button-shaped block in a list skeleton.
+  static const double skeletonButtonWidth = 48;
+  static const double skeletonButtonHeight = 36;
 }

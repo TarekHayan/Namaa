@@ -38,9 +38,9 @@ duration or a Material/Lucide glyph.
 | `app_world.dart` | `AppWorld` (home, achieve, serenity, balance, wellbeing) and each world's `AppWorldPalette`. See `docs/design/colors.md`. |
 | `app_world_theme.dart` | `AppWorldTheme(world:)`: wraps a world's pages once, at the shell, so every widget below takes the world's accent. `AppWorldTheme.of(context)` gives the world. |
 | `app_typography.dart` | The type scale as `AppTextRole`: display 32/40, title 24/32, heading 20/28, body and bodyStrong 16/24, label and labelStrong 14/20, caption and captionStrong 12/16. Use `AppTypography.role(role, color)`. |
-| `app_shape.dart` | `AppRadii` (sm 8, md 12, lg 16, xl 24, full), `AppSpacing` (4 px steps), `AppSizes` (touch target 48, buttons 48/52/58, icons 16/20/24/28, tiles, nav pill, tab indicator, fields, completion mark and step box, priority dots, tags, menus, outline widths). |
-| `app_layout.dart` | Breakpoints: bottom bar below 600, rail 600 to 1099, side bar from 1100; widths (side bar 280, rail 72, side panel 440); world header 56 and tabs 48; page padding 20/24/40. |
-| `app_motion.dart` | Each world's motion (`AppMotion.of(world)`: Achieve crisp 160 ms, Serenity soft 320 ms, Balance precise 200 ms, Wellbeing springy 240 ms, Home 200 ms) and shared timings (cover fade, stagger, undo toast 5 s, swipe 112 px). `AppMotion.reduced(context)` skips motion. |
+| `app_shape.dart` | `AppRadii` (sm 8, md 12, lg 16, xl 24, full), `AppSpacing` (4 px steps), `AppSizes` (touch target 48, buttons 48/52/58, icons 16/20/24/28, tiles, nav pill, tab indicator, fields, completion mark and step box, priority dots, tags, menus, the matrix tile, dashed and drop outlines, outline widths, the habit row and its counter ring, `+1` button and day toggles, the history strip's cell and legend swatch). |
+| `app_layout.dart` | Breakpoints: bottom bar below 600, rail 600 to 1099, side bar from 1100; widths (side bar 280, rail 72, side panel 440, form sheet dialog 560); world header 56 and tabs 48; page padding 20/24/40. |
+| `app_motion.dart` | Each world's motion (`AppMotion.of(world)`: Achieve crisp 160 ms, Serenity soft 320 ms, Balance precise 200 ms, Wellbeing springy 240 ms, Home 200 ms) and shared timings (cover fade, stagger, undo toast 5 s, swipe 112 px, drag long-press 400 ms and tilt). `AppMotion.reduced(context)` skips motion. |
 | `app_icons.dart` | `AppIcons`: every icon by role (Lucide, 2 px stroke). `AppIcons.world(world)` gives a world's icon. Directional icons mirror in RTL. |
 
 `AppTheme` maps these tokens onto Material's themes; `AppLayout.isWide`
@@ -72,11 +72,12 @@ legacy: older feature screens still use it and move to roles when redesigned.
 
 | Component | Use it for |
 | --- | --- |
-| `AppCard` | Any boxed block. Tones: surface, secondary, accent, warning, error; optional elevation 1. |
+| `AppCard` | Any boxed block. Tones: surface, secondary, accent, warning, error; optional elevation 1; `dropTarget` shows it as the place a dragged item would land (soft accent fill, dashed accent outline). |
 | `AppIconBadge` | A round icon: an empty, finished or error mark, or a leading list icon. |
 | `AppPill` | A small rounded label (a count, a tag, a "deleted" mark, a notice chip), with an optional icon. Tones: accent, neutral, filled, error, warning; `iconColor` and `radius` for a chip whose label wraps. |
 | `AppFilterChip` | One selectable choice in a multi-select group. |
-| `AppChipButton` | A filter pill (36 px in a 48 px tap area) for a row of filters: soft accent fill and outline when selected, an optional count badge, a caret for a chip that opens a menu or a × for a chip that holds a choice, and the world's focus ring. Tasks' filters use it. |
+| `AppChipButton` | A filter pill (36 px in a 48 px tap area) for a row of filters: soft accent fill and outline when selected, an optional count badge, a `leading` mark (an icon or a priority dot), a caret for a chip that opens a menu or a × for a chip that holds a choice, `dropTarget` (soft fill and dashed outline while a dragged item hovers it), and the world's focus ring. Tasks' filters and the matrix's priority chips use it. |
+| `AppDashedBorder`, `AppDragGap` | A dashed rounded outline painted over its child (never resizes it or takes a tap), and the dashed gap a dragged row leaves behind. The drop-target looks of `AppCard` and `AppChipButton` use it. |
 | `AppChoiceChip` | One choice of a single-select group (a 56 x 48 px pill, the selected one soft accent with an accent outline); the rak'ah choices of Qiyam. |
 | `AppSwitchTile` | A label with an on/off switch in the theme's colors, at least 48 px tall. |
 | `AppTimeField` | A 24-hour time the user never types: the whole field is a read-only tap target (a tap, Enter or Space) that opens the Material clock dial, dial only with no keyboard entry, and shows the choice as `HH:mm` in the active locale's digits (`DateFormat.Hm`, so Arabic shows Arabic-Indic digits like the rest of the app), always left to right. The caller passes the `value`, `onPicked`, the translated name, hint and placeholder, and an optional `validator`: a message refuses the pick, which is then not passed on and shows under the field. `AppTimeWindow` (start, end, may cross midnight) gives the caller `contains`, `offsetOf` and `shifted` to build that validator. |
@@ -86,18 +87,27 @@ legacy: older feature screens still use it and move to roles when redesigned.
 | `AppBackLink` | The text link that goes back one level inside a page (there is no app-bar back arrow). |
 | `AppSurfaceIconButton` | A square or round icon button on a bordered surface; `raised` puts it on the page surface with elevation 1. |
 | `AppMenuButton` | The three-dot overflow menu with the shared menu design. |
-| `AppProgressRing`, `AppLinearProgress` | Circular and thin linear progress from the progress tokens. |
+| `AppProgressRing`, `AppLinearProgress` | Circular and thin linear progress from the progress tokens; the ring takes an optional `fill` for a quieter arc (a counter that is not due). |
+| `AppCheckMark` | The round completion circle of a list row in its 52 px tap area: it fills with the world's accent in the world's motion, a second tap undoes it, `emphasized` outlines it in the accent, `quiet` mutes a settled row, `glow` is the halo of a row just checked. Task rows and habit rows use it. |
+| `AppListHeading` | A list's title line with an optional `note` (the syncing note) and a thin progress meter (`meter`, `meterLabel`) on the other side. Tasks' heading and Habits' summary use it. |
 | `AppInlineNote` | A line of warning or error text with an icon (limits, field errors). |
+| `AppSyncingNote` | «جارٍ المزامنة…»: the small live-region note a page shows only once a sync has lasted `AppMotion.syncNoteDelay`; it sits in `AppListHeading`'s `note`. |
 | `AppBanner` | A tinted notice with an icon, a message and an optional action button. Tones: warning, accent (an informative state). |
 | `AppConflictsPage`, `AppConflictEntryCard`, `AppConflictVersionCard`, `appConflictStamp` | The read-only "Sync differences" page: back link, title, one card per entry with the active and the saved version (stacked on a phone, side by side when wide), the footer; Adhkar and Qiyam compose it with their own version content. |
 | `AppEmptyState` | A centered empty state: badge, title, body, action. |
+| `AppEmptyCard` | An empty list in a card: `AppEmptyState` inside a card, with `motif` for the first-use state (the world's pattern behind it, a primary action) and without it for the quiet state of an empty filter. Tasks and Habits use it. |
+| `AppListSkeleton` | Skeleton rows in the shape of a list row (round mark, two lines; `showTag` adds a third bar, `showTrailing` a button-sized block) while a list loads; the caller passes what a screen reader hears. |
 | `AppToast` | A short toast. Capture with `AppToast.of(context)` before an `await`. Plain it stays 2 s; pass `actionLabel` and `onAction` (an undo) with `duration: AppMotion.undoToast`, and `icon` for a notice. It has a fixed width so its transparent snack bar never covers what sits beside it. |
 | `showAppAdaptiveSheet` | Opens a form as a bottom sheet on phones and a dialog from 720 px. Build its content with `AppFormSheet`. |
 | `showAppBottomSheet`, `showAppDialog`, `AppSheetPanel`, `AppSheetHandle` | The sheet and dialog hosts and their surface, for content that is not a form. |
+| `showAppSheetHost`, `AppSheetPlacement`, `AppSheetController` | Where a form sheet sits: a 92% bottom sheet on a phone, a 560 px dialog from 720 px, and (drawn by the page itself, not a route) a 440 px panel beside the list from 1100 px. The builder gets the placement and a `close`; the page keeps an `AppSheetController` to ask the open panel whether it holds unsaved changes and to close it politely. The task sheet and the habit sheet use it. |
+| `AppSheetFrame`, `AppSheetFooter` | The chrome every form sheet shares: title and × (with a pull-down handle on a phone), a scrolling body, and a fixed footer of «حفظ» and «إلغاء» that turns, in place, into «تجاهل التغييرات؟» with its two answers; a failed save shows its note under them. Esc, ×, back and a pull down all call one `onRequestClose`. |
 | `showAppConfirmDialog` | A confirmation dialog with a destructive confirm button. |
 | `AppInlineConfirmation` | A delete confirmation that replaces a row in place: a title, an optional subtitle (the user's text) and optional body, and the destructive and cancel buttons. |
 | `AppButtonPair` | Two actions side by side, stacked when narrow. |
 | `AppLabeledField`, `appCountedFieldDecoration` | A form field with its label above it, and the filled input look with a counter. |
+| `appFilledFieldDecoration`, `AppFieldLabel`, `AppFieldError`, `AppFieldHelp` | The sheet form's input look (secondary fill, hairline border, thick accent border while focused, thick error border when wrong), a label with an optional required mark, a rejected input's message and a quiet help line. |
+| `AppValueRow`, `AppValueGroup` | A line of a form sheet's bordered group: icon, label, value and an optional clear button, the whole line opening a picker (the task's date and time, the habit's reminder). |
 | `AppTextScaleClamp` | Caps the text scale for a banner or chip so it wraps instead of clipping. |
 | `AppWorldMotif` | The world's decorative pattern in its accent (grid and path, eight-point star and arch, ledger rings, pulse, dots and leaf). Fills its parent; hidden from screen readers. |
 | `AppWorldCover` | The cover of a world's overview: soft tint, motif, icon tile, world name, greeting and summary; fades in once. |

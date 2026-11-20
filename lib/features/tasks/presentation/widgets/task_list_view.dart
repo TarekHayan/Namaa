@@ -7,7 +7,9 @@ import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_action_tile.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_confirmation.dart';
-import 'package:namma_project/app/widgets/app_linear_progress.dart';
+import 'package:namma_project/app/widgets/app_empty_state.dart';
+import 'package:namma_project/app/widgets/app_list_heading.dart';
+import 'package:namma_project/app/widgets/app_notice.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
@@ -20,7 +22,6 @@ const Key kTasksClearCategoryKey = Key('tasks_clear_category');
 const Key kTasksEarlierKey = Key('tasks_earlier');
 const Key kTasksAllDoneKey = Key('tasks_all_done');
 const Key kTasksCompletedGroupKey = Key('tasks_completed_group');
-const Key kTasksSyncingKey = Key('tasks_syncing');
 const Key kTasksProgressKey = Key('tasks_progress');
 
 /// What the rows of a list do. The page implements them so toasts, the delete
@@ -71,6 +72,7 @@ class TaskRowTile extends StatelessWidget {
     required this.l10n,
     required this.actions,
     required this.rows,
+    this.showPriority = true,
   });
 
   final Task task;
@@ -78,6 +80,9 @@ class TaskRowTile extends StatelessWidget {
   final TasksStrings l10n;
   final TaskRowActions actions;
   final TaskRowsContext rows;
+
+  /// Shows the row's priority tag; the matrix hides it.
+  final bool showPriority;
 
   @override
   Widget build(BuildContext context) {
@@ -98,6 +103,7 @@ class TaskRowTile extends StatelessWidget {
       justCompleted: rows.justCompleted.contains(task.id),
       swipeEnabled: rows.swipeEnabled,
       focusNode: rows.focusNodeFor(task.id),
+      showPriority: showPriority,
       onOpen: () => actions.onOpen(task),
       onToggleComplete: () => actions.onToggleComplete(task),
       onMovePriority: (quadrant) => actions.onMovePriority(task, quadrant),
@@ -202,7 +208,7 @@ class TaskListView extends StatelessWidget {
       return ListView(
         padding: padding,
         children: [
-          TaskEmptyView(
+          AppEmptyCard(
             motif: true,
             icon: AppIcons.tasks,
             title: l10n.tasksEmpty,
@@ -237,19 +243,19 @@ class TaskListView extends StatelessWidget {
     final allDone = _isToday && state.scheduledTodayCount > 0 && open.isEmpty;
     final children = <Widget>[];
 
+    final scheduled = state.scheduledTodayCount;
+    final showMeter = _isToday && scheduled > 0;
     children.add(
-      _Heading(
+      AppListHeading(
         text: _heading(),
-        progress: _isToday && state.scheduledTodayCount > 0
-            ? (
-                l10n.tasksProgress(
-                  state.completedTodayCount,
-                  state.scheduledTodayCount,
-                ),
-                state.completedTodayCount / state.scheduledTodayCount,
-              )
+        meter: showMeter ? state.completedTodayCount / scheduled : null,
+        meterLabel: showMeter
+            ? l10n.tasksProgress(state.completedTodayCount, scheduled)
             : null,
-        syncing: syncingVisible ? l10n.tasksSyncing : null,
+        meterKey: kTasksProgressKey,
+        note: syncingVisible
+            ? AppSyncingNote(key: kTasksSyncingKey, text: l10n.tasksSyncing)
+            : null,
       ),
     );
     if (_isToday && state.earlierCount > 0) {
@@ -330,7 +336,7 @@ class TaskListView extends StatelessWidget {
     final category = state.selectedCategory;
     if (category != null) {
       final name = TaskLabels.category(category, l10n);
-      return TaskEmptyView(
+      return AppEmptyCard(
         icon: AppIcons.category,
         title: _isToday
             ? l10n.tasksCategoryEmptyToday(name)
@@ -341,17 +347,17 @@ class TaskListView extends StatelessWidget {
       );
     }
     return switch (state.filter) {
-      TaskListFilter.overdue => TaskEmptyView(
+      TaskListFilter.overdue => AppEmptyCard(
         icon: AppIcons.check,
         title: l10n.tasksOverdueEmpty,
         body: l10n.tasksOverdueEmptyBody,
       ),
-      TaskListFilter.completed => TaskEmptyView(
+      TaskListFilter.completed => AppEmptyCard(
         icon: AppIcons.check,
         title: l10n.tasksCompletedEmpty,
         body: l10n.tasksCompletedEmptyBody,
       ),
-      _ => TaskEmptyView(
+      _ => AppEmptyCard(
         icon: AppIcons.tasks,
         title: l10n.tasksEmpty,
         body: l10n.tasksEmptyHint,
@@ -360,84 +366,6 @@ class TaskListView extends StatelessWidget {
         onAction: onCreate,
       ),
     };
-  }
-}
-
-/// The list's title line: what is listed, and on the other side the sync
-/// indicator and the progress meter.
-class _Heading extends StatelessWidget {
-  const _Heading({required this.text, this.progress, this.syncing});
-
-  final String text;
-
-  /// The label and share (0 to 1) of today's progress.
-  final (String, double)? progress;
-  final String? syncing;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final caption = AppTypography.role(
-      AppTextRole.caption,
-      colors.textSecondary,
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s1),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppSpacing.s3,
-        runSpacing: AppSpacing.s1,
-        children: [
-          Text(
-            text,
-            style: AppTypography.role(
-              AppTextRole.labelStrong,
-              colors.textPrimary,
-            ),
-          ),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpacing.s3,
-            children: [
-              if (syncing != null)
-                Semantics(
-                  liveRegion: true,
-                  child: Row(
-                    key: kTasksSyncingKey,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        AppIcons.sync,
-                        size: AppSizes.iconSm,
-                        color: colors.textSecondary,
-                      ),
-                      const SizedBox(width: AppSpacing.s1),
-                      Text(syncing!, style: caption),
-                    ],
-                  ),
-                ),
-              if (progress != null)
-                Row(
-                  key: kTasksProgressKey,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: AppSizes.meterWidth,
-                      child: AppLinearProgress(
-                        progress: progress!.$2,
-                        height: AppSizes.meterHeight,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.s2),
-                    Flexible(child: Text(progress!.$1, style: caption)),
-                  ],
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
   }
 }
 

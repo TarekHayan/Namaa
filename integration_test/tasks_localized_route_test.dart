@@ -8,6 +8,7 @@ import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/l10n/tasks_strings_adapter.dart';
 import 'package:namma_project/app/routing/app_router.dart';
 import 'package:namma_project/app/routing/owner_entry_intent.dart';
+import 'package:namma_project/app/theme/app_layout.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/core/data/local/task_completion_unit_of_work.dart';
@@ -142,8 +143,16 @@ void main() {
 
       router.go(kMatrixRoute);
       await tester.pumpAndSettle();
+      // A phone shows the tiles, which preview the task's title; a wide
+      // window shows its row.
+      final width =
+          tester.view.physicalSize.width / tester.view.devicePixelRatio;
       expect(
-        find.byKey(const ValueKey<String>('matrix-task-$kTasksTestTaskId')),
+        find.byKey(
+          width >= AppLayout.wideBreakpoint
+              ? const ValueKey<String>('matrix-task-$kTasksTestTaskId')
+              : matrixPreviewKey(kTasksTestTaskId),
+        ),
         findsOneWidget,
       );
       await tester.pumpWidget(const SizedBox.shrink());

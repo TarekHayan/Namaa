@@ -96,26 +96,37 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final card = find.byKey(ValueKey('habit-${habit.id}'));
+      final row = find.byKey(ValueKey('habit-${habit.id}'));
       await tester.scrollUntilVisible(
-        card,
+        row,
         200,
         scrollable: find.byType(Scrollable).last,
       );
       expect(
-        find.descendant(of: card, matching: find.text('Books')),
+        find.descendant(of: row, matching: find.text('Books')),
         findsOneWidget,
       );
+      // The days moved to Wednesday, so it is not due today (Monday), and
+      // the day it was completed on still counts.
       expect(
         find.descendant(
-          of: card,
-          matching: find.text('Current streak (days): 1'),
+          of: row,
+          matching: find.text('Wednesday · 1-day streak'),
         ),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(ValueKey('habit-delete-${habit.id}')));
+      await tester.tap(row);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('habit_confirm_delete')));
+      expect(find.byKey(kHabitSheetKey), findsOneWidget);
+      expect(find.text('1-day streak'), findsOneWidget);
+      // The delete action is at the end of the sheet's scrolling body.
+      await tester.ensureVisible(find.byKey(kHabitSheetDeleteKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kHabitSheetDeleteKey));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(kHabitSheetDeleteConfirmKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kHabitSheetDeleteConfirmKey));
       await repository
           .watchHabits(kHabitsPreviewAccountId)
           .firstWhere((habits) => habits.isEmpty)

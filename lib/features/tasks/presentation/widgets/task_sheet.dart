@@ -10,8 +10,9 @@ import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_confirmation.dart';
-import 'package:namma_project/app/widgets/app_notice.dart';
-import 'package:namma_project/app/widgets/app_sheets.dart';
+import 'package:namma_project/app/widgets/app_form_field.dart';
+import 'package:namma_project/app/widgets/app_sheet_frame.dart';
+import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
@@ -50,32 +51,6 @@ const Key kTaskSheetDeleteKey = Key('task_sheet_delete');
 const Key kTaskSheetDeleteConfirmKey = Key('task_sheet_delete_confirm');
 const Key kTaskSheetDeleteCancelKey = Key('task_sheet_delete_cancel');
 
-/// A way for the page that hosts a [TaskSheet] to ask it about unsaved
-/// changes and to close it politely. The sheet fills the callbacks while it is
-/// on screen.
-final class TaskSheetHandle {
-  bool Function() _isDirty = () => false;
-  VoidCallback _requestClose = () {};
-
-  /// Whether the sheet holds changes that «حفظ» has not saved.
-  bool get isDirty => _isDirty();
-
-  /// Closes the sheet, or asks to discard its changes first.
-  void requestClose() => _requestClose();
-}
-
-/// How a [TaskSheet] sits on screen, which decides its chrome.
-enum TaskSheetPlacement {
-  /// A bottom sheet on a phone: it has a drag handle you can pull down.
-  bottomSheet,
-
-  /// A centered dialog.
-  dialog,
-
-  /// A panel inside the page, next to the list.
-  panel,
-}
-
 /// The one form for creating and editing a task: «العنوان», the day and time,
 /// «الأولوية», «التصنيف», and «تفاصيل إضافية» (description, deadline, duration
 /// and steps). Everything is saved together by «حفظ»; «إلغاء» throws every
@@ -101,22 +76,26 @@ class TaskSheet extends StatefulWidget {
     this.task,
     this.initialTitle = '',
     this.initialScheduledDate,
+    this.initialQuadrant = TaskDefaults.quadrant,
   });
 
   final TasksCubit cubit;
   final TasksStringsResolver stringsResolver;
   final String accountId;
   final TaskActions actions;
-  final TaskSheetPlacement placement;
+  final AppSheetPlacement placement;
 
   /// Closes the sheet's host: pops its route or hides its panel. Called with
   /// nothing left to ask.
   final VoidCallback onClose;
-  final TaskSheetHandle? handle;
+  final AppSheetController? handle;
   final CloudSessionPort? session;
   final Task? task;
   final String initialTitle;
   final DateTime? initialScheduledDate;
+
+  /// The priority a new task starts with (the matrix's «+» sets it).
+  final EisenhowerQuadrant initialQuadrant;
 
   @override
   State<TaskSheet> createState() => _TaskSheetState();
@@ -151,7 +130,6 @@ class _TaskSheetState extends State<TaskSheet> {
   String? _titleError;
   String? _durationError;
   String? _failure;
-  double _pulled = 0;
   StreamSubscription<CloudSessionSnapshot>? _sessionSubscription;
   StreamSubscription<TasksState>? _tasksSubscription;
 
@@ -183,7 +161,7 @@ class _TaskSheetState extends State<TaskSheet> {
     _scheduledTime = task?.scheduledTime;
     _deadline = task?.targetDeadline?.toLocal();
     _category = task?.category ?? TaskDefaults.category;
-    _quadrant = task?.quadrant ?? TaskDefaults.quadrant;
+    _quadrant = task?.quadrant ?? widget.initialQuadrant;
     if (task != null) {
       final items = List<ChecklistItem>.from(task.checklistItems)
         ..sort((a, b) => a.order.compareTo(b.order));
@@ -195,11 +173,7 @@ class _TaskSheetState extends State<TaskSheet> {
     for (final controller in [_title, _description, _duration]) {
       controller.addListener(_changed);
     }
-    final handle = widget.handle;
-    if (handle != null) {
-      handle._isDirty = _isDirty;
-      handle._requestClose = _requestClose;
-    }
+    widget.handle?.attach(isDirty: _isDirty, requestClose: _requestClose);
     _sessionSubscription = widget.session?.observeSession().listen((snapshot) {
       if (snapshot.status != CloudSessionStatus.signedIn ||
           snapshot.accountId != widget.accountId) {
@@ -207,6 +181,13 @@ class _TaskSheetState extends State<TaskSheet> {
       }
     });
     if (task != null) _watchTask();
+    if (widget.placement == AppSheetPlacement.panel) {
+      // Opened from the keyboard, the page still holds the focus: bring it
+      // into the panel so Esc closes it and hands the focus back to the row.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _titleFocus.requestFocus();
+      });
+    }
   }
 
   @override
@@ -277,7 +258,7 @@ class _TaskSheetState extends State<TaskSheet> {
     if (_scheduledTime != task?.scheduledTime) return true;
     if (_deadline?.toUtc() != task?.targetDeadline?.toUtc()) return true;
     if (_category != (task?.category ?? TaskDefaults.category)) return true;
-    if (_quadrant != (task?.quadrant ?? TaskDefaults.quadrant)) return true;
+    if (_quadrant != (task?.quadrant ?? widget.initialQuadrant)) return true;
     final duration = task == null
         ? '${TaskDefaults.durationMinutes}'
         : task.estimatedDurationMinutes?.toString() ?? '';
@@ -528,98 +509,32 @@ class _TaskSheetState extends State<TaskSheet> {
     final colors = AppColors.of(context);
     final l10n = _l10n;
     final editing = _task != null;
-    final dirty = _isDirty();
-    return PopScope(
-      canPop: !dirty && !_saving && !_busy,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _requestClose();
-      },
-      child: CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.escape): _requestClose,
-        },
-        child: Semantics(
-          key: kTaskSheetKey,
-          container: true,
-          explicitChildNodes: true,
-          label: editing ? l10n.taskEdit : l10n.taskCreate,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _header(colors, l10n, editing),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.s5,
-                    AppSpacing.s2,
-                    AppSpacing.s5,
-                    AppSpacing.s4,
-                  ),
-                  child: _content(colors, l10n, editing),
-                ),
-              ),
-              _footer(colors, l10n),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _header(AppColors colors, TasksStrings l10n, bool editing) {
-    final bar = Padding(
-      padding: const EdgeInsetsDirectional.only(
-        start: AppSpacing.s5,
-        end: AppSpacing.s2,
-        top: AppSpacing.s2,
-        bottom: AppSpacing.s1,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              editing ? l10n.taskEdit : l10n.taskCreate,
-              style: AppTypography.role(
-                AppTextRole.heading,
-                colors.textPrimary,
-              ),
-            ),
-          ),
-          IconButton(
-            key: kTaskSheetCloseKey,
-            tooltip: l10n.taskClose,
-            onPressed: _requestClose,
-            constraints: const BoxConstraints(
-              minWidth: AppSizes.touchTarget,
-              minHeight: AppSizes.touchTarget,
-            ),
-            icon: Icon(
-              AppIcons.close,
-              size: AppSizes.icon,
-              color: colors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-    if (widget.placement != TaskSheetPlacement.bottomSheet) return bar;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onVerticalDragStart: (_) => _pulled = 0,
-      onVerticalDragUpdate: (details) => _pulled += details.delta.dy,
-      onVerticalDragEnd: (details) {
-        final fast =
-            (details.primaryVelocity ?? 0) > AppMotion.sheetPullVelocity;
-        if (fast || _pulled > AppMotion.sheetPullDistance) _requestClose();
-      },
-      child: Column(
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: AppSpacing.s2),
-            child: AppSheetHandle(),
-          ),
-          bar,
-        ],
+    return AppSheetFrame(
+      sheetKey: kTaskSheetKey,
+      closeKey: kTaskSheetCloseKey,
+      title: editing ? l10n.taskEdit : l10n.taskCreate,
+      closeLabel: l10n.taskClose,
+      placement: widget.placement,
+      onRequestClose: _requestClose,
+      canPop: !_isDirty() && !_saving && !_busy,
+      body: _content(colors, l10n, editing),
+      footer: AppSheetFooter(
+        confirmingDiscard: _confirmDiscard,
+        discardQuestion: l10n.taskDiscardQuestion,
+        discardLabel: l10n.taskDiscard,
+        keepEditingLabel: l10n.taskKeepEditing,
+        saveLabel: _saving ? l10n.taskSaving : l10n.taskSave,
+        cancelLabel: l10n.taskCancel,
+        onSave: _saving || _busy ? null : _save,
+        onCancel: _saving || _busy ? null : widget.onClose,
+        onDiscard: widget.onClose,
+        onKeepEditing: () => setState(() => _confirmDiscard = false),
+        failure: _failure,
+        saveKey: kTaskSaveButtonKey,
+        cancelKey: kTaskCancelButtonKey,
+        discardKey: kTaskDiscardConfirmKey,
+        keepEditingKey: kTaskKeepEditingKey,
+        failureKey: kTaskSheetFailureKey,
       ),
     );
   }
@@ -660,7 +575,7 @@ class _TaskSheetState extends State<TaskSheet> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TaskFieldLabel(l10n.taskTitleLabel, required: true),
+          AppFieldLabel(l10n.taskTitleLabel, required: true),
           const SizedBox(height: AppSpacing.s2),
           TextField(
             key: kTaskTitleFieldKey,
@@ -678,7 +593,7 @@ class _TaskSheetState extends State<TaskSheet> {
               AppTextRole.bodyStrong,
               colors.textPrimary,
             ),
-            decoration: taskFieldDecoration(
+            decoration: appFilledFieldDecoration(
               colors,
               hint: l10n.taskTitleHint,
               error: _titleError != null,
@@ -690,13 +605,13 @@ class _TaskSheetState extends State<TaskSheet> {
           if (_titleError != null)
             KeyedSubtree(
               key: kTaskTitleValidationKey,
-              child: TaskFieldError(_titleError!),
+              child: AppFieldError(_titleError!),
             ),
         ],
       ),
-      TaskValueGroup(
+      AppValueGroup(
         children: [
-          TaskValueRow(
+          AppValueRow(
             key: kTaskScheduledDateButtonKey,
             icon: AppIcons.calendar,
             label: l10n.taskScheduledDateLabel,
@@ -704,7 +619,7 @@ class _TaskSheetState extends State<TaskSheet> {
             muted: false,
             onTap: _pickDate,
           ),
-          TaskValueRow(
+          AppValueRow(
             key: kTaskScheduledTimeButtonKey,
             icon: AppIcons.time,
             label: l10n.taskScheduledTimeLabel,
@@ -722,7 +637,7 @@ class _TaskSheetState extends State<TaskSheet> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TaskFieldLabel(l10n.taskQuadrantLabel),
+          AppFieldLabel(l10n.taskQuadrantLabel),
           const SizedBox(height: AppSpacing.s2),
           TaskPriorityOptions(
             l10n: l10n,
@@ -734,7 +649,7 @@ class _TaskSheetState extends State<TaskSheet> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TaskFieldLabel(l10n.taskCategoryLabel),
+          AppFieldLabel(l10n.taskCategoryLabel),
           const SizedBox(height: AppSpacing.s1),
           TaskCategoryOptions(
             l10n: l10n,
@@ -902,7 +817,7 @@ class _TaskSheetState extends State<TaskSheet> {
         ),
         if (_showMore) ...[
           const SizedBox(height: AppSpacing.s3),
-          TaskFieldLabel(l10n.taskDescriptionLabel),
+          AppFieldLabel(l10n.taskDescriptionLabel),
           const SizedBox(height: AppSpacing.s2),
           TextField(
             key: kTaskDescriptionFieldKey,
@@ -914,15 +829,15 @@ class _TaskSheetState extends State<TaskSheet> {
               Directionality.of(context),
             ),
             style: AppTypography.role(AppTextRole.body, colors.textPrimary),
-            decoration: taskFieldDecoration(
+            decoration: appFilledFieldDecoration(
               colors,
               hint: l10n.taskDescriptionHint,
             ),
           ),
           const SizedBox(height: AppSpacing.s4),
-          TaskValueGroup(
+          AppValueGroup(
             children: [
-              TaskValueRow(
+              AppValueRow(
                 key: kTaskDeadlineButtonKey,
                 icon: AppIcons.deadline,
                 label: l10n.taskDeadlineLabel,
@@ -941,7 +856,7 @@ class _TaskSheetState extends State<TaskSheet> {
             ],
           ),
           const SizedBox(height: AppSpacing.s4),
-          TaskFieldLabel(l10n.taskDurationLabel),
+          AppFieldLabel(l10n.taskDurationLabel),
           const SizedBox(height: AppSpacing.s2),
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -955,7 +870,7 @@ class _TaskSheetState extends State<TaskSheet> {
                 textDirection: TextDirection.ltr,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 style: AppTypography.role(AppTextRole.body, colors.textPrimary),
-                decoration: taskFieldDecoration(
+                decoration: appFilledFieldDecoration(
                   colors,
                   error: _durationError != null,
                 ),
@@ -970,7 +885,7 @@ class _TaskSheetState extends State<TaskSheet> {
           if (_durationError != null)
             KeyedSubtree(
               key: kTaskDurationValidationKey,
-              child: TaskFieldError(_durationError!),
+              child: AppFieldError(_durationError!),
             ),
           const SizedBox(height: AppSpacing.s4),
           TaskStepsEditor(
@@ -1023,88 +938,6 @@ class _TaskSheetState extends State<TaskSheet> {
             colors.errorText,
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _footer(AppColors colors, TasksStrings l10n) {
-    final Widget actions;
-    if (_confirmDiscard) {
-      actions = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              l10n.taskDiscardQuestion,
-              style: AppTypography.role(
-                AppTextRole.bodyStrong,
-                colors.textPrimary,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s3),
-          AppButtonPair(
-            primary: AppButton(
-              key: kTaskDiscardConfirmKey,
-              label: l10n.taskDiscard,
-              look: AppButtonLook.refined,
-              variant: AppButtonVariant.secondary,
-              onPressed: widget.onClose,
-            ),
-            secondary: AppButton(
-              key: kTaskKeepEditingKey,
-              label: l10n.taskKeepEditing,
-              look: AppButtonLook.refined,
-              onPressed: () => setState(() => _confirmDiscard = false),
-            ),
-          ),
-        ],
-      );
-    } else {
-      actions = AppButtonPair(
-        primary: AppButton(
-          key: kTaskSaveButtonKey,
-          label: _saving ? l10n.taskSaving : l10n.taskSave,
-          look: AppButtonLook.refined,
-          onPressed: _saving || _busy ? null : _save,
-        ),
-        secondary: AppButton(
-          key: kTaskCancelButtonKey,
-          label: l10n.taskCancel,
-          look: AppButtonLook.refined,
-          variant: AppButtonVariant.secondary,
-          onPressed: _saving || _busy ? null : widget.onClose,
-        ),
-      );
-    }
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.s5,
-        AppSpacing.s3,
-        AppSpacing.s5,
-        AppSpacing.s5,
-      ),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: colors.border)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          actions,
-          if (_failure != null) ...[
-            const SizedBox(height: AppSpacing.s3),
-            Semantics(
-              liveRegion: true,
-              child: AppInlineNote(
-                key: kTaskSheetFailureKey,
-                text: _failure!,
-                tone: AppNoticeTone.error,
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }
