@@ -13,6 +13,7 @@ final class AppMenuEntry<T> {
     required this.label,
     required this.icon,
     this.destructive = false,
+    this.key,
   });
 
   final T value;
@@ -21,6 +22,9 @@ final class AppMenuEntry<T> {
 
   /// Draws the entry in the error text color (a delete action).
   final bool destructive;
+
+  /// Goes on the menu item so tests can find it.
+  final Key? key;
 }
 
 /// The three-dot overflow button (48 px) that opens a menu with the shared
@@ -56,6 +60,7 @@ class AppMenuButton<T> extends StatelessWidget {
       itemBuilder: (_) => [
         for (final entry in entries)
           PopupMenuItem<T>(
+            key: entry.key,
             value: entry.value,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(

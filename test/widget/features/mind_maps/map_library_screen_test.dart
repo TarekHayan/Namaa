@@ -1,287 +1,391 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
-import 'package:namma_project/core/domain/results/app_result.dart';
-import 'package:namma_project/features/mind_maps/application/map_commands.dart';
-import 'package:namma_project/features/mind_maps/application/map_repository.dart';
+import 'package:namma_project/app/widgets/app_full_screen.dart';
+import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
+import 'package:namma_project/features/mind_maps/presentation/map_labels.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_screen.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_state.dart';
+import 'package:namma_project/features/mind_maps/presentation/widgets/map_library_card.dart';
+import 'package:namma_project/features/mind_maps/presentation/widgets/map_library_grid.dart';
 
 import '../../../support/mind_maps_test_support.dart';
+import '../../../support/mind_maps_widget_harness.dart';
 
 void main() {
-  late MindMapsTestSession session;
+  late MindMapsHarness harness;
   late MapLibraryCubit cubit;
-  late _WidgetMapRepository repo;
 
-  setUp(() async {
-    session = MindMapsTestSession();
-    repo = _WidgetMapRepository();
-    cubit = MapLibraryCubit(
-      repository: repo,
-      commands: MapCommands(repository: repo, session: session),
-    );
+  setUp(() {
+    harness = MindMapsHarness();
+    cubit = harness.library();
   });
-  tearDown(() async {
-    await cubit.close();
-    await session.dispose();
-    await repo.close();
-  });
+  tearDown(() => harness.dispose());
+
+  Widget screen() => MapLibraryScreen(
+    cubit: cubit,
+    ownerId: kMindMapsTestAccountA,
+    stringsResolver: resolveMindMapsStrings,
+  );
 
   Future<void> open(
     WidgetTester tester, {
+    Size size = const Size(390, 844),
     Locale locale = const Locale('en'),
+    bool dark = false,
     double textScale = 1,
+  }) => pumpMapsApp(
+    tester,
+    screen(),
+    size: size,
+    locale: locale,
+    dark: dark,
+    textScale: textScale,
+  );
+
+  Future<String> seed(
+    String title, {
+    String? description,
+    int ideas = 0,
   }) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: locale,
-        supportedLocales: FoundationLocalizations.supportedLocales,
-        localizationsDelegates: FoundationLocalizations.localizationsDelegates,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
-        ),
-        home: MapLibraryScreen(
-          cubit: cubit,
-          ownerId: kMindMapsTestAccountA,
-          stringsResolver: resolveMindMapsStrings,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+    final map = await harness.createMap(title, description: description);
+    for (var i = 0; i < ideas; i++) {
+      await harness.addNode(
+        map.id,
+        '$title idea $i',
+        parentId: map.centralNodeId,
+        status: i == 0
+            ? MindMapNodeStatus.completed
+            : MindMapNodeStatus.notStarted,
+      );
+    }
+    return map.id;
   }
 
-  testWidgets(
-    'empty library differs from empty search; create, rename, open and delete',
-    (tester) async {
+  group('the library', () {
+    testWidgets('has no title card: the new-map button and search come first', (
+      tester,
+    ) async {
+      await seed('Plan');
+      await open(tester);
+      expect(find.byKey(kMapLibraryCreateKey), findsOneWidget);
+      expect(find.byKey(kMapLibrarySearchKey), findsOneWidget);
+      expect(find.text('Mind Maps'), findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('a card shows title, description, progress, counts and day', (
+      tester,
+    ) async {
+      final id = await seed(
+        'Website plan',
+        description: 'Pages and launch',
+        ideas: 3,
+      );
+      await open(tester);
+      final card = find.byKey(ValueKey('mind-map-$id'));
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(of: card, matching: find.text('Website plan')),
+        findsOneWidget,
+      );
+      expect(find.text('Pages and launch'), findsOneWidget);
+      // The central idea counts: four ideas, one done.
+      expect(find.text('4 ideas · 1 done'), findsOneWidget);
+      expect(find.text('25%'), findsOneWidget);
+      expect(find.textContaining('Edited'), findsOneWidget);
+    });
+
+    testWidgets('counts and labels are Arabic with plural forms', (
+      tester,
+    ) async {
+      await seed('خريطة', ideas: 2);
+      await open(tester, locale: const Locale('ar'));
+      expect(find.text('3 عقد · 1 مكتملة'), findsOneWidget);
+      expect(tester.takeException()?.toString(), isNull);
+    });
+
+    testWidgets('the edited label says today, yesterday or a date', (
+      tester,
+    ) async {
+      late String today;
+      late String yesterday;
+      late String older;
+      await pumpMapsApp(
+        tester,
+        Builder(
+          builder: (context) {
+            final strings = resolveMindMapsStrings(context);
+            final now = DateTime(2026, 11, 21, 12);
+            today = strings.editedLabel(
+              DateTime(2026, 11, 21, 8, 5),
+              now,
+              'en',
+            );
+            yesterday = strings.editedLabel(
+              DateTime(2026, 11, 20, 23),
+              now,
+              'en',
+            );
+            older = strings.editedLabel(DateTime(2026, 11, 3, 9), now, 'en');
+            return const SizedBox();
+          },
+        ),
+      );
+      expect(today, 'Edited today 08:05');
+      expect(yesterday, 'Edited yesterday');
+      expect(older, 'Edited Nov 3');
+    });
+  });
+
+  group('states', () {
+    testWidgets('first use shows the empty card with a create action', (
+      tester,
+    ) async {
       await open(tester);
       expect(find.byKey(kMapLibraryEmptyKey), findsOneWidget);
-      await tester.tap(find.byKey(kMapLibraryCreateKey));
+      expect(find.text('No maps yet. Create your first one.'), findsOneWidget);
+      await tester.tap(find.byKey(kMapLibraryEmptyCreateKey));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(kMapLibraryTitleFieldKey), 'Biology');
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
-      expect(find.text('Biology'), findsOneWidget);
-      expect(find.textContaining('Nodes: 1'), findsOneWidget);
-      final mapId = (cubit.state as MapLibraryReady).maps.single.map.id;
+      expect(find.byKey(kMapSheetKey), findsOneWidget);
+    });
 
-      await tester.enterText(find.byKey(kMapLibrarySearchKey), 'unmatched');
+    testWidgets('a search without results offers to clear it', (tester) async {
+      await seed('Trip');
+      await open(tester);
+      await tester.enterText(find.byKey(kMapLibrarySearchKey), 'zzz');
       await tester.pumpAndSettle();
       expect(find.byKey(kMapLibraryEmptySearchKey), findsOneWidget);
-      await tester.enterText(find.byKey(kMapLibrarySearchKey), 'BIO');
+      expect(find.text('No maps match “zzz”.'), findsOneWidget);
+      await tester.tap(find.byKey(kMapLibraryClearSearchKey).last);
       await tester.pumpAndSettle();
-      expect(find.text('Biology'), findsOneWidget);
+      expect(find.byKey(kMapLibraryEmptySearchKey), findsNothing);
+      expect(find.text('Trip'), findsOneWidget);
+    });
 
-      final rename = find.byWidgetPredicate(
-        (widget) =>
-            widget.key is ValueKey<String> &&
-            (widget.key! as ValueKey<String>).value.startsWith(
-              'mind-map-rename-',
-            ),
+    testWidgets('card skeletons show while the maps load', (tester) async {
+      await pumpMapsApp(
+        tester,
+        const Scaffold(
+          body: MapLibrarySkeleton(
+            label: 'Loading maps…',
+            columns: 2,
+            padding: EdgeInsets.all(16),
+          ),
+        ),
       );
-      await tester.tap(find.byKey(ValueKey('mind-map-menu-$mapId')));
+      expect(find.byKey(kMapLibraryLoadingKey), findsOneWidget);
+      expect(find.bySemanticsLabel('Loading maps…'), findsOneWidget);
+      expect(tester.takeException()?.toString(), isNull);
+    });
+  });
+
+  group('the card menu', () {
+    testWidgets('rename opens the map sheet filled in and saves', (
+      tester,
+    ) async {
+      final id = await seed('Old name', description: 'Words');
+      await open(tester);
+      await tester.tap(find.byKey(ValueKey('mind-map-menu-$id')));
       await tester.pumpAndSettle();
-      await tester.tap(rename);
+      await tester.tap(find.byKey(ValueKey('mind-map-rename-$id')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMapSheetKey), findsOneWidget);
+      expect(find.text('Old name'), findsWidgets);
+      await tester.enterText(find.byKey(kMapLibraryTitleFieldKey), 'New name');
+      await tester.tap(find.byKey(kMapLibrarySaveKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMapSheetKey), findsNothing);
+      expect(find.text('New name'), findsOneWidget);
+      expect(find.text('Old name'), findsNothing);
+    });
+
+    testWidgets('edit description focuses the description and saves it', (
+      tester,
+    ) async {
+      final id = await seed('Map');
+      await open(tester);
+      await tester.tap(find.byKey(ValueKey('mind-map-menu-$id')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('mind-map-description-$id')));
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.byKey(kMapLibraryTitleFieldKey),
-        'Biology notes',
+        find.byKey(kMapLibraryDescriptionFieldKey),
+        'A new description',
       );
-      await tester.tap(find.text('Save'));
+      await tester.tap(find.byKey(kMapLibrarySaveKey));
       await tester.pumpAndSettle();
-      expect(find.text('Biology notes'), findsOneWidget);
+      expect(find.text('A new description'), findsOneWidget);
+    });
 
-      await tester.tap(find.text('Biology notes'));
+    testWidgets('duplicate is instant and shows a toast', (tester) async {
+      final id = await seed('Original');
+      await open(tester);
+      await tester.tap(find.byKey(ValueKey('mind-map-menu-$id')));
       await tester.pumpAndSettle();
-      expect(find.text('Central idea'), findsOneWidget);
-      await tester.pageBack();
+      await tester.tap(find.byKey(ValueKey('mind-map-duplicate-$id')));
       await tester.pumpAndSettle();
+      expect(find.text('Map duplicated'), findsOneWidget);
+      expect((cubit.state as MapLibraryReady).maps, hasLength(2));
+    });
 
-      final delete = find.byWidgetPredicate(
-        (widget) =>
-            widget.key is ValueKey<String> &&
-            (widget.key! as ValueKey<String>).value.startsWith(
-              'mind-map-delete-',
-            ),
+    testWidgets('delete asks inside the card and keeps linked tasks', (
+      tester,
+    ) async {
+      final id = await seed('Doomed');
+      await open(tester);
+      await tester.tap(find.byKey(ValueKey('mind-map-menu-$id')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('mind-map-delete-$id')));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete “Doomed”?'), findsOneWidget);
+      expect(
+        find.text('Its linked tasks stay in your task list.'),
+        findsOneWidget,
       );
-      await tester.tap(find.byKey(ValueKey('mind-map-menu-$mapId')));
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.tap(find.byKey(kMapLibraryCancelDeleteKey));
       await tester.pumpAndSettle();
-      await tester.tap(delete);
+      expect(find.text('Doomed'), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey('mind-map-menu-$id')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(find.text('Biology notes'), findsOneWidget);
-      await tester.tap(find.byKey(ValueKey('mind-map-menu-$mapId')));
-      await tester.pumpAndSettle();
-      await tester.tap(delete);
+      await tester.tap(find.byKey(ValueKey('mind-map-delete-$id')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(kMapLibraryConfirmDeleteKey));
       await tester.pumpAndSettle();
+      expect(find.text('Doomed'), findsNothing);
       expect(find.byKey(kMapLibraryEmptyKey), findsOneWidget);
-    },
-  );
-
-  testWidgets('Arabic title validation and account error are localized', (
-    tester,
-  ) async {
-    await open(tester, locale: const Locale('ar'));
-    await tester.tap(find.byKey(kMapLibraryCreateKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('حفظ'));
-    await tester.pumpAndSettle();
-    expect(find.text('اكتب عنوانًا للخريطة'), findsOneWidget);
-    await tester.enterText(find.byKey(kMapLibraryTitleFieldKey), 'خريطة');
-    session.signOut();
-    await tester.tap(find.text('حفظ'));
-    await tester.pumpAndSettle();
-    expect(find.text('لا يمكن لهذا الحساب تعديل الخريطة.'), findsOneWidget);
-    expect(find.byKey(kMapLibraryEmptyKey), findsOneWidget);
-  });
-
-  testWidgets('an owned map opens its canvas directly', (tester) async {
-    await cubit.close();
-    cubit = MapLibraryCubit(
-      repository: repo,
-      commands: MapCommands(repository: repo, session: session),
-      session: session,
-    );
-    await open(tester);
-    await tester.tap(find.byKey(kMapLibraryCreateKey));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(kMapLibraryTitleFieldKey), 'Roadmap');
-    await tester.tap(find.byKey(kMapLibrarySaveKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Roadmap'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(kMindMapEditorKey), findsOneWidget);
-    expect(
-      tester.state<NavigatorState>(find.byType(Navigator)).canPop(),
-      isFalse,
-    );
-    session.signOut();
-    await tester.pumpAndSettle();
-    expect(find.byKey(kMindMapEditorKey), findsNothing);
-  });
-
-  testWidgets('create dialog fits a small phone with the keyboard open', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(() {
-      tester.view.resetViewInsets();
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
     });
-    await open(tester, locale: const Locale('ar'));
-    await tester.tap(find.byKey(kMapLibraryCreateKey));
-    await tester.pumpAndSettle();
-    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
-    await tester.pumpAndSettle();
-    expect(find.byKey(kMapLibraryTitleFieldKey), findsOneWidget);
-    expect(find.byKey(kMapLibraryDescriptionFieldKey), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.enterText(find.byKey(kMapLibraryTitleFieldKey), 'خريطة صغيرة');
-    await tester.tap(find.byKey(kMapLibrarySaveKey));
-    await tester.pumpAndSettle();
-    expect(find.text('خريطة صغيرة'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('map cards fit a narrow phone with larger Arabic text', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
+  group('the map sheet', () {
+    testWidgets('a blank title is refused, then create opens the editor', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.tap(find.byKey(kMapLibraryCreateKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMapLibrarySaveKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Write a title for the map'), findsOneWidget);
+      await tester.enterText(find.byKey(kMapLibraryTitleFieldKey), 'Biology');
+      await tester.tap(find.byKey(kMapLibrarySaveKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapEditorKey), findsOneWidget);
+      expect(find.text('Biology'), findsWidgets);
     });
-    await open(tester, locale: const Locale('ar'), textScale: 1.5);
-    await tester.tap(find.byKey(kMapLibraryCreateKey));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    await tester.enterText(find.byKey(kMapLibraryTitleFieldKey), 'خطة التعلم');
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.byKey(kMapLibrarySaveKey));
-    await tester.pumpAndSettle();
-    expect(find.byKey(kMapLibraryGridKey), findsOneWidget);
-    expect(tester.takeException(), isNull);
+
+    testWidgets('closing with changes asks before discarding them', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.tap(find.byKey(kMapLibraryCreateKey));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(kMapLibraryTitleFieldKey), 'Draft');
+      await tester.tap(find.byKey(kMapSheetCancelKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Discard changes?'), findsOneWidget);
+      await tester.tap(find.byKey(kMapSheetKeepEditingKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMapSheetKey), findsOneWidget);
+      await tester.tap(find.byKey(kMapSheetCancelKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMapSheetDiscardKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMapSheetKey), findsNothing);
+    });
   });
-}
 
-/// Persistence and rollback are tested against Drift separately.
-final class _WidgetMapRepository implements MapRepository {
-  final _changes = StreamController<List<MapGraph>>.broadcast(sync: true);
-  final _graphs = <String, MapGraph>{};
+  group('opening a map', () {
+    testWidgets('the editor is full screen and back returns to the library', (
+      tester,
+    ) async {
+      for (var i = 0; i < 12; i++) {
+        await seed('Map $i', description: 'Some words about map $i');
+      }
+      final requests = ValueNotifier<int>(0);
+      addTearDown(requests.dispose);
+      await pumpMapsApp(
+        tester,
+        AppFullScreenScope(requests: requests, child: screen()),
+      );
+      final grid = find.byKey(kMapLibraryGridKey);
+      await tester.drag(grid, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      double offset() => tester
+          .state<ScrollableState>(
+            find.descendant(of: grid, matching: find.byType(Scrollable)),
+          )
+          .position
+          .pixels;
+      final before = offset();
+      expect(before, greaterThan(100));
+      await tester.tap(find.byType(MapLibraryCard).hitTestable().first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapEditorKey), findsOneWidget);
+      expect(requests.value, 1);
+      await tester.tap(find.byKey(kMindMapBackKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapEditorKey), findsNothing);
+      expect(requests.value, 0);
+      expect(offset(), before);
+    });
+  });
 
-  @override
-  Future<AppResult<MapGraph?>> readGraph({
-    required String ownerId,
-    required String mapId,
-  }) async => AppResult.success(
-    _graphs[mapId]?.map.ownerId == ownerId ? _graphs[mapId] : null,
-  );
-
-  @override
-  Stream<List<MapGraph>> watchGraphs(String ownerId) =>
-      Stream.multi((controller) {
-        final subscription = _changes.stream.listen(
-          (_) => controller.add(_owned(ownerId)),
+  group('columns', () {
+    Future<int> columnsAt(WidgetTester tester, double width) async {
+      for (var i = 0; i < 3; i++) {
+        await seed('Map $i-$width');
+      }
+      await open(tester, size: Size(width, 1000));
+      final lefts = <int>{};
+      for (final summary in (cubit.state as MapLibraryReady).maps) {
+        lefts.add(
+          tester
+              .getTopLeft(find.byKey(ValueKey('mind-map-${summary.map.id}')))
+              .dx
+              .round(),
         );
-        controller.add(_owned(ownerId));
-        controller.onCancel = subscription.cancel;
-      });
-
-  @override
-  Stream<MapGraph?> watchGraph({
-    required String ownerId,
-    required String mapId,
-  }) => watchGraphs(ownerId).map((graphs) {
-    for (final graph in graphs) {
-      if (graph.map.id == mapId) return graph;
+      }
+      return lefts.length;
     }
-    return null;
+
+    testWidgets('one below 720 px', (tester) async {
+      expect(await columnsAt(tester, 600), 1);
+    });
+    testWidgets('two from 720 px', (tester) async {
+      expect(await columnsAt(tester, 800), 2);
+    });
+    testWidgets('three from 1100 px', (tester) async {
+      expect(await columnsAt(tester, 1200), 3);
+    });
   });
 
-  @override
-  Future<AppResult<void>> commit(MapWriteBatch batch) async {
-    if (!await batch.verifyOwner()) throw StateError('owner changed');
-    for (final change in batch.maps) {
-      final map = change.value;
-      final old = _graphs[map.id];
-      _graphs[map.id] = MapGraph(
-        map: map,
-        nodes: old?.nodes ?? [],
-        parentSlots: old?.parentSlots ?? [],
-        sideLinks: old?.sideLinks ?? [],
-      );
+  group('looks', () {
+    for (final dark in [false, true]) {
+      for (final locale in ['en', 'ar']) {
+        testWidgets('$locale ${dark ? 'dark' : 'light'} at 320 px and 200%', (
+          tester,
+        ) async {
+          await seed(
+            'A map with a rather long title that wraps over two lines of text',
+            description:
+                'And a description that is long enough to need two lines too',
+            ideas: 2,
+          );
+          await open(
+            tester,
+            size: const Size(320, 640),
+            locale: Locale(locale),
+            dark: dark,
+            textScale: 2,
+          );
+          expect(tester.takeException()?.toString(), isNull);
+          expect(find.byKey(kMapLibraryCreateKey), findsOneWidget);
+        });
+      }
     }
-    for (final change in batch.nodes) {
-      final node = change.value;
-      final old = _graphs[node.mapId]!;
-      _graphs[node.mapId] = MapGraph(
-        map: old.map,
-        nodes: [...old.nodes.where((item) => item.id != node.id), node],
-        parentSlots: old.parentSlots,
-        sideLinks: old.sideLinks,
-      );
-    }
-    _changes.add(_graphs.values.toList());
-    return const AppResult.success(null);
-  }
-
-  List<MapGraph> _owned(String ownerId) => _graphs.values
-      .where((graph) => graph.map.ownerId == ownerId && !graph.map.isDeleted)
-      .toList();
-
-  Future<void> close() => _changes.close();
+  });
 }

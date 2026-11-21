@@ -190,4 +190,9 @@ abstract final class AppSizes {
   /// A button-shaped block in a list skeleton.
   static const double skeletonButtonWidth = 48;
   static const double skeletonButtonHeight = 36;
+
+  /// A color swatch: its round disc, and the thick ring around the chosen one.
+  /// The tap area is [touchTarget].
+  static const double swatchDisc = 32;
+  static const double swatchRing = 2;
 }

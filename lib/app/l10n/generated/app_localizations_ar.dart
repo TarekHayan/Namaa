@@ -898,19 +898,73 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapsSearch => 'ابحث في الخرائط';
 
   @override
+  String get mindMapsClearSearch => 'مسح البحث';
+
+  @override
   String get mindMapsEmptyLibrary => 'لا توجد خرائط بعد. أنشئ خريطتك الأولى.';
 
   @override
-  String get mindMapsEmptySearch => 'لا توجد خرائط تطابق البحث.';
+  String get mindMapsEmptyHint =>
+      'رتّب فكرة كبيرة في عقد صغيرة، واربطها بمهامك.';
 
   @override
-  String get mindMapTitleLabel => 'عنوان الخريطة';
+  String mindMapsEmptySearch(String query) {
+    return 'لا توجد خرائط تطابق «$query».';
+  }
 
   @override
-  String get mindMapDescriptionLabel => 'الوصف';
+  String get mindMapsEmptySearchHint => 'جرّب كلمة أخرى من العنوان أو الوصف.';
 
   @override
-  String get mindMapEditTitle => 'تغيير الاسم';
+  String get mindMapsLoading => 'جارٍ تحميل الخرائط…';
+
+  @override
+  String get mindMapsLoadFailure => 'تعذر تحميل الخرائط. حاول مرة أخرى.';
+
+  @override
+  String get mindMapsRetry => 'إعادة المحاولة';
+
+  @override
+  String get mindMapsNotFound => 'هذه الخريطة لم تعد متاحة.';
+
+  @override
+  String get mindMapsSignInRequired => 'سجّل الدخول للوصول إلى خرائطك الذهنية.';
+
+  @override
+  String get mindMapSaveFailed => 'تعذر حفظ التعديل. حاول مرة أخرى.';
+
+  @override
+  String mindMapCardCounts(int count, int done) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عقدة',
+      many: '$count عقدة',
+      few: '$count عقد',
+      two: 'عقدتان',
+      one: 'عقدة واحدة',
+    );
+    return '$_temp0 · $done مكتملة';
+  }
+
+  @override
+  String mindMapEditedToday(String time) {
+    return 'عُدّلت اليوم $time';
+  }
+
+  @override
+  String get mindMapEditedYesterday => 'عُدّلت أمس';
+
+  @override
+  String mindMapEditedOn(String date) {
+    return 'عُدّلت $date';
+  }
+
+  @override
+  String get mindMapCardMenu => 'إجراءات أخرى';
+
+  @override
+  String get mindMapRename => 'تغيير الاسم';
 
   @override
   String get mindMapEditDescription => 'تعديل الوصف';
@@ -922,154 +976,103 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapDelete => 'حذف';
 
   @override
-  String get mindMapDeleteConfirmation =>
-      'هل تريد حذف هذه الخريطة؟ ستختفي من القائمة، وستظل المهام المرتبطة بها محفوظة.';
+  String get mindMapDuplicated => 'نُسخت الخريطة';
 
   @override
-  String get mindMapSave => 'حفظ';
+  String mindMapDeleteMapQuestion(String title) {
+    return 'حذف «$title»؟';
+  }
+
+  @override
+  String get mindMapDeleteMapBody =>
+      'ستبقى المهام المرتبطة بها في قائمة مهامك.';
 
   @override
   String get mindMapCancel => 'إلغاء';
 
   @override
-  String get mindMapTitleRequired => 'اكتب عنوانًا للخريطة';
-
-  @override
-  String get mindMapsLoadFailure => 'تعذر تحميل الخرائط. حاول مرة أخرى.';
-
-  @override
-  String get mindMapsSaveFailure => 'تعذر حفظ تغيير الخريطة. حاول مرة أخرى.';
-
-  @override
-  String get mindMapsAccountFailure => 'لا يمكن لهذا الحساب تعديل الخريطة.';
-
-  @override
-  String get mindMapsNotFound => 'هذه الخريطة لم تعد متاحة.';
-
-  @override
-  String get mindMapsRetry => 'إعادة المحاولة';
-
-  @override
-  String get mindMapSyncing => 'جارٍ مزامنة الخرائط الذهنية…';
+  String get mindMapSyncing => 'جارٍ المزامنة…';
 
   @override
   String get mindMapSyncFailed =>
-      'تعذرت مزامنة الخرائط الذهنية. التغييرات المحلية محفوظة.';
+      'تعذّرت المزامنة؛ تغييراتك محفوظة على هذا الجهاز وستُعاد المحاولة تلقائيًا.';
 
   @override
-  String get mindMapSyncRetry => 'إعادة المزامنة';
+  String get mindMapLibraryConflictNotice =>
+      'اختلفت نسختان من خريطة واحدة بين أجهزتك.';
 
   @override
-  String get mindMapConflicts => 'مراجعة النسخ الأخرى';
+  String get mindMapEditorConflictNotice =>
+      'اختلفت نسختان من هذه الخريطة بين أجهزتك.';
 
   @override
-  String get mindMapConflictActive => 'النسخة الحالية';
+  String get mindMapConflictView => 'عرض الاختلافات';
 
   @override
-  String get mindMapConflictRetained => 'النسخة الأخرى';
+  String get mindMapConflictsTitle => 'اختلافات المزامنة';
 
   @override
-  String get mindMapConflictUnresolved => 'تحتاج مراجعة';
+  String get mindMapConflictsBackLibrary => 'العودة إلى الخرائط';
 
   @override
-  String get mindMapNodeCount => 'العقد';
+  String get mindMapConflictsBackEditor => 'العودة إلى الخريطة';
 
   @override
-  String get mindMapCompletedCount => 'المكتملة';
+  String get mindMapConflictEntry => 'خريطة';
 
   @override
-  String get mindMapCentralNode => 'الفكرة الرئيسية';
+  String get mindMapConflictActive => 'النسخة النشطة';
 
   @override
-  String get mindMapsSignInRequired => 'سجّل الدخول للوصول إلى خرائطك الذهنية.';
+  String get mindMapConflictSaved => 'النسخة المحفوظة';
 
   @override
-  String get mindMapsBack => 'العودة للخرائط';
+  String get mindMapConflictsFooter => 'للعرض فقط؛ لا يوجد إجراء.';
 
   @override
-  String get mindMapEditMap => 'تعديل الخريطة';
+  String get mindMapSheetCreate => 'خريطة جديدة';
 
   @override
-  String get mindMapAddNode => 'إضافة عقدة';
+  String get mindMapSheetEdit => 'الخريطة';
 
   @override
-  String get mindMapEditNode => 'تعديل العقدة';
+  String get mindMapTitleLabel => 'عنوان الخريطة';
 
   @override
-  String get mindMapNodeTitle => 'عنوان العقدة';
+  String get mindMapTitleHint => 'مثال: خطة الموقع الجديد';
 
   @override
-  String get mindMapNodeDescription => 'وصف العقدة';
+  String get mindMapTitleRequired => 'اكتب عنوانًا للخريطة';
 
   @override
-  String get mindMapNodeKind => 'النوع';
+  String get mindMapDescriptionLabel => 'الوصف (اختياري)';
 
   @override
-  String get mindMapNodePriority => 'الأولوية';
+  String get mindMapDescriptionHint => 'عمّ تدور هذه الخريطة؟';
 
   @override
-  String get mindMapNodeStatus => 'الحالة';
+  String get mindMapClose => 'إغلاق';
 
   @override
-  String get mindMapKindCentral => 'الفكرة المركزية';
+  String get mindMapSave => 'حفظ';
 
   @override
-  String get mindMapKindMainIdea => 'فكرة رئيسية';
+  String get mindMapSaving => 'جارٍ الحفظ…';
 
   @override
-  String get mindMapKindBranch => 'فرع';
+  String get mindMapCreateAction => 'إنشاء';
 
   @override
-  String get mindMapKindTask => 'فكرة مهمة';
+  String get mindMapDiscardQuestion => 'تجاهل التغييرات؟';
 
   @override
-  String get mindMapKindNote => 'ملاحظة';
+  String get mindMapDiscard => 'تجاهل';
 
   @override
-  String get mindMapStatusNotStarted => 'لم تبدأ';
+  String get mindMapKeepEditing => 'متابعة التعديل';
 
   @override
-  String get mindMapStatusInProgress => 'قيد التنفيذ';
-
-  @override
-  String get mindMapStatusCompleted => 'مكتملة';
-
-  @override
-  String get mindMapPriorityLow => 'منخفضة';
-
-  @override
-  String get mindMapPriorityMedium => 'متوسطة';
-
-  @override
-  String get mindMapPriorityHigh => 'مرتفعة';
-
-  @override
-  String get mindMapNodeTitleRequired => 'اكتب عنوان العقدة';
-
-  @override
-  String get mindMapDeleteNode => 'حذف العقدة';
-
-  @override
-  String get mindMapDeleteNodeConfirmation =>
-      'حذف هذه العقدة؟ سيبقى أبناؤها عقدًا مستقلة.';
-
-  @override
-  String get mindMapParent => 'العقدة الأم';
-
-  @override
-  String get mindMapDetach => 'فصل عن الأم';
-
-  @override
-  String get mindMapSideLink => 'رابط مرئي';
-
-  @override
-  String get mindMapConnect => 'توصيل';
-
-  @override
-  String get mindMapDisconnect => 'فصل الرابط';
-
-  @override
-  String get mindMapMoveNode => 'تحريك العقدة';
+  String get mindMapAllMaps => 'كل الخرائط';
 
   @override
   String get mindMapUndo => 'تراجع';
@@ -1078,60 +1081,18 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapRedo => 'إعادة';
 
   @override
-  String get mindMapGraphError =>
-      'تعذر حفظ التعديل في الخريطة. راجع الرابط وحاول مرة أخرى.';
+  String get mindMapArrange => 'ترتيب';
 
   @override
-  String get mindMapNoParent => 'مستقلة';
+  String mindMapArrangeCurrent(String name) {
+    return 'ترتيب · $name';
+  }
 
   @override
-  String get mindMapProgress => 'التقدم';
+  String get mindMapAppearance => 'مظهر الخريطة';
 
   @override
-  String get mindMapChooseTask => 'اختر مهمة';
-
-  @override
-  String get mindMapLinkTask => 'ربط مهمة';
-
-  @override
-  String get mindMapChangeTask => 'تغيير المهمة المرتبطة';
-
-  @override
-  String get mindMapUnlinkTask => 'فصل المهمة';
-
-  @override
-  String get mindMapLinkedTask => 'مهمة مرتبطة';
-
-  @override
-  String get mindMapTaskUnavailable => 'المهمة المرتبطة غير متاحة';
-
-  @override
-  String get mindMapCompleteTask => 'إكمال المهمة';
-
-  @override
-  String get mindMapReopenTask => 'إعادة فتح المهمة';
-
-  @override
-  String get mindMapLoadingTasks => 'جارٍ تحميل المهام…';
-
-  @override
-  String get mindMapRetryTasks => 'إعادة تحميل المهام';
-
-  @override
-  String get mindMapNoTasks => 'لا توجد مهام متاحة';
-
-  @override
-  String get mindMapTaskLinkFailure =>
-      'تعذر تحميل المهمة أو ربطها. حاول مرة أخرى.';
-
-  @override
-  String get mindMapSettings => 'إعدادات الخريطة';
-
-  @override
-  String get mindMapLayout => 'التخطيط';
-
-  @override
-  String get mindMapApplyLayout => 'تطبيق التخطيط';
+  String get mindMapMoreOptions => 'خيارات أخرى';
 
   @override
   String get mindMapLayoutRadial => 'دائري';
@@ -1149,52 +1110,270 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapLayoutFreeform => 'حر';
 
   @override
-  String get mindMapBackground => 'خلفية مساحة الرسم';
+  String mindMapProgressLine(int done, int total, int percent) {
+    return '$done من $total · $percent%';
+  }
 
   @override
-  String get mindMapDefaultNode => 'مظهر العقد الجديدة';
+  String get mindMapZoomIn => 'تكبير';
 
   @override
-  String get mindMapConnectionStyle => 'مظهر الروابط الجديدة';
+  String get mindMapZoomOut => 'تصغير';
 
   @override
-  String get mindMapSpacing => 'المسافة بين العقد';
+  String get mindMapFit => 'احتواء الخريطة';
 
   @override
-  String get mindMapNodeColor => 'لون العقدة';
+  String get mindMapCanvasLabel =>
+      'مساحة الخريطة. استخدم الأسهم للتنقل بين الأفكار.';
 
   @override
-  String get mindMapConnectionColor => 'لون الرابط';
+  String get mindMapCentralHintPhone =>
+      'المس الفكرة واضغط «+» لإضافة فكرة رئيسية';
 
   @override
-  String get mindMapConnectionWidth => 'سُمك الرابط';
+  String get mindMapCentralHintDesktop => 'اضغط Tab لإضافة فكرة رئيسية';
 
   @override
-  String get mindMapNodeIcon => 'رمز العقدة';
+  String get mindMapAddMainIdea => 'إضافة فكرة رئيسية';
 
   @override
-  String get mindMapNodeShape => 'شكل العقدة';
+  String get mindMapAddBranch => 'إضافة فرع';
 
   @override
-  String get mindMapNodeSize => 'حجم العقدة';
+  String get mindMapEdit => 'تعديل';
 
   @override
-  String get mindMapTextSize => 'حجم النص';
+  String get mindMapLink => 'ربط';
 
   @override
-  String get mindMapShapeRectangle => 'مستطيل';
+  String get mindMapAddSibling => 'إضافة أخ';
 
   @override
-  String get mindMapShapeRounded => 'مستدير';
+  String get mindMapDeleteIdea => 'حذف العقدة';
 
   @override
-  String get mindMapShapeCircle => 'دائرة';
+  String get mindMapDeleteIdeaQuestion =>
+      'حذف هذه العقدة؟ سيبقى أبناؤها عقدًا مستقلة.';
 
   @override
-  String get mindMapShapePill => 'كبسولة';
+  String get mindMapAdd => 'إضافة';
 
   @override
-  String get mindMapShapeGlass => 'زجاجي';
+  String get mindMapIdeaTitle => 'عنوان الفكرة';
+
+  @override
+  String get mindMapQuickAddHint => 'عنوان الفكرة…';
+
+  @override
+  String get mindMapQuickAddNextHint => 'عنوان الفكرة التالية…';
+
+  @override
+  String mindMapQuickAddUnder(String title) {
+    return 'تحت «$title»';
+  }
+
+  @override
+  String get mindMapKindCentral => 'الفكرة المركزية';
+
+  @override
+  String get mindMapKindMainIdea => 'فكرة رئيسية';
+
+  @override
+  String get mindMapKindBranch => 'فرع';
+
+  @override
+  String get mindMapKindTask => 'مهمة';
+
+  @override
+  String get mindMapKindNote => 'ملاحظة';
+
+  @override
+  String get mindMapRenameLabel => 'إعادة التسمية';
+
+  @override
+  String get mindMapIdeaTitleRequired => 'اكتب عنوان العقدة';
+
+  @override
+  String mindMapDropUnder(String title) {
+    return 'نقل تحت «$title»';
+  }
+
+  @override
+  String get mindMapDropInvalidBranch => 'لا يمكن النقل تحت أحد فروعها';
+
+  @override
+  String get mindMapDropInvalidCentral =>
+      'لا يمكن نقل الفكرة المركزية تحت فكرة أخرى';
+
+  @override
+  String get mindMapDropInvalidLinked =>
+      'لا يمكن النقل تحت فكرة مرتبطة بها برابط';
+
+  @override
+  String mindMapLinkHint(String title) {
+    return 'اختر العقدة اللي هتربطها بـ «$title»';
+  }
+
+  @override
+  String mindMapTaskCompleted(String title) {
+    return 'اكتملت المهمة «$title»';
+  }
+
+  @override
+  String get mindMapStatusNotStarted => 'لم تبدأ';
+
+  @override
+  String get mindMapStatusOpen => 'مفتوحة';
+
+  @override
+  String get mindMapStatusInProgress => 'قيد التنفيذ';
+
+  @override
+  String get mindMapStatusCompleted => 'مكتملة';
+
+  @override
+  String get mindMapPriorityLow => 'منخفضة';
+
+  @override
+  String get mindMapPriorityMedium => 'متوسطة';
+
+  @override
+  String get mindMapPriorityHigh => 'مرتفعة';
+
+  @override
+  String mindMapNodeParent(String parent) {
+    return 'الأم: $parent';
+  }
+
+  @override
+  String get mindMapNodeIndependent => 'مستقلة';
+
+  @override
+  String get mindMapNodeLinkedTask => 'مرتبطة بمهمة';
+
+  @override
+  String mindMapNodeAnnouncement(
+    String title,
+    String kind,
+    String status,
+    String parent,
+  ) {
+    return '$title، $kind، $status، $parent';
+  }
+
+  @override
+  String mindMapNodeAnnouncementLinked(
+    String title,
+    String kind,
+    String status,
+    String parent,
+    String link,
+  ) {
+    return '$title، $kind، $status، $parent، $link';
+  }
+
+  @override
+  String get mindMapIdeaSheetTitle => 'العقدة';
+
+  @override
+  String get mindMapIdeaTitleLabel => 'العنوان';
+
+  @override
+  String get mindMapIdeaDescriptionHint => 'وصف قصير (اختياري)';
+
+  @override
+  String get mindMapStatusLabel => 'الحالة';
+
+  @override
+  String get mindMapStatusFollowsTask => '«مكتملة» تتبع المهمة المرتبطة.';
+
+  @override
+  String get mindMapPriorityLabel => 'الأولوية';
+
+  @override
+  String get mindMapLinkedTask => 'المهمة المرتبطة';
+
+  @override
+  String get mindMapLinkTask => 'ربط مهمة';
+
+  @override
+  String get mindMapCompleteTask => 'إكمال المهمة';
+
+  @override
+  String get mindMapReopenTask => 'إعادة فتح المهمة';
+
+  @override
+  String get mindMapChangeTask => 'تغيير المهمة المرتبطة';
+
+  @override
+  String get mindMapUnlinkTask => 'فصل المهمة';
+
+  @override
+  String get mindMapTaskUnavailable => 'المهمة المرتبطة غير متاحة';
+
+  @override
+  String get mindMapPickTask => 'اختر مهمة';
+
+  @override
+  String get mindMapTaskOpen => 'مهمة مفتوحة';
+
+  @override
+  String get mindMapTaskDone => 'مهمة مكتملة';
+
+  @override
+  String get mindMapChooserTitle => 'ربط مهمة';
+
+  @override
+  String get mindMapSearchTasks => 'ابحث في المهام';
+
+  @override
+  String get mindMapNoTasks => 'لا توجد مهام متاحة';
+
+  @override
+  String get mindMapLoadingTasks => 'جارٍ تحميل المهام…';
+
+  @override
+  String get mindMapTasksFailure => 'تعذر تحميل المهام. حاول مرة أخرى.';
+
+  @override
+  String get mindMapBack => 'رجوع';
+
+  @override
+  String get mindMapLinkAction => 'ربط';
+
+  @override
+  String get mindMapLinksLabel => 'الروابط';
+
+  @override
+  String get mindMapParentIdea => 'العقدة الأم';
+
+  @override
+  String get mindMapIndependent => 'مستقلة';
+
+  @override
+  String get mindMapUnlinkSide => 'فصل الرابط';
+
+  @override
+  String get mindMapAddLink => 'إضافة رابط';
+
+  @override
+  String get mindMapAppearanceLabel => 'المظهر';
+
+  @override
+  String get mindMapColorLabel => 'اللون';
+
+  @override
+  String get mindMapShapeLabel => 'الشكل';
+
+  @override
+  String get mindMapSizeLabel => 'الحجم';
+
+  @override
+  String get mindMapIconLabel => 'الأيقونة';
+
+  @override
+  String get mindMapIconNone => 'بدون';
 
   @override
   String get mindMapSizeSmall => 'صغير';
@@ -1206,71 +1385,136 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapSizeLarge => 'كبير';
 
   @override
-  String get mindMapIconIdea => 'فكرة';
+  String get mindMapShapeRounded => 'مستدير';
 
   @override
-  String get mindMapIconTask => 'مهمة';
+  String get mindMapShapeRectangle => 'مستطيل';
 
   @override
-  String get mindMapIconNote => 'ملاحظة';
+  String get mindMapShapeCircle => 'دائرة';
 
   @override
-  String get mindMapIconStar => 'نجمة';
+  String get mindMapShapePill => 'كبسولة';
 
   @override
-  String get mindMapIconFlag => 'علم';
+  String get mindMapShapeGlass => 'زجاجي';
 
   @override
-  String get mindMapColorWhite => 'أبيض';
+  String get mindMapColorSea => 'بحري';
 
   @override
-  String get mindMapColorBlue => 'أزرق';
+  String get mindMapColorPlum => 'برقوقي';
+
+  @override
+  String get mindMapColorSand => 'رملي';
+
+  @override
+  String get mindMapColorClay => 'طيني';
 
   @override
   String get mindMapColorGreen => 'أخضر';
 
   @override
-  String get mindMapColorAmber => 'كهرماني';
+  String get mindMapColorSlate => 'رمادي';
 
   @override
-  String get mindMapColorPurple => 'بنفسجي';
+  String get mindMapColorRose => 'وردي';
 
   @override
-  String get mindMapColorDark => 'داكن';
+  String get mindMapColorMoss => 'زيتي';
 
   @override
-  String get mindMapColorCurrent => 'اللون الحالي';
+  String get mindMapColorIndigo => 'نيلي';
 
   @override
-  String get mindMapFit => 'احتواء الخريطة';
+  String get mindMapColorUmber => 'بني';
 
   @override
-  String get mindMapCenter => 'توسيط الخريطة';
+  String get mindMapIconTarget => 'هدف';
 
   @override
-  String get mindMapZoomIn => 'تكبير';
+  String get mindMapIconFlag => 'علم';
 
   @override
-  String get mindMapZoomOut => 'تصغير';
+  String get mindMapIconSparkle => 'لمعة';
 
   @override
-  String get mindMapPanLeft => 'تحريك لليسار';
+  String get mindMapIconList => 'قائمة';
 
   @override
-  String get mindMapPanRight => 'تحريك لليمين';
+  String get mindMapIconCalendar => 'تقويم';
 
   @override
-  String get mindMapPanUp => 'تحريك لأعلى';
+  String get mindMapIconClock => 'ساعة';
 
   @override
-  String get mindMapPanDown => 'تحريك لأسفل';
+  String get mindMapIconHome => 'بيت';
 
   @override
-  String get mindMapDragNode => 'اسحب العقدة لتحريكها';
+  String get mindMapIconText => 'نص';
 
   @override
-  String get mindMapKeyboardHelp =>
-      'لوحة المفاتيح: الأسهم للتحريك، زائد وناقص للتكبير والتصغير، F لاحتواء الخريطة، C للتوسيط';
+  String get mindMapIconTag => 'وسم';
+
+  @override
+  String get mindMapIconSun => 'شمس';
+
+  @override
+  String get mindMapIconMoon => 'قمر';
+
+  @override
+  String get mindMapIconGlobe => 'كرة أرضية';
+
+  @override
+  String get mindMapIconUser => 'شخص';
+
+  @override
+  String get mindMapIconPencil => 'قلم';
+
+  @override
+  String get mindMapIconCheck => 'صح';
+
+  @override
+  String get mindMapIconMaps => 'خرائط';
+
+  @override
+  String get mindMapBackgroundLabel => 'خلفية مساحة الرسم';
+
+  @override
+  String get mindMapBackgroundBasic => 'أساسية';
+
+  @override
+  String get mindMapBackgroundGrid => 'شبكة';
+
+  @override
+  String get mindMapBackgroundDots => 'نقاط';
+
+  @override
+  String get mindMapBackgroundDark => 'داكنة';
+
+  @override
+  String get mindMapBackgroundPlain => 'سادة';
+
+  @override
+  String get mindMapNewIdeaColor => 'لون العقد الجديدة';
+
+  @override
+  String get mindMapNewLinks => 'مظهر الروابط الجديدة';
+
+  @override
+  String get mindMapLineSolid => 'متصل';
+
+  @override
+  String get mindMapLineDashed => 'متقطع';
+
+  @override
+  String get mindMapLineDotted => 'منقط';
+
+  @override
+  String get mindMapSpacingLabel => 'المسافة بين العقد';
+
+  @override
+  String get mindMapStyleNote => 'تنطبق على العقد والروابط الجديدة فقط.';
 
   @override
   String get todayNewTask => 'مهمة جديدة';

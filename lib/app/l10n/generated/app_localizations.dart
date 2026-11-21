@@ -1595,35 +1595,107 @@ abstract class FoundationLocalizations {
   /// **'Search maps'**
   String get mindMapsSearch;
 
+  /// No description provided for @mindMapsClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get mindMapsClearSearch;
+
   /// No description provided for @mindMapsEmptyLibrary.
   ///
   /// In en, this message translates to:
-  /// **'No maps yet. Create your first map.'**
+  /// **'No maps yet. Create your first one.'**
   String get mindMapsEmptyLibrary;
+
+  /// No description provided for @mindMapsEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Break a big idea into small ideas, and link them to your tasks.'**
+  String get mindMapsEmptyHint;
 
   /// No description provided for @mindMapsEmptySearch.
   ///
   /// In en, this message translates to:
-  /// **'No maps match your search.'**
-  String get mindMapsEmptySearch;
+  /// **'No maps match “{query}”.'**
+  String mindMapsEmptySearch(String query);
 
-  /// No description provided for @mindMapTitleLabel.
+  /// No description provided for @mindMapsEmptySearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Map title'**
-  String get mindMapTitleLabel;
+  /// **'Try another word from the title or description.'**
+  String get mindMapsEmptySearchHint;
 
-  /// No description provided for @mindMapDescriptionLabel.
+  /// No description provided for @mindMapsLoading.
   ///
   /// In en, this message translates to:
-  /// **'Description'**
-  String get mindMapDescriptionLabel;
+  /// **'Loading maps…'**
+  String get mindMapsLoading;
 
-  /// No description provided for @mindMapEditTitle.
+  /// No description provided for @mindMapsLoadFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load maps. Try again.'**
+  String get mindMapsLoadFailure;
+
+  /// No description provided for @mindMapsRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get mindMapsRetry;
+
+  /// No description provided for @mindMapsNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This map is no longer available.'**
+  String get mindMapsNotFound;
+
+  /// No description provided for @mindMapsSignInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to access your mind maps.'**
+  String get mindMapsSignInRequired;
+
+  /// No description provided for @mindMapSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the change. Try again.'**
+  String get mindMapSaveFailed;
+
+  /// No description provided for @mindMapCardCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 idea} other{{count} ideas}} · {done} done'**
+  String mindMapCardCounts(int count, int done);
+
+  /// No description provided for @mindMapEditedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited today {time}'**
+  String mindMapEditedToday(String time);
+
+  /// No description provided for @mindMapEditedYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited yesterday'**
+  String get mindMapEditedYesterday;
+
+  /// No description provided for @mindMapEditedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited {date}'**
+  String mindMapEditedOn(String date);
+
+  /// No description provided for @mindMapCardMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get mindMapCardMenu;
+
+  /// No description provided for @mindMapRename.
   ///
   /// In en, this message translates to:
   /// **'Rename'**
-  String get mindMapEditTitle;
+  String get mindMapRename;
 
   /// No description provided for @mindMapEditDescription.
   ///
@@ -1634,7 +1706,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @mindMapDuplicate.
   ///
   /// In en, this message translates to:
-  /// **'Duplicate'**
+  /// **'Duplicate map'**
   String get mindMapDuplicate;
 
   /// No description provided for @mindMapDelete.
@@ -1643,17 +1715,23 @@ abstract class FoundationLocalizations {
   /// **'Delete'**
   String get mindMapDelete;
 
-  /// No description provided for @mindMapDeleteConfirmation.
+  /// No description provided for @mindMapDuplicated.
   ///
   /// In en, this message translates to:
-  /// **'Delete this map? It will disappear from your library. Linked tasks will remain.'**
-  String get mindMapDeleteConfirmation;
+  /// **'Map duplicated'**
+  String get mindMapDuplicated;
 
-  /// No description provided for @mindMapSave.
+  /// No description provided for @mindMapDeleteMapQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Save'**
-  String get mindMapSave;
+  /// **'Delete “{title}”?'**
+  String mindMapDeleteMapQuestion(String title);
+
+  /// No description provided for @mindMapDeleteMapBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its linked tasks stay in your task list.'**
+  String get mindMapDeleteMapBody;
 
   /// No description provided for @mindMapCancel.
   ///
@@ -1661,281 +1739,167 @@ abstract class FoundationLocalizations {
   /// **'Cancel'**
   String get mindMapCancel;
 
-  /// No description provided for @mindMapTitleRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a map title'**
-  String get mindMapTitleRequired;
-
-  /// No description provided for @mindMapsLoadFailure.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load maps. Try again.'**
-  String get mindMapsLoadFailure;
-
-  /// No description provided for @mindMapsSaveFailure.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not save your map change. Please try again.'**
-  String get mindMapsSaveFailure;
-
-  /// No description provided for @mindMapsAccountFailure.
-  ///
-  /// In en, this message translates to:
-  /// **'This account cannot change that map.'**
-  String get mindMapsAccountFailure;
-
-  /// No description provided for @mindMapsNotFound.
-  ///
-  /// In en, this message translates to:
-  /// **'This map is no longer available.'**
-  String get mindMapsNotFound;
-
-  /// No description provided for @mindMapsRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry'**
-  String get mindMapsRetry;
-
   /// No description provided for @mindMapSyncing.
   ///
   /// In en, this message translates to:
-  /// **'Syncing mind maps…'**
+  /// **'Syncing…'**
   String get mindMapSyncing;
 
   /// No description provided for @mindMapSyncFailed.
   ///
   /// In en, this message translates to:
-  /// **'Mind maps could not sync. Local changes are saved.'**
+  /// **'Sync failed; your changes are saved on this device and will retry automatically.'**
   String get mindMapSyncFailed;
 
-  /// No description provided for @mindMapSyncRetry.
+  /// No description provided for @mindMapLibraryConflictNotice.
   ///
   /// In en, this message translates to:
-  /// **'Retry sync'**
-  String get mindMapSyncRetry;
+  /// **'Two versions of one map differ between your devices.'**
+  String get mindMapLibraryConflictNotice;
 
-  /// No description provided for @mindMapConflicts.
+  /// No description provided for @mindMapEditorConflictNotice.
   ///
   /// In en, this message translates to:
-  /// **'Review other versions'**
-  String get mindMapConflicts;
+  /// **'Two versions of this map differ between your devices.'**
+  String get mindMapEditorConflictNotice;
+
+  /// No description provided for @mindMapConflictView.
+  ///
+  /// In en, this message translates to:
+  /// **'View differences'**
+  String get mindMapConflictView;
+
+  /// No description provided for @mindMapConflictsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync differences'**
+  String get mindMapConflictsTitle;
+
+  /// No description provided for @mindMapConflictsBackLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to maps'**
+  String get mindMapConflictsBackLibrary;
+
+  /// No description provided for @mindMapConflictsBackEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the map'**
+  String get mindMapConflictsBackEditor;
+
+  /// No description provided for @mindMapConflictEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get mindMapConflictEntry;
 
   /// No description provided for @mindMapConflictActive.
   ///
   /// In en, this message translates to:
-  /// **'Current version'**
+  /// **'Active version'**
   String get mindMapConflictActive;
 
-  /// No description provided for @mindMapConflictRetained.
+  /// No description provided for @mindMapConflictSaved.
   ///
   /// In en, this message translates to:
-  /// **'Other version'**
-  String get mindMapConflictRetained;
+  /// **'Saved version'**
+  String get mindMapConflictSaved;
 
-  /// No description provided for @mindMapConflictUnresolved.
+  /// No description provided for @mindMapConflictsFooter.
   ///
   /// In en, this message translates to:
-  /// **'Needs review'**
-  String get mindMapConflictUnresolved;
+  /// **'For viewing only; there is nothing to do.'**
+  String get mindMapConflictsFooter;
 
-  /// No description provided for @mindMapNodeCount.
+  /// No description provided for @mindMapSheetCreate.
   ///
   /// In en, this message translates to:
-  /// **'Nodes'**
-  String get mindMapNodeCount;
+  /// **'New map'**
+  String get mindMapSheetCreate;
 
-  /// No description provided for @mindMapCompletedCount.
+  /// No description provided for @mindMapSheetEdit.
   ///
   /// In en, this message translates to:
-  /// **'Completed'**
-  String get mindMapCompletedCount;
+  /// **'Map'**
+  String get mindMapSheetEdit;
 
-  /// No description provided for @mindMapCentralNode.
+  /// No description provided for @mindMapTitleLabel.
   ///
   /// In en, this message translates to:
-  /// **'Central idea'**
-  String get mindMapCentralNode;
+  /// **'Map title'**
+  String get mindMapTitleLabel;
 
-  /// No description provided for @mindMapsSignInRequired.
+  /// No description provided for @mindMapTitleHint.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to access your mind maps.'**
-  String get mindMapsSignInRequired;
+  /// **'For example: new site plan'**
+  String get mindMapTitleHint;
 
-  /// No description provided for @mindMapsBack.
+  /// No description provided for @mindMapTitleRequired.
   ///
   /// In en, this message translates to:
-  /// **'Back to maps'**
-  String get mindMapsBack;
+  /// **'Write a title for the map'**
+  String get mindMapTitleRequired;
 
-  /// No description provided for @mindMapEditMap.
+  /// No description provided for @mindMapDescriptionLabel.
   ///
   /// In en, this message translates to:
-  /// **'Edit map'**
-  String get mindMapEditMap;
+  /// **'Description (optional)'**
+  String get mindMapDescriptionLabel;
 
-  /// No description provided for @mindMapAddNode.
+  /// No description provided for @mindMapDescriptionHint.
   ///
   /// In en, this message translates to:
-  /// **'Add node'**
-  String get mindMapAddNode;
+  /// **'What is this map about?'**
+  String get mindMapDescriptionHint;
 
-  /// No description provided for @mindMapEditNode.
+  /// No description provided for @mindMapClose.
   ///
   /// In en, this message translates to:
-  /// **'Edit node'**
-  String get mindMapEditNode;
+  /// **'Close'**
+  String get mindMapClose;
 
-  /// No description provided for @mindMapNodeTitle.
+  /// No description provided for @mindMapSave.
   ///
   /// In en, this message translates to:
-  /// **'Node title'**
-  String get mindMapNodeTitle;
+  /// **'Save'**
+  String get mindMapSave;
 
-  /// No description provided for @mindMapNodeDescription.
+  /// No description provided for @mindMapSaving.
   ///
   /// In en, this message translates to:
-  /// **'Node description'**
-  String get mindMapNodeDescription;
+  /// **'Saving…'**
+  String get mindMapSaving;
 
-  /// No description provided for @mindMapNodeKind.
+  /// No description provided for @mindMapCreateAction.
   ///
   /// In en, this message translates to:
-  /// **'Type'**
-  String get mindMapNodeKind;
+  /// **'Create'**
+  String get mindMapCreateAction;
 
-  /// No description provided for @mindMapNodePriority.
+  /// No description provided for @mindMapDiscardQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Priority'**
-  String get mindMapNodePriority;
+  /// **'Discard changes?'**
+  String get mindMapDiscardQuestion;
 
-  /// No description provided for @mindMapNodeStatus.
+  /// No description provided for @mindMapDiscard.
   ///
   /// In en, this message translates to:
-  /// **'Status'**
-  String get mindMapNodeStatus;
+  /// **'Discard'**
+  String get mindMapDiscard;
 
-  /// No description provided for @mindMapKindCentral.
+  /// No description provided for @mindMapKeepEditing.
   ///
   /// In en, this message translates to:
-  /// **'Central idea'**
-  String get mindMapKindCentral;
+  /// **'Keep editing'**
+  String get mindMapKeepEditing;
 
-  /// No description provided for @mindMapKindMainIdea.
+  /// No description provided for @mindMapAllMaps.
   ///
   /// In en, this message translates to:
-  /// **'Main idea'**
-  String get mindMapKindMainIdea;
-
-  /// No description provided for @mindMapKindBranch.
-  ///
-  /// In en, this message translates to:
-  /// **'Branch'**
-  String get mindMapKindBranch;
-
-  /// No description provided for @mindMapKindTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Task idea'**
-  String get mindMapKindTask;
-
-  /// No description provided for @mindMapKindNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Note'**
-  String get mindMapKindNote;
-
-  /// No description provided for @mindMapStatusNotStarted.
-  ///
-  /// In en, this message translates to:
-  /// **'Not started'**
-  String get mindMapStatusNotStarted;
-
-  /// No description provided for @mindMapStatusInProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'In progress'**
-  String get mindMapStatusInProgress;
-
-  /// No description provided for @mindMapStatusCompleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Completed'**
-  String get mindMapStatusCompleted;
-
-  /// No description provided for @mindMapPriorityLow.
-  ///
-  /// In en, this message translates to:
-  /// **'Low'**
-  String get mindMapPriorityLow;
-
-  /// No description provided for @mindMapPriorityMedium.
-  ///
-  /// In en, this message translates to:
-  /// **'Medium'**
-  String get mindMapPriorityMedium;
-
-  /// No description provided for @mindMapPriorityHigh.
-  ///
-  /// In en, this message translates to:
-  /// **'High'**
-  String get mindMapPriorityHigh;
-
-  /// No description provided for @mindMapNodeTitleRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a node title'**
-  String get mindMapNodeTitleRequired;
-
-  /// No description provided for @mindMapDeleteNode.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete node'**
-  String get mindMapDeleteNode;
-
-  /// No description provided for @mindMapDeleteNodeConfirmation.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete this node? Its children will remain as independent nodes.'**
-  String get mindMapDeleteNodeConfirmation;
-
-  /// No description provided for @mindMapParent.
-  ///
-  /// In en, this message translates to:
-  /// **'Parent branch'**
-  String get mindMapParent;
-
-  /// No description provided for @mindMapDetach.
-  ///
-  /// In en, this message translates to:
-  /// **'Detach from parent'**
-  String get mindMapDetach;
-
-  /// No description provided for @mindMapSideLink.
-  ///
-  /// In en, this message translates to:
-  /// **'Visual link'**
-  String get mindMapSideLink;
-
-  /// No description provided for @mindMapConnect.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect'**
-  String get mindMapConnect;
-
-  /// No description provided for @mindMapDisconnect.
-  ///
-  /// In en, this message translates to:
-  /// **'Disconnect'**
-  String get mindMapDisconnect;
-
-  /// No description provided for @mindMapMoveNode.
-  ///
-  /// In en, this message translates to:
-  /// **'Move node'**
-  String get mindMapMoveNode;
+  /// **'All maps'**
+  String get mindMapAllMaps;
 
   /// No description provided for @mindMapUndo.
   ///
@@ -1949,113 +1913,29 @@ abstract class FoundationLocalizations {
   /// **'Redo'**
   String get mindMapRedo;
 
-  /// No description provided for @mindMapGraphError.
+  /// No description provided for @mindMapArrange.
   ///
   /// In en, this message translates to:
-  /// **'Could not save this graph change. Check the connection and try again.'**
-  String get mindMapGraphError;
+  /// **'Arrange'**
+  String get mindMapArrange;
 
-  /// No description provided for @mindMapNoParent.
+  /// No description provided for @mindMapArrangeCurrent.
   ///
   /// In en, this message translates to:
-  /// **'Independent'**
-  String get mindMapNoParent;
+  /// **'Arrange · {name}'**
+  String mindMapArrangeCurrent(String name);
 
-  /// No description provided for @mindMapProgress.
+  /// No description provided for @mindMapAppearance.
   ///
   /// In en, this message translates to:
-  /// **'Progress'**
-  String get mindMapProgress;
+  /// **'Map appearance'**
+  String get mindMapAppearance;
 
-  /// No description provided for @mindMapChooseTask.
+  /// No description provided for @mindMapMoreOptions.
   ///
   /// In en, this message translates to:
-  /// **'Choose a task'**
-  String get mindMapChooseTask;
-
-  /// No description provided for @mindMapLinkTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Link task'**
-  String get mindMapLinkTask;
-
-  /// No description provided for @mindMapChangeTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Change linked task'**
-  String get mindMapChangeTask;
-
-  /// No description provided for @mindMapUnlinkTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlink task'**
-  String get mindMapUnlinkTask;
-
-  /// No description provided for @mindMapLinkedTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Linked task'**
-  String get mindMapLinkedTask;
-
-  /// No description provided for @mindMapTaskUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Linked task unavailable'**
-  String get mindMapTaskUnavailable;
-
-  /// No description provided for @mindMapCompleteTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Complete task'**
-  String get mindMapCompleteTask;
-
-  /// No description provided for @mindMapReopenTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Reopen task'**
-  String get mindMapReopenTask;
-
-  /// No description provided for @mindMapLoadingTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'Loading tasks…'**
-  String get mindMapLoadingTasks;
-
-  /// No description provided for @mindMapRetryTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry loading tasks'**
-  String get mindMapRetryTasks;
-
-  /// No description provided for @mindMapNoTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'No accessible tasks found'**
-  String get mindMapNoTasks;
-
-  /// No description provided for @mindMapTaskLinkFailure.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load or link this task. Try again.'**
-  String get mindMapTaskLinkFailure;
-
-  /// No description provided for @mindMapSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Map settings'**
-  String get mindMapSettings;
-
-  /// No description provided for @mindMapLayout.
-  ///
-  /// In en, this message translates to:
-  /// **'Layout'**
-  String get mindMapLayout;
-
-  /// No description provided for @mindMapApplyLayout.
-  ///
-  /// In en, this message translates to:
-  /// **'Apply layout'**
-  String get mindMapApplyLayout;
+  /// **'More options'**
+  String get mindMapMoreOptions;
 
   /// No description provided for @mindMapLayoutRadial.
   ///
@@ -2084,104 +1964,487 @@ abstract class FoundationLocalizations {
   /// No description provided for @mindMapLayoutFreeform.
   ///
   /// In en, this message translates to:
-  /// **'Freeform'**
+  /// **'Free'**
   String get mindMapLayoutFreeform;
 
-  /// No description provided for @mindMapBackground.
+  /// No description provided for @mindMapProgressLine.
   ///
   /// In en, this message translates to:
-  /// **'Canvas background'**
-  String get mindMapBackground;
+  /// **'{done} of {total} · {percent}%'**
+  String mindMapProgressLine(int done, int total, int percent);
 
-  /// No description provided for @mindMapDefaultNode.
+  /// No description provided for @mindMapZoomIn.
   ///
   /// In en, this message translates to:
-  /// **'New node default'**
-  String get mindMapDefaultNode;
+  /// **'Zoom in'**
+  String get mindMapZoomIn;
 
-  /// No description provided for @mindMapConnectionStyle.
+  /// No description provided for @mindMapZoomOut.
   ///
   /// In en, this message translates to:
-  /// **'New connection default'**
-  String get mindMapConnectionStyle;
+  /// **'Zoom out'**
+  String get mindMapZoomOut;
 
-  /// No description provided for @mindMapSpacing.
+  /// No description provided for @mindMapFit.
   ///
   /// In en, this message translates to:
-  /// **'Spacing'**
-  String get mindMapSpacing;
+  /// **'Fit map'**
+  String get mindMapFit;
 
-  /// No description provided for @mindMapNodeColor.
+  /// No description provided for @mindMapCanvasLabel.
   ///
   /// In en, this message translates to:
-  /// **'Node color'**
-  String get mindMapNodeColor;
+  /// **'Map canvas. Use the arrow keys to move between ideas.'**
+  String get mindMapCanvasLabel;
 
-  /// No description provided for @mindMapConnectionColor.
+  /// No description provided for @mindMapCentralHintPhone.
   ///
   /// In en, this message translates to:
-  /// **'Connection color'**
-  String get mindMapConnectionColor;
+  /// **'Tap the idea and press “+” to add a main idea'**
+  String get mindMapCentralHintPhone;
 
-  /// No description provided for @mindMapConnectionWidth.
+  /// No description provided for @mindMapCentralHintDesktop.
   ///
   /// In en, this message translates to:
-  /// **'Connection width'**
-  String get mindMapConnectionWidth;
+  /// **'Press Tab to add a main idea'**
+  String get mindMapCentralHintDesktop;
 
-  /// No description provided for @mindMapNodeIcon.
+  /// No description provided for @mindMapAddMainIdea.
   ///
   /// In en, this message translates to:
-  /// **'Node icon'**
-  String get mindMapNodeIcon;
+  /// **'Add main idea'**
+  String get mindMapAddMainIdea;
 
-  /// No description provided for @mindMapNodeShape.
+  /// No description provided for @mindMapAddBranch.
   ///
   /// In en, this message translates to:
-  /// **'Node shape'**
-  String get mindMapNodeShape;
+  /// **'Add branch'**
+  String get mindMapAddBranch;
 
-  /// No description provided for @mindMapNodeSize.
+  /// No description provided for @mindMapEdit.
   ///
   /// In en, this message translates to:
-  /// **'Node size'**
-  String get mindMapNodeSize;
+  /// **'Edit'**
+  String get mindMapEdit;
 
-  /// No description provided for @mindMapTextSize.
+  /// No description provided for @mindMapLink.
   ///
   /// In en, this message translates to:
-  /// **'Text size'**
-  String get mindMapTextSize;
+  /// **'Link'**
+  String get mindMapLink;
 
-  /// No description provided for @mindMapShapeRectangle.
+  /// No description provided for @mindMapAddSibling.
   ///
   /// In en, this message translates to:
-  /// **'Rectangle'**
-  String get mindMapShapeRectangle;
+  /// **'Add sibling'**
+  String get mindMapAddSibling;
 
-  /// No description provided for @mindMapShapeRounded.
+  /// No description provided for @mindMapDeleteIdea.
   ///
   /// In en, this message translates to:
-  /// **'Rounded'**
-  String get mindMapShapeRounded;
+  /// **'Delete idea'**
+  String get mindMapDeleteIdea;
 
-  /// No description provided for @mindMapShapeCircle.
+  /// No description provided for @mindMapDeleteIdeaQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Circle'**
-  String get mindMapShapeCircle;
+  /// **'Delete this idea? Its children stay as independent ideas.'**
+  String get mindMapDeleteIdeaQuestion;
 
-  /// No description provided for @mindMapShapePill.
+  /// No description provided for @mindMapAdd.
   ///
   /// In en, this message translates to:
-  /// **'Pill'**
-  String get mindMapShapePill;
+  /// **'Add'**
+  String get mindMapAdd;
 
-  /// No description provided for @mindMapShapeGlass.
+  /// No description provided for @mindMapIdeaTitle.
   ///
   /// In en, this message translates to:
-  /// **'Glass'**
-  String get mindMapShapeGlass;
+  /// **'Idea title'**
+  String get mindMapIdeaTitle;
+
+  /// No description provided for @mindMapQuickAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Idea title…'**
+  String get mindMapQuickAddHint;
+
+  /// No description provided for @mindMapQuickAddNextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Next idea title…'**
+  String get mindMapQuickAddNextHint;
+
+  /// No description provided for @mindMapQuickAddUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Under “{title}”'**
+  String mindMapQuickAddUnder(String title);
+
+  /// No description provided for @mindMapKindCentral.
+  ///
+  /// In en, this message translates to:
+  /// **'Central idea'**
+  String get mindMapKindCentral;
+
+  /// No description provided for @mindMapKindMainIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Main idea'**
+  String get mindMapKindMainIdea;
+
+  /// No description provided for @mindMapKindBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get mindMapKindBranch;
+
+  /// No description provided for @mindMapKindTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get mindMapKindTask;
+
+  /// No description provided for @mindMapKindNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get mindMapKindNote;
+
+  /// No description provided for @mindMapRenameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get mindMapRenameLabel;
+
+  /// No description provided for @mindMapIdeaTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the idea’s title'**
+  String get mindMapIdeaTitleRequired;
+
+  /// No description provided for @mindMapDropUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Move under “{title}”'**
+  String mindMapDropUnder(String title);
+
+  /// No description provided for @mindMapDropInvalidBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot move under its own branch'**
+  String get mindMapDropInvalidBranch;
+
+  /// No description provided for @mindMapDropInvalidCentral.
+  ///
+  /// In en, this message translates to:
+  /// **'The central idea cannot move under another idea'**
+  String get mindMapDropInvalidCentral;
+
+  /// No description provided for @mindMapDropInvalidLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot move under an idea it is linked to'**
+  String get mindMapDropInvalidLinked;
+
+  /// No description provided for @mindMapLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the idea to link with “{title}”'**
+  String mindMapLinkHint(String title);
+
+  /// No description provided for @mindMapTaskCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Task “{title}” is done'**
+  String mindMapTaskCompleted(String title);
+
+  /// No description provided for @mindMapStatusNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get mindMapStatusNotStarted;
+
+  /// No description provided for @mindMapStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get mindMapStatusOpen;
+
+  /// No description provided for @mindMapStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get mindMapStatusInProgress;
+
+  /// No description provided for @mindMapStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get mindMapStatusCompleted;
+
+  /// No description provided for @mindMapPriorityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get mindMapPriorityLow;
+
+  /// No description provided for @mindMapPriorityMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get mindMapPriorityMedium;
+
+  /// No description provided for @mindMapPriorityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get mindMapPriorityHigh;
+
+  /// No description provided for @mindMapNodeParent.
+  ///
+  /// In en, this message translates to:
+  /// **'parent: {parent}'**
+  String mindMapNodeParent(String parent);
+
+  /// No description provided for @mindMapNodeIndependent.
+  ///
+  /// In en, this message translates to:
+  /// **'independent'**
+  String get mindMapNodeIndependent;
+
+  /// No description provided for @mindMapNodeLinkedTask.
+  ///
+  /// In en, this message translates to:
+  /// **'linked to a task'**
+  String get mindMapNodeLinkedTask;
+
+  /// No description provided for @mindMapNodeAnnouncement.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {kind}, {status}, {parent}'**
+  String mindMapNodeAnnouncement(
+    String title,
+    String kind,
+    String status,
+    String parent,
+  );
+
+  /// No description provided for @mindMapNodeAnnouncementLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {kind}, {status}, {parent}, {link}'**
+  String mindMapNodeAnnouncementLinked(
+    String title,
+    String kind,
+    String status,
+    String parent,
+    String link,
+  );
+
+  /// No description provided for @mindMapIdeaSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Idea'**
+  String get mindMapIdeaSheetTitle;
+
+  /// No description provided for @mindMapIdeaTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get mindMapIdeaTitleLabel;
+
+  /// No description provided for @mindMapIdeaDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Short description (optional)'**
+  String get mindMapIdeaDescriptionHint;
+
+  /// No description provided for @mindMapStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get mindMapStatusLabel;
+
+  /// No description provided for @mindMapStatusFollowsTask.
+  ///
+  /// In en, this message translates to:
+  /// **'“Done” follows the linked task.'**
+  String get mindMapStatusFollowsTask;
+
+  /// No description provided for @mindMapPriorityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get mindMapPriorityLabel;
+
+  /// No description provided for @mindMapLinkedTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked task'**
+  String get mindMapLinkedTask;
+
+  /// No description provided for @mindMapLinkTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Link a task'**
+  String get mindMapLinkTask;
+
+  /// No description provided for @mindMapCompleteTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete task'**
+  String get mindMapCompleteTask;
+
+  /// No description provided for @mindMapReopenTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen task'**
+  String get mindMapReopenTask;
+
+  /// No description provided for @mindMapChangeTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Change linked task'**
+  String get mindMapChangeTask;
+
+  /// No description provided for @mindMapUnlinkTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink task'**
+  String get mindMapUnlinkTask;
+
+  /// No description provided for @mindMapTaskUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The linked task is not available'**
+  String get mindMapTaskUnavailable;
+
+  /// No description provided for @mindMapPickTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a task'**
+  String get mindMapPickTask;
+
+  /// No description provided for @mindMapTaskOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open task'**
+  String get mindMapTaskOpen;
+
+  /// No description provided for @mindMapTaskDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done task'**
+  String get mindMapTaskDone;
+
+  /// No description provided for @mindMapChooserTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link a task'**
+  String get mindMapChooserTitle;
+
+  /// No description provided for @mindMapSearchTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Search tasks'**
+  String get mindMapSearchTasks;
+
+  /// No description provided for @mindMapNoTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks available'**
+  String get mindMapNoTasks;
+
+  /// No description provided for @mindMapLoadingTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading tasks…'**
+  String get mindMapLoadingTasks;
+
+  /// No description provided for @mindMapTasksFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load tasks. Try again.'**
+  String get mindMapTasksFailure;
+
+  /// No description provided for @mindMapBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get mindMapBack;
+
+  /// No description provided for @mindMapLinkAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get mindMapLinkAction;
+
+  /// No description provided for @mindMapLinksLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get mindMapLinksLabel;
+
+  /// No description provided for @mindMapParentIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent idea'**
+  String get mindMapParentIdea;
+
+  /// No description provided for @mindMapIndependent.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent'**
+  String get mindMapIndependent;
+
+  /// No description provided for @mindMapUnlinkSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove link'**
+  String get mindMapUnlinkSide;
+
+  /// No description provided for @mindMapAddLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Add link'**
+  String get mindMapAddLink;
+
+  /// No description provided for @mindMapAppearanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get mindMapAppearanceLabel;
+
+  /// No description provided for @mindMapColorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get mindMapColorLabel;
+
+  /// No description provided for @mindMapShapeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape'**
+  String get mindMapShapeLabel;
+
+  /// No description provided for @mindMapSizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get mindMapSizeLabel;
+
+  /// No description provided for @mindMapIconLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get mindMapIconLabel;
+
+  /// No description provided for @mindMapIconNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get mindMapIconNone;
 
   /// No description provided for @mindMapSizeSmall.
   ///
@@ -2201,47 +2464,59 @@ abstract class FoundationLocalizations {
   /// **'Large'**
   String get mindMapSizeLarge;
 
-  /// No description provided for @mindMapIconIdea.
+  /// No description provided for @mindMapShapeRounded.
   ///
   /// In en, this message translates to:
-  /// **'Idea'**
-  String get mindMapIconIdea;
+  /// **'Rounded'**
+  String get mindMapShapeRounded;
 
-  /// No description provided for @mindMapIconTask.
+  /// No description provided for @mindMapShapeRectangle.
   ///
   /// In en, this message translates to:
-  /// **'Task'**
-  String get mindMapIconTask;
+  /// **'Rectangle'**
+  String get mindMapShapeRectangle;
 
-  /// No description provided for @mindMapIconNote.
+  /// No description provided for @mindMapShapeCircle.
   ///
   /// In en, this message translates to:
-  /// **'Note'**
-  String get mindMapIconNote;
+  /// **'Circle'**
+  String get mindMapShapeCircle;
 
-  /// No description provided for @mindMapIconStar.
+  /// No description provided for @mindMapShapePill.
   ///
   /// In en, this message translates to:
-  /// **'Star'**
-  String get mindMapIconStar;
+  /// **'Pill'**
+  String get mindMapShapePill;
 
-  /// No description provided for @mindMapIconFlag.
+  /// No description provided for @mindMapShapeGlass.
   ///
   /// In en, this message translates to:
-  /// **'Flag'**
-  String get mindMapIconFlag;
+  /// **'Glass'**
+  String get mindMapShapeGlass;
 
-  /// No description provided for @mindMapColorWhite.
+  /// No description provided for @mindMapColorSea.
   ///
   /// In en, this message translates to:
-  /// **'White'**
-  String get mindMapColorWhite;
+  /// **'Sea'**
+  String get mindMapColorSea;
 
-  /// No description provided for @mindMapColorBlue.
+  /// No description provided for @mindMapColorPlum.
   ///
   /// In en, this message translates to:
-  /// **'Blue'**
-  String get mindMapColorBlue;
+  /// **'Plum'**
+  String get mindMapColorPlum;
+
+  /// No description provided for @mindMapColorSand.
+  ///
+  /// In en, this message translates to:
+  /// **'Sand'**
+  String get mindMapColorSand;
+
+  /// No description provided for @mindMapColorClay.
+  ///
+  /// In en, this message translates to:
+  /// **'Clay'**
+  String get mindMapColorClay;
 
   /// No description provided for @mindMapColorGreen.
   ///
@@ -2249,89 +2524,209 @@ abstract class FoundationLocalizations {
   /// **'Green'**
   String get mindMapColorGreen;
 
-  /// No description provided for @mindMapColorAmber.
+  /// No description provided for @mindMapColorSlate.
   ///
   /// In en, this message translates to:
-  /// **'Amber'**
-  String get mindMapColorAmber;
+  /// **'Slate'**
+  String get mindMapColorSlate;
 
-  /// No description provided for @mindMapColorPurple.
+  /// No description provided for @mindMapColorRose.
   ///
   /// In en, this message translates to:
-  /// **'Purple'**
-  String get mindMapColorPurple;
+  /// **'Rose'**
+  String get mindMapColorRose;
 
-  /// No description provided for @mindMapColorDark.
+  /// No description provided for @mindMapColorMoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Moss'**
+  String get mindMapColorMoss;
+
+  /// No description provided for @mindMapColorIndigo.
+  ///
+  /// In en, this message translates to:
+  /// **'Indigo'**
+  String get mindMapColorIndigo;
+
+  /// No description provided for @mindMapColorUmber.
+  ///
+  /// In en, this message translates to:
+  /// **'Umber'**
+  String get mindMapColorUmber;
+
+  /// No description provided for @mindMapIconTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get mindMapIconTarget;
+
+  /// No description provided for @mindMapIconFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag'**
+  String get mindMapIconFlag;
+
+  /// No description provided for @mindMapIconSparkle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sparkle'**
+  String get mindMapIconSparkle;
+
+  /// No description provided for @mindMapIconList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get mindMapIconList;
+
+  /// No description provided for @mindMapIconCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get mindMapIconCalendar;
+
+  /// No description provided for @mindMapIconClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock'**
+  String get mindMapIconClock;
+
+  /// No description provided for @mindMapIconHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get mindMapIconHome;
+
+  /// No description provided for @mindMapIconText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get mindMapIconText;
+
+  /// No description provided for @mindMapIconTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag'**
+  String get mindMapIconTag;
+
+  /// No description provided for @mindMapIconSun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get mindMapIconSun;
+
+  /// No description provided for @mindMapIconMoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Moon'**
+  String get mindMapIconMoon;
+
+  /// No description provided for @mindMapIconGlobe.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe'**
+  String get mindMapIconGlobe;
+
+  /// No description provided for @mindMapIconUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get mindMapIconUser;
+
+  /// No description provided for @mindMapIconPencil.
+  ///
+  /// In en, this message translates to:
+  /// **'Pencil'**
+  String get mindMapIconPencil;
+
+  /// No description provided for @mindMapIconCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get mindMapIconCheck;
+
+  /// No description provided for @mindMapIconMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Maps'**
+  String get mindMapIconMaps;
+
+  /// No description provided for @mindMapBackgroundLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas background'**
+  String get mindMapBackgroundLabel;
+
+  /// No description provided for @mindMapBackgroundBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get mindMapBackgroundBasic;
+
+  /// No description provided for @mindMapBackgroundGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid'**
+  String get mindMapBackgroundGrid;
+
+  /// No description provided for @mindMapBackgroundDots.
+  ///
+  /// In en, this message translates to:
+  /// **'Dots'**
+  String get mindMapBackgroundDots;
+
+  /// No description provided for @mindMapBackgroundDark.
   ///
   /// In en, this message translates to:
   /// **'Dark'**
-  String get mindMapColorDark;
+  String get mindMapBackgroundDark;
 
-  /// No description provided for @mindMapColorCurrent.
+  /// No description provided for @mindMapBackgroundPlain.
   ///
   /// In en, this message translates to:
-  /// **'Current color'**
-  String get mindMapColorCurrent;
+  /// **'Plain'**
+  String get mindMapBackgroundPlain;
 
-  /// No description provided for @mindMapFit.
+  /// No description provided for @mindMapNewIdeaColor.
   ///
   /// In en, this message translates to:
-  /// **'Fit map'**
-  String get mindMapFit;
+  /// **'Color of new ideas'**
+  String get mindMapNewIdeaColor;
 
-  /// No description provided for @mindMapCenter.
+  /// No description provided for @mindMapNewLinks.
   ///
   /// In en, this message translates to:
-  /// **'Center map'**
-  String get mindMapCenter;
+  /// **'Style of new links'**
+  String get mindMapNewLinks;
 
-  /// No description provided for @mindMapZoomIn.
+  /// No description provided for @mindMapLineSolid.
   ///
   /// In en, this message translates to:
-  /// **'Zoom in'**
-  String get mindMapZoomIn;
+  /// **'Solid'**
+  String get mindMapLineSolid;
 
-  /// No description provided for @mindMapZoomOut.
+  /// No description provided for @mindMapLineDashed.
   ///
   /// In en, this message translates to:
-  /// **'Zoom out'**
-  String get mindMapZoomOut;
+  /// **'Dashed'**
+  String get mindMapLineDashed;
 
-  /// No description provided for @mindMapPanLeft.
+  /// No description provided for @mindMapLineDotted.
   ///
   /// In en, this message translates to:
-  /// **'Pan left'**
-  String get mindMapPanLeft;
+  /// **'Dotted'**
+  String get mindMapLineDotted;
 
-  /// No description provided for @mindMapPanRight.
+  /// No description provided for @mindMapSpacingLabel.
   ///
   /// In en, this message translates to:
-  /// **'Pan right'**
-  String get mindMapPanRight;
+  /// **'Spacing between ideas'**
+  String get mindMapSpacingLabel;
 
-  /// No description provided for @mindMapPanUp.
+  /// No description provided for @mindMapStyleNote.
   ///
   /// In en, this message translates to:
-  /// **'Pan up'**
-  String get mindMapPanUp;
-
-  /// No description provided for @mindMapPanDown.
-  ///
-  /// In en, this message translates to:
-  /// **'Pan down'**
-  String get mindMapPanDown;
-
-  /// No description provided for @mindMapDragNode.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag node to move'**
-  String get mindMapDragNode;
-
-  /// No description provided for @mindMapKeyboardHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Keyboard: arrow keys pan, plus and minus zoom, F fits, C centers'**
-  String get mindMapKeyboardHelp;
+  /// **'Applies to new ideas and links only.'**
+  String get mindMapStyleNote;
 
   /// No description provided for @todayNewTask.
   ///

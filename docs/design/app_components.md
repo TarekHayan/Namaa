@@ -42,6 +42,7 @@ duration or a Material/Lucide glyph.
 | `app_layout.dart` | Breakpoints: bottom bar below 600, rail 600 to 1099, side bar from 1100; widths (side bar 280, rail 72, side panel 440, form sheet dialog 560); world header 56 and tabs 48; page padding 20/24/40. |
 | `app_motion.dart` | Each world's motion (`AppMotion.of(world)`: Achieve crisp 160 ms, Serenity soft 320 ms, Balance precise 200 ms, Wellbeing springy 240 ms, Home 200 ms) and shared timings (cover fade, stagger, undo toast 5 s, swipe 112 px, drag long-press 400 ms and tilt). `AppMotion.reduced(context)` skips motion. |
 | `app_icons.dart` | `AppIcons`: every icon by role (Lucide, 2 px stroke). `AppIcons.world(world)` gives a world's icon. Directional icons mirror in RTL. |
+| `app_map_tokens.dart` | The mind map canvas: `AppMapColors` (the ten idea colors, each with a light and a dark value, and how a saved color resolves to them: an old palette color draws as the swatch at the same position, an unknown color as it is) and `AppMapSizes` (idea sizes, marks, rings, outlines, opacities, zoom limits, the editor's bars, toolbar, handle and library columns). |
 
 `AppTheme` maps these tokens onto Material's themes; `AppLayout.isWide`
 (720 px) still decides sheet versus dialog. `AppTypography.fixed(...)` is
@@ -81,12 +82,15 @@ legacy: older feature screens still use it and move to roles when redesigned.
 | `AppChoiceChip` | One choice of a single-select group (a 56 x 48 px pill, the selected one soft accent with an accent outline); the rak'ah choices of Qiyam. |
 | `AppSwitchTile` | A label with an on/off switch in the theme's colors, at least 48 px tall. |
 | `AppTimeField` | A 24-hour time the user never types: the whole field is a read-only tap target (a tap, Enter or Space) that opens the Material clock dial, dial only with no keyboard entry, and shows the choice as `HH:mm` in the active locale's digits (`DateFormat.Hm`, so Arabic shows Arabic-Indic digits like the rest of the app), always left to right. The caller passes the `value`, `onPicked`, the translated name, hint and placeholder, and an optional `validator`: a message refuses the pick, which is then not passed on and shows under the field. `AppTimeWindow` (start, end, may cross midnight) gives the caller `contains`, `offsetOf` and `shifted` to build that validator. |
-| `AppSegmentedControl` | The page-level tab switch (a tray of equal choices). |
+| `AppSegmentedControl` | The page-level tab switch (a tray of equal choices); sheets use it too for status, priority, size and line style. |
+| `AppNewButton` | The full-width «جديد» button pinned under a world's tabs (a plus tile and an accent label on a bordered surface). Habits' «عادة جديدة» and the maps' «خريطة جديدة» use it. |
+| `AppSearchField` | A search field pinned above a list: search icon, hint, a clear button once something is typed, the world's focus outline. |
+| `AppSwatchPicker`, `AppSwatch` | A wrapping row of round color choices with a 48 px tap area, a ring on the chosen one and a spoken name for each; the mind maps' idea and map colors. |
 | `AppInkSurface` | The base of a tappable rounded row, tab or tile. |
 | `AppActionTile` | A bordered tappable row with an icon, a label and a chevron. |
 | `AppBackLink` | The text link that goes back one level inside a page (there is no app-bar back arrow). |
 | `AppSurfaceIconButton` | A square or round icon button on a bordered surface; `raised` puts it on the page surface with elevation 1. |
-| `AppMenuButton` | The three-dot overflow menu with the shared menu design. |
+| `AppMenuButton` | The three-dot overflow menu with the shared menu design; an `AppMenuEntry` can carry a `key`. |
 | `AppProgressRing`, `AppLinearProgress` | Circular and thin linear progress from the progress tokens; the ring takes an optional `fill` for a quieter arc (a counter that is not due). |
 | `AppCheckMark` | The round completion circle of a list row in its 52 px tap area: it fills with the world's accent in the world's motion, a second tap undoes it, `emphasized` outlines it in the accent, `quiet` mutes a settled row, `glow` is the halo of a row just checked. Task rows and habit rows use it. |
 | `AppListHeading` | A list's title line with an optional `note` (the syncing note) and a thin progress meter (`meter`, `meterLabel`) on the other side. Tasks' heading and Habits' summary use it. |

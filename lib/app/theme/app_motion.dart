@@ -99,6 +99,10 @@ abstract final class AppMotion {
   /// The cover's fade when a world opens.
   static const Duration coverFade = Duration(milliseconds: 160);
 
+  /// A second tap on the same item within this time is a double tap (the
+  /// maps' rename in place).
+  static const Duration doubleTap = Duration(milliseconds: 300);
+
   /// How long a toast with an undo action stays.
   static const Duration undoToast = Duration(seconds: 5);
 

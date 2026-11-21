@@ -115,7 +115,7 @@ class AppFrame extends StatefulWidget {
 }
 
 class _AppFrameState extends State<AppFrame> {
-  final ValueNotifier<int> _fullScreen = ValueNotifier<int>(0);
+  final ValueNotifier<int> _fullScreen = AppFullScreenRequests();
   bool _collapsed = false;
 
   @override

@@ -35,6 +35,8 @@ class _AppFullScreenState extends State<AppFullScreen> {
     if (requests == null) return;
     _requests = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      // The frame may have gone (and disposed its counter) in the meantime.
+      if (requests is AppFullScreenRequests && requests.isDisposed) return;
       if (requests.value > 0) requests.value--;
     });
   }
@@ -47,6 +49,22 @@ class _AppFullScreenState extends State<AppFullScreen> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// The counter of [AppFullScreen]s that the app frame owns; it knows when the
+/// frame has disposed it, so a release that arrives afterwards is dropped.
+final class AppFullScreenRequests extends ValueNotifier<int> {
+  AppFullScreenRequests() : super(0);
+
+  bool _disposed = false;
+
+  bool get isDisposed => _disposed;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 }
 
 /// Owned by the app frame: counts the [AppFullScreen]s below it.

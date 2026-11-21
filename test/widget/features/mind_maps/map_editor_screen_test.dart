@@ -1,311 +1,876 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
-import 'package:namma_project/app/theme/app_colors.dart';
-import 'package:namma_project/core/domain/results/app_result.dart';
-import 'package:namma_project/features/mind_maps/application/map_commands.dart';
-import 'package:namma_project/features/mind_maps/application/map_editor_history.dart';
-import 'package:namma_project/features/mind_maps/application/map_graph_commands.dart';
-import 'package:namma_project/features/mind_maps/application/map_repository.dart';
-import 'package:namma_project/features/mind_maps/domain/map_connection.dart';
+import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_map_tokens.dart';
+import 'package:namma_project/features/mind_maps/application/map_reconciliation.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
-import 'package:namma_project/features/mind_maps/presentation/map_canvas.dart';
-import 'package:namma_project/features/mind_maps/presentation/map_editor_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
-import 'package:namma_project/features/mind_maps/presentation/map_editor_state.dart';
-import 'package:namma_project/features/mind_maps/presentation/map_node_editor.dart';
+import 'package:namma_project/features/mind_maps/presentation/widgets/map_sheet.dart';
 
-import '../../../support/mind_maps_test_support.dart';
+import '../../../support/mind_maps_editor_fixture.dart';
+import '../../../support/mind_maps_widget_harness.dart';
 
 void main() {
-  late MindMapsTestSession session;
-  late _MemoryMapRepository repo;
-  late MapEditorCubit cubit;
+  late FakeMapTasks tasks;
+  late EditorFixture fx;
 
-  setUp(() async {
-    session = MindMapsTestSession();
-    final ids = MindMapsTestIds();
-    final clock = MindMapsTestClock();
-    repo = _MemoryMapRepository();
-    final map = (await MapCommands(
-      repository: repo,
-      session: session,
-      nextId: ids.nextOperationId,
-      nowUtc: clock.nextVersion,
-    ).createMap(title: 'Ideas')).valueOrNull!;
-    cubit = MapEditorCubit(
-      repository: repo,
-      commands: MapGraphCommands(
-        repository: repo,
-        session: session,
-        nextId: ids.nextOperationId,
-        nowUtc: clock.nextVersion,
-      ),
-      history: MapEditorHistory(
-        repository: repo,
-        session: session,
-        ownerId: kMindMapsTestAccountA,
-        mapId: map.id,
-        nextId: ids.nextOperationId,
-        nowUtc: clock.nextVersion,
-      ),
-      ownerId: kMindMapsTestAccountA,
-      mapId: map.id,
-    );
-  });
-  tearDown(() async {
-    await session.dispose();
-    await repo.close();
-  });
+  /// The distance between two ideas on screen: it grows with the zoom.
+  double spread(WidgetTester tester) =>
+      (tester.getCenter(fx.node(fx.site.centralId)) -
+              tester.getCenter(fx.node(fx.site.homeId)))
+          .distance;
 
-  testWidgets('node controls validate, update progress and undo/redo', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('en'),
-        localizationsDelegates: FoundationLocalizations.localizationsDelegates,
-        supportedLocales: FoundationLocalizations.supportedLocales,
-        home: MapEditorScreen(
-          cubit: cubit,
-          stringsResolver: resolveMindMapsStrings,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byKey(kMindMapEditorKey), findsOneWidget);
-    final centerId = (cubit.state as MapEditorReady).graph.map.centralNodeId;
-    expect(
-      tester.widget<Material>(find.byKey(const Key('mind_map_top_bar'))).color,
-      AppColors.light.navigationBackground,
-    );
-    expect(
-      tester
-          .getRect(find.byKey(ValueKey('mind-map-canvas-node-$centerId')))
-          .width,
-      lessThanOrEqualTo(220),
-    );
-    final center = tester.getCenter(
-      find.byKey(ValueKey('mind-map-canvas-node-$centerId')),
-    );
-    expect(
-      tester.getRect(find.byKey(kMindMapCanvasKey)).contains(center),
-      true,
-    );
-    expect(find.textContaining('Completed: 0/1'), findsOneWidget);
-    await tester.tap(find.byKey(ValueKey('mind-map-canvas-node-$centerId')));
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<Material>(find.byKey(const Key('mind_map_selection_bar')))
-          .color,
-      AppColors.light.navigationBackground,
-    );
-    await tester.tap(find.byKey(kMindMapAddNodeKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('mind_map_quick_branch')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(kMindMapNodeTitleFieldKey), '   ');
-    await tester.tap(find.byKey(kMindMapNodeSaveKey));
-    await tester.pumpAndSettle();
-    expect(find.text('Enter a node title'), findsOneWidget);
-    await tester.enterText(find.byKey(kMindMapNodeTitleFieldKey), 'Branch A');
-    await tester.tap(find.byKey(kMindMapNodeSaveKey));
-    await tester.pumpAndSettle();
-    expect(find.byKey(kMindMapNodeSaveKey), findsNothing);
-    expect(find.textContaining('Completed: 0/2'), findsOneWidget);
-    expect(find.text('Branch A'), findsWidgets);
-    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Status').last);
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('mind_map_parent_picker')),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('Parent branch'), findsOneWidget);
-    expect(find.text('Visual link'), findsWidgets);
-    await tester.ensureVisible(find.text('Detach from parent'));
-    await tester.tap(find.text('Detach from parent'));
-    await tester.pumpAndSettle();
-    expect((cubit.state as MapEditorReady).graph.parentSlots, isEmpty);
-    final closeDetails = find.descendant(
-      of: find.byType(BottomSheet),
-      matching: find.byIcon(Icons.close_rounded),
-    );
-    await tester.ensureVisible(closeDetails);
-    await tester.pumpAndSettle();
-    await tester.tap(closeDetails);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(kMindMapUndoKey));
-    await tester.tap(find.byKey(kMindMapUndoKey));
-    await tester.pumpAndSettle();
-    expect((cubit.state as MapEditorReady).graph.parentSlots, hasLength(1));
-    final edit = find.text('Edit node');
-    await tester.ensureVisible(edit);
-    await tester.tap(edit);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Not started').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Completed').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(kMindMapNodeSaveKey));
-    await tester.pumpAndSettle();
-    expect((cubit.state as MapEditorReady).summary.progressPercent, 50);
-    await tester.ensureVisible(find.byKey(kMindMapUndoKey));
-    await tester.tap(find.byKey(kMindMapUndoKey));
-    await tester.pumpAndSettle();
-    expect((cubit.state as MapEditorReady).summary.completedCount, 0);
-    await tester.ensureVisible(find.byKey(kMindMapRedoKey));
-    await tester.tap(find.byKey(kMindMapRedoKey));
-    await tester.pumpAndSettle();
-    expect((cubit.state as MapEditorReady).summary.completedCount, 1);
-    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Status').last);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(kMindMapDeleteNodeKey));
-    await tester.tap(find.byKey(kMindMapDeleteNodeKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete node').last);
-    await tester.pumpAndSettle();
-    expect((cubit.state as MapEditorReady).summary.nodeCount, 1);
+  setUp(() {
+    tasks = FakeMapTasks();
+    fx = EditorFixture(tasks);
   });
+  tearDown(() => fx.harness.dispose());
 
-  testWidgets('phone workspace keeps the canvas and actions usable', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
+  group('top bar', () {
+    testWidgets('wide: title, progress, undo, redo, arrange and appearance', (
+      tester,
+    ) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      expect(find.byKey(kMindMapEditorKey), findsOneWidget);
+      expect(find.text('Site plan'), findsWidgets);
+      expect(find.text('0 of 4 · 0%'), findsOneWidget);
+      expect(find.text('Arrange · Radial'), findsOneWidget);
+      expect(find.text('Map appearance'), findsOneWidget);
+      expect(find.text('All maps'), findsOneWidget);
+      expect(find.byKey(kMindMapMoreKey), findsNothing);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.descendant(
+                of: find.byKey(kMindMapUndoKey),
+                matching: find.byType(IconButton),
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
     });
-    await tester.pumpWidget(
-      MaterialApp(
+
+    testWidgets('phone: back and a ⋮ that holds arrange and appearance', (
+      tester,
+    ) async {
+      await fx.mount(tester);
+      expect(find.byKey(kMindMapApplyLayoutKey), findsNothing);
+      expect(find.byKey(kMindMapSettingsKey), findsNothing);
+      await tester.tap(find.byKey(kMindMapMoreKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapArrangeMenuKey), findsOneWidget);
+      for (final name in ['Radial', 'Tree', 'Horizontal', 'Vertical', 'Free']) {
+        expect(find.text(name), findsOneWidget);
+      }
+      expect(find.byKey(kMindMapMenuAppearanceKey), findsOneWidget);
+    });
+
+    testWidgets('choosing an arrangement applies it and marks it', (
+      tester,
+    ) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      await tester.tap(find.byKey(kMindMapApplyLayoutKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('mind_map_arrange_tree')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapArrangeMenuKey), findsNothing);
+      expect(fx.state.graph.map.settings.layout, MapLayout.tree);
+      expect(find.text('Arrange · Tree'), findsOneWidget);
+    });
+
+    testWidgets('the arrange menu closes on a tap away and on Escape', (
+      tester,
+    ) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      await tester.tap(find.byKey(kMindMapApplyLayoutKey));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(kMindMapArrangeBarrierKey),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapArrangeMenuKey), findsNothing);
+    });
+
+    testWidgets('undo and redo follow the map edits', (tester) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      await fx.cubit.editNode(nodeId: fx.site.designId, title: 'Looks');
+      await tester.pumpAndSettle();
+      expect(find.text('Looks'), findsOneWidget);
+      await tester.tap(find.byKey(kMindMapUndoKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Design'), findsOneWidget);
+      await tester.tap(find.byKey(kMindMapRedoKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Looks'), findsOneWidget);
+    });
+
+    testWidgets('the title opens the map sheet and saves a new title', (
+      tester,
+    ) async {
+      var submitted = '';
+      await fx.mount(
+        tester,
+        size: const Size(1200, 800),
+        onSubmitMap: (title, description) async {
+          submitted = title;
+          return true;
+        },
+      );
+      await tester.tap(find.byKey(kMindMapTitleKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMapSheetKey), findsOneWidget);
+      await tester.enterText(find.byKey(kMapLibraryTitleFieldKey), 'Renamed');
+      await tester.tap(find.byKey(kMapLibrarySaveKey));
+      await tester.pumpAndSettle();
+      expect(submitted, 'Renamed');
+    });
+  });
+
+  group('map appearance', () {
+    testWidgets('saves the background, new idea color, links and spacing', (
+      tester,
+    ) async {
+      await fx.mount(tester, size: const Size(1200, 900));
+      await tester.tap(find.byKey(kMindMapSettingsKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMapAppearanceSheetKey), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('mind_map_background_grid')));
+      await tester.tap(find.byKey(const ValueKey('mind_map_new_color_2')));
+      await tester.tap(find.byKey(const ValueKey('mind_map_line_dashed')));
+      await tester.tap(find.byKey(const ValueKey('mind_map_width_4.0')));
+      await tester.drag(find.byKey(kMapSpacingSliderKey), const Offset(80, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMapAppearanceSaveKey));
+      await tester.pumpAndSettle();
+      final settings = fx.state.graph.map.settings;
+      expect(settings.backgroundPattern, MapCanvasPattern.grid);
+      expect(settings.defaultNode.argb, AppMapColors.storedArgb(2));
+      expect(settings.defaultConnection.pattern, MapLinePattern.dashed);
+      expect(settings.defaultConnection.width, 4);
+      expect(settings.spacing, greaterThan(120));
+      expect(find.byKey(kMapAppearanceSheetKey), findsNothing);
+    });
+
+    testWidgets('does not offer the arrangement, and asks before discarding', (
+      tester,
+    ) async {
+      await fx.mount(tester, size: const Size(1200, 900));
+      await tester.tap(find.byKey(kMindMapSettingsKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Radial'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('mind_map_background_dots')));
+      await tester.tap(find.byKey(kMapAppearanceCancelKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Discard changes?'), findsOneWidget);
+      await tester.tap(find.byKey(kMapAppearanceDiscardKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMapAppearanceSheetKey), findsNothing);
+      expect(
+        fx.state.graph.map.settings.backgroundPattern,
+        MapCanvasPattern.theme,
+      );
+    });
+  });
+
+  group('selection', () {
+    testWidgets('phone: only «add main idea» until something is selected', (
+      tester,
+    ) async {
+      await fx.mount(tester);
+      expect(find.byKey(kMindMapSelectionBarKey), findsOneWidget);
+      expect(find.text('Add main idea'), findsOneWidget);
+      expect(find.byKey(kMindMapEditKey), findsNothing);
+      expect(find.byKey(kMindMapLinkKey), findsNothing);
+    });
+
+    testWidgets('phone: the central idea has add, edit and link only', (
+      tester,
+    ) async {
+      await fx.mount(tester);
+      await tester.tap(fx.node(fx.site.centralId));
+      await tester.pumpAndSettle();
+      expect(find.text('Add main idea'), findsOneWidget);
+      expect(find.byKey(kMindMapEditKey), findsOneWidget);
+      expect(find.byKey(kMindMapLinkKey), findsOneWidget);
+      expect(find.byKey(kMindMapBarMoreKey), findsNothing);
+    });
+
+    testWidgets('phone: another idea gets «add branch» and the ⋮ menu', (
+      tester,
+    ) async {
+      await fx.mount(tester);
+      await tester.tap(fx.node(fx.site.designId));
+      await tester.pumpAndSettle();
+      expect(find.text('Add branch'), findsOneWidget);
+      await tester.tap(find.byKey(kMindMapBarMoreKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Add sibling'), findsOneWidget);
+      expect(find.text('Delete idea'), findsOneWidget);
+    });
+
+    testWidgets('phone: deleting asks inside the bar and then deletes', (
+      tester,
+    ) async {
+      await fx.mount(tester);
+      await tester.tap(fx.node(fx.site.contentId));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMindMapBarMoreKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMindMapDeleteNodeKey));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Delete this idea? Its children stay as independent ideas.'),
+        findsOneWidget,
+      );
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.tap(find.byKey(kMindMapDeleteCancelKey));
+      await tester.pumpAndSettle();
+      expect(fx.state.graph.nodes, hasLength(4));
+      await tester.tap(find.byKey(kMindMapBarMoreKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMindMapDeleteNodeKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMindMapDeleteConfirmKey));
+      await tester.pumpAndSettle();
+      expect(fx.state.graph.nodes, hasLength(3));
+    });
+
+    testWidgets('a tap on empty canvas clears the selection', (tester) async {
+      await fx.mount(tester);
+      await tester.tap(fx.node(fx.site.designId));
+      await tester.pumpAndSettle();
+      expect(fx.state.selectedId, fx.site.designId);
+      await tester.tapAt(const Offset(20, 130));
+      await tester.pumpAndSettle();
+      expect(fx.state.selectedId, isNull);
+    });
+
+    testWidgets('wide: a toolbar above the idea and the «+» handle', (
+      tester,
+    ) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      expect(find.byKey(kMindMapToolbarKey), findsNothing);
+      await tester.tap(fx.node(fx.site.designId));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapToolbarKey), findsOneWidget);
+      expect(find.byKey(kMindMapHandleKey), findsOneWidget);
+      final toolbar = tester.getRect(find.byKey(kMindMapToolbarKey));
+      final idea = tester.getRect(fx.node(fx.site.designId));
+      expect(toolbar.bottom, lessThan(idea.top));
+      // The handle sits on the outer edge, in the direction children grow.
+      final handle = tester.getCenter(find.byKey(kMindMapHandleKey));
+      expect(handle.dx, greaterThan(idea.right));
+      await tester.tap(find.byKey(kMindMapHandleKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapQuickAddCardKey), findsOneWidget);
+      expect(find.byKey(kMindMapToolbarKey), findsNothing);
+    });
+
+    testWidgets('wide: the handle is on the other side in Arabic', (
+      tester,
+    ) async {
+      await fx.mount(
+        tester,
+        size: const Size(1200, 800),
         locale: const Locale('ar'),
-        localizationsDelegates: FoundationLocalizations.localizationsDelegates,
-        supportedLocales: FoundationLocalizations.supportedLocales,
-        home: MapEditorScreen(
-          cubit: cubit,
-          stringsResolver: resolveMindMapsStrings,
+      );
+      await tester.tap(fx.node(fx.site.designId));
+      await tester.pumpAndSettle();
+      final idea = tester.getRect(fx.node(fx.site.designId));
+      expect(
+        tester.getCenter(find.byKey(kMindMapHandleKey)).dx,
+        lessThan(idea.left),
+      );
+    });
+  });
+
+  group('quick add', () {
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(find.byKey(kMindMapNodeTitleFieldKey), text);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+
+    MindMapNode byTitle(String title) =>
+        fx.state.graph.nodes.firstWhere((node) => node.title == title);
+
+    testWidgets('from the central idea: main idea chips, brainstorming loop', (
+      tester,
+    ) async {
+      await fx.mount(tester);
+      await tester.tap(find.byKey(kMindMapAddNodeKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapQuickAddDockKey), findsOneWidget);
+      expect(find.text('Main idea'), findsOneWidget);
+      expect(find.text('Task'), findsOneWidget);
+      expect(find.text('Note'), findsOneWidget);
+      expect(find.text('Under “Site plan”'), findsOneWidget);
+      expect(find.byKey(kMindMapPlaceholderKey), findsOneWidget);
+      await type(tester, 'Marketing');
+      final first = byTitle('Marketing');
+      expect(first.kind, MindMapNodeKind.mainIdea);
+      expect(
+        fx.state.graph.parentSlots
+            .singleWhere((slot) => slot.childNodeId == first.id)
+            .parentNodeId,
+        fx.site.centralId,
+      );
+      expect(first.x, greaterThan(0));
+      expect(fx.state.selectedId, first.id);
+      // The field stays open for another child of the same parent.
+      expect(find.byKey(kMindMapNodeTitleFieldKey), findsOneWidget);
+      expect(find.text('Next idea title…'), findsOneWidget);
+      await type(tester, 'Launch');
+      final second = byTitle('Launch');
+      expect(
+        fx.state.graph.parentSlots
+            .singleWhere((slot) => slot.childNodeId == second.id)
+            .parentNodeId,
+        fx.site.centralId,
+      );
+      expect(
+        (second.x - first.x).abs() + (second.y - first.y).abs(),
+        greaterThan(40),
+      );
+    });
+
+    testWidgets('under another idea the first kind is «branch»', (
+      tester,
+    ) async {
+      await fx.mount(tester);
+      await tester.tap(fx.node(fx.site.designId));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMindMapAddNodeKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Branch'), findsOneWidget);
+      expect(find.text('Under “Design”'), findsOneWidget);
+      await type(tester, 'Colors');
+      expect(byTitle('Colors').kind, MindMapNodeKind.branch);
+      expect(byTitle('Colors').x, greaterThan(250));
+    });
+
+    testWidgets('the task and note chips set the kind', (tester) async {
+      await fx.mount(tester);
+      await tester.tap(fx.node(fx.site.designId));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMindMapAddNodeKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('mind_map_quick_kind_task')));
+      await tester.pumpAndSettle();
+      await type(tester, 'Buy fonts');
+      expect(byTitle('Buy fonts').kind, MindMapNodeKind.task);
+      await tester.tap(find.byKey(const ValueKey('mind_map_quick_kind_note')));
+      await tester.pumpAndSettle();
+      await type(tester, 'Ask the client');
+      expect(byTitle('Ask the client').kind, MindMapNodeKind.note);
+    });
+
+    testWidgets('a blank title closes the field and saves nothing', (
+      tester,
+    ) async {
+      await fx.mount(tester);
+      await tester.tap(find.byKey(kMindMapAddNodeKey));
+      await tester.pumpAndSettle();
+      await type(tester, '   ');
+      expect(find.byKey(kMindMapNodeTitleFieldKey), findsNothing);
+      expect(fx.state.graph.nodes, hasLength(4));
+    });
+
+    testWidgets('Escape and a tap away close it', (tester) async {
+      await fx.mount(tester);
+      await tester.tap(find.byKey(kMindMapAddNodeKey));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(kMindMapNodeTitleFieldKey), 'Half');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapNodeTitleFieldKey), findsNothing);
+      expect(fx.state.graph.nodes, hasLength(4));
+      await tester.tap(find.byKey(kMindMapAddNodeKey));
+      await tester.pumpAndSettle();
+      await tester.tap(fx.node(fx.site.contentId));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapNodeTitleFieldKey), findsNothing);
+    });
+
+    testWidgets('wide: a card beside the dashed spot, same loop', (
+      tester,
+    ) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      await tester.tap(fx.node(fx.site.contentId));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMindMapAddNodeKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapQuickAddCardKey), findsOneWidget);
+      final spot = tester.getRect(find.byKey(kMindMapPlaceholderKey));
+      final card = tester.getRect(find.byKey(kMindMapQuickAddCardKey));
+      expect(card.left, greaterThan(spot.center.dx));
+      await type(tester, 'Photos');
+      expect(byTitle('Photos').kind, MindMapNodeKind.branch);
+    });
+  });
+
+  group('rename in place', () {
+    Future<void> doubleTap(WidgetTester tester, String id) async {
+      await tester.tap(fx.node(id));
+      await tester.tap(fx.node(id));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a double tap turns the title into a field', (tester) async {
+      await fx.mount(tester);
+      await doubleTap(tester, fx.site.designId);
+      final field = find.descendant(
+        of: fx.node(fx.site.designId),
+        matching: find.byType(TextField),
+      );
+      expect(field, findsOneWidget);
+      await tester.enterText(field, 'Visual design');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text('Visual design'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('a blank title is refused with a line under the field', (
+      tester,
+    ) async {
+      await fx.mount(tester);
+      await doubleTap(tester, fx.site.designId);
+      await tester.enterText(find.byType(TextField), '  ');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text('Write the idea’s title'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(
+        fx.state.graph.nodes.any((node) => node.title == 'Design'),
+        isTrue,
+      );
+    });
+
+    testWidgets('Escape cancels and F2 starts it from the keyboard', (
+      tester,
+    ) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      await tester.tap(fx.node(fx.site.contentId));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.f2);
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Never saved');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('Content'), findsOneWidget);
+    });
+  });
+
+  group('status marks', () {
+    testWidgets('a map idea cycles through the three states', (tester) async {
+      await fx.mount(tester);
+      final badge = find.byKey(
+        ValueKey('mind-map-node-status-badge-${fx.site.contentId}'),
+      );
+      MindMapNodeStatus status() => fx.state.graph.nodes
+          .firstWhere((node) => node.id == fx.site.contentId)
+          .status;
+      await tester.tap(badge);
+      await tester.pumpAndSettle();
+      expect(status(), MindMapNodeStatus.inProgress);
+      await tester.tap(badge);
+      await tester.pumpAndSettle();
+      expect(status(), MindMapNodeStatus.completed);
+      expect(find.text('1 of 4 · 25%'), findsOneWidget);
+      await tester.tap(badge);
+      await tester.pumpAndSettle();
+      expect(status(), MindMapNodeStatus.notStarted);
+    });
+
+    testWidgets('the central idea has no status mark', (tester) async {
+      await fx.mount(tester);
+      expect(
+        find.byKey(ValueKey('mind-map-node-status-badge-${fx.site.centralId}')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a linked idea completes the real task, with an undo toast', (
+      tester,
+    ) async {
+      await fx.seed();
+      await fx.harness.link(fx.site.mapId, fx.site.contentId, 'task');
+      await fx.mount(tester);
+      final badge = find.byKey(
+        ValueKey('mind-map-node-status-badge-${fx.site.contentId}'),
+      );
+      await tester.tap(badge);
+      await tester.pumpAndSettle();
+      expect(tasks.completes, 1);
+      expect(find.text('Task “Write proposal” is done'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
+      // It never passes through «in progress».
+      expect(
+        fx.state.graph.nodes
+            .firstWhere((node) => node.id == fx.site.contentId)
+            .status,
+        MindMapNodeStatus.notStarted,
+      );
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(tasks.reopens, 1);
+      expect(tasks.completed, isFalse);
+    });
+
+    testWidgets('a completed linked idea reopens the task on a tap', (
+      tester,
+    ) async {
+      tasks.completed = true;
+      await fx.seed();
+      await fx.harness.link(fx.site.mapId, fx.site.contentId, 'task');
+      await fx.mount(tester);
+      await tester.tap(
+        find.byKey(ValueKey('mind-map-node-status-badge-${fx.site.contentId}')),
+      );
+      await tester.pumpAndSettle();
+      expect(tasks.reopens, 1);
+      expect(find.text('Undo'), findsNothing);
+    });
+
+    testWidgets('a failed save shows the calm toast', (tester) async {
+      await fx.mount(tester);
+      fx.harness.repo.failCommits = true;
+      await tester.tap(
+        find.byKey(ValueKey('mind-map-node-status-badge-${fx.site.contentId}')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Could not save the change. Try again.'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('link mode', () {
+    testWidgets('creates a dashed side link and ends the mode', (tester) async {
+      await fx.mount(tester);
+      await tester.tap(fx.node(fx.site.designId));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMindMapLinkKey));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Choose the idea to link with “Design”'),
+        findsOneWidget,
+      );
+      await tester.tap(fx.node(fx.site.contentId));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapLinkHintKey), findsNothing);
+      expect(fx.state.graph.sideLinks, hasLength(1));
+    });
+
+    testWidgets('an idea already linked adds nothing and highlights it', (
+      tester,
+    ) async {
+      await fx.seed();
+      await fx.harness.sideLink(
+        fx.site.mapId,
+        fx.site.designId,
+        fx.site.contentId,
+      );
+      await fx.mount(tester);
+      await tester.tap(fx.node(fx.site.designId));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMindMapLinkKey));
+      await tester.pumpAndSettle();
+      await tester.tap(fx.node(fx.site.contentId));
+      await tester.pump();
+      expect(fx.state.graph.sideLinks, hasLength(1));
+      expect(find.byKey(kMindMapLinkHintKey), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+    });
+
+    testWidgets('«cancel» and Escape leave the mode', (tester) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      await tester.tap(fx.node(fx.site.designId));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMindMapLinkKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMindMapLinkCancelKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapLinkHintKey), findsNothing);
+      expect(fx.state.graph.sideLinks, isEmpty);
+    });
+  });
+
+  group('keyboard', () {
+    testWidgets('arrows move the selection to the nearest idea', (
+      tester,
+    ) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      await tester.tap(fx.node(fx.site.designId));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(fx.state.selectedId, fx.site.homeId);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+      expect(fx.state.selectedId, fx.site.designId);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(fx.state.selectedId, fx.site.contentId);
+    });
+
+    testWidgets('Tab adds a child, Enter a sibling, Escape closes', (
+      tester,
+    ) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      await tester.tap(fx.node(fx.site.designId));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapQuickAddCardKey), findsOneWidget);
+      expect(find.text('Branch'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapQuickAddCardKey), findsNothing);
+      await tester.tap(fx.node(fx.site.homeId));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      // A sibling of «Home page» is a child of «Design».
+      expect(find.text('Under “Design”'), findsNothing);
+      expect(find.byKey(kMindMapQuickAddCardKey), findsOneWidget);
+    });
+
+    testWidgets('Space opens the sheet, Delete asks, Ctrl+Z undoes', (
+      tester,
+    ) async {
+      await fx.mount(tester);
+      await tester.tap(fx.node(fx.site.contentId));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapIdeaSheetKey), findsOneWidget);
+      await tester.tap(find.byKey(kMindMapIdeaCloseKey));
+      await tester.pumpAndSettle();
+      await tester.tap(fx.node(fx.site.contentId));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapDeleteConfirmKey), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapDeleteConfirmKey), findsNothing);
+      await fx.cubit.editNode(nodeId: fx.site.contentId, title: 'Texts');
+      await tester.pumpAndSettle();
+      await tester.tap(fx.node(fx.site.contentId));
+      await tester.pumpAndSettle();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(find.text('Content'), findsOneWidget);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(find.text('Texts'), findsOneWidget);
+    });
+
+    testWidgets('Alt+arrows move the selected idea', (tester) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      await tester.tap(fx.node(fx.site.contentId));
+      await tester.pumpAndSettle();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pumpAndSettle();
+      final moved = fx.state.graph.nodes.firstWhere(
+        (node) => node.id == fx.site.contentId,
+      );
+      expect(moved.y, 90 + AppMapSizes.nudge);
+      expect(moved.x, 250);
+    });
+
+    testWidgets('F fits and + and − zoom without errors', (tester) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      await tester.tap(fx.node(fx.site.contentId));
+      await tester.pumpAndSettle();
+      final before = spread(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.equal);
+      await tester.pumpAndSettle();
+      expect(spread(tester), greaterThan(before));
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.sendKeyEvent(LogicalKeyboardKey.minus);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+      await tester.pumpAndSettle();
+      expect(tester.takeException()?.toString(), isNull);
+    });
+  });
+
+  group('view controls', () {
+    testWidgets('wide: zoom in, zoom out and fit', (tester) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      expect(find.byKey(kMindMapZoomInKey), findsOneWidget);
+      expect(find.byKey(kMindMapZoomOutKey), findsOneWidget);
+      final before = spread(tester);
+      await tester.tap(find.byKey(kMindMapZoomInKey));
+      await tester.pumpAndSettle();
+      expect(spread(tester), greaterThan(before));
+      await tester.tap(find.byKey(kMindMapFitKey));
+      await tester.pumpAndSettle();
+      expect(spread(tester), closeTo(before, 0.01));
+    });
+
+    testWidgets('phone: only «fit map»', (tester) async {
+      await fx.mount(tester);
+      expect(find.byKey(kMindMapFitKey), findsOneWidget);
+      expect(find.byKey(kMindMapZoomInKey), findsNothing);
+      expect(find.byKey(kMindMapZoomOutKey), findsNothing);
+    });
+
+    testWidgets('descriptions and icons hide below 60% zoom', (tester) async {
+      await fx.seed();
+      await fx.harness.addNode(
+        fx.site.mapId,
+        'Marketing',
+        parentId: fx.site.centralId,
+        x: -250,
+        description: 'Channels and messages',
+      );
+      await fx.mount(tester, size: const Size(1200, 800));
+      expect(find.text('Channels and messages'), findsOneWidget);
+      for (var i = 0; i < 4; i++) {
+        await tester.tap(find.byKey(kMindMapZoomOutKey));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Channels and messages'), findsNothing);
+      expect(find.text('Marketing'), findsOneWidget);
+    });
+  });
+
+  group('banners and states', () {
+    testWidgets('an idea unavailable task shows a broken link mark', (
+      tester,
+    ) async {
+      await fx.seed();
+      await fx.harness.link(fx.site.mapId, fx.site.contentId, 'task');
+      await fx.mount(tester);
+      tasks.unavailable = true;
+      tasks.publish();
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: fx.node(fx.site.contentId),
+          matching: find.byIcon(AppIcons.unlink),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      tester.getSize(find.byKey(kMindMapCanvasKey)).height,
-      greaterThanOrEqualTo(440),
-    );
-    expect(find.byKey(kMindMapAddNodeKey), findsOneWidget);
-    expect(find.byKey(kMindMapUndoKey), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    final centerId = (cubit.state as MapEditorReady).graph.map.centralNodeId;
-    await tester.tap(find.byKey(ValueKey('mind-map-canvas-node-$centerId')));
-    await tester.pumpAndSettle();
-    final selectionBar = find.byKey(const Key('mind_map_selection_bar'));
-    expect(selectionBar, findsOneWidget);
-    expect(tester.getRect(selectionBar).width, lessThanOrEqualTo(304));
-    expect(
-      tester.getSize(find.widgetWithText(FilledButton, 'فرع جديد')).height,
-      greaterThanOrEqualTo(44),
-    );
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.byKey(kMindMapAddNodeKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('mind_map_quick_mainIdea')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(kMindMapNodeTitleFieldKey), findsOneWidget);
-    expect(
-      tester.getSize(find.byKey(kMindMapNodeTitleFieldKey)).width,
-      lessThanOrEqualTo(256),
-    );
-    expect(tester.takeException(), isNull);
-  });
-}
+        findsOneWidget,
+      );
+    });
 
-final class _MemoryMapRepository implements MapRepository {
-  final _changes = StreamController<MapGraph?>.broadcast(sync: true);
-  MindMap? _map;
-  final _nodes = <String, MindMapNode>{};
-  final _slots = <String, ParentSlot>{};
-  final _links = <String, SideLink>{};
+    testWidgets('a conflict banner opens the read-only differences page', (
+      tester,
+    ) async {
+      await fx.seed();
+      await fx.mount(
+        tester,
+        conflicts: FakeConflicts(
+          Stream.value([
+            MapConflictView(
+              id: 'c1',
+              mapId: fx.site.mapId,
+              entityType: 'mind_map',
+              entityId: fx.site.mapId,
+              activeLabel: 'Active title',
+              retainedLabel: 'Saved title',
+              unresolved: true,
+            ),
+          ]),
+        ),
+      );
+      expect(find.byKey(kMindMapConflictBannerKey), findsOneWidget);
+      await tester.tap(find.byKey(kMindMapConflictViewKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapConflictsPageKey), findsOneWidget);
+      expect(find.text('Active title'), findsOneWidget);
+      expect(find.text('Saved title'), findsOneWidget);
+      await tester.tap(find.byKey(kMindMapConflictsBackKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapConflictsPageKey), findsNothing);
+    });
 
-  MapGraph? _snapshot(String ownerId, String mapId) {
-    final map = _map;
-    if (map == null ||
-        map.ownerId != ownerId ||
-        map.id != mapId ||
-        map.isDeleted) {
-      return null;
-    }
-    final nodes = _nodes.values.where((node) => !node.isDeleted).toList();
-    final ids = nodes.map((node) => node.id).toSet();
-    return MapGraph(
-      map: map,
-      nodes: nodes,
-      parentSlots: _slots.values.where(
-        (slot) =>
-            !slot.isDeleted &&
-            ids.contains(slot.childNodeId) &&
-            ids.contains(slot.parentNodeId),
-      ),
-      sideLinks: _links.values.where(
-        (link) =>
-            !link.isDeleted &&
-            ids.contains(link.firstNodeId) &&
-            ids.contains(link.secondNodeId),
-      ),
-    );
-  }
+    testWidgets('a deleted map shows «no longer available» and a way back', (
+      tester,
+    ) async {
+      var back = false;
+      await fx.mount(tester, onBack: () => back = true);
+      await fx.harness.commands.deleteMap(
+        mapId: fx.site.mapId,
+        confirmed: true,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapGoneKey), findsOneWidget);
+      expect(find.text('This map is no longer available.'), findsOneWidget);
+      await tester.tap(find.byKey(kMindMapGoneBackKey));
+      expect(back, isTrue);
+    });
 
-  @override
-  Future<AppResult<MapGraph?>> readGraph({
-    required String ownerId,
-    required String mapId,
-  }) async => AppResult.success(_snapshot(ownerId, mapId));
-
-  @override
-  Stream<MapGraph?> watchGraph({
-    required String ownerId,
-    required String mapId,
-  }) => Stream.multi((controller) {
-    final subscription = _changes.stream.listen(
-      (_) => controller.add(_snapshot(ownerId, mapId)),
-    );
-    controller.add(_snapshot(ownerId, mapId));
-    controller.onCancel = subscription.cancel;
+    testWidgets('the lone central idea shows the hint', (tester) async {
+      final map = await fx.harness.createMap('Empty');
+      final cubit = fx.harness.editor(map.id);
+      await pumpMapsApp(
+        tester,
+        MapEditorScreen(cubit: cubit, stringsResolver: resolveMindMapsStrings),
+      );
+      expect(find.byKey(kMindMapCentralHintKey), findsOneWidget);
+      expect(
+        find.text('Tap the idea and press “+” to add a main idea'),
+        findsOneWidget,
+      );
+    });
   });
 
-  @override
-  Stream<List<MapGraph>> watchGraphs(String ownerId) => watchGraph(
-    ownerId: ownerId,
-    mapId: _map?.id ?? '',
-  ).map((graph) => graph == null ? [] : [graph]);
-
-  @override
-  Future<AppResult<void>> commit(MapWriteBatch batch) async {
-    if (!await batch.verifyOwner()) throw StateError('owner changed');
-    for (final change in batch.maps) {
-      _map = change.value;
+  group('looks', () {
+    for (final dark in [false, true]) {
+      for (final locale in ['en', 'ar']) {
+        for (final size in const [Size(320, 640), Size(834, 1000)]) {
+          testWidgets(
+            '$locale ${dark ? 'dark' : 'light'} ${size.width.toInt()} px',
+            (tester) async {
+              await fx.seed();
+              await fx.harness.addNode(
+                fx.site.mapId,
+                'A long title that has to wrap over several lines of text',
+                parentId: fx.site.designId,
+                x: 500,
+                description: 'And a description that is also long enough',
+                appearance: const MapNodeAppearance(
+                  argb: 0xffa855f7,
+                  icon: 'rocket',
+                  shape: MapNodeShape.circle,
+                  nodeSize: MapSize.large,
+                ),
+              );
+              await fx.mount(
+                tester,
+                size: size,
+                locale: Locale(locale),
+                dark: dark,
+                textScale: size.width < 400 ? 2 : 1,
+              );
+              await tester.tap(fx.node(fx.site.designId));
+              await tester.pumpAndSettle();
+              expect(tester.takeException()?.toString(), isNull);
+              expect(find.byKey(kMindMapEditorKey), findsOneWidget);
+            },
+          );
+        }
+      }
     }
-    for (final change in batch.nodes) {
-      _nodes[change.value.id] = change.value;
-    }
-    for (final change in batch.parentSlots) {
-      _slots[change.value.id] = change.value;
-    }
-    for (final change in batch.sideLinks) {
-      _links[change.value.id] = change.value;
-    }
-    _changes.add(_snapshot(batch.ownerId, _map!.id));
-    return const AppResult.success(null);
-  }
-
-  Future<void> close() => _changes.close();
+  });
 }

@@ -10,6 +10,7 @@ import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_conflicts.dart';
 import 'package:namma_project/app/widgets/app_list_skeleton.dart';
+import 'package:namma_project/app/widgets/app_new_button.dart';
 import 'package:namma_project/app/widgets/app_notice.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
@@ -25,7 +26,6 @@ import 'package:namma_project/features/habits/presentation/habits_cubit.dart';
 import 'package:namma_project/features/habits/presentation/habits_state.dart';
 import 'package:namma_project/features/habits/presentation/habits_strings.dart';
 import 'package:namma_project/features/habits/presentation/widgets/habit_list_view.dart';
-import 'package:namma_project/features/habits/presentation/widgets/habit_new_button.dart';
 import 'package:namma_project/features/habits/presentation/widgets/habit_sheet.dart';
 
 export 'widgets/habit_history_section.dart'
@@ -39,7 +39,6 @@ export 'widgets/habit_list_view.dart'
         kHabitsSyncingKey,
         kHabitsDueGroupKey,
         kHabitsNotDueGroupKey;
-export 'widgets/habit_new_button.dart' show kHabitAddButtonKey;
 export 'widgets/habit_sheet.dart'
     show
         HabitSheet,
@@ -69,6 +68,7 @@ export 'widgets/habit_sheet.dart'
         kHabitSheetDeleteCancelKey;
 export 'widgets/habit_today_section.dart' show kHabitTodaySectionKey;
 
+const Key kHabitAddButtonKey = Key('habit_add_button');
 const Key kHabitsSignedOutKey = Key('habits_signed_out');
 const Key kHabitsLoadingKey = Key('habits_loading');
 const Key kHabitsMobileLayoutKey = Key('habits_mobile_layout');
@@ -448,7 +448,11 @@ class _HabitsScreenState extends State<HabitsScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          HabitNewButton(label: l10n.create, onTap: _openSheet),
+          AppNewButton(
+            label: l10n.create,
+            onTap: _openSheet,
+            buttonKey: kHabitAddButtonKey,
+          ),
           if (state.conflicts.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.s2),
             KeyedSubtree(

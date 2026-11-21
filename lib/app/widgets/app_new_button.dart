@@ -1,24 +1,31 @@
 import 'package:flutter/material.dart';
-import 'package:namma_project/app/theme/app_colors.dart';
-import 'package:namma_project/app/theme/app_icons.dart';
-import 'package:namma_project/app/theme/app_shape.dart';
-import 'package:namma_project/app/theme/app_typography.dart';
 
-const Key kHabitAddButtonKey = Key('habit_add_button');
+import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_shape.dart';
+import '../theme/app_typography.dart';
 
-/// The full-width «عادة جديدة» button pinned under the world tabs, in the
-/// place the Tasks quick-add row has. It opens the habit sheet.
-class HabitNewButton extends StatefulWidget {
-  const HabitNewButton({super.key, required this.label, required this.onTap});
+/// The full-width «جديد» button pinned under a world's tabs: a plus tile and
+/// the translated [label] in the accent, on a bordered surface that takes the
+/// world's focus ring. Habits' «عادة جديدة» and the maps' «خريطة جديدة» use
+/// it; it opens a sheet. [buttonKey] goes on the tappable area.
+class AppNewButton extends StatefulWidget {
+  const AppNewButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.buttonKey,
+  });
 
   final String label;
   final VoidCallback onTap;
+  final Key? buttonKey;
 
   @override
-  State<HabitNewButton> createState() => _HabitNewButtonState();
+  State<AppNewButton> createState() => _AppNewButtonState();
 }
 
-class _HabitNewButtonState extends State<HabitNewButton> {
+class _AppNewButtonState extends State<AppNewButton> {
   bool _focused = false;
 
   @override
@@ -44,7 +51,7 @@ class _HabitNewButtonState extends State<HabitNewButton> {
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            key: kHabitAddButtonKey,
+            key: widget.buttonKey,
             borderRadius: AppRadii.mdAll,
             onTap: widget.onTap,
             onFocusChange: (focused) => setState(() => _focused = focused),

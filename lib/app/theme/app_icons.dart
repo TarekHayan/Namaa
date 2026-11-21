@@ -58,6 +58,8 @@ abstract final class AppIcons {
   static const IconData edit = LucideIcons.pencil;
   static const IconData copy = LucideIcons.copy;
   static const IconData undo = LucideIcons.undo2;
+  static const IconData redo = LucideIcons.redo2;
+  static const IconData unlink = LucideIcons.unlink;
   static const IconData sync = LucideIcons.refreshCw;
   static const IconData offline = LucideIcons.cloudOff;
   static const IconData dragHandle = LucideIcons.gripVertical;
@@ -87,4 +89,6 @@ abstract final class AppIcons {
   static const IconData alert = LucideIcons.circleAlert;
   static const IconData info = LucideIcons.info;
   static const IconData theme = LucideIcons.sun;
+  static const IconData globe = LucideIcons.globe;
+  static const IconData user = LucideIcons.user;
 }

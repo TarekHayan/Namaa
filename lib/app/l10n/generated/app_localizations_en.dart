@@ -900,179 +900,179 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapsSearch => 'Search maps';
 
   @override
-  String get mindMapsEmptyLibrary => 'No maps yet. Create your first map.';
+  String get mindMapsClearSearch => 'Clear search';
 
   @override
-  String get mindMapsEmptySearch => 'No maps match your search.';
+  String get mindMapsEmptyLibrary => 'No maps yet. Create your first one.';
 
   @override
-  String get mindMapTitleLabel => 'Map title';
+  String get mindMapsEmptyHint =>
+      'Break a big idea into small ideas, and link them to your tasks.';
 
   @override
-  String get mindMapDescriptionLabel => 'Description';
+  String mindMapsEmptySearch(String query) {
+    return 'No maps match “$query”.';
+  }
 
   @override
-  String get mindMapEditTitle => 'Rename';
+  String get mindMapsEmptySearchHint =>
+      'Try another word from the title or description.';
 
   @override
-  String get mindMapEditDescription => 'Edit description';
-
-  @override
-  String get mindMapDuplicate => 'Duplicate';
-
-  @override
-  String get mindMapDelete => 'Delete';
-
-  @override
-  String get mindMapDeleteConfirmation =>
-      'Delete this map? It will disappear from your library. Linked tasks will remain.';
-
-  @override
-  String get mindMapSave => 'Save';
-
-  @override
-  String get mindMapCancel => 'Cancel';
-
-  @override
-  String get mindMapTitleRequired => 'Enter a map title';
+  String get mindMapsLoading => 'Loading maps…';
 
   @override
   String get mindMapsLoadFailure => 'Could not load maps. Try again.';
 
   @override
-  String get mindMapsSaveFailure =>
-      'Could not save your map change. Please try again.';
-
-  @override
-  String get mindMapsAccountFailure => 'This account cannot change that map.';
+  String get mindMapsRetry => 'Retry';
 
   @override
   String get mindMapsNotFound => 'This map is no longer available.';
 
   @override
-  String get mindMapsRetry => 'Retry';
-
-  @override
-  String get mindMapSyncing => 'Syncing mind maps…';
-
-  @override
-  String get mindMapSyncFailed =>
-      'Mind maps could not sync. Local changes are saved.';
-
-  @override
-  String get mindMapSyncRetry => 'Retry sync';
-
-  @override
-  String get mindMapConflicts => 'Review other versions';
-
-  @override
-  String get mindMapConflictActive => 'Current version';
-
-  @override
-  String get mindMapConflictRetained => 'Other version';
-
-  @override
-  String get mindMapConflictUnresolved => 'Needs review';
-
-  @override
-  String get mindMapNodeCount => 'Nodes';
-
-  @override
-  String get mindMapCompletedCount => 'Completed';
-
-  @override
-  String get mindMapCentralNode => 'Central idea';
-
-  @override
   String get mindMapsSignInRequired => 'Sign in to access your mind maps.';
 
   @override
-  String get mindMapsBack => 'Back to maps';
+  String get mindMapSaveFailed => 'Could not save the change. Try again.';
 
   @override
-  String get mindMapEditMap => 'Edit map';
+  String mindMapCardCounts(int count, int done) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ideas',
+      one: '1 idea',
+    );
+    return '$_temp0 · $done done';
+  }
 
   @override
-  String get mindMapAddNode => 'Add node';
+  String mindMapEditedToday(String time) {
+    return 'Edited today $time';
+  }
 
   @override
-  String get mindMapEditNode => 'Edit node';
+  String get mindMapEditedYesterday => 'Edited yesterday';
 
   @override
-  String get mindMapNodeTitle => 'Node title';
+  String mindMapEditedOn(String date) {
+    return 'Edited $date';
+  }
 
   @override
-  String get mindMapNodeDescription => 'Node description';
+  String get mindMapCardMenu => 'More actions';
 
   @override
-  String get mindMapNodeKind => 'Type';
+  String get mindMapRename => 'Rename';
 
   @override
-  String get mindMapNodePriority => 'Priority';
+  String get mindMapEditDescription => 'Edit description';
 
   @override
-  String get mindMapNodeStatus => 'Status';
+  String get mindMapDuplicate => 'Duplicate map';
 
   @override
-  String get mindMapKindCentral => 'Central idea';
+  String get mindMapDelete => 'Delete';
 
   @override
-  String get mindMapKindMainIdea => 'Main idea';
+  String get mindMapDuplicated => 'Map duplicated';
 
   @override
-  String get mindMapKindBranch => 'Branch';
+  String mindMapDeleteMapQuestion(String title) {
+    return 'Delete “$title”?';
+  }
 
   @override
-  String get mindMapKindTask => 'Task idea';
+  String get mindMapDeleteMapBody => 'Its linked tasks stay in your task list.';
 
   @override
-  String get mindMapKindNote => 'Note';
+  String get mindMapCancel => 'Cancel';
 
   @override
-  String get mindMapStatusNotStarted => 'Not started';
+  String get mindMapSyncing => 'Syncing…';
 
   @override
-  String get mindMapStatusInProgress => 'In progress';
+  String get mindMapSyncFailed =>
+      'Sync failed; your changes are saved on this device and will retry automatically.';
 
   @override
-  String get mindMapStatusCompleted => 'Completed';
+  String get mindMapLibraryConflictNotice =>
+      'Two versions of one map differ between your devices.';
 
   @override
-  String get mindMapPriorityLow => 'Low';
+  String get mindMapEditorConflictNotice =>
+      'Two versions of this map differ between your devices.';
 
   @override
-  String get mindMapPriorityMedium => 'Medium';
+  String get mindMapConflictView => 'View differences';
 
   @override
-  String get mindMapPriorityHigh => 'High';
+  String get mindMapConflictsTitle => 'Sync differences';
 
   @override
-  String get mindMapNodeTitleRequired => 'Enter a node title';
+  String get mindMapConflictsBackLibrary => 'Back to maps';
 
   @override
-  String get mindMapDeleteNode => 'Delete node';
+  String get mindMapConflictsBackEditor => 'Back to the map';
 
   @override
-  String get mindMapDeleteNodeConfirmation =>
-      'Delete this node? Its children will remain as independent nodes.';
+  String get mindMapConflictEntry => 'Map';
 
   @override
-  String get mindMapParent => 'Parent branch';
+  String get mindMapConflictActive => 'Active version';
 
   @override
-  String get mindMapDetach => 'Detach from parent';
+  String get mindMapConflictSaved => 'Saved version';
 
   @override
-  String get mindMapSideLink => 'Visual link';
+  String get mindMapConflictsFooter =>
+      'For viewing only; there is nothing to do.';
 
   @override
-  String get mindMapConnect => 'Connect';
+  String get mindMapSheetCreate => 'New map';
 
   @override
-  String get mindMapDisconnect => 'Disconnect';
+  String get mindMapSheetEdit => 'Map';
 
   @override
-  String get mindMapMoveNode => 'Move node';
+  String get mindMapTitleLabel => 'Map title';
+
+  @override
+  String get mindMapTitleHint => 'For example: new site plan';
+
+  @override
+  String get mindMapTitleRequired => 'Write a title for the map';
+
+  @override
+  String get mindMapDescriptionLabel => 'Description (optional)';
+
+  @override
+  String get mindMapDescriptionHint => 'What is this map about?';
+
+  @override
+  String get mindMapClose => 'Close';
+
+  @override
+  String get mindMapSave => 'Save';
+
+  @override
+  String get mindMapSaving => 'Saving…';
+
+  @override
+  String get mindMapCreateAction => 'Create';
+
+  @override
+  String get mindMapDiscardQuestion => 'Discard changes?';
+
+  @override
+  String get mindMapDiscard => 'Discard';
+
+  @override
+  String get mindMapKeepEditing => 'Keep editing';
+
+  @override
+  String get mindMapAllMaps => 'All maps';
 
   @override
   String get mindMapUndo => 'Undo';
@@ -1081,60 +1081,18 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapRedo => 'Redo';
 
   @override
-  String get mindMapGraphError =>
-      'Could not save this graph change. Check the connection and try again.';
+  String get mindMapArrange => 'Arrange';
 
   @override
-  String get mindMapNoParent => 'Independent';
+  String mindMapArrangeCurrent(String name) {
+    return 'Arrange · $name';
+  }
 
   @override
-  String get mindMapProgress => 'Progress';
+  String get mindMapAppearance => 'Map appearance';
 
   @override
-  String get mindMapChooseTask => 'Choose a task';
-
-  @override
-  String get mindMapLinkTask => 'Link task';
-
-  @override
-  String get mindMapChangeTask => 'Change linked task';
-
-  @override
-  String get mindMapUnlinkTask => 'Unlink task';
-
-  @override
-  String get mindMapLinkedTask => 'Linked task';
-
-  @override
-  String get mindMapTaskUnavailable => 'Linked task unavailable';
-
-  @override
-  String get mindMapCompleteTask => 'Complete task';
-
-  @override
-  String get mindMapReopenTask => 'Reopen task';
-
-  @override
-  String get mindMapLoadingTasks => 'Loading tasks…';
-
-  @override
-  String get mindMapRetryTasks => 'Retry loading tasks';
-
-  @override
-  String get mindMapNoTasks => 'No accessible tasks found';
-
-  @override
-  String get mindMapTaskLinkFailure =>
-      'Could not load or link this task. Try again.';
-
-  @override
-  String get mindMapSettings => 'Map settings';
-
-  @override
-  String get mindMapLayout => 'Layout';
-
-  @override
-  String get mindMapApplyLayout => 'Apply layout';
+  String get mindMapMoreOptions => 'More options';
 
   @override
   String get mindMapLayoutRadial => 'Radial';
@@ -1149,55 +1107,273 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapLayoutVertical => 'Vertical';
 
   @override
-  String get mindMapLayoutFreeform => 'Freeform';
+  String get mindMapLayoutFreeform => 'Free';
 
   @override
-  String get mindMapBackground => 'Canvas background';
+  String mindMapProgressLine(int done, int total, int percent) {
+    return '$done of $total · $percent%';
+  }
 
   @override
-  String get mindMapDefaultNode => 'New node default';
+  String get mindMapZoomIn => 'Zoom in';
 
   @override
-  String get mindMapConnectionStyle => 'New connection default';
+  String get mindMapZoomOut => 'Zoom out';
 
   @override
-  String get mindMapSpacing => 'Spacing';
+  String get mindMapFit => 'Fit map';
 
   @override
-  String get mindMapNodeColor => 'Node color';
+  String get mindMapCanvasLabel =>
+      'Map canvas. Use the arrow keys to move between ideas.';
 
   @override
-  String get mindMapConnectionColor => 'Connection color';
+  String get mindMapCentralHintPhone =>
+      'Tap the idea and press “+” to add a main idea';
 
   @override
-  String get mindMapConnectionWidth => 'Connection width';
+  String get mindMapCentralHintDesktop => 'Press Tab to add a main idea';
 
   @override
-  String get mindMapNodeIcon => 'Node icon';
+  String get mindMapAddMainIdea => 'Add main idea';
 
   @override
-  String get mindMapNodeShape => 'Node shape';
+  String get mindMapAddBranch => 'Add branch';
 
   @override
-  String get mindMapNodeSize => 'Node size';
+  String get mindMapEdit => 'Edit';
 
   @override
-  String get mindMapTextSize => 'Text size';
+  String get mindMapLink => 'Link';
 
   @override
-  String get mindMapShapeRectangle => 'Rectangle';
+  String get mindMapAddSibling => 'Add sibling';
 
   @override
-  String get mindMapShapeRounded => 'Rounded';
+  String get mindMapDeleteIdea => 'Delete idea';
 
   @override
-  String get mindMapShapeCircle => 'Circle';
+  String get mindMapDeleteIdeaQuestion =>
+      'Delete this idea? Its children stay as independent ideas.';
 
   @override
-  String get mindMapShapePill => 'Pill';
+  String get mindMapAdd => 'Add';
 
   @override
-  String get mindMapShapeGlass => 'Glass';
+  String get mindMapIdeaTitle => 'Idea title';
+
+  @override
+  String get mindMapQuickAddHint => 'Idea title…';
+
+  @override
+  String get mindMapQuickAddNextHint => 'Next idea title…';
+
+  @override
+  String mindMapQuickAddUnder(String title) {
+    return 'Under “$title”';
+  }
+
+  @override
+  String get mindMapKindCentral => 'Central idea';
+
+  @override
+  String get mindMapKindMainIdea => 'Main idea';
+
+  @override
+  String get mindMapKindBranch => 'Branch';
+
+  @override
+  String get mindMapKindTask => 'Task';
+
+  @override
+  String get mindMapKindNote => 'Note';
+
+  @override
+  String get mindMapRenameLabel => 'Rename';
+
+  @override
+  String get mindMapIdeaTitleRequired => 'Write the idea’s title';
+
+  @override
+  String mindMapDropUnder(String title) {
+    return 'Move under “$title”';
+  }
+
+  @override
+  String get mindMapDropInvalidBranch => 'Cannot move under its own branch';
+
+  @override
+  String get mindMapDropInvalidCentral =>
+      'The central idea cannot move under another idea';
+
+  @override
+  String get mindMapDropInvalidLinked =>
+      'Cannot move under an idea it is linked to';
+
+  @override
+  String mindMapLinkHint(String title) {
+    return 'Choose the idea to link with “$title”';
+  }
+
+  @override
+  String mindMapTaskCompleted(String title) {
+    return 'Task “$title” is done';
+  }
+
+  @override
+  String get mindMapStatusNotStarted => 'Not started';
+
+  @override
+  String get mindMapStatusOpen => 'Open';
+
+  @override
+  String get mindMapStatusInProgress => 'In progress';
+
+  @override
+  String get mindMapStatusCompleted => 'Done';
+
+  @override
+  String get mindMapPriorityLow => 'Low';
+
+  @override
+  String get mindMapPriorityMedium => 'Medium';
+
+  @override
+  String get mindMapPriorityHigh => 'High';
+
+  @override
+  String mindMapNodeParent(String parent) {
+    return 'parent: $parent';
+  }
+
+  @override
+  String get mindMapNodeIndependent => 'independent';
+
+  @override
+  String get mindMapNodeLinkedTask => 'linked to a task';
+
+  @override
+  String mindMapNodeAnnouncement(
+    String title,
+    String kind,
+    String status,
+    String parent,
+  ) {
+    return '$title, $kind, $status, $parent';
+  }
+
+  @override
+  String mindMapNodeAnnouncementLinked(
+    String title,
+    String kind,
+    String status,
+    String parent,
+    String link,
+  ) {
+    return '$title, $kind, $status, $parent, $link';
+  }
+
+  @override
+  String get mindMapIdeaSheetTitle => 'Idea';
+
+  @override
+  String get mindMapIdeaTitleLabel => 'Title';
+
+  @override
+  String get mindMapIdeaDescriptionHint => 'Short description (optional)';
+
+  @override
+  String get mindMapStatusLabel => 'Status';
+
+  @override
+  String get mindMapStatusFollowsTask => '“Done” follows the linked task.';
+
+  @override
+  String get mindMapPriorityLabel => 'Priority';
+
+  @override
+  String get mindMapLinkedTask => 'Linked task';
+
+  @override
+  String get mindMapLinkTask => 'Link a task';
+
+  @override
+  String get mindMapCompleteTask => 'Complete task';
+
+  @override
+  String get mindMapReopenTask => 'Reopen task';
+
+  @override
+  String get mindMapChangeTask => 'Change linked task';
+
+  @override
+  String get mindMapUnlinkTask => 'Unlink task';
+
+  @override
+  String get mindMapTaskUnavailable => 'The linked task is not available';
+
+  @override
+  String get mindMapPickTask => 'Choose a task';
+
+  @override
+  String get mindMapTaskOpen => 'Open task';
+
+  @override
+  String get mindMapTaskDone => 'Done task';
+
+  @override
+  String get mindMapChooserTitle => 'Link a task';
+
+  @override
+  String get mindMapSearchTasks => 'Search tasks';
+
+  @override
+  String get mindMapNoTasks => 'No tasks available';
+
+  @override
+  String get mindMapLoadingTasks => 'Loading tasks…';
+
+  @override
+  String get mindMapTasksFailure => 'Could not load tasks. Try again.';
+
+  @override
+  String get mindMapBack => 'Back';
+
+  @override
+  String get mindMapLinkAction => 'Link';
+
+  @override
+  String get mindMapLinksLabel => 'Links';
+
+  @override
+  String get mindMapParentIdea => 'Parent idea';
+
+  @override
+  String get mindMapIndependent => 'Independent';
+
+  @override
+  String get mindMapUnlinkSide => 'Remove link';
+
+  @override
+  String get mindMapAddLink => 'Add link';
+
+  @override
+  String get mindMapAppearanceLabel => 'Appearance';
+
+  @override
+  String get mindMapColorLabel => 'Color';
+
+  @override
+  String get mindMapShapeLabel => 'Shape';
+
+  @override
+  String get mindMapSizeLabel => 'Size';
+
+  @override
+  String get mindMapIconLabel => 'Icon';
+
+  @override
+  String get mindMapIconNone => 'None';
 
   @override
   String get mindMapSizeSmall => 'Small';
@@ -1209,71 +1385,136 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapSizeLarge => 'Large';
 
   @override
-  String get mindMapIconIdea => 'Idea';
+  String get mindMapShapeRounded => 'Rounded';
 
   @override
-  String get mindMapIconTask => 'Task';
+  String get mindMapShapeRectangle => 'Rectangle';
 
   @override
-  String get mindMapIconNote => 'Note';
+  String get mindMapShapeCircle => 'Circle';
 
   @override
-  String get mindMapIconStar => 'Star';
+  String get mindMapShapePill => 'Pill';
 
   @override
-  String get mindMapIconFlag => 'Flag';
+  String get mindMapShapeGlass => 'Glass';
 
   @override
-  String get mindMapColorWhite => 'White';
+  String get mindMapColorSea => 'Sea';
 
   @override
-  String get mindMapColorBlue => 'Blue';
+  String get mindMapColorPlum => 'Plum';
+
+  @override
+  String get mindMapColorSand => 'Sand';
+
+  @override
+  String get mindMapColorClay => 'Clay';
 
   @override
   String get mindMapColorGreen => 'Green';
 
   @override
-  String get mindMapColorAmber => 'Amber';
+  String get mindMapColorSlate => 'Slate';
 
   @override
-  String get mindMapColorPurple => 'Purple';
+  String get mindMapColorRose => 'Rose';
 
   @override
-  String get mindMapColorDark => 'Dark';
+  String get mindMapColorMoss => 'Moss';
 
   @override
-  String get mindMapColorCurrent => 'Current color';
+  String get mindMapColorIndigo => 'Indigo';
 
   @override
-  String get mindMapFit => 'Fit map';
+  String get mindMapColorUmber => 'Umber';
 
   @override
-  String get mindMapCenter => 'Center map';
+  String get mindMapIconTarget => 'Target';
 
   @override
-  String get mindMapZoomIn => 'Zoom in';
+  String get mindMapIconFlag => 'Flag';
 
   @override
-  String get mindMapZoomOut => 'Zoom out';
+  String get mindMapIconSparkle => 'Sparkle';
 
   @override
-  String get mindMapPanLeft => 'Pan left';
+  String get mindMapIconList => 'List';
 
   @override
-  String get mindMapPanRight => 'Pan right';
+  String get mindMapIconCalendar => 'Calendar';
 
   @override
-  String get mindMapPanUp => 'Pan up';
+  String get mindMapIconClock => 'Clock';
 
   @override
-  String get mindMapPanDown => 'Pan down';
+  String get mindMapIconHome => 'Home';
 
   @override
-  String get mindMapDragNode => 'Drag node to move';
+  String get mindMapIconText => 'Text';
 
   @override
-  String get mindMapKeyboardHelp =>
-      'Keyboard: arrow keys pan, plus and minus zoom, F fits, C centers';
+  String get mindMapIconTag => 'Tag';
+
+  @override
+  String get mindMapIconSun => 'Sun';
+
+  @override
+  String get mindMapIconMoon => 'Moon';
+
+  @override
+  String get mindMapIconGlobe => 'Globe';
+
+  @override
+  String get mindMapIconUser => 'Person';
+
+  @override
+  String get mindMapIconPencil => 'Pencil';
+
+  @override
+  String get mindMapIconCheck => 'Check';
+
+  @override
+  String get mindMapIconMaps => 'Maps';
+
+  @override
+  String get mindMapBackgroundLabel => 'Canvas background';
+
+  @override
+  String get mindMapBackgroundBasic => 'Default';
+
+  @override
+  String get mindMapBackgroundGrid => 'Grid';
+
+  @override
+  String get mindMapBackgroundDots => 'Dots';
+
+  @override
+  String get mindMapBackgroundDark => 'Dark';
+
+  @override
+  String get mindMapBackgroundPlain => 'Plain';
+
+  @override
+  String get mindMapNewIdeaColor => 'Color of new ideas';
+
+  @override
+  String get mindMapNewLinks => 'Style of new links';
+
+  @override
+  String get mindMapLineSolid => 'Solid';
+
+  @override
+  String get mindMapLineDashed => 'Dashed';
+
+  @override
+  String get mindMapLineDotted => 'Dotted';
+
+  @override
+  String get mindMapSpacingLabel => 'Spacing between ideas';
+
+  @override
+  String get mindMapStyleNote => 'Applies to new ideas and links only.';
 
   @override
   String get todayNewTask => 'New task';

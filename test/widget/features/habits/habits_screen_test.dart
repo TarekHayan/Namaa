@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/routing/owner_entry_intent.dart';
+import 'package:namma_project/app/widgets/app_new_button.dart';
 import 'package:namma_project/app/widgets/app_progress_ring.dart';
 import 'package:namma_project/features/habits/application/habit_reconciliation.dart';
 import 'package:namma_project/features/habits/presentation/habits_screen.dart';
-import 'package:namma_project/features/habits/presentation/widgets/habit_new_button.dart';
 import 'package:namma_project/features/habits/presentation/widgets/habit_row.dart';
 
 import '../../../support/habits_widget_harness.dart';
@@ -444,7 +444,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       var focus = FocusManager.instance.primaryFocus!.context!;
-      expect(focus.findAncestorWidgetOfExactType<HabitNewButton>(), isNotNull);
+      expect(focus.findAncestorWidgetOfExactType<AppNewButton>(), isNotNull);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       focus = FocusManager.instance.primaryFocus!.context!;
