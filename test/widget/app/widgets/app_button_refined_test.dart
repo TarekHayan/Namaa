@@ -6,9 +6,6 @@ import 'package:namma_project/app/widgets/app_button.dart';
 
 import '../../../support/shared_widget_harness.dart';
 
-AppColors _colors(Brightness brightness) =>
-    brightness == Brightness.dark ? AppColors.dark : AppColors.light;
-
 /// The `FilledButton` an `AppButton` builds.
 Finder _inner(String key) => find.descendant(
   of: find.byKey(Key(key)),
@@ -67,15 +64,14 @@ Widget _refined(
 
 void main() {
   group('AppButton refined look', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('primary: accent fill and disabled state ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           Column(children: [_refined('on'), _refined('off', enabled: false)]),
-          brightness: brightness,
           direction: direction,
         );
         expect(_background(tester, 'on'), colors.accentStrong);
@@ -89,7 +85,7 @@ void main() {
       testWidgets('secondary, outline and danger variants ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           Column(
@@ -113,7 +109,6 @@ void main() {
               ),
             ],
           ),
-          brightness: brightness,
           direction: direction,
         );
         expect(_background(tester, 'secondary'), colors.surfaceSecondary);
@@ -406,7 +401,6 @@ void main() {
       await pumpShared(
         tester,
         const AppButton(key: Key('classic'), label: 'Save', onPressed: null),
-        brightness: Brightness.dark,
       );
       // The classic look does not use the refined tokens or sizes: a 44 px
       // button in a 48 px tap target, not the refined 52 px.

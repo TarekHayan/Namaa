@@ -27,7 +27,6 @@ import 'package:namma_project/features/adhkar/presentation/my_adhkar_cubit.dart'
 import 'package:namma_project/features/foundation/presentation/state/foundation_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_state.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
-import 'package:namma_project/features/foundation/presentation/state/theme_cubit.dart';
 import 'package:namma_project/features/mind_maps/application/map_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_repository.dart';
 import 'package:namma_project/features/mind_maps/data/drift_map_repository.dart';
@@ -99,8 +98,6 @@ void main() {
       expect(getIt<FoundationCubit>(), isNot(same(getIt<FoundationCubit>())));
       expect(getIt<LocaleCubit>(), isA<LocaleCubit>());
       expect(getIt<LocaleCubit>(), isNot(same(getIt<LocaleCubit>())));
-      expect(getIt<ThemeCubit>(), isA<ThemeCubit>());
-      expect(getIt<ThemeCubit>(), isNot(same(getIt<ThemeCubit>())));
       expect(getIt<TaskCommands>(), isA<TaskCommands>());
       expect(getIt<AwardLedgerPort>(), isA<UnconfiguredAwardLedger>());
       expect(
@@ -429,7 +426,6 @@ void main() {
       );
       expect(getIt<FoundationCubit>(), isA<FoundationCubit>());
       expect(getIt<LocaleCubit>(), isA<LocaleCubit>());
-      expect(getIt<ThemeCubit>(), isA<ThemeCubit>());
 
       // Close the opened database
       final store = getIt<LocalStorePort>() as DriftLocalStore;

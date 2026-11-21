@@ -141,7 +141,7 @@ void main() {
                   ),
                   currentMinuteOfDay: 10 * 60,
                   strings: resolveTodayStrings(context),
-                  colors: AppColors.light,
+                  colors: AppColors.home,
                   onOpenTasks: () {},
                 ),
               ),

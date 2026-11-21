@@ -36,7 +36,7 @@ void main() {
           Scaffold(
             body: SingleChildScrollView(
               child: TodayQuickHubs(
-                colors: AppColors.light,
+                colors: AppColors.home,
                 onQiyam: () => opened++,
               ),
             ),
@@ -63,7 +63,7 @@ void main() {
           Scaffold(
             body: SingleChildScrollView(
               child: TodayQuickHubs(
-                colors: AppColors.light,
+                colors: AppColors.home,
                 onAdhkar: () => adhkar++,
                 onQiyam: () => qiyam++,
               ),
@@ -87,7 +87,7 @@ void main() {
         app(
           Scaffold(
             body: SingleChildScrollView(
-              child: TodayQuickHubs(colors: AppColors.light),
+              child: TodayQuickHubs(colors: AppColors.home),
             ),
           ),
         ),

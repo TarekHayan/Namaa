@@ -16,7 +16,6 @@ import '../../application/map_queries.dart';
 import '../../application/map_repository.dart';
 import '../../application/map_task_link_port.dart';
 import '../../domain/map_layout.dart';
-import '../../domain/mind_map.dart';
 import '../../domain/mind_map_node.dart';
 import '../map_labels.dart';
 import '../mind_maps_strings.dart';
@@ -681,13 +680,8 @@ class _MapCanvasState extends State<MapCanvas> {
     );
   }
 
-  /// The page colors of the canvas: always dark on the dark background.
-  AppColors _canvasColors(BuildContext context) {
-    final colors = AppColors.of(context);
-    return widget.graph.map.settings.backgroundPattern == MapCanvasPattern.dark
-        ? AppColors.forWorld(colors.world, Brightness.dark)
-        : colors;
-  }
+  /// The page colors of the canvas: the theme's, whatever the background.
+  AppColors _canvasColors(BuildContext context) => AppColors.of(context);
 
   @override
   Widget build(BuildContext context) {

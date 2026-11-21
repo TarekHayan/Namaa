@@ -28,7 +28,6 @@ class TodayQuranCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final copy = FoundationLocalizations.of(context);
     final preview = DashboardPreviewData.standard.quran;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final startPage = preview.startPage.value ?? 302;
     final endPage = preview.endPage.value ?? 304;
@@ -91,14 +90,10 @@ class TodayQuranCard extends StatelessWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0x33451A03)
-                          : const Color(0xFFFFF7ED),
+                      color: colors.warningSoft,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: isDark
-                            ? const Color(0x66F59E0B)
-                            : const Color(0xFFFFEDD5),
+                        color: colors.warning.withValues(alpha: 0.4),
                       ),
                     ),
                     child: FittedBox(
@@ -210,7 +205,7 @@ class TodayQuranCard extends StatelessWidget {
                 onPressed: () => _openComingSoon(context, copy),
                 style: FilledButton.styleFrom(
                   backgroundColor: colors.primary,
-                  foregroundColor: isDark ? colors.background : Colors.white,
+                  foregroundColor: colors.onAccentStrong,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 10,

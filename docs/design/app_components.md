@@ -19,8 +19,9 @@ drawn. Shared components:
   feature code, so a redesign changes them in one place;
 - take every visible text from the caller (translated), and hold no strings;
 - carry a short doc comment saying what they are and when to use them;
-- have a widget test in `test/widget/app/widgets/`, run in light and dark and
-  in both text directions.
+- have a widget test in `test/widget/app/widgets/`, run in both text
+  directions (the app has one theme with fixed colors, so there is no light
+  and dark pass).
 
 Before writing a card, pill, sheet, toast, menu, button or empty state in a
 feature, check the lists below. Other features still use their own older
@@ -34,15 +35,17 @@ duration or a Material/Lucide glyph.
 
 | File | Holds |
 |---|---|
-| `app_colors.dart` | `AppColors`: the neutral base and semantic colors, tinted per world. Read with `AppColors.of(context)`. It travels in `ThemeData` as an extension. |
-| `app_world.dart` | `AppWorld` (home, achieve, serenity, balance, wellbeing) and each world's `AppWorldPalette`. See `docs/design/colors.md`. |
-| `app_world_theme.dart` | `AppWorldTheme(world:)`: wraps a world's pages once, at the shell, so every widget below takes the world's accent. `AppWorldTheme.of(context)` gives the world. |
+| `namaa_theme.dart` | `NamaaTheme`: the one active theme as a constant object (the default is «نماء»). For every world it holds the page base (page, three surfaces, borders, texts) and the accent family; plus the semantic colors, the elevations, the ten map node colors and the atmosphere (symbols, strengths, reach). A second theme is one more object of this class. See `docs/design/colors.md`. |
+| `app_colors.dart` | `AppColors`: the active theme's tokens for one world. Read with `AppColors.of(context)` (`AppColors.inWorld(context, world)` for another world's accent, `AppColors.home` outside any world). It travels in `ThemeData` as an extension and glides between worlds. `colors.clear` is the page color that lets the atmosphere show through. |
+| `app_world.dart` | `AppWorld` (home, achieve, serenity, balance, wellbeing) and the shape of an accent family (`AppWorldPalette`). |
+| `app_atmosphere.dart` | `AppAtmosphereMetrics`: the sizes of the atmosphere (symbol cells, glow reach, the header scene). |
+| `app_world_theme.dart` | `AppWorldTheme(world:)`: wraps a world's pages once, at the shell, so every widget below takes the world's base and accent. Changing the world glides the base over `AppMotion.worldBase` (300 ms, not with reduced motion). `AppWorldTheme.of(context)` gives the world. |
 | `app_typography.dart` | The type scale as `AppTextRole`: display 32/40, title 24/32, heading 20/28, body and bodyStrong 16/24, label and labelStrong 14/20, caption and captionStrong 12/16. Use `AppTypography.role(role, color)`. |
 | `app_shape.dart` | `AppRadii` (sm 8, md 12, lg 16, xl 24, full), `AppSpacing` (4 px steps), `AppSizes` (touch target 48, buttons 48/52/58, icons 16/20/24/28, tiles, nav pill, tab indicator, fields, completion mark and step box, priority dots, tags, menus, the matrix tile, dashed and drop outlines, outline widths, the habit row and its counter ring, `+1` button and day toggles, the history strip's cell and legend swatch). |
 | `app_layout.dart` | Breakpoints: bottom bar below 600, rail 600 to 1099, side bar from 1100; widths (side bar 280, rail 72, side panel 440, form sheet dialog 560); world header 56 and tabs 48; page padding 20/24/40. |
-| `app_motion.dart` | Each world's motion (`AppMotion.of(world)`: Achieve crisp 160 ms, Serenity soft 320 ms, Balance precise 200 ms, Wellbeing springy 240 ms, Home 200 ms) and shared timings (cover fade, stagger, undo toast 5 s, swipe 112 px, drag long-press 400 ms and tilt). `AppMotion.reduced(context)` skips motion. |
+| `app_motion.dart` | Each world's motion (`AppMotion.of(world)`: Achieve crisp 160 ms, Serenity soft 320 ms, Balance precise 200 ms, Wellbeing springy 240 ms, Home 200 ms) and shared timings (world base 300 ms, the scene's entrance 0/160/420 ms, the celebration 300/900 ms, cover fade, stagger, undo toast 5 s, swipe 112 px, drag long-press 400 ms and tilt). `AppMotion.reduced(context)` skips motion. |
 | `app_icons.dart` | `AppIcons`: every icon by role (Lucide, 2 px stroke). `AppIcons.world(world)` gives a world's icon. Directional icons mirror in RTL. |
-| `app_map_tokens.dart` | The mind map canvas: `AppMapColors` (the ten idea colors, each with a light and a dark value, and how a saved color resolves to them: an old palette color draws as the swatch at the same position, an unknown color as it is) and `AppMapSizes` (idea sizes, marks, rings, outlines, opacities, zoom limits, the editor's bars, toolbar, handle and library columns). |
+| `app_map_tokens.dart` | The mind map canvas: `AppMapColors` (the ten idea colors' stored identities, and how a saved color resolves to the theme's `mapNodes`: an old palette color draws as the idea color at the same position, an unknown color as it is) and `AppMapSizes` (idea sizes, marks, rings, outlines, opacities, zoom limits, the editor's bars, toolbar, handle and library columns). |
 
 `AppTheme` maps these tokens onto Material's themes; `AppLayout.isWide`
 (720 px) still decides sheet versus dialog. `AppTypography.fixed(...)` is
@@ -99,7 +102,7 @@ legacy: older feature screens still use it and move to roles when redesigned.
 | `AppBanner` | A tinted notice with an icon, a message and an optional action button. Tones: warning, accent (an informative state). |
 | `AppConflictsPage`, `AppConflictEntryCard`, `AppConflictVersionCard`, `appConflictStamp` | The read-only "Sync differences" page: back link, title, one card per entry with the active and the saved version (stacked on a phone, side by side when wide), the footer; Adhkar and Qiyam compose it with their own version content. |
 | `AppEmptyState` | A centered empty state: badge, title, body, action. |
-| `AppEmptyCard` | An empty list in a card: `AppEmptyState` inside a card, with `motif` for the first-use state (the world's pattern behind it, a primary action) and without it for the quiet state of an empty filter. Tasks and Habits use it. |
+| `AppEmptyCard` | An empty list in a card: `AppEmptyState` inside a card, with `motif` for the first-use state (the world's atmosphere behind it, a primary action) and without it for the quiet state of an empty filter. `illustration` replaces the icon badge with a scene (Tasks shows the Achieve «empty» scene). Tasks, Habits and Mind Maps use it. |
 | `AppListSkeleton` | Skeleton rows in the shape of a list row (round mark, two lines; `showTag` adds a third bar, `showTrailing` a button-sized block) while a list loads; the caller passes what a screen reader hears. |
 | `AppToast` | A short toast. Capture with `AppToast.of(context)` before an `await`. Plain it stays 2 s; pass `actionLabel` and `onAction` (an undo) with `duration: AppMotion.undoToast`, and `icon` for a notice. It has a fixed width so its transparent snack bar never covers what sits beside it. |
 | `showAppAdaptiveSheet` | Opens a form as a bottom sheet on phones and a dialog from 720 px. Build its content with `AppFormSheet`. |
@@ -113,10 +116,11 @@ legacy: older feature screens still use it and move to roles when redesigned.
 | `appFilledFieldDecoration`, `AppFieldLabel`, `AppFieldError`, `AppFieldHelp` | The sheet form's input look (secondary fill, hairline border, thick accent border while focused, thick error border when wrong), a label with an optional required mark, a rejected input's message and a quiet help line. |
 | `AppValueRow`, `AppValueGroup` | A line of a form sheet's bordered group: icon, label, value and an optional clear button, the whole line opening a picker (the task's date and time, the habit's reminder). |
 | `AppTextScaleClamp` | Caps the text scale for a banner or chip so it wraps instead of clipping. |
-| `AppWorldMotif` | The world's decorative pattern in its accent (grid and path, eight-point star and arch, ledger rings, pulse, dots and leaf). Fills its parent; hidden from screen readers. |
-| `AppWorldCover` | The cover of a world's overview: soft tint, motif, icon tile, world name, greeting and summary; fades in once. |
+| `AppWorldAtmosphere` | The world's light from above (a soft accent glow) and its pattern of symbols (for Achieve a check, a flag, a calendar and steps), fading out `fade` pixels from the top; `scene` adds a touch of the world's scene at the end of the top edge. The frame draws it behind every world page (header, tabs and 96 px below them), so a page's `Scaffold` uses `colors.clear` as its background. It fills its parent, takes no pointers, is hidden from screen readers and mirrors in RTL. Sheets, menus, dialogs and the map editor stay plain: they do not use it. |
+| `AppWorldScene` | A flat vector scene in the theme's colors (the accent mixed into the world's base): `cover` (the Achieve overview, the flag climbs with `done` of `total`), `empty`, `done` and `thumb` (one small scene per world, for covers and the header). `motion: entrance` plays the world-opening phases (sky and hills, then steps rising 8 px, then the flag and cards, 420 ms, again each time a kept-alive world is reopened); `motion: celebration` plays the small sparkle (300 ms peak, settled by 900 ms). Reduced motion shows the final state and announces `announcement` once. Painted from SVG path data by `AppSvgPath`, a small parser of the design's path strings. |
+| `AppWorldCover` | The cover of a world's «coming soon» pages: soft tint, the atmosphere with a scene touch, icon tile, world name, greeting and summary; fades in once. The Achieve overview has its own cover (`OverviewCover`, in `lib/features/achieve_overview/`) built on `AppWorldScene`. |
 | `AppWorldHeader`, `AppWorldTabs` | A world's 56 px header and its 48 px tab strip (active tab in the accent with a 3 px indicator; "coming soon" tabs). |
-| `AppWorldWelcome` | The one-time welcome of a world: motif, icon, name, one sentence, its tools, «ابدأ» and «تخطٍّ». |
+| `AppWorldWelcome` | The one-time welcome of a world: atmosphere, icon, name, one sentence, its tools, «ابدأ» and «تخطٍّ». |
 | `AppBottomBar`, `AppNavRail`, `AppSideBar` (`AppSideBarGroup`, `AppSideBarItem`, `AppSideBarPoints`), `AppNavItem`, `AppSoonMarker` | The navigation pieces the app frame composes: a destination belongs to a world and takes that world's color when active; the side bar collapses to the rail. |
 | `AppFullScreen` | Hides the app frame's navigation while it is in the tree (a full-screen reader). |
 | `AppKeyCap` | A keyboard key cap for shortcut hints on desktop. |
@@ -132,7 +136,9 @@ lists each world's tabs once; `app_frame_pages.dart` holds the frame's own
 pages (`AppWorldSoonPage` for anything not built yet, `AppFrameChecking`,
 `AppFrameMessage` for signed out, not found and unavailable); and
 `app_frame_transitions.dart` holds the motion (`AppWorldSwitcher` fades
-worlds through, `AppTabPage` slides a tab in the reading direction).
+worlds through, `AppTabPage` slides a tab in the reading direction). The page
+area also draws the world's atmosphere behind the header, the tabs and the top
+of the page.
 
 ## Content-first sizing
 

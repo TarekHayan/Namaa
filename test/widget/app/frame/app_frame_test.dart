@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:namma_project/app/composition/tasks_preview_adapters.dart';
 import 'package:namma_project/app/frame/app_frame.dart';
 import 'package:namma_project/app/frame/app_frame_destinations.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/routing/app_router.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_layout.dart';
+import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/app/theme/app_world.dart';
 import 'package:namma_project/app/widgets/app_full_screen.dart';
 import 'package:namma_project/app/widgets/app_navigation.dart';
+import 'package:namma_project/app/widgets/app_world_atmosphere.dart';
 
 const Key _homePage = Key('home_page');
 const Key _homeList = Key('home_list');
@@ -64,6 +67,8 @@ Future<FoundationAppRouter> _pump(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final router = FoundationAppRouter(
+    overviewSession: const TasksPreviewSession(),
+    overviewBuilder: (_, _) => const Text('overview page'),
     rootBuilder: (_) => Scaffold(
       key: _homePage,
       body: ListView(
@@ -87,7 +92,7 @@ Future<FoundationAppRouter> _pump(
       locale: locale,
       supportedLocales: FoundationLocalizations.supportedLocales,
       localizationsDelegates: FoundationLocalizations.localizationsDelegates,
-      theme: AppTheme.light,
+      theme: AppTheme.namaa,
       routerConfig: router.router,
     ),
   );
@@ -126,11 +131,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(_bar(tester).selectedIndex, 1);
       expect(find.byKey(kFrameWorldHeaderKey), findsOneWidget);
-      expect(find.text('نظرة عامة على إنجاز قريبًا'), findsOneWidget);
+      expect(find.text('overview page'), findsOneWidget);
       for (final tab in _achieve.tabs) {
         expect(find.byKey(tab.key), findsOneWidget);
       }
-      final achieve = AppColors.forWorld(AppWorld.achieve, Brightness.light);
+      final achieve = AppColors.forWorld(AppWorld.achieve);
       final header = tester.element(find.byKey(kFrameWorldHeaderKey));
       expect(AppColors.of(header).primary, achieve.primary);
     });
@@ -323,5 +328,138 @@ void main() {
     expect(AppFramePointsFormat.compact(1240), '1.2k');
     expect(AppFramePointsFormat.compact(1000), '1k');
     expect(AppFramePointsFormat.compact(999), '999');
+  });
+
+  group('atmosphere and the world base', () {
+    AppWorldAtmosphere atmosphere(WidgetTester tester) => tester
+        .widget<AppWorldAtmosphere>(find.byType(AppWorldAtmosphere).first);
+
+    // The page area, which sits inside the world's theme.
+    Color pageColor(WidgetTester tester) => AppColors.of(
+      tester.element(find.byType(AppWorldAtmosphere).first),
+    ).background;
+
+    testWidgets('a world page has the light, the pattern and a scene touch', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await tester.tap(find.byKey(_achieve.slotKey));
+      await tester.pumpAndSettle();
+      final layer = atmosphere(tester);
+      expect(layer.scene, isTrue);
+      expect(layer.glow, isTrue);
+      // The pattern reaches the header and tabs, then 96 px below them.
+      expect(
+        layer.fade,
+        AppLayout.worldHeaderHeight +
+            AppLayout.worldTabsHeight +
+            AppColors.of(
+              tester.element(find.byKey(kFrameWorldHeaderKey)),
+            ).atmosphere.fadeBelowHeader,
+      );
+      expect(
+        AppColors.of(tester.element(find.byKey(kFrameWorldHeaderKey))).world,
+        AppWorld.achieve,
+      );
+    });
+
+    testWidgets('Home has the light and the pattern but no header scene', (
+      tester,
+    ) async {
+      await _pump(tester);
+      final layer = atmosphere(tester);
+      expect(layer.scene, isFalse);
+      expect(find.byKey(kFrameWorldHeaderKey), findsNothing);
+    });
+
+    testWidgets('the layer stays out of the way of the page and the tree', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pump(tester);
+      await tester.tap(find.byKey(_achieve.slotKey));
+      await tester.pumpAndSettle();
+      // Pages and tabs still take taps with the layer in the stack.
+      await tester.tap(find.byKey(_achieve.tabs[1].key));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kFrameWorldHeaderKey), findsOneWidget);
+      // The layer is excluded from semantics.
+      expect(
+        find.descendant(
+          of: find.byType(AppWorldAtmosphere),
+          matching: find.byType(ExcludeSemantics),
+        ),
+        findsWidgets,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a full-screen page has no atmosphere', (tester) async {
+      await _pump(tester);
+      expect(find.byType(AppWorldAtmosphere), findsOneWidget);
+      await tester.tap(find.byKey(const Key('toggle_full_screen')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppWorldAtmosphere), findsNothing);
+    });
+
+    testWidgets('the base glides to the new world over 300 ms', (tester) async {
+      await _pump(tester);
+      final home = AppColors.forWorld(AppWorld.home).background;
+      final achieve = AppColors.forWorld(AppWorld.achieve).background;
+      expect(pageColor(tester), home);
+      await tester.tap(find.byKey(_achieve.slotKey));
+      await tester.pump();
+      await tester.pump(AppMotion.worldBase ~/ 2);
+      final mid = pageColor(tester);
+      expect(mid, isNot(home));
+      expect(mid, isNot(achieve));
+      await tester.pump(AppMotion.worldBase);
+      await tester.pumpAndSettle();
+      expect(pageColor(tester), achieve);
+    });
+
+    testWidgets('reduced motion switches the base at once', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await _pump(tester);
+      await tester.tap(find.byKey(_achieve.slotKey));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(
+        pageColor(tester),
+        AppColors.forWorld(AppWorld.achieve).background,
+      );
+    });
+
+    testWidgets('each world takes its own base', (tester) async {
+      await _pump(tester);
+      for (final entry in [
+        (_achieve, AppWorld.achieve),
+        (_serenity, AppWorld.serenity),
+        (_balance, AppWorld.balance),
+      ]) {
+        await tester.tap(find.byKey(entry.$1.slotKey));
+        await tester.pumpAndSettle();
+        expect(pageColor(tester), AppColors.forWorld(entry.$2).background);
+      }
+    });
+
+    testWidgets('the side bar takes the current world base', (tester) async {
+      await _pump(tester, size: const Size(1440, 900));
+      Color sideBarBase() =>
+          AppColors.of(tester.element(find.byKey(kFrameSideBarKey))).background;
+      expect(sideBarBase(), AppColors.forWorld(AppWorld.home).background);
+      for (final entry in [
+        (_achieve, AppWorld.achieve),
+        (_serenity, AppWorld.serenity),
+      ]) {
+        await tester.tap(find.byKey(entry.$1.tabs.first.sideBarKey));
+        await tester.pumpAndSettle();
+        expect(sideBarBase(), AppColors.forWorld(entry.$2).background);
+      }
+    });
   });
 }

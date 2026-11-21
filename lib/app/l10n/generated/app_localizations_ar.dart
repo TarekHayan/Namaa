@@ -57,22 +57,10 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get todayLanguage => 'اللغة';
 
   @override
-  String get todayAppearance => 'المظهر';
-
-  @override
   String get todayEnglish => 'English';
 
   @override
   String get todayArabic => 'العربية';
-
-  @override
-  String get todaySystem => 'حسب النظام';
-
-  @override
-  String get todayLight => 'فاتح';
-
-  @override
-  String get todayDark => 'داكن';
 
   @override
   String get foundationReady => 'نماء جاهز';
@@ -86,9 +74,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get foundationLocaleRecoverable => 'تعذر حفظ تفضيل اللغة.';
-
-  @override
-  String get foundationThemeRecoverable => 'تعذر حفظ تفضيل المظهر.';
 
   @override
   String get foundationRouteUnavailable => 'هذا المسار غير متاح.';
@@ -2881,13 +2866,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get frameBackHome => 'العودة إلى الرئيسية';
 
   @override
-  String get soonAchieveTitle => 'نظرة عامة على إنجاز قريبًا';
-
-  @override
-  String get soonAchieveBody =>
-      'ملخص يومك في المهام والعادات في مكان واحد. لا شيء لتفعله هنا الآن.';
-
-  @override
   String get soonFocusTitle => 'التركيز قريبًا';
 
   @override
@@ -2914,4 +2892,90 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   @override
   String get soonBalanceBody =>
       'المصروفات والدخل والميزانيات في مكان واحد. لا شيء لتفعله هنا الآن.';
+
+  @override
+  String get overviewCoverLabel => 'اليوم في «إنجاز»';
+
+  @override
+  String get overviewGreetingMorning => 'صباح الخير';
+
+  @override
+  String get overviewGreetingEvening => 'مساء الخير';
+
+  @override
+  String get overviewDatePattern => 'EEEE d MMMM';
+
+  @override
+  String overviewTasksChip(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$done من $total مهمة اليوم',
+      many: '$done من $total مهمة اليوم',
+      few: '$done من $total مهام اليوم',
+      two: '$done من مهمتين اليوم',
+      one: '$done من مهمة واحدة اليوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewTodayTitle => 'مهام اليوم';
+
+  @override
+  String get overviewAllTasks => 'كل المهام';
+
+  @override
+  String get overviewNoOpenTasks => 'لا مهام مفتوحة لليوم.';
+
+  @override
+  String overviewCompleteTask(String title) {
+    return 'إنجاز «$title»';
+  }
+
+  @override
+  String get overviewOpenHabits => 'فتح العادات';
+
+  @override
+  String get overviewLastMap => 'آخر خريطة';
+
+  @override
+  String overviewMapProgress(int done, int total, int percent) {
+    return '$done من $total · $percent%';
+  }
+
+  @override
+  String overviewMapLabel(String title, int done, int total) {
+    return 'آخر خريطة: $title، $done من $total';
+  }
+
+  @override
+  String get overviewFocus => 'تركيز';
+
+  @override
+  String get overviewNewTitle => 'أهلًا بك في «إنجاز»';
+
+  @override
+  String get overviewNewBody => 'مكان هادئ لمهامك وعاداتك. ابدأ بخطوة واحدة.';
+
+  @override
+  String get overviewFirstTask => 'أضف مهمتك الأولى';
+
+  @override
+  String get overviewWhatHere => 'ما ستجده في «إنجاز»';
+
+  @override
+  String get overviewIntroTasks => 'ما تريد إنجازه اليوم وبعده.';
+
+  @override
+  String get overviewIntroHabits => 'خطوات صغيرة تتكرر.';
+
+  @override
+  String get overviewIntroMaps => 'أفكار كبيرة مقسّمة إلى فروع.';
+
+  @override
+  String get overviewLoading => 'جارٍ تحميل النظرة العامة';
+
+  @override
+  String get overviewLoadFailed => 'تعذر تحميل النظرة العامة.';
 }

@@ -85,7 +85,7 @@ void main() {
       MaterialApp.router(
         routerConfig: appRouter.router,
         locale: const Locale('en'),
-        theme: AppTheme.light,
+        theme: AppTheme.namaa,
         supportedLocales: FoundationLocalizations.supportedLocales,
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
       ),

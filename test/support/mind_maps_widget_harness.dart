@@ -413,14 +413,13 @@ final class MindMapsHarness {
 }
 
 /// Mounts [home] in the Achieve world. [size] is the window, [locale] the
-/// language ('ar' is right to left), [dark] the brightness and [textScale] the
+/// language ('ar' is right to left), [textScale] the
 /// user's text size.
 Future<void> pumpMapsApp(
   WidgetTester tester,
   Widget home, {
   Size size = const Size(390, 844),
   Locale locale = const Locale('en'),
-  bool dark = false,
   double textScale = 1,
   bool settle = true,
 }) async {
@@ -434,7 +433,7 @@ Future<void> pumpMapsApp(
   await tester.pumpWidget(
     MaterialApp(
       locale: locale,
-      theme: dark ? AppTheme.dark : AppTheme.light,
+      theme: AppTheme.namaa,
       supportedLocales: FoundationLocalizations.supportedLocales,
       localizationsDelegates: FoundationLocalizations.localizationsDelegates,
       home: AppWorldTheme(world: AppWorld.achieve, child: home),

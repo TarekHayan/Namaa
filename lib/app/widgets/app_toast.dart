@@ -6,7 +6,6 @@ import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
-import '../theme/app_world.dart';
 
 /// A short toast: a pill in the main text color on the page background color,
 /// shown above the bottom edge. A plain confirmation lasts about two seconds;
@@ -49,12 +48,9 @@ final class AppToast {
     if (messenger == null) return;
     final colors = _colors;
     final hasAction = actionLabel != null && onAction != null;
-    // The pill sits on the inverse of the page, so its action takes the
-    // accent text of the opposite brightness.
-    final actionColor = AppWorldPalettes.of(
-      colors.world,
-      colors.brightness == Brightness.dark ? Brightness.light : Brightness.dark,
-    ).text;
+    // The pill is light on the dark page, so its action takes a deep shade of
+    // the world.
+    final actionColor = colors.surfaceTertiary;
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(

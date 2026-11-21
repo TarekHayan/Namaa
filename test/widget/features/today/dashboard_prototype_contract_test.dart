@@ -258,8 +258,6 @@ class _Strings implements TodayStrings {
   @override
   String get agenda => 'Agenda';
   @override
-  String get appearance => 'Appearance';
-  @override
   String get arabic => 'Arabic';
   @override
   String get completed => 'Completed';
@@ -268,8 +266,6 @@ class _Strings implements TodayStrings {
   @override
   String get completeTask => 'Complete task';
   @override
-  String get dark => 'Dark';
-  @override
   String get doFirst => 'Do first';
   @override
   String get english => 'English';
@@ -277,8 +273,6 @@ class _Strings implements TodayStrings {
   String get habits => 'Habits';
   @override
   String get language => 'Language';
-  @override
-  String get light => 'Light';
   @override
   String get loading => 'Loading';
   @override
@@ -319,8 +313,6 @@ class _Strings implements TodayStrings {
   String get staleDay => 'Stale day';
   @override
   String get streak => 'Streak';
-  @override
-  String get system => 'System';
   @override
   String get tasks => 'Tasks';
   @override

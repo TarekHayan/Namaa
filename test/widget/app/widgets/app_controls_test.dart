@@ -16,14 +16,11 @@ import 'package:namma_project/app/widgets/app_surface_icon_button.dart';
 
 import '../../../support/shared_widget_harness.dart';
 
-AppColors _colors(Brightness brightness) =>
-    brightness == Brightness.dark ? AppColors.dark : AppColors.light;
-
 void main() {
   group('AppSurfaceIconButton', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('square and raised round variants ($name)', (tester) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         var taps = 0;
         await pumpShared(
           tester,
@@ -47,7 +44,6 @@ void main() {
               ),
             ],
           ),
-          brightness: brightness,
           direction: direction,
         );
         expect(
@@ -124,8 +120,8 @@ void main() {
           children: [
             AppInkSurface(
               key: const Key('tile'),
-              color: AppColors.light.surfaceSecondary,
-              borderColor: AppColors.light.border,
+              color: AppColors.home.surfaceSecondary,
+              borderColor: AppColors.home.border,
               minHeight: 56,
               padding: const EdgeInsets.all(8),
               onTap: () => taps++,
@@ -148,7 +144,7 @@ void main() {
             )
             .first,
       );
-      expect(material.color, AppColors.light.surfaceSecondary);
+      expect(material.color, AppColors.home.surfaceSecondary);
       expect(
         (material.shape! as RoundedRectangleBorder).borderRadius,
         AppRadii.lgAll,
@@ -162,7 +158,7 @@ void main() {
             )
             .first,
       );
-      expect(stadium.color, AppColors.light.surface);
+      expect(stadium.color, AppColors.home.surface);
       expect(stadium.shape, isA<StadiumBorder>());
       await tester.tap(find.byKey(const Key('tile')));
       expect(taps, 1);
@@ -170,9 +166,9 @@ void main() {
   });
 
   group('AppSegmentedControl', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('selects a segment and reports taps ($name)', (tester) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         var selected = 0;
         late StateSetter rebuild;
         await pumpShared(
@@ -191,7 +187,6 @@ void main() {
               );
             },
           ),
-          brightness: brightness,
           direction: direction,
         );
         Material segment(String key) => tester.widget<Material>(
@@ -245,9 +240,9 @@ void main() {
   });
 
   group('AppActionTile, AppBackLink and AppKeyCap', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('render and react ($name)', (tester) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         var taps = 0;
         await pumpShared(
           tester,
@@ -267,7 +262,6 @@ void main() {
               const AppKeyCap(key: Key('cap'), label: 'Space'),
             ],
           ),
-          brightness: brightness,
           direction: direction,
         );
         expect(tester.getSize(find.byKey(const Key('tile'))).height, 56);
@@ -316,9 +310,9 @@ void main() {
   });
 
   group('AppFilterChip', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('selected and unselected states ($name)', (tester) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         final changes = <bool>[];
         await pumpShared(
           tester,
@@ -338,7 +332,6 @@ void main() {
               ),
             ],
           ),
-          brightness: brightness,
           direction: direction,
         );
         final on = tester.widget<FilterChip>(
@@ -382,11 +375,11 @@ void main() {
   });
 
   group('AppMenuButton', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('opens the shared menu and reports the choice ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         final picked = <String>[];
         await pumpShared(
           tester,
@@ -411,7 +404,6 @@ void main() {
               ],
             ),
           ),
-          brightness: brightness,
           direction: direction,
         );
         expect(

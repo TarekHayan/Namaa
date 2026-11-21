@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
+import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_filter_chip.dart';
 import 'package:namma_project/features/adhkar/application/my_adhkar_commands.dart';
@@ -21,7 +22,7 @@ import '../../../support/my_adhkar_test_support.dart';
 /// and entry delete confirmations, the entry cards (selectable Amiri text,
 /// selectable plain-text source, the other groups, Edit/Copy/Delete), the
 /// two-field add/edit form with its group chips, the limits, the device-back
-/// order, and the AR/EN light/dark 320 px 200% matrix with no overflow. The
+/// order, and the AR/EN 320 px 200% matrix with no overflow. The
 /// store is in memory; the Cubit is the real one.
 void main() {
   late MemoryMyAdhkarStore store;
@@ -39,7 +40,6 @@ void main() {
   Future<void> pumpTab(
     WidgetTester tester, {
     Locale locale = const Locale('en'),
-    Brightness brightness = Brightness.light,
     Size size = const Size(500, 1000),
     double textScale = 1.0,
   }) async {
@@ -80,7 +80,7 @@ void main() {
         locale: locale,
         supportedLocales: FoundationLocalizations.supportedLocales,
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
-        theme: ThemeData(brightness: brightness, useMaterial3: true),
+        theme: AppTheme.namaa,
         routerConfig: router,
       ),
     );
@@ -810,82 +810,79 @@ void main() {
     });
   });
 
-  group('layout matrix: AR/EN, light/dark, 320 px, 200% text', () {
+  group('layout matrix: AR/EN, 320 px, 200% text', () {
     for (final locale in const [Locale('ar'), Locale('en')]) {
-      for (final brightness in Brightness.values) {
-        for (final narrow in [true, false]) {
-          testWidgets('${locale.languageCode} ${brightness.name} '
-              '${narrow ? '320 px at 200%' : '900 px at 100%'}: no overflow', (
+      for (final narrow in [true, false]) {
+        testWidgets('${locale.languageCode}  '
+            '${narrow ? '320 px at 200%' : '900 px at 100%'}: no overflow', (
+          tester,
+        ) async {
+          final group = store.addGroup(
+            'مجموعة بعنوان طويل جدا يلتف على أكثر من سطر في الشاشة',
+            id: 'ga',
+          );
+          final other = store.addGroup(
+            'a long group name in English that wraps on a narrow screen',
+            id: 'gb',
+          );
+          store.addItem(
+            text: 'نص تجريبي طويل ${'يتكرر ' * 40}with some Latin words',
+            source: 'https://example.test/a/very/long/link/${'a' * 120}',
+            groupIds: [group.groupId, other.groupId],
+            id: 'i1',
+          );
+          store.addItem(
+            text: 'entry without a source',
+            groupIds: [group.groupId],
+            id: 'i2',
+          );
+          await pumpTab(
             tester,
-          ) async {
-            final group = store.addGroup(
-              'مجموعة بعنوان طويل جدا يلتف على أكثر من سطر في الشاشة',
-              id: 'ga',
-            );
-            final other = store.addGroup(
-              'a long group name in English that wraps on a narrow screen',
-              id: 'gb',
-            );
-            store.addItem(
-              text: 'نص تجريبي طويل ${'يتكرر ' * 40}with some Latin words',
-              source: 'https://example.test/a/very/long/link/${'a' * 120}',
-              groupIds: [group.groupId, other.groupId],
-              id: 'i1',
-            );
-            store.addItem(
-              text: 'entry without a source',
-              groupIds: [group.groupId],
-              id: 'i2',
-            );
-            await pumpTab(
-              tester,
-              locale: locale,
-              brightness: brightness,
-              size: narrow ? const Size(320, 640) : const Size(900, 900),
-              textScale: narrow ? 2.0 : 1.0,
-            );
-            expect(tester.takeException(), isNull, reason: 'group list');
+            locale: locale,
+            size: narrow ? const Size(320, 640) : const Size(900, 900),
+            textScale: narrow ? 2.0 : 1.0,
+          );
+          expect(tester.takeException(), isNull, reason: 'group list');
 
-            // The group delete confirmation.
-            await pickMenu(
-              tester,
-              'my_adhkar_group_menu_ga',
-              locale.languageCode == 'ar' ? 'حذف' : 'Delete',
-            );
-            expect(tester.takeException(), isNull, reason: 'confirmation');
-            await tapKey(tester, 'my_adhkar_group_delete_cancel');
+          // The group delete confirmation.
+          await pickMenu(
+            tester,
+            'my_adhkar_group_menu_ga',
+            locale.languageCode == 'ar' ? 'حذف' : 'Delete',
+          );
+          expect(tester.takeException(), isNull, reason: 'confirmation');
+          await tapKey(tester, 'my_adhkar_group_delete_cancel');
 
-            // The create / rename form.
-            await tapKey(tester, 'my_adhkar_create_group');
-            expect(tester.takeException(), isNull, reason: 'group form');
-            await tapKey(tester, 'my_adhkar_group_cancel');
+          // The create / rename form.
+          await tapKey(tester, 'my_adhkar_create_group');
+          expect(tester.takeException(), isNull, reason: 'group form');
+          await tapKey(tester, 'my_adhkar_group_cancel');
 
-            // The opened group with its entries.
-            await tapKey(tester, 'my_adhkar_group_ga');
-            expect(tester.takeException(), isNull, reason: 'opened group');
-            expect(find.byKey(const Key('my_adhkar_entry_i1')), findsOneWidget);
+          // The opened group with its entries.
+          await tapKey(tester, 'my_adhkar_group_ga');
+          expect(tester.takeException(), isNull, reason: 'opened group');
+          expect(find.byKey(const Key('my_adhkar_entry_i1')), findsOneWidget);
 
-            // The entry delete confirmation, then the add and edit forms.
-            await pickMenu(
-              tester,
-              'my_adhkar_entry_menu_i1',
-              locale.languageCode == 'ar' ? 'حذف' : 'Delete',
-            );
-            expect(tester.takeException(), isNull, reason: 'entry confirm');
-            await tapKey(tester, 'my_adhkar_entry_delete_cancel');
-            await tapKey(tester, 'my_adhkar_add_entry');
-            expect(tester.takeException(), isNull, reason: 'add form');
-            await tapKey(tester, 'my_adhkar_entry_cancel');
-            await pickMenu(
-              tester,
-              'my_adhkar_entry_menu_i1',
-              locale.languageCode == 'ar' ? 'تعديل' : 'Edit',
-            );
-            expect(tester.takeException(), isNull, reason: 'edit form');
-            await tapKey(tester, 'my_adhkar_entry_cancel');
-            expect(tester.takeException(), isNull);
-          });
-        }
+          // The entry delete confirmation, then the add and edit forms.
+          await pickMenu(
+            tester,
+            'my_adhkar_entry_menu_i1',
+            locale.languageCode == 'ar' ? 'حذف' : 'Delete',
+          );
+          expect(tester.takeException(), isNull, reason: 'entry confirm');
+          await tapKey(tester, 'my_adhkar_entry_delete_cancel');
+          await tapKey(tester, 'my_adhkar_add_entry');
+          expect(tester.takeException(), isNull, reason: 'add form');
+          await tapKey(tester, 'my_adhkar_entry_cancel');
+          await pickMenu(
+            tester,
+            'my_adhkar_entry_menu_i1',
+            locale.languageCode == 'ar' ? 'تعديل' : 'Edit',
+          );
+          expect(tester.takeException(), isNull, reason: 'edit form');
+          await tapKey(tester, 'my_adhkar_entry_cancel');
+          expect(tester.takeException(), isNull);
+        });
       }
     }
   });

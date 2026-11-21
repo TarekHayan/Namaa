@@ -59,6 +59,24 @@ abstract final class AppMotion {
   /// The new content's scale as it fades in after a world switch.
   static const double worldSwitchInScale = 0.98;
 
+  /// A world's base glides from the previous world's over this long.
+  static const Duration worldBase = Duration(milliseconds: 300);
+
+  /// The scene's entrance when a world opens: the sky and hills at once
+  /// (0 ms), the steps showing and rising by [sceneStepsRise] from
+  /// [sceneStepsDelay], the flag and cards at their full strength by
+  /// [sceneEntrance].
+  static const Duration sceneEntrance = Duration(milliseconds: 420);
+  static const Duration sceneStepsDelay = Duration(milliseconds: 160);
+
+  /// How far the steps rise during the entrance.
+  static const double sceneStepsRise = 8;
+
+  /// The small celebration: the sparkle peaks at [celebrationPeak] and the
+  /// scene settles by [celebration].
+  static const Duration celebrationPeak = Duration(milliseconds: 300);
+  static const Duration celebration = Duration(milliseconds: 900);
+
   /// How far a tab's content slides in the reading direction.
   static const double tabSlide = 24;
 

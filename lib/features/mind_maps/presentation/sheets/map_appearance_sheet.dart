@@ -329,7 +329,7 @@ class _MapAppearanceSheetState extends State<MapAppearanceSheet> {
           AppMapSizes.curveSampleHeight,
         ),
         painter: _CurveSamplePainter(
-          color: AppMapColors.resolve(_argb, colors.brightness),
+          color: AppMapColors.resolve(_argb, colors),
           width: _width,
           pattern: _line,
         ),

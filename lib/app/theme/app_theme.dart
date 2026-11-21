@@ -9,24 +9,31 @@ import 'app_motion.dart';
 import 'app_shape.dart';
 import 'app_typography.dart';
 import 'app_world.dart';
+import 'namaa_theme.dart';
 
 export 'app_typography.dart' show kProjectFontFamily;
 
-/// Builds [ThemeData] from the color tokens. Every value comes from
+/// Builds [ThemeData] from the active theme. Every value comes from
 /// `AppColors`, `AppRadii`, `AppSizes`, `AppMotion` and `AppTypography`; this
-/// file only maps them onto Material's themes.
+/// file only maps them onto Material's themes. Material's own brightness
+/// follows the theme's base: this is the only place it is named.
 abstract final class AppTheme {
-  static ThemeData get light => forColors(AppColors.light);
+  /// The app's [ThemeData]: the default «نماء» theme on Home's base.
+  static ThemeData get namaa => forTheme(NamaaTheme.namaa);
 
-  static ThemeData get dark => forColors(AppColors.dark);
+  /// The [ThemeData] of [theme] on Home's base (outside any world).
+  static ThemeData forTheme(NamaaTheme theme) =>
+      _build(AppColors.forWorld(AppWorld.home, theme), theme, 390);
 
-  /// The theme for a set of (possibly world-tinted) color tokens.
-  static ThemeData forColors(AppColors colors) => _build(colors, 390);
+  /// The theme for a set of (possibly world-based) color tokens.
+  static ThemeData forColors(AppColors colors, [NamaaTheme? theme]) =>
+      _build(colors, theme ?? NamaaTheme.namaa, 390);
 
-  /// [base] re-tinted for [world], keeping its width-based type.
+  /// [base] with the base and accent of [world], keeping its width-based
+  /// type and its active theme.
   static ThemeData forWorld(ThemeData base, AppWorld world) {
-    final colors = AppColors.forWorld(world, base.brightness);
-    final rebuilt = _build(colors, 390);
+    final theme = base.extension<NamaaTheme>() ?? NamaaTheme.namaa;
+    final rebuilt = _build(AppColors.forWorld(world, theme), theme, 390);
     return rebuilt.copyWith(
       textTheme: base.textTheme,
       appBarTheme: rebuilt.appBarTheme.copyWith(
@@ -37,8 +44,7 @@ abstract final class AppTheme {
 
   /// Re-evaluated by the app root when the window crosses a width breakpoint.
   static ThemeData forWidth(ThemeData base, double width) {
-    final colors =
-        base.extension<AppColors>() ?? AppColors.forBrightness(base.brightness);
+    final colors = base.extension<AppColors>() ?? AppColors.home;
     final type = AppTypography.textTheme(colors, width);
     return base.copyWith(
       textTheme: type,
@@ -50,8 +56,8 @@ abstract final class AppTheme {
       states.contains(WidgetState.hovered) ||
       states.contains(WidgetState.focused);
 
-  static ThemeData _build(AppColors colors, double width) {
-    final brightness = colors.brightness;
+  static ThemeData _build(AppColors colors, NamaaTheme theme, double width) {
+    final brightness = theme.materialBrightness;
     final motion = AppMotion.of(colors.world).duration;
     final type = AppTypography.textTheme(colors, width);
     final controlShape = RoundedRectangleBorder(borderRadius: AppRadii.mdAll);
@@ -73,7 +79,7 @@ abstract final class AppTheme {
       fontFamily: kProjectFontFamily,
       textTheme: type,
       colorScheme: scheme,
-      extensions: [colors],
+      extensions: [colors, theme],
       scaffoldBackgroundColor: colors.background,
       canvasColor: colors.surface,
       cardColor: colors.surface,

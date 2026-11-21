@@ -366,7 +366,7 @@ class _HabitsScreenState extends State<HabitsScreen>
       builder: (context, state) {
         final colors = AppColors.of(context);
         Widget loading() => Scaffold(
-          backgroundColor: colors.background,
+          backgroundColor: colors.clear,
           body: SafeArea(
             child: ListView(
               padding: _pagePadding(context),
@@ -384,7 +384,7 @@ class _HabitsScreenState extends State<HabitsScreen>
         return switch (state) {
           HabitsInitial() || HabitsLoading() => loading(),
           HabitsFailure() => Scaffold(
-            backgroundColor: colors.background,
+            backgroundColor: colors.clear,
             body: AppStatusView.error(
               title: l10n.loadFailure,
               message: l10n.loadFailureBody,
@@ -513,7 +513,7 @@ class _HabitsScreenState extends State<HabitsScreen>
         ? kHabitsDesktopLayoutKey
         : kHabitsMobileLayoutKey;
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: colors.clear,
       body: SafeArea(
         child: KeyedSubtree(
           key: layoutKey,

@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:namma_project/app/routing/owner_entry_intent.dart';
+import 'package:namma_project/app/theme/app_motion.dart';
+import 'package:namma_project/app/widgets/app_world_scene.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
@@ -238,6 +240,10 @@ void main() {
 
       expect(find.text('No tasks yet'), findsOneWidget);
       expect(find.byKey(kTasksEmptyCreateKey), findsOneWidget);
+      // The empty state shows the Achieve «empty» scene.
+      final scene = tester.widget<AppWorldScene>(find.byType(AppWorldScene));
+      expect(scene.moment, AppSceneMoment.empty);
+      expect(scene.motion, AppSceneMotion.none);
 
       await tester.tap(find.byKey(kTasksEmptyCreateKey));
       await tester.pumpAndSettle();
@@ -255,6 +261,51 @@ void main() {
       expect(find.byKey(kTasksAllDoneKey), findsOneWidget);
       expect(find.text('All of today’s tasks are done'), findsOneWidget);
       expect(find.byKey(row('done')), findsOneWidget);
+      // Opened already done: the finished scene, with no celebration.
+      final scene = tester.widget<AppWorldScene>(find.byType(AppWorldScene));
+      expect(scene.moment, AppSceneMoment.done);
+      expect(scene.motion, AppSceneMotion.none);
+    });
+
+    taskTest('completing the last open task celebrates once the card shows', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'last', title: 'Last'),
+        testTask(id: 'before', completedAt: DateTime.utc(2026, 10, 8, 8)),
+      ]);
+      await harness.pump(tester);
+      expect(find.byKey(kTasksAllDoneKey), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('task-complete-last')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      // The row holds its place first, so the card is not there yet.
+      expect(find.byKey(kTasksAllDoneKey), findsNothing);
+
+      await tester.pump(AppMotion.completedRowHold);
+      await tester.pump();
+      expect(find.byKey(kTasksAllDoneKey), findsOneWidget);
+      final scene = tester.widget<AppWorldScene>(find.byType(AppWorldScene));
+      expect(scene.moment, AppSceneMoment.done);
+      expect(scene.motion, AppSceneMotion.celebration);
+      expect(scene.announcement, 'All of today’s tasks are done');
+      await tester.pumpAndSettle();
+    });
+
+    taskTest('with tasks still open nothing celebrates', (tester) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'one'),
+        testTask(id: 'two'),
+      ]);
+      await harness.pump(tester);
+      await tester.tap(find.byKey(const ValueKey('task-complete-one')));
+      await tester.pump();
+      await tester.pump(AppMotion.completedRowHold);
+      await tester.pump();
+      expect(find.byKey(kTasksAllDoneKey), findsNothing);
+      expect(find.byType(AppWorldScene), findsNothing);
+      await tester.pumpAndSettle();
     });
 
     taskTest('empty Overdue and Completed say so', (tester) async {
@@ -1299,34 +1350,32 @@ void main() {
 
   group('layout and appearance', () {
     for (final locale in const <Locale>[Locale('en'), Locale('ar')]) {
-      for (final dark in const <bool>[false, true]) {
-        taskTest('${locale.languageCode} ${dark ? 'dark' : 'light'}: list and '
-            'sheet lay out with the right direction', (tester) async {
-          harness.repository.replace(<Task>[
-            testTask(
-              id: 'one',
-              title: locale.languageCode == 'ar' ? 'مهمة' : 'Task',
-              description: 'Notes',
-              checklistItems: const <ChecklistItem>[
-                ChecklistItem(id: 's', text: 'x', completed: false, order: 0),
-              ],
-            ),
-            testTask(id: 'late', scheduledDate: DateTime(2026, 10, 2)),
-          ]);
-          await harness.pump(tester, locale: locale, dark: dark);
+      taskTest('${locale.languageCode}: list and '
+          'sheet lay out with the right direction', (tester) async {
+        harness.repository.replace(<Task>[
+          testTask(
+            id: 'one',
+            title: locale.languageCode == 'ar' ? 'مهمة' : 'Task',
+            description: 'Notes',
+            checklistItems: const <ChecklistItem>[
+              ChecklistItem(id: 's', text: 'x', completed: false, order: 0),
+            ],
+          ),
+          testTask(id: 'late', scheduledDate: DateTime(2026, 10, 2)),
+        ]);
+        await harness.pump(tester, locale: locale);
 
-          final layout = find.byKey(kTasksMobileLayoutKey);
-          expect(layout, findsOneWidget);
-          expect(
-            Directionality.of(tester.element(layout)),
-            locale.languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
-          );
-          await tester.tap(find.byKey(row('one')));
-          await tester.pumpAndSettle();
-          expect(find.byKey(kTaskSheetKey), findsOneWidget);
-          expect(tester.takeException(), isNull);
-        });
-      }
+        final layout = find.byKey(kTasksMobileLayoutKey);
+        expect(layout, findsOneWidget);
+        expect(
+          Directionality.of(tester.element(layout)),
+          locale.languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+        );
+        await tester.tap(find.byKey(row('one')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(kTaskSheetKey), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
     }
 
     taskTest('320 px at 200% text: list and sheet do not overflow', (

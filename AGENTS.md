@@ -43,6 +43,8 @@ ask the product owner. Do not decide it in code.
 
 Not built yet: Quran, Dhikr, Pomodoro, Finance, Notifications,
 Analytics, Settings. The Finance tab currently opens a "coming soon" page.
+The «إنجاز» overview (`lib/features/achieve_overview/`) shows today's tasks,
+habits and the latest map; it reads them through its own ports.
 
 When you close a feature, update this table in the same PR.
 
@@ -91,6 +93,12 @@ Other rules:
   from the `AppColors` tokens, so a redesign changes them in one place. A
   feature keeps only what is specific to it. See `docs/design/app_components.md`
   before writing a new one.
+- **Theme.** The app shows one active theme with fixed colors, the default
+  «نماء» (owner decision, 2026-11-21): there is no light or dark mode and no
+  appearance setting. `NamaaTheme` (`lib/app/theme/namaa_theme.dart`) holds
+  every color, per world, plus the atmosphere; read it only through
+  `AppColors.of(context)`. Never branch on `Brightness`. A second theme is one
+  more `NamaaTheme` object. See `docs/design/colors.md`.
 - **Dependency injection.** It is manual GetIt registration in
   `lib/app/composition/configure_dependencies.dart`, with no injectable
   codegen. Debug "preview" adapters live next to it.

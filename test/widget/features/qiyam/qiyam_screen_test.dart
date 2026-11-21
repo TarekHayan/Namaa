@@ -15,7 +15,7 @@ import '../../../support/time_dial_support.dart';
 /// adhkar-qiyam-ui.md, "Qiyam screen (approved design, 2026-11-18)"): the
 /// heading chips, the tonight tracker with its answered switch, the one-time
 /// points badge, the autosaved details form, the collapsible supplications,
-/// the states, and the AR/EN, light/dark, 320 px at 200% matrix. The
+/// the states, and the AR/EN, 320 px at 200% matrix. The
 /// supplication content is placeholder text (real religious text never lives
 /// in code or tests).
 void main() {
@@ -279,12 +279,12 @@ void main() {
       expect(key('qiyam_celebration'), findsNothing);
       expect(find.textContaining('missed'), findsNothing);
       // No error color anywhere on the calm state.
-      final errors = AppColors.light.error;
+      final errors = AppColors.home.error;
       final reds = tester
           .widgetList<Icon>(find.byType(Icon))
           .where(
             (icon) =>
-                icon.color == errors || icon.color == AppColors.light.errorText,
+                icon.color == errors || icon.color == AppColors.home.errorText,
           );
       expect(reds, isEmpty);
     });
@@ -1085,7 +1085,7 @@ void main() {
     });
   });
 
-  group('every state at AR/EN, light/dark, 320 px and 200% text', () {
+  group('every state at AR/EN, 320 px and 200% text', () {
     final states = <String, Future<void> Function(WidgetTester, QiyamHarness)>{
       'unanswered': (tester, h) async {},
       'yes with details': (tester, h) async {
@@ -1163,42 +1163,37 @@ void main() {
     };
 
     for (final locale in const [Locale('ar'), Locale('en')]) {
-      for (final brightness in Brightness.values) {
-        for (final entry in states.entries) {
-          qiyamTestWidgets('${entry.key} - $locale $brightness', (
+      for (final entry in states.entries) {
+        qiyamTestWidgets('${entry.key} - $locale', (tester) async {
+          final harness = switch (entry.key) {
+            'paused' => QiyamHarness(night: kQiyamUnavailable),
+            'no saved location' => QiyamHarness(night: qiyamSetupRequired()),
+            _ => QiyamHarness(),
+          };
+          harness.repository.seeded['2026-11-10'] = qiyamRecord(
+            '2026-11-10',
+            note: 'a note',
+          );
+          harness.repository.seeded['2026-11-09'] = qiyamRecord(
+            '2026-11-09',
+            performed: false,
+          );
+          if (entry.key == 'streak failed and history error') {
+            harness.repository
+              ..failStreak = true
+              ..failHistory = true;
+          }
+          await harness.pump(
             tester,
-          ) async {
-            final harness = switch (entry.key) {
-              'paused' => QiyamHarness(night: kQiyamUnavailable),
-              'no saved location' => QiyamHarness(night: qiyamSetupRequired()),
-              _ => QiyamHarness(),
-            };
-            harness.repository.seeded['2026-11-10'] = qiyamRecord(
-              '2026-11-10',
-              note: 'a note',
-            );
-            harness.repository.seeded['2026-11-09'] = qiyamRecord(
-              '2026-11-09',
-              performed: false,
-            );
-            if (entry.key == 'streak failed and history error') {
-              harness.repository
-                ..failStreak = true
-                ..failHistory = true;
-            }
-            await harness.pump(
-              tester,
-              harness.buildCubit(),
-              locale: locale,
-              brightness: brightness,
-              size: const Size(320, 900),
-              textScale: 2.0,
-              onOpenPrayerSetup: () {},
-            );
-            await entry.value(tester, harness);
-            expect(tester.takeException(), isNull);
-          });
-        }
+            harness.buildCubit(),
+            locale: locale,
+            size: const Size(320, 900),
+            textScale: 2.0,
+            onOpenPrayerSetup: () {},
+          );
+          await entry.value(tester, harness);
+          expect(tester.takeException(), isNull);
+        });
       }
     }
   });

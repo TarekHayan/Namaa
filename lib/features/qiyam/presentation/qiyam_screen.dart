@@ -203,7 +203,7 @@ final class _QiyamPage extends StatelessWidget {
     ];
 
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: colors.clear,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {

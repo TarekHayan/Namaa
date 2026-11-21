@@ -7,7 +7,7 @@ import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 import '../theme/app_world_theme.dart';
 import 'app_button.dart';
-import 'app_world_motif.dart';
+import 'app_world_atmosphere.dart';
 
 /// One tool listed on a world's welcome.
 @immutable
@@ -18,7 +18,7 @@ final class AppWorldWelcomeTool {
   final String label;
 }
 
-/// The one-time welcome of a world: its motif, icon and name, one sentence on
+/// The one-time welcome of a world: its atmosphere, icon and name, one sentence on
 /// what lives there, its tools in a row, then «ابدأ» and «تخطٍّ». Both actions
 /// call [onDone]; the caller records that the welcome was seen.
 class AppWorldWelcome extends StatelessWidget {
@@ -52,7 +52,9 @@ class AppWorldWelcome extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(child: ColoredBox(color: colors.accentSoft)),
-          const Positioned.fill(child: AppWorldMotif()),
+          const Positioned.fill(
+            child: AppWorldAtmosphere(fade: double.maxFinite, scene: true),
+          ),
           SafeArea(
             child: Center(
               child: SingleChildScrollView(

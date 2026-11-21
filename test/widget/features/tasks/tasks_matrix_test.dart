@@ -60,13 +60,11 @@ void main() {
     WidgetTester tester, {
     Size size = _phone,
     Locale locale = const Locale('en'),
-    bool dark = false,
     double textScale = 1,
   }) => harness.pump(
     tester,
     size: size,
     locale: locale,
-    dark: dark,
     textScale: textScale,
     view: TasksView.matrix,
   );
@@ -932,50 +930,46 @@ void main() {
 
   group('layout and appearance', () {
     for (final locale in const <Locale>[Locale('en'), Locale('ar')]) {
-      for (final dark in const <bool>[false, true]) {
-        for (final size in const <Size>[_phone, _tablet]) {
-          matrixTest('${locale.languageCode} ${dark ? 'dark' : 'light'} '
-              '${size.width.round()} px: lays out with the right direction', (
-            tester,
-          ) async {
-            harness.repository.replace(<Task>[
-              ...spread(),
-              testTask(
-                id: 'late',
-                title: locale.languageCode == 'ar' ? 'مهمة متأخرة' : 'Late',
-                scheduledDate: DateTime(2026, 10, 5),
-              ),
-            ]);
-            await pumpMatrix(tester, size: size, locale: locale, dark: dark);
+      for (final size in const <Size>[_phone, _tablet]) {
+        matrixTest('${locale.languageCode} '
+            '${size.width.round()} px: lays out with the right direction', (
+          tester,
+        ) async {
+          harness.repository.replace(<Task>[
+            ...spread(),
+            testTask(
+              id: 'late',
+              title: locale.languageCode == 'ar' ? 'مهمة متأخرة' : 'Late',
+              scheduledDate: DateTime(2026, 10, 5),
+            ),
+          ]);
+          await pumpMatrix(tester, size: size, locale: locale);
 
-            final first = find.byKey(
-              size == _phone
-                  ? matrixTileKey(_doFirst)
-                  : matrixCardKey(_doFirst),
-            );
-            final second = find.byKey(
-              size == _phone
-                  ? matrixTileKey(_schedule)
-                  : matrixCardKey(_schedule),
-            );
-            final rtl = locale.languageCode == 'ar';
-            expect(
-              Directionality.of(tester.element(first)),
-              rtl ? TextDirection.rtl : TextDirection.ltr,
-            );
-            // The first priority sits at the start of the line.
-            expect(
-              tester.getCenter(first).dx < tester.getCenter(second).dx,
-              !rtl,
-            );
+          final first = find.byKey(
+            size == _phone ? matrixTileKey(_doFirst) : matrixCardKey(_doFirst),
+          );
+          final second = find.byKey(
+            size == _phone
+                ? matrixTileKey(_schedule)
+                : matrixCardKey(_schedule),
+          );
+          final rtl = locale.languageCode == 'ar';
+          expect(
+            Directionality.of(tester.element(first)),
+            rtl ? TextDirection.rtl : TextDirection.ltr,
+          );
+          // The first priority sits at the start of the line.
+          expect(
+            tester.getCenter(first).dx < tester.getCenter(second).dx,
+            !rtl,
+          );
+          expect(tester.takeException(), isNull);
+
+          if (size == _phone) {
+            await openQuadrant(tester, _doFirst);
             expect(tester.takeException(), isNull);
-
-            if (size == _phone) {
-              await openQuadrant(tester, _doFirst);
-              expect(tester.takeException(), isNull);
-            }
-          });
-        }
+          }
+        });
       }
     }
 

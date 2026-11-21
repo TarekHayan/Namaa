@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
-import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/widgets/app_menu_button.dart';
 import 'package:namma_project/app/widgets/app_new_button.dart';
@@ -11,7 +10,7 @@ import 'package:namma_project/app/widgets/app_swatch_picker.dart';
 import '../../../support/shared_widget_harness.dart';
 
 void main() {
-  for (final (name, brightness, direction) in kSharedMatrix) {
+  for (final (name, direction) in kSharedMatrix) {
     testWidgets('the new button taps and keeps a 48 px target ($name)', (
       tester,
     ) async {
@@ -25,7 +24,6 @@ void main() {
             onTap: () => taps++,
           ),
         ),
-        brightness: brightness,
         direction: direction,
       );
       expect(find.text('New map'), findsOneWidget);
@@ -52,7 +50,6 @@ void main() {
             onChanged: changes.add,
           ),
         ),
-        brightness: brightness,
         direction: direction,
       );
       expect(find.text('Search maps'), findsOneWidget);
@@ -81,13 +78,12 @@ void main() {
               for (var i = 0; i < 3; i++)
                 AppSwatch(
                   key: Key('swatch_$i'),
-                  color: AppMapColors.swatches[i].of(brightness),
+                  color: AppColors.home.mapNodes[i],
                   label: 'Color $i',
                 ),
             ],
           ),
         ),
-        brightness: brightness,
         direction: direction,
       );
       expect(find.bySemanticsLabel('Color 2'), findsOneWidget);
@@ -118,7 +114,6 @@ void main() {
             ],
           ),
         ),
-        brightness: brightness,
         direction: direction,
       );
       await tester.tap(find.byKey(const Key('menu')));
@@ -127,8 +122,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(chosen, 'first');
       expect(
-        AppColors.of(tester.element(find.byKey(const Key('menu')))).brightness,
-        brightness,
+        AppColors.of(tester.element(find.byKey(const Key('menu')))),
+        AppColors.home,
       );
     });
   }

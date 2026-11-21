@@ -19,6 +19,7 @@ import '../theme/app_world_theme.dart';
 import '../widgets/app_full_screen.dart';
 import '../widgets/app_navigation.dart';
 import '../widgets/app_sheets.dart';
+import '../widgets/app_world_atmosphere.dart';
 import '../widgets/app_world_header.dart';
 import 'app_frame_destinations.dart';
 
@@ -230,15 +231,18 @@ class _AppFrameState extends State<AppFrame> {
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) widget.onWorld(AppFrameDestinations.worlds.first);
         },
-        child: ValueListenableBuilder<int>(
-          valueListenable: _fullScreen,
-          builder: (context, fullScreen, _) => LayoutBuilder(
-            builder: (context, constraints) {
-              final page = AppWorldTheme(
-                world: world.world,
-                child: _PageArea(
+        // The navigation takes the current world's base too, so the whole
+        // window changes with the world, not only the page.
+        child: AppWorldTheme(
+          world: world.world,
+          child: ValueListenableBuilder<int>(
+            valueListenable: _fullScreen,
+            builder: (context, fullScreen, _) => LayoutBuilder(
+              builder: (context, constraints) {
+                final page = _PageArea(
                   world: world,
                   location: widget.location,
+                  atmosphere: fullScreen == 0,
                   showHeader:
                       fullScreen == 0 &&
                       (AppLayout.navigationFor(constraints.maxWidth) !=
@@ -246,38 +250,17 @@ class _AppFrameState extends State<AppFrame> {
                           _collapsed),
                   onTab: _selectTab,
                   child: widget.child,
-                ),
-              );
-              if (fullScreen > 0) return page;
-              return switch (AppLayout.navigationFor(constraints.maxWidth)) {
-                AppNavigationLayout.bottomBar => Scaffold(
-                  body: page,
-                  bottomNavigationBar: AppBottomBar(
-                    key: kFrameBottomBarKey,
-                    selectedIndex: AppFrameDestinations.worlds.indexOf(world),
-                    items: [
-                      for (final entry in AppFrameDestinations.worlds)
-                        _worldItem(copy, entry),
-                      AppNavItem(
-                        key: kFrameMoreKey,
-                        label: copy.dashboardMore,
-                        icon: AppIcons.more,
-                        world: AppWorld.home,
-                        onTap: () => _openMore(context),
-                      ),
-                    ],
-                  ),
-                ),
-                AppNavigationLayout.rail => Row(
-                  children: [
-                    AppNavRail(
-                      key: kFrameRailKey,
+                );
+                if (fullScreen > 0) return page;
+                return switch (AppLayout.navigationFor(constraints.maxWidth)) {
+                  AppNavigationLayout.bottomBar => Scaffold(
+                    body: page,
+                    bottomNavigationBar: AppBottomBar(
+                      key: kFrameBottomBarKey,
                       selectedIndex: AppFrameDestinations.worlds.indexOf(world),
                       items: [
                         for (final entry in AppFrameDestinations.worlds)
                           _worldItem(copy, entry),
-                      ],
-                      trailing: [
                         AppNavItem(
                           key: kFrameMoreKey,
                           label: copy.dashboardMore,
@@ -287,17 +270,40 @@ class _AppFrameState extends State<AppFrame> {
                         ),
                       ],
                     ),
-                    Expanded(child: page),
-                  ],
-                ),
-                AppNavigationLayout.sideBar => Row(
-                  children: [
-                    _sideBar(context, copy, world),
-                    Expanded(child: page),
-                  ],
-                ),
-              };
-            },
+                  ),
+                  AppNavigationLayout.rail => Row(
+                    children: [
+                      AppNavRail(
+                        key: kFrameRailKey,
+                        selectedIndex: AppFrameDestinations.worlds.indexOf(
+                          world,
+                        ),
+                        items: [
+                          for (final entry in AppFrameDestinations.worlds)
+                            _worldItem(copy, entry),
+                        ],
+                        trailing: [
+                          AppNavItem(
+                            key: kFrameMoreKey,
+                            label: copy.dashboardMore,
+                            icon: AppIcons.more,
+                            world: AppWorld.home,
+                            onTap: () => _openMore(context),
+                          ),
+                        ],
+                      ),
+                      Expanded(child: page),
+                    ],
+                  ),
+                  AppNavigationLayout.sideBar => Row(
+                    children: [
+                      _sideBar(context, copy, world),
+                      Expanded(child: page),
+                    ],
+                  ),
+                };
+              },
+            ),
           ),
         ),
       ),
@@ -435,6 +441,7 @@ class _PageArea extends StatelessWidget {
     required this.world,
     required this.location,
     required this.showHeader,
+    required this.atmosphere,
     required this.onTab,
     required this.child,
   });
@@ -442,6 +449,9 @@ class _PageArea extends StatelessWidget {
   final AppFrameWorld world;
   final String location;
   final bool showHeader;
+
+  /// The world's light and symbols show behind the header and the page top.
+  final bool atmosphere;
   final void Function(AppFrameTab tab) onTab;
   final Widget child;
 
@@ -452,40 +462,57 @@ class _PageArea extends StatelessWidget {
     final header = showHeader && world.world != AppWorld.home;
     final tabs = world.tabs;
     final selected = tabs.indexWhere((tab) => tab.route == location);
+    // The pattern reaches the header and tabs, then a little below them, so it
+    // is gone before the page's content.
+    final top = MediaQuery.paddingOf(context).top;
+    final headerBlock =
+        top +
+        AppLayout.worldHeaderHeight +
+        (header && tabs.isNotEmpty ? AppLayout.worldTabsHeight : 0);
+    final fade = headerBlock + colors.atmosphere.fadeBelowHeader;
     return Material(
       color: colors.background,
-      child: Column(
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          if (header) ...[
-            SafeArea(
-              bottom: false,
-              child: AppWorldHeader(
-                key: kFrameWorldHeaderKey,
-                worldName: world.name(copy),
-              ),
+          if (atmosphere)
+            Positioned.fill(
+              child: AppWorldAtmosphere(fade: fade, scene: header),
             ),
-            if (tabs.isNotEmpty)
-              AppWorldTabs(
-                selectedIndex: selected,
-                onSelected: (index) => onTab(tabs[index]),
-                tabs: [
-                  for (final tab in tabs)
-                    AppWorldTab(
-                      key: tab.key,
-                      label: tab.tabLabel(copy),
-                      soonLabel: tab.soon ? copy.dashboardComingSoon : null,
-                    ),
-                ],
+          Column(
+            children: [
+              if (header) ...[
+                SafeArea(
+                  bottom: false,
+                  child: AppWorldHeader(
+                    key: kFrameWorldHeaderKey,
+                    worldName: world.name(copy),
+                  ),
+                ),
+                if (tabs.isNotEmpty)
+                  AppWorldTabs(
+                    selectedIndex: selected,
+                    onSelected: (index) => onTab(tabs[index]),
+                    tabs: [
+                      for (final tab in tabs)
+                        AppWorldTab(
+                          key: tab.key,
+                          label: tab.tabLabel(copy),
+                          soonLabel: tab.soon ? copy.dashboardComingSoon : null,
+                        ),
+                    ],
+                  ),
+              ],
+              Expanded(
+                child: header
+                    ? MediaQuery.removePadding(
+                        context: context,
+                        removeTop: true,
+                        child: child,
+                      )
+                    : child,
               ),
-          ],
-          Expanded(
-            child: header
-                ? MediaQuery.removePadding(
-                    context: context,
-                    removeTop: true,
-                    child: child,
-                  )
-                : child,
+            ],
           ),
         ],
       ),

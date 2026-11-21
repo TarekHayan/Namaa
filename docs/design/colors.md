@@ -1,72 +1,134 @@
-# Namaa colors and the worlds
+# Namaa colors, the theme and the worlds
 
-Approved in Claude Design on 2026-11-19 (the "Worlds" canvas). Every color
-lives in two files and nowhere else:
+Approved in Claude Design on 2026-11-19 (the "Worlds" canvas) and finished on
+2026-11-21 (the «نماء» theme and the atmosphere canvas). The owner decided on
+2026-11-21 that the app shows **one active theme with fixed colors**, the
+default «نماء». It does not follow the device's light or dark appearance and
+has no appearance setting; the old stored value is ignored.
 
-- `lib/app/theme/app_colors.dart`: the neutral base shared by every world
-  (backgrounds, surfaces, text, borders, semantic colors, elevation).
-- `lib/app/theme/app_world.dart`: each world's accent palette.
+Every color lives in one place and nowhere else:
+
+- `lib/app/theme/namaa_theme.dart`: `NamaaTheme`, the theme as a constant
+  object. For every world it holds the page base and the accent family; plus
+  the semantic colors, the elevations, the ten map node colors and the
+  atmosphere parameters.
+- `lib/app/theme/app_colors.dart`: `AppColors`, the tokens of the active theme
+  for one world. It resolves a `NamaaTheme` and a world.
 
 Widgets read `AppColors.of(context)` and use a token by name. A page inside
-`AppWorldTheme(world: …)` gets its world's accent automatically, in the
-`App*` widgets and in Material's own controls. Never write a hex value, a
-`Colors.*` constant or an alpha in a feature or shared widget.
+`AppWorldTheme(world: …)` gets its world's base and accent automatically, in
+the `App*` widgets and in Material's own controls. Never write a hex value, a
+`Colors.*` constant or an alpha in a feature or shared widget, and never branch
+on `Brightness`: Material's own brightness follows the theme's base
+(`NamaaTheme.materialBrightness`, read only in `AppTheme`).
+
+A second theme (a season, a special day, the «ليالي» proof on the canvas) is one
+more `NamaaTheme` object. It changes no screen. Themes are swapped, never
+blended.
 
 ## The worlds
 
-Each world feels like its own app inside Namaa. The base stays the same;
-only the accent set, the motif, the motion and the voice change.
+Each world is a place with its own deep color and light. Changing world glides
+the base over 300 ms (not with reduced motion). Screens outside the worlds
+(startup, checking the account) use Home's base.
 
 | World | Arabic | English | Holds |
 |---|---|---|---|
 | Home | «الرئيسية» | Home | the day across every world; Namaa's own green |
-| Achieve | «إنجاز» | Achieve | Tasks, the Eisenhower matrix, Habits, Mind maps; later Focus |
+| Achieve | «إنجاز» | Achieve | the overview, Tasks, the Eisenhower matrix, Habits, Mind maps; later Focus |
 | Serenity | «سكينة» | Serenity | Prayer, Quran, Adhkar, Qiyam, Counters |
 | Balance | «ميزان» | Balance | Finance (coming soon) |
 | Wellbeing | «عافية» | Wellbeing | Fitness (later; joins through «المزيد») |
 
-### Accent palettes
+## «نماء»: the base of each world
 
-| World | Light accent / text | Dark accent / text |
-|---|---|---|
-| Home | `#397054` / `#2E6148` | `#97CCAE` / `#ACDAC0` |
-| Achieve | `#336A88` / `#295B77` | `#92C6E5` / `#A8D5F0` |
-| Serenity | `#76557E` / `#67486D` | `#D2B0DA` / `#E0C2E7` |
-| Balance | `#77602D` / `#675223` | `#D3BB8A` / `#E0CBA1` |
-| Wellbeing | `#885346` / `#77473A` | `#E7AEA0` / `#F2C1B4` |
+Four steps in each world, with the same lightness steps in every world (OKLCH
+0.235 / 0.275 / 0.315 / 0.36), so no world stands out from another.
 
-Soft fills are the accent at 12% (light) or 16% (dark); progress tracks at 16%
-or 20%. Text on a filled accent is white in light and `#050805` in dark. Every
-accent passes 4.5:1 on its surface and against its on-accent color.
+| World | Page | Surface 1 | Surface 2 | Surface 3 | Text | Text 2 | Text 3 |
+|---|---|---|---|---|---|---|---|
+| Home | `#0D2318` | `#162D21` | `#1F382B` | `#294436` | `#F4F8F5` | `#C8D4CD` | `#AEBBB3` |
+| Achieve | `#0B212D` | `#132B38` | `#1C3543` | `#274150` | `#F3F7FA` | `#C7D3DA` | `#ADBAC1` |
+| Serenity | `#261829` | `#302233` | `#3B2B3E` | `#47364B` | `#F8F6F9` | `#D6CED8` | `#BDB4BF` |
+| Balance | `#261D08` | `#302611` | `#3B3019` | `#473C23` | `#F8F7F3` | `#D6D0C5` | `#BDB7AB` |
+| Wellbeing | `#2D1812` | `#38211B` | `#432A24` | `#51352E` | `#FAF6F4` | `#DBCDCA` | `#C3B4B0` |
 
-The accents share one lightness and a calm saturation so no world shouts. The
-semantic colors stay saturated (error red, warning amber) so they never read as
-a world; information is a neutral slate for the same reason.
+Borders are white 11%, strong borders white 20%. Every text token reads at 4.5:1
+or better on every surface of every world (the lowest is 4.7:1); a test
+(`test/unit/app/theme/namaa_theme_test.dart`) checks this for all five worlds.
 
-## Neutral base
+### Accent families
 
-| Role | Light | Dark |
-| --- | --- | --- |
-| Background | `#F8FAF8` | `#050805` |
-| Surface | `#FFFFFF` | `#0A0F0C` |
-| Surface 2 / 3 | `#F0F4F1` / `#E7EDE9` | `#111A14` / `#16211A` |
-| Text | `#0D1410` | `#FFFFFF` |
-| Text 2 | `#374151` | white 72% |
-| Text 3 (muted) | `#4B5563` | white 56% |
-| Border / strong border | black 8% / 16% | white 10% / 18% |
-| Warning / warning text | `#D97706` / `#B45309` | `#F59E0B` / `#FBBF24` |
-| Error / error text | `#DC2626` / `#B91C1C` | `#EF4444` / `#F87171` |
-| Information | `#475569` | `#94A3B8` |
-| Scrim | `#0D1410` 42% | black 66% |
+| World | Accent | Strong | Text on the base |
+|---|---|---|---|
+| Home | `#97CCAE` | `#C5E8D4` | `#ACDAC0` |
+| Achieve | `#92C6E5` | `#C2E4F8` | `#A8D5F0` |
+| Serenity | `#D2B0DA` | `#ECD5F1` | `#E0C2E7` |
+| Balance | `#D3BB8A` | `#ECDCBD` | `#E0CBA1` |
+| Wellbeing | `#E7AEA0` | `#FAD4CA` | `#F2C1B4` |
+
+Soft fills are the accent at 16%; progress tracks at 20%. Text on a filled
+accent is `#050805`. The accents share one lightness and a calm saturation so
+no world shouts. The semantic colors stay saturated (error red, warning amber)
+so they never read as a world; information is a neutral slate for the same
+reason.
+
+## Semantic colors (shared by every world)
+
+| Role | Value |
+|---|---|
+| Warning / warning text / soft | `#F59E0B` / `#FBBF24` / amber 14% |
+| Error fill / error text / soft | `#DC2626` / `#FCA5A5` / red 14% |
+| Text on an error fill | `#FFFFFF` |
+| Information / information text / soft | `#94A3B8` / `#CBD5E1` / slate 14% |
+| Scrim | black 66% |
+| Skeleton | white 8% |
+
+## Map node colors
+
+One value per color, the ten idea colors in their fixed order: sea `#92C6E5`,
+plum `#D2B0DA`, sand `#D3BB8A`, clay `#E7AEA0`, green `#97CCAE`, slate
+`#A9B8C6`, rose `#E3A9BB`, moss `#BFCB8F`, indigo `#AEB4E6`, umber `#CDBBA3`.
+What a map saves for a color is unchanged (`AppMapColors.stored`); the theme
+decides how it is drawn.
 
 ## Elevation
 
-Neutral shadows, no accent glow:
+Neutral shadows, no accent glow. A resting card carries none: the border does.
 
-| Token | Light | Dark |
-|---|---|---|
-| `cardShadow` (e1, resting) | 0 1 2, `#0D1410` 6% | none: the border carries it |
-| `raisedShadow` (e2, menus, dragged card) | 0 4 16, `#0D1410` 10% | 0 4 16, black 50% |
-| `overlayShadow` (e3, sheets, dialogs) | 0 12 32, `#0D1410` 16% | 0 12 32, black 60% |
+| Token | Value |
+|---|---|
+| `cardShadow` (e1, resting) | none |
+| `raisedShadow` (e2, menus, dragged card) | 0 4 16, black 50% |
+| `overlayShadow` (e3, sheets, dialogs) | 0 12 32, black 60% |
 
 `focusRing` is a 2 px surface gap and a 4 px ring in the world accent.
+
+## The atmosphere
+
+The world is felt, not only seen. The frame draws, behind every world page:
+
+- **A light from above** in the world's accent: 22% at the top edge, 9% half
+  way down, none at the end of its reach.
+- **A pattern of the world's symbols** at 14% at its strongest, fading out
+  about 96 px below the header and tabs, so it is gone before the list. Achieve
+  scatters a check, a flag, a calendar and steps; the other worlds have their
+  own four symbols. It mirrors in right-to-left.
+- **A touch of the world's scene** at the end of the header, fading toward the
+  title (55%).
+
+The three layers are drawn once by `AppWorldAtmosphere`; the page's `Scaffold`
+uses `AppColors.clear` so they show through. Lists, sheets, menus, dialogs and
+the map editor stay plain. Empty states and celebrations show the full scene
+(`AppWorldScene`); with reduced motion the entrance and the celebration are
+replaced by their final state.
+
+## Contrast rules
+
+- Text, icons that carry meaning and the keyboard focus ring: 4.5:1 or better
+  against the surface they sit on.
+- The atmosphere is decoration: it is hidden from screen readers and is never
+  under text at a strength that lowers a text token below 4.5:1 (the worst
+  case on the canvas, Text 2 over the pattern at its peak with the glow, is
+  5.0:1).
+- Touch targets are 48 px.

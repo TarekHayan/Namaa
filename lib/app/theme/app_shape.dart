@@ -138,6 +138,17 @@ abstract final class AppSizes {
   static const double worldTile = 36;
   static const double worldTileLg = 48;
 
+  /// The check disc inside a cover's progress chip.
+  static const double chipDot = 22;
+
+  /// The heights of the overview's skeleton cards while it loads.
+  static const List<double> overviewSkeleton = [236, 200, 120];
+
+  /// The scene of an empty state (an empty list, a finished day), in place of
+  /// an icon badge.
+  static const double emptySceneWidth = 240;
+  static const double emptySceneHeight = 160;
+
   /// The drag handle at the top of a bottom sheet.
   static const double sheetHandleWidth = 40;
   static const double sheetHandleHeight = 4;

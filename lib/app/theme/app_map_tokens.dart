@@ -1,49 +1,39 @@
-/// The mind map canvas tokens: the ten idea colors (a light and a dark value
-/// each), how a saved color resolves to them, and the canvas sizes.
+/// The mind map canvas tokens: how a saved idea color resolves to one of the
+/// ten idea colors, and the canvas sizes.
 ///
-/// Like the other theme files, this is the only place these values are
-/// written; the canvas and the sheets use them by name.
+/// The ten colors themselves belong to the theme (`NamaaTheme.mapNodes`, read
+/// through `AppColors.mapNodes`). Like the other theme files, this is the only
+/// place the rest of these values is written; the canvas and the sheets use
+/// them by name.
 library;
 
 import 'package:flutter/widgets.dart';
 
-/// One of the ten idea colors, with the value used on a light page and the
-/// one used on a dark page.
-@immutable
-final class AppMapSwatch {
-  const AppMapSwatch({required this.light, required this.dark});
+import 'app_colors.dart';
 
-  final Color light;
-  final Color dark;
-
-  /// The color for a page of [brightness].
-  Color of(Brightness brightness) =>
-      brightness == Brightness.dark ? dark : light;
-
-  /// The value a new choice of this swatch stores: the light value.
-  int get storedArgb => light.toARGB32();
-}
-
-/// The ten idea colors in their fixed order: sea, plum, sand, clay, green,
-/// slate, rose, moss, indigo and umber. The order is the contract with the
-/// palette of earlier maps ([legacyArgb]) and with the picker.
+/// The ten idea colors' identities in their fixed order: sea, plum, sand, clay,
+/// green, slate, rose, moss, indigo and umber. The order is the contract with
+/// the palette of earlier maps ([legacyArgb]), with the picker and with the
+/// theme's `mapNodes`.
 abstract final class AppMapColors {
-  static const List<AppMapSwatch> swatches = [
-    AppMapSwatch(light: Color(0xFF336A88), dark: Color(0xFF92C6E5)),
-    AppMapSwatch(light: Color(0xFF76557E), dark: Color(0xFFD2B0DA)),
-    AppMapSwatch(light: Color(0xFF77602D), dark: Color(0xFFD3BB8A)),
-    AppMapSwatch(light: Color(0xFF885346), dark: Color(0xFFE7AEA0)),
-    AppMapSwatch(light: Color(0xFF397054), dark: Color(0xFF97CCAE)),
-    AppMapSwatch(light: Color(0xFF4B5D6E), dark: Color(0xFFA9B8C6)),
-    AppMapSwatch(light: Color(0xFF8A4F62), dark: Color(0xFFE3A9BB)),
-    AppMapSwatch(light: Color(0xFF5A6B34), dark: Color(0xFFBFCB8F)),
-    AppMapSwatch(light: Color(0xFF4E568C), dark: Color(0xFFAEB4E6)),
-    AppMapSwatch(light: Color(0xFF6F5F4B), dark: Color(0xFFCDBBA3)),
+  /// The value a pick of each idea color stores. It is the value maps have
+  /// always saved for the color; the theme decides how it is drawn.
+  static const List<int> stored = [
+    0xFF336A88,
+    0xFF76557E,
+    0xFF77602D,
+    0xFF885346,
+    0xFF397054,
+    0xFF4B5D6E,
+    0xFF8A4F62,
+    0xFF5A6B34,
+    0xFF4E568C,
+    0xFF6F5F4B,
   ];
 
   /// The ten colors earlier maps stored (emerald, forest, sage, mint, teal,
-  /// blue, purple, amber, rose, neutral). Each draws as the swatch at the same
-  /// position; the saved value is never rewritten.
+  /// blue, purple, amber, rose, neutral). Each draws as the idea color at the
+  /// same position; the saved value is never rewritten.
   static const List<int> legacyArgb = [
     0xff10b981,
     0xff059669,
@@ -58,30 +48,28 @@ abstract final class AppMapColors {
   ];
 
   /// The slate that older maps stored as their default connection color; it
-  /// draws as the first swatch, like the first legacy color.
+  /// draws as the first idea color, like the first legacy color.
   static const int legacyConnectionSlate = 0xff64748b;
 
-  /// The position (0 to 9) of the swatch a saved [argb] stands for, or null
-  /// for a color this palette does not know.
+  /// The position (0 to 9) of the idea color a saved [argb] stands for, or
+  /// null for a color this palette does not know.
   static int? indexOf(int argb) {
     final legacy = legacyArgb.indexOf(argb);
     if (legacy >= 0) return legacy;
     if (argb == legacyConnectionSlate) return 0;
-    for (var i = 0; i < swatches.length; i++) {
-      if (swatches[i].storedArgb == argb) return i;
-    }
-    return null;
+    final current = stored.indexOf(argb);
+    return current >= 0 ? current : null;
   }
 
-  /// The color to draw for a saved [argb] on a page of [brightness]. A color
+  /// The color to draw for a saved [argb] in the theme of [colors]. A color
   /// outside the palette draws as it is.
-  static Color resolve(int argb, Brightness brightness) {
+  static Color resolve(int argb, AppColors colors) {
     final index = indexOf(argb);
-    return index == null ? Color(argb) : swatches[index].of(brightness);
+    return index == null ? Color(argb) : colors.mapNodes[index];
   }
 
-  /// The value a pick of the swatch at [index] stores.
-  static int storedArgb(int index) => swatches[index].storedArgb;
+  /// The value a pick of the idea color at [index] stores.
+  static int storedArgb(int index) => stored[index];
 }
 
 /// How an idea of one size is drawn.
@@ -178,10 +166,8 @@ abstract final class AppMapSizes {
   static const double selectionGap = 2;
   static const double selectionRing = 3;
 
-  /// How strongly the idea color tints the idea (light and dark pages), and a
-  /// glass idea's tint.
-  static const double tintLight = 0.12;
-  static const double tintDark = 0.2;
+  /// How strongly the idea color tints the idea, and a glass idea's tint.
+  static const double tint = 0.2;
   static const double glassTint = 0.08;
 
   /// The opacity of a finished idea, of the idea being dragged and of a

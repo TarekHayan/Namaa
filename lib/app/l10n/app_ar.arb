@@ -16,17 +16,12 @@
   "todayOutdated": "المعلومات المعروضة قديمة. حاول مجددًا لتحديثها.",
   "todayPreferences": "التفضيلات",
   "todayLanguage": "اللغة",
-  "todayAppearance": "المظهر",
   "todayEnglish": "English",
   "todayArabic": "العربية",
-  "todaySystem": "حسب النظام",
-  "todayLight": "فاتح",
-  "todayDark": "داكن",
   "foundationReady": "نماء جاهز",
   "foundationBootstrapRecoverable": "تعذر إكمال بدء نماء. حاول مرة أخرى.",
   "foundationBootstrapBlocking": "تعذر بدء نماء بأمان.",
   "foundationLocaleRecoverable": "تعذر حفظ تفضيل اللغة.",
-  "foundationThemeRecoverable": "تعذر حفظ تفضيل المظهر.",
   "foundationRouteUnavailable": "هذا المسار غير متاح.",
   "foundationPlatformRecoverable": "تعذر التحقق من قدرة هذه المنصة.",
   "foundationGenericFailure": "يحتاج نماء إلى معالجة قبل المتابعة.",
@@ -1192,8 +1187,6 @@
   "frameNotFoundTitle": "لم نجد هذه الصفحة",
   "frameNotFoundBody": "ربما نُقلت أو لم تعد موجودة.",
   "frameBackHome": "العودة إلى الرئيسية",
-  "soonAchieveTitle": "نظرة عامة على إنجاز قريبًا",
-  "soonAchieveBody": "ملخص يومك في المهام والعادات في مكان واحد. لا شيء لتفعله هنا الآن.",
   "soonFocusTitle": "التركيز قريبًا",
   "soonFocusBody": "جلسات تركيز هادئة لمهامك. لا شيء لتفعله هنا الآن.",
   "soonQuranTitle": "القرآن قريبًا",
@@ -1201,5 +1194,40 @@
   "soonCountersTitle": "العدادات قريبًا",
   "soonCountersBody": "عدّادات التسبيح والأذكار الحرة. لا شيء لتفعله هنا الآن.",
   "soonBalanceTitle": "ميزان قريبًا",
-  "soonBalanceBody": "المصروفات والدخل والميزانيات في مكان واحد. لا شيء لتفعله هنا الآن."
+  "soonBalanceBody": "المصروفات والدخل والميزانيات في مكان واحد. لا شيء لتفعله هنا الآن.",
+  "overviewCoverLabel": "اليوم في «إنجاز»",
+  "overviewGreetingMorning": "صباح الخير",
+  "overviewGreetingEvening": "مساء الخير",
+  "overviewDatePattern": "EEEE d MMMM",
+  "overviewTasksChip": "{total, plural, =1{{done} من مهمة واحدة اليوم} =2{{done} من مهمتين اليوم} few{{done} من {total} مهام اليوم} many{{done} من {total} مهمة اليوم} other{{done} من {total} مهمة اليوم}}",
+  "@overviewTasksChip": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "overviewTodayTitle": "مهام اليوم",
+  "overviewAllTasks": "كل المهام",
+  "overviewNoOpenTasks": "لا مهام مفتوحة لليوم.",
+  "overviewCompleteTask": "إنجاز «{title}»",
+  "@overviewCompleteTask": {
+    "placeholders": {"title": {"type": "String"}}
+  },
+  "overviewOpenHabits": "فتح العادات",
+  "overviewLastMap": "آخر خريطة",
+  "overviewMapProgress": "{done} من {total} · {percent}%",
+  "@overviewMapProgress": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}, "percent": {"type": "int"}}
+  },
+  "overviewMapLabel": "آخر خريطة: {title}، {done} من {total}",
+  "@overviewMapLabel": {
+    "placeholders": {"title": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "overviewFocus": "تركيز",
+  "overviewNewTitle": "أهلًا بك في «إنجاز»",
+  "overviewNewBody": "مكان هادئ لمهامك وعاداتك. ابدأ بخطوة واحدة.",
+  "overviewFirstTask": "أضف مهمتك الأولى",
+  "overviewWhatHere": "ما ستجده في «إنجاز»",
+  "overviewIntroTasks": "ما تريد إنجازه اليوم وبعده.",
+  "overviewIntroHabits": "خطوات صغيرة تتكرر.",
+  "overviewIntroMaps": "أفكار كبيرة مقسّمة إلى فروع.",
+  "overviewLoading": "جارٍ تحميل النظرة العامة",
+  "overviewLoadFailed": "تعذر تحميل النظرة العامة."
 }

@@ -41,7 +41,7 @@ const String kMigrationRecoverableMessageKey =
 // Tables
 // ---------------------------------------------------------------------------
 
-/// Foundation application preferences (locale, appearance); non-secret only.
+/// Foundation application preferences (the locale); non-secret only.
 class FoundationPreferences extends Table {
   TextColumn get key => text()();
   TextColumn get value => text()();

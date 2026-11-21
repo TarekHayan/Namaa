@@ -16,17 +16,12 @@
   "todayOutdated": "Showing older information. Try again to update it.",
   "todayPreferences": "Preferences",
   "todayLanguage": "Language",
-  "todayAppearance": "Appearance",
   "todayEnglish": "English",
   "todayArabic": "العربية",
-  "todaySystem": "System",
-  "todayLight": "Light",
-  "todayDark": "Dark",
   "foundationReady": "Namaa is ready",
   "foundationBootstrapRecoverable": "Namaa could not finish starting. Please try again.",
   "foundationBootstrapBlocking": "Namaa could not start safely.",
   "foundationLocaleRecoverable": "Your language preference could not be saved.",
-  "foundationThemeRecoverable": "Your appearance preference could not be saved.",
   "foundationRouteUnavailable": "This route is unavailable.",
   "foundationPlatformRecoverable": "This platform capability could not be verified.",
   "foundationGenericFailure": "Namaa needs attention before it can continue.",
@@ -1198,8 +1193,6 @@
   "frameNotFoundTitle": "We couldn't find this page",
   "frameNotFoundBody": "It may have moved or no longer exists.",
   "frameBackHome": "Back to Home",
-  "soonAchieveTitle": "Achieve overview is coming soon",
-  "soonAchieveBody": "Your day's tasks and habits in one place. Nothing to do here yet.",
   "soonFocusTitle": "Focus is coming soon",
   "soonFocusBody": "Calm focus sessions for your tasks. Nothing to do here yet.",
   "soonQuranTitle": "Quran is coming soon",
@@ -1207,5 +1200,40 @@
   "soonCountersTitle": "Counters are coming soon",
   "soonCountersBody": "Tasbih and free dhikr counters. Nothing to do here yet.",
   "soonBalanceTitle": "Balance is coming soon",
-  "soonBalanceBody": "Expenses, income and budgets in one place. Nothing to do here yet."
+  "soonBalanceBody": "Expenses, income and budgets in one place. Nothing to do here yet.",
+  "overviewCoverLabel": "Today in Achieve",
+  "overviewGreetingMorning": "Good morning",
+  "overviewGreetingEvening": "Good evening",
+  "overviewDatePattern": "EEEE, d MMMM",
+  "overviewTasksChip": "{done} of {total, plural, =1{1 task} other{{total} tasks}} today",
+  "@overviewTasksChip": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "overviewTodayTitle": "Today’s tasks",
+  "overviewAllTasks": "All tasks",
+  "overviewNoOpenTasks": "No open tasks for today.",
+  "overviewCompleteTask": "Complete “{title}”",
+  "@overviewCompleteTask": {
+    "placeholders": {"title": {"type": "String"}}
+  },
+  "overviewOpenHabits": "Open habits",
+  "overviewLastMap": "Latest map",
+  "overviewMapProgress": "{done} of {total} · {percent}%",
+  "@overviewMapProgress": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}, "percent": {"type": "int"}}
+  },
+  "overviewMapLabel": "Latest map: {title}, {done} of {total}",
+  "@overviewMapLabel": {
+    "placeholders": {"title": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "overviewFocus": "Focus",
+  "overviewNewTitle": "Welcome to Achieve",
+  "overviewNewBody": "A calm place for your tasks and habits. Start with one step.",
+  "overviewFirstTask": "Add your first task",
+  "overviewWhatHere": "What you will find in Achieve",
+  "overviewIntroTasks": "What you want to get done, today and later.",
+  "overviewIntroHabits": "Small steps that repeat.",
+  "overviewIntroMaps": "Big ideas broken into branches.",
+  "overviewLoading": "Loading the overview",
+  "overviewLoadFailed": "The overview could not be loaded."
 }

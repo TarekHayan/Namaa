@@ -7,24 +7,24 @@ import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
 
 void main() {
-  test('text roles scale with width and preserve light/dark identity', () {
-    final narrow = AppTheme.forWidth(AppTheme.light, 320);
-    final desktop = AppTheme.forWidth(AppTheme.light, 1440);
+  test('text roles scale with width and keep the theme identity', () {
+    final narrow = AppTheme.forWidth(AppTheme.namaa, 320);
+    final desktop = AppTheme.forWidth(AppTheme.namaa, 1440);
     expect(
       narrow.textTheme.bodyMedium!.fontSize,
       lessThan(desktop.textTheme.bodyMedium!.fontSize!),
     );
     expect(narrow.textTheme.bodyMedium!.fontFamily, kProjectFontFamily);
-    expect(narrow.scaffoldBackgroundColor, AppColors.light.background);
-    expect(narrow.appBarTheme.backgroundColor, AppColors.light.background);
+    expect(narrow.scaffoldBackgroundColor, AppColors.home.background);
+    expect(narrow.appBarTheme.backgroundColor, AppColors.home.background);
     expect(
-      AppTheme.dark.appBarTheme.foregroundColor,
-      AppColors.dark.textPrimary,
+      AppTheme.namaa.appBarTheme.foregroundColor,
+      AppColors.home.textPrimary,
     );
   });
 
-  for (final theme in [AppTheme.light, AppTheme.dark]) {
-    testWidgets('shared buttons and status feedback work in both themes', (
+  for (final theme in [AppTheme.namaa]) {
+    testWidgets('shared buttons and status feedback work in the app theme', (
       tester,
     ) async {
       var presses = 0;
@@ -78,7 +78,7 @@ void main() {
     var retried = false;
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.light,
+        theme: AppTheme.namaa,
         home: Builder(
           builder: (context) => MediaQuery(
             data: MediaQuery.of(
@@ -104,7 +104,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.light,
+        theme: AppTheme.namaa,
         home: const Scaffold(body: AppStatusView.success(title: 'تم الحفظ')),
       ),
     );

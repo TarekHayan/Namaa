@@ -41,6 +41,17 @@ abstract final class AppLayout {
   static const double worldHeaderHeight = 56;
   static const double worldTabsHeight = 48;
 
+  /// The «إنجاز» overview: its widest column, its cover's height on a phone,
+  /// on a phone's first visit, in the middle and wide layouts, and the share
+  /// of the cover its text may take on a phone and when wide.
+  static const double overviewMaxWidth = 1040;
+  static const double overviewCoverPhone = 224;
+  static const double overviewCoverFirst = 300;
+  static const double overviewCoverMiddle = 248;
+  static const double overviewCoverWide = 268;
+  static const double overviewCoverTextPhone = 0.62;
+  static const double overviewCoverTextWide = 0.48;
+
   /// A small confirmation dialog's largest width.
   static const double compactDialogMaxWidth = 340;
 

@@ -8,16 +8,13 @@ import 'package:namma_project/app/widgets/app_dashed_border.dart';
 
 import '../../../support/shared_widget_harness.dart';
 
-AppColors _colors(Brightness brightness) =>
-    brightness == Brightness.dark ? AppColors.dark : AppColors.light;
-
 void main() {
   group('AppDashedBorder', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('paints dashes over its child without resizing it ($name)', (
         tester,
       ) async {
-        final color = _colors(brightness).primary;
+        final color = AppColors.home.primary;
         await pumpShared(
           tester,
           Align(
@@ -27,7 +24,6 @@ void main() {
               child: const SizedBox(width: 120, height: 60),
             ),
           ),
-          brightness: brightness,
           direction: direction,
         );
 
@@ -86,11 +82,11 @@ void main() {
   });
 
   group('drop targets', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('AppCard shows the soft fill and dashed outline ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           const AppCard(
@@ -98,7 +94,6 @@ void main() {
             dropTarget: true,
             child: SizedBox(width: 100, height: 60),
           ),
-          brightness: brightness,
           direction: direction,
         );
 
@@ -118,7 +113,6 @@ void main() {
         await pumpShared(
           tester,
           const AppCard(child: SizedBox(width: 100, height: 60)),
-          brightness: brightness,
           direction: direction,
         );
         expect(find.byType(AppDashedBorder), findsNothing);
@@ -127,7 +121,7 @@ void main() {
       testWidgets('AppChipButton shows the soft fill and dashes ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           const Align(
@@ -140,7 +134,6 @@ void main() {
               onTap: null,
             ),
           ),
-          brightness: brightness,
           direction: direction,
         );
 

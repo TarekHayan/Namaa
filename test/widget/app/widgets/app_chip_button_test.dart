@@ -7,9 +7,6 @@ import 'package:namma_project/app/widgets/app_chip_button.dart';
 
 import '../../../support/shared_widget_harness.dart';
 
-AppColors _colors(Brightness brightness) =>
-    brightness == Brightness.dark ? AppColors.dark : AppColors.light;
-
 BoxDecoration _pill(WidgetTester tester) =>
     tester
             .widget<Container>(
@@ -25,18 +22,17 @@ BoxDecoration _pill(WidgetTester tester) =>
 
 void main() {
   group('AppChipButton', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('draws the selected and the quiet look ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           const Align(
             alignment: AlignmentDirectional.topStart,
             child: AppChipButton(label: 'Today', selected: false, onTap: null),
           ),
-          brightness: brightness,
           direction: direction,
         );
         expect(_pill(tester).color, colors.surface);
@@ -52,7 +48,6 @@ void main() {
               count: '3',
             ),
           ),
-          brightness: brightness,
           direction: direction,
         );
         expect(_pill(tester).color, colors.accentSoft);
@@ -109,7 +104,7 @@ void main() {
     testWidgets('shows the focus ring while it has keyboard focus', (
       tester,
     ) async {
-      final colors = _colors(Brightness.light);
+      final colors = AppColors.home;
       await pumpShared(
         tester,
         AppChipButton(label: 'All', selected: false, onTap: () {}),

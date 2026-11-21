@@ -1,6 +1,6 @@
 /// Foundation presentation state contracts.
 ///
-/// Root bootstrap, failure, locale, theme, and synchronization status are
+/// Root bootstrap, failure, locale, and synchronization status are
 /// represented as states carrying localized message keys — never
 /// infrastructure error text
 /// (specs/001-namaa-foundation/contracts/application-boundaries.md,
@@ -14,9 +14,8 @@ const String kMessageKeyBootstrapBlocking = 'foundation.bootstrap.blocking';
 const String kMessageKeySyncRecoverable = 'foundation.sync.recoverable';
 const String kMessageKeyUnconfigured = 'foundation.composition.unconfigured';
 
-/// Provisional defaults until locale/theme use cases own restoration (US2/US3).
+/// Provisional default until the locale use case owns restoration (US2).
 const String kDefaultLanguageCode = 'en';
-const String kDefaultAppearanceMode = 'system';
 
 /// Root application state.
 sealed class FoundationState {
@@ -28,19 +27,15 @@ final class FoundationStartup extends FoundationState {
   const FoundationStartup();
 }
 
-/// Ready: locale, theme, and root-route readiness.
+/// Ready: locale and root-route readiness.
 final class FoundationReady extends FoundationState {
   const FoundationReady({
     required this.languageCode,
-    required this.appearanceMode,
     required this.rootRouteReady,
   });
 
   /// Supported locale code ('ar' or 'en').
   final String languageCode;
-
-  /// Supported appearance mode ('light', 'dark', or 'system').
-  final String appearanceMode;
 
   /// Whether the registered root route is ready.
   final bool rootRouteReady;

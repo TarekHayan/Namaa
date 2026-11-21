@@ -7,10 +7,10 @@ import '../theme/app_motion.dart';
 import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 import '../theme/app_world_theme.dart';
-import 'app_world_motif.dart';
+import 'app_world_atmosphere.dart';
 
-/// The cover at the top of a world's overview: the world's soft tint and
-/// motif, its icon tile and name, then a greeting in the world's voice and an
+/// The cover at the top of a world's overview: the world's soft tint, its
+/// pattern and a touch of its scene, its icon tile and name, then a greeting in the world's voice and an
 /// optional one-line summary. It fades in once when it first appears (not
 /// with reduced motion).
 ///
@@ -80,7 +80,12 @@ class _AppWorldCoverState extends State<AppWorldCover> {
             child: Stack(
               children: [
                 Positioned.fill(child: ColoredBox(color: colors.accentSoft)),
-                const Positioned.fill(child: AppWorldMotif()),
+                const Positioned.fill(
+                  child: AppWorldAtmosphere(
+                    fade: double.maxFinite,
+                    scene: true,
+                  ),
+                ),
                 Padding(
                   padding: EdgeInsets.all(wide ? AppSpacing.s8 : AppSpacing.s5),
                   child: Column(

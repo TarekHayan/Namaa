@@ -54,7 +54,6 @@ class TodayDashboardHeader extends StatelessWidget
   Widget build(BuildContext context) {
     final copy = FoundationLocalizations.of(context);
     final preview = DashboardPreviewData.standard;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final currentLang = Localizations.localeOf(context).languageCode;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final isCompact = dateRowHeight > 0 || textScale >= 1.25;
@@ -74,7 +73,7 @@ class TodayDashboardHeader extends StatelessWidget
           filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
           child: Container(
             decoration: BoxDecoration(
-              color: colors.background.withValues(alpha: isDark ? 0.72 : 0.78),
+              color: colors.background.withValues(alpha: 0.72),
               border: Border(
                 bottom: BorderSide(color: colors.border.withValues(alpha: 0.5)),
               ),
@@ -141,14 +140,10 @@ class TodayDashboardHeader extends StatelessWidget
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
               decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0x33451A03)
-                    : const Color(0xFFFFF7ED),
+                color: colors.warningSoft,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: isDark
-                      ? const Color(0x66F59E0B)
-                      : const Color(0xFFFFEDD5),
+                  color: colors.warning.withValues(alpha: 0.4),
                 ),
               ),
               child: Row(

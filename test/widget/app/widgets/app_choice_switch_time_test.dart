@@ -13,9 +13,6 @@ import 'package:namma_project/app/widgets/app_time_field.dart';
 import '../../../support/shared_widget_harness.dart';
 import '../../../support/time_dial_support.dart';
 
-AppColors _colors(Brightness brightness) =>
-    brightness == Brightness.dark ? AppColors.dark : AppColors.light;
-
 BoxDecoration _surface(WidgetTester tester, Finder owner) {
   final material = tester.widget<Material>(
     find.descendant(of: owner, matching: find.byType(Material)).first,
@@ -29,11 +26,11 @@ BoxDecoration _surface(WidgetTester tester, Finder owner) {
 
 void main() {
   group('AppChoiceChip', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('the selected choice takes the accent tokens ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         var picked = 0;
         await pumpShared(
           tester,
@@ -50,7 +47,6 @@ void main() {
                 ),
             ],
           ),
-          brightness: brightness,
           direction: direction,
         );
         final selected = _surface(tester, find.byKey(const Key('chip_4')));
@@ -103,11 +99,11 @@ void main() {
   });
 
   group('AppSwitchTile', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('toggles and takes its colors from tokens ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         var value = true;
         await pumpShared(
           tester,
@@ -119,7 +115,6 @@ void main() {
               switchKey: const Key('switch'),
             ),
           ),
-          brightness: brightness,
           direction: direction,
         );
         final theme = Theme.of(tester.element(find.byKey(const Key('switch'))));
@@ -233,14 +228,13 @@ void main() {
       onPicked: picks.add,
     );
 
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('shows the time left to right with a clock icon ($name)', (
         tester,
       ) async {
         await pumpShared(
           tester,
           SizedBox(width: 200, child: field(<TimeOfDay>[])),
-          brightness: brightness,
           direction: direction,
         );
         expect(find.text('13:05'), findsOneWidget);

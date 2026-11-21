@@ -80,7 +80,6 @@ void main() {
   Future<void> pumpPage(
     WidgetTester tester, {
     Locale locale = const Locale('en'),
-    Brightness brightness = Brightness.light,
     Size size = const Size(390, 1400),
     double textScale = 1,
     String? currentNight = '2026-11-11',
@@ -98,7 +97,7 @@ void main() {
         locale: locale,
         supportedLocales: FoundationLocalizations.supportedLocales,
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
-        theme: brightness == Brightness.dark ? AppTheme.dark : AppTheme.light,
+        theme: AppTheme.namaa,
         home: QiyamConflictsPage(
           conflicts: repository.watchConflicts('owner'),
           currentNight: currentNight,
@@ -241,22 +240,19 @@ void main() {
   });
 
   for (final locale in const [Locale('ar'), Locale('en')]) {
-    for (final brightness in Brightness.values) {
-      testWidgets('renders at 320 px and 200% without overflow - $locale '
-          '$brightness', (tester) async {
-        await openStore(tester);
-        await seedTonight(tester, note: 'a quiet night');
-        await pumpPage(
-          tester,
-          locale: locale,
-          brightness: brightness,
-          size: const Size(320, 900),
-          textScale: 2,
-        );
-        expect(tester.takeException(), isNull);
-        await closeStore(tester);
-      });
-    }
+    testWidgets('renders at 320 px and 200% without overflow - $locale '
+        '', (tester) async {
+      await openStore(tester);
+      await seedTonight(tester, note: 'a quiet night');
+      await pumpPage(
+        tester,
+        locale: locale,
+        size: const Size(320, 900),
+        textScale: 2,
+      );
+      expect(tester.takeException(), isNull);
+      await closeStore(tester);
+    });
   }
 
   testWidgets('the Arabic page uses the approved copy', (tester) async {
@@ -278,7 +274,7 @@ void main() {
         locale: const Locale('en'),
         supportedLocales: FoundationLocalizations.supportedLocales,
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
-        theme: AppTheme.light,
+        theme: AppTheme.namaa,
         home: Scaffold(
           body: QiyamConflictsRow(
             conflicts: repository.watchConflicts('owner'),

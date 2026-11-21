@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
+import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/app/widgets/app_full_screen.dart';
 import 'package:namma_project/features/adhkar/application/adhkar_catalog_port.dart';
 import 'package:namma_project/features/adhkar/domain/adhkar_clock.dart';
@@ -63,7 +64,6 @@ final class AdhkarHarness {
   Future<void> pump(
     WidgetTester tester, {
     Locale locale = const Locale('en'),
-    Brightness brightness = Brightness.light,
     Size size = const Size(400, 900),
     double textScale = 1.0,
     MyAdhkarCubit? myAdhkarCubit,
@@ -125,7 +125,7 @@ final class AdhkarHarness {
       );
     }
 
-    final theme = ThemeData(brightness: brightness, useMaterial3: true);
+    final theme = AppTheme.namaa;
     if (useRouter) {
       router = GoRouter(
         initialLocation: '/adhkar',

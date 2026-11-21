@@ -1,68 +1,50 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_icons.dart';
 
 void main() {
   group('idea colors', () {
-    test('there are ten, each with a light and a dark value', () {
-      expect(AppMapColors.swatches, hasLength(10));
+    final colors = AppColors.home;
+
+    test('there are ten, each stored once and drawn by the theme', () {
+      expect(AppMapColors.stored, hasLength(10));
+      expect(AppMapColors.stored.toSet(), hasLength(10));
       expect(AppMapColors.legacyArgb, hasLength(10));
-      for (final swatch in AppMapColors.swatches) {
-        expect(swatch.light, isNot(swatch.dark));
-      }
+      expect(colors.mapNodes, hasLength(10));
+      expect(colors.mapNodes.toSet(), hasLength(10));
     });
 
-    test('an old palette color draws as the swatch at the same position', () {
-      for (var i = 0; i < 10; i++) {
-        final legacy = AppMapColors.legacyArgb[i];
-        expect(AppMapColors.indexOf(legacy), i);
-        expect(
-          AppMapColors.resolve(legacy, Brightness.light),
-          AppMapColors.swatches[i].light,
-        );
-        expect(
-          AppMapColors.resolve(legacy, Brightness.dark),
-          AppMapColors.swatches[i].dark,
-        );
-      }
-    });
+    test(
+      'an old palette color draws as the idea color at the same position',
+      () {
+        for (var i = 0; i < 10; i++) {
+          final legacy = AppMapColors.legacyArgb[i];
+          expect(AppMapColors.indexOf(legacy), i);
+          expect(AppMapColors.resolve(legacy, colors), colors.mapNodes[i]);
+        }
+      },
+    );
 
-    test('the new light values map to themselves', () {
+    test('the stored values map to themselves', () {
       for (var i = 0; i < 10; i++) {
         final stored = AppMapColors.storedArgb(i);
         expect(AppMapColors.indexOf(stored), i);
-        expect(
-          AppMapColors.resolve(stored, Brightness.light),
-          AppMapColors.swatches[i].light,
-        );
-        expect(
-          AppMapColors.resolve(stored, Brightness.dark),
-          AppMapColors.swatches[i].dark,
-        );
+        expect(AppMapColors.resolve(stored, colors), colors.mapNodes[i]);
       }
     });
 
-    test('the old slate connection default draws as the first swatch', () {
+    test('the old slate connection default draws as the first idea color', () {
       expect(
-        AppMapColors.resolve(
-          AppMapColors.legacyConnectionSlate,
-          Brightness.light,
-        ),
-        AppMapColors.swatches.first.light,
+        AppMapColors.resolve(AppMapColors.legacyConnectionSlate, colors),
+        colors.mapNodes.first,
       );
     });
 
     test('an unknown color draws as it is', () {
-      expect(
-        AppMapColors.resolve(0xff123456, Brightness.light),
-        const Color(0xff123456),
-      );
-      expect(
-        AppMapColors.resolve(0xff123456, Brightness.dark),
-        const Color(0xff123456),
-      );
+      expect(AppMapColors.resolve(0xff123456, colors), const Color(0xff123456));
       expect(AppMapColors.indexOf(0xff123456), isNull);
     });
   });

@@ -300,7 +300,7 @@ void main() {
                 child: TodayProgressHero(
                   state: stateWith(section),
                   strings: resolveTodayStrings(context),
-                  colors: AppColors.light,
+                  colors: AppColors.home,
                   onOpenAdhkar: onAdhkar,
                   onOpenQiyam: onQiyam,
                 ),
@@ -490,7 +490,7 @@ void main() {
           Scaffold(
             body: SingleChildScrollView(
               child: TodayFocusReflectionCard(
-                colors: AppColors.light,
+                colors: AppColors.home,
                 adhkarQiyam: section,
                 onAdhkar: onAdhkar,
                 onQiyam: onQiyam,
@@ -591,7 +591,7 @@ void main() {
                             ),
                           ),
                           strings: resolveTodayStrings(context),
-                          colors: AppColors.light,
+                          colors: AppColors.home,
                         ),
                       ),
                       SizedBox(
@@ -604,7 +604,7 @@ void main() {
                         ),
                       ),
                       TodayFocusReflectionCard(
-                        colors: AppColors.light,
+                        colors: AppColors.home,
                         adhkarQiyam: TodaySection.available(reference()),
                         onAdhkar: () {},
                         onQiyam: () {},

@@ -17,6 +17,7 @@ import 'package:namma_project/app/widgets/app_search_field.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
+import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/features/mind_maps/application/map_editor_history.dart';
 import 'package:namma_project/features/mind_maps/application/map_graph_commands.dart';
@@ -82,11 +83,16 @@ class MapLibraryScreen extends StatefulWidget {
     required this.cubit,
     required this.ownerId,
     required this.stringsResolver,
+    this.openLatest,
   });
 
   final MapLibraryCubit cubit;
   final String ownerId;
   final MindMapsStringsResolver stringsResolver;
+
+  /// A request to open the first listed map (the most recently edited) in the
+  /// editor, as soon as the library has it. A new request opens it again.
+  final OpenLatestMapRequest? openLatest;
 
   @override
   State<MapLibraryScreen> createState() => _MapLibraryScreenState();
@@ -99,6 +105,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
   bool _showConflicts = false;
   bool _syncingVisible = false;
   Timer? _syncingTimer;
+  OpenLatestMapRequest? _handledRequest;
   final TextEditingController _search = TextEditingController();
 
   MindMapsStrings get _strings => widget.stringsResolver(context);
@@ -107,6 +114,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
   void initState() {
     super.initState();
     widget.cubit.load(widget.ownerId);
+    _consumeRequest(widget.cubit.state);
   }
 
   @override
@@ -118,6 +126,26 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
       _search.clear();
       widget.cubit.load(widget.ownerId);
     }
+    if (oldWidget.openLatest != widget.openLatest) {
+      _consumeRequest(widget.cubit.state);
+    }
+  }
+
+  void _consumeRequest(MapLibraryState state) {
+    final request = widget.openLatest;
+    if (request == null || identical(request, _handledRequest)) return;
+    if (state is! MapLibraryReady || state.ownerId != widget.ownerId) return;
+    if (state.searchText.isNotEmpty) {
+      // The latest map is the first of the whole library, not of a search.
+      _clearSearch();
+      return;
+    }
+    if (state.maps.isEmpty) return;
+    _handledRequest = request;
+    final id = state.maps.first.map.id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _editor == null) _openMap(id);
+    });
   }
 
   @override
@@ -188,7 +216,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
       stream: _editorSession,
       builder: (context, snapshot) {
         if (snapshot.data == null && !_editorRevoked) {
-          return ColoredBox(color: colors.background);
+          return ColoredBox(color: colors.clear);
         }
         if (snapshot.data?.status != CloudSessionStatus.signedIn ||
             snapshot.data?.accountId != widget.ownerId) {
@@ -196,7 +224,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
         }
         if (_editorRevoked) {
           return Scaffold(
-            backgroundColor: colors.background,
+            backgroundColor: colors.clear,
             body: AppStatusView.error(
               title: strings.signInRequired,
               actionLabel: strings.allMaps,
@@ -329,6 +357,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
   // State reactions --------------------------------------------------------
 
   void _onState(MapLibraryState state) {
+    _consumeRequest(state);
     if (state is! MapLibraryReady) return;
     // «جارٍ المزامنة…» only shows after a sync has lasted a while.
     if (state.syncStatus == MapSyncStatus.synchronizing) {
@@ -419,7 +448,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
   }
 
   Widget _frame(AppColors colors, Widget body) => Scaffold(
-    backgroundColor: colors.background,
+    backgroundColor: colors.clear,
     resizeToAvoidBottomInset: false,
     body: SafeArea(child: body),
   );

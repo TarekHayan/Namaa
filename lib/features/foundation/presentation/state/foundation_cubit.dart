@@ -31,7 +31,6 @@ class FoundationCubit extends Cubit<FoundationState> {
         success: (_) => emit(
           const FoundationReady(
             languageCode: kDefaultLanguageCode,
-            appearanceMode: kDefaultAppearanceMode,
             rootRouteReady: true,
           ),
         ),

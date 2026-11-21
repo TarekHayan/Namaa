@@ -42,7 +42,7 @@ final class AppNavItem {
 }
 
 AppColors _colorsOf(BuildContext context, AppWorld world) =>
-    AppColors.forWorld(world, AppColors.of(context).brightness);
+    AppColors.inWorld(context, world);
 
 /// The phone bottom bar: equal slots, 72 px high. The active slot's icon sits
 /// on its world's soft pill and its label turns bold in the world's accent.

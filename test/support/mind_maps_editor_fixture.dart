@@ -35,7 +35,6 @@ final class EditorFixture {
     WidgetTester tester, {
     Size size = const Size(390, 844),
     Locale locale = const Locale('en'),
-    bool dark = false,
     double textScale = 1,
     VoidCallback? onBack,
     Future<bool> Function(String, String)? onSubmitMap,
@@ -53,7 +52,6 @@ final class EditorFixture {
       ),
       size: size,
       locale: locale,
-      dark: dark,
       textScale: textScale,
     );
   }

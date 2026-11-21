@@ -107,14 +107,13 @@ final class TasksWidgetHarness {
   }
 
   /// Mounts the Tasks screen. [size] is the window, [locale] the language
-  /// ('ar' is right to left), [dark] the brightness and [textScale] the
+  /// ('ar' is right to left), [textScale] the
   /// user's text size.
   Future<void> pump(
     WidgetTester tester, {
     String? accountId = kTasksTestAccountA,
     Size size = const Size(390, 844),
     Locale locale = const Locale('en'),
-    bool dark = false,
     double textScale = 1,
     OwnerEntryIntent? entryIntent,
     TasksView view = TasksView.list,
@@ -131,7 +130,7 @@ final class TasksWidgetHarness {
     await tester.pumpWidget(
       MaterialApp(
         locale: locale,
-        theme: dark ? AppTheme.dark : AppTheme.light,
+        theme: AppTheme.namaa,
         supportedLocales: FoundationLocalizations.supportedLocales,
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
         home: AppWorldTheme(

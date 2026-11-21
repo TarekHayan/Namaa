@@ -461,33 +461,28 @@ void main() {
   });
 
   group('looks', () {
-    for (final dark in [false, true]) {
-      for (final locale in ['en', 'ar']) {
-        testWidgets('$locale ${dark ? 'dark' : 'light'} at 320 px and 200%', (
+    for (final locale in ['en', 'ar']) {
+      testWidgets('$locale at 320 px and 200%', (tester) async {
+        await fx.seed();
+        await fx.harness.link(fx.site.mapId, fx.site.contentId, 'task');
+        await fx.seed();
+        await fx.harness.sideLink(
+          fx.site.mapId,
+          fx.site.designId,
+          fx.site.contentId,
+        );
+        await fx.mount(
           tester,
-        ) async {
-          await fx.seed();
-          await fx.harness.link(fx.site.mapId, fx.site.contentId, 'task');
-          await fx.seed();
-          await fx.harness.sideLink(
-            fx.site.mapId,
-            fx.site.designId,
-            fx.site.contentId,
-          );
-          await fx.mount(
-            tester,
-            size: const Size(320, 640),
-            locale: Locale(locale),
-            dark: dark,
-            textScale: 2,
-          );
-          await openSheet(tester, fx.site.contentId);
-          await tester.ensureVisible(find.byKey(kMindMapAppearanceToggleKey));
-          await tester.tap(find.byKey(kMindMapAppearanceToggleKey));
-          await tester.pumpAndSettle();
-          expect(tester.takeException()?.toString(), isNull);
-        });
-      }
+          size: const Size(320, 640),
+          locale: Locale(locale),
+          textScale: 2,
+        );
+        await openSheet(tester, fx.site.contentId);
+        await tester.ensureVisible(find.byKey(kMindMapAppearanceToggleKey));
+        await tester.tap(find.byKey(kMindMapAppearanceToggleKey));
+        await tester.pumpAndSettle();
+        expect(tester.takeException()?.toString(), isNull);
+      });
     }
   });
 }

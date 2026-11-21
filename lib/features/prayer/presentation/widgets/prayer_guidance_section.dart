@@ -11,8 +11,7 @@ class PrayerGuidanceSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final copy = FoundationLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final colors = dark ? AppColors.dark : AppColors.light;
+    final colors = AppColors.of(context);
     final note = text.labelSmall?.copyWith(
       color: colors.textMuted,
       fontWeight: FontWeight.w400,
@@ -25,11 +24,7 @@ class PrayerGuidanceSection extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: colors.surface,
-        border: Border.all(
-          color: dark
-              ? Colors.white.withValues(alpha: 0.10)
-              : colors.success.withValues(alpha: 0.20),
-        ),
+        border: Border.all(color: colors.border),
         borderRadius: BorderRadius.circular(32),
       ),
       child: Column(

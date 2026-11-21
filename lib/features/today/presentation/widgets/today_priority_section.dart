@@ -35,11 +35,7 @@ class TodayPrioritySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeColors =
-        colors ??
-        (Theme.of(context).brightness == Brightness.dark
-            ? AppColors.dark
-            : AppColors.light);
+    final themeColors = colors ?? AppColors.of(context);
 
     return Container(
       key: kDashboardPriorityGroup,

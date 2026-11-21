@@ -836,40 +836,34 @@ void main() {
   });
 
   group('looks', () {
-    for (final dark in [false, true]) {
-      for (final locale in ['en', 'ar']) {
-        for (final size in const [Size(320, 640), Size(834, 1000)]) {
-          testWidgets(
-            '$locale ${dark ? 'dark' : 'light'} ${size.width.toInt()} px',
-            (tester) async {
-              await fx.seed();
-              await fx.harness.addNode(
-                fx.site.mapId,
-                'A long title that has to wrap over several lines of text',
-                parentId: fx.site.designId,
-                x: 500,
-                description: 'And a description that is also long enough',
-                appearance: const MapNodeAppearance(
-                  argb: 0xffa855f7,
-                  icon: 'rocket',
-                  shape: MapNodeShape.circle,
-                  nodeSize: MapSize.large,
-                ),
-              );
-              await fx.mount(
-                tester,
-                size: size,
-                locale: Locale(locale),
-                dark: dark,
-                textScale: size.width < 400 ? 2 : 1,
-              );
-              await tester.tap(fx.node(fx.site.designId));
-              await tester.pumpAndSettle();
-              expect(tester.takeException()?.toString(), isNull);
-              expect(find.byKey(kMindMapEditorKey), findsOneWidget);
-            },
+    for (final locale in ['en', 'ar']) {
+      for (final size in const [Size(320, 640), Size(834, 1000)]) {
+        testWidgets('$locale ${size.width.toInt()} px', (tester) async {
+          await fx.seed();
+          await fx.harness.addNode(
+            fx.site.mapId,
+            'A long title that has to wrap over several lines of text',
+            parentId: fx.site.designId,
+            x: 500,
+            description: 'And a description that is also long enough',
+            appearance: const MapNodeAppearance(
+              argb: 0xffa855f7,
+              icon: 'rocket',
+              shape: MapNodeShape.circle,
+              nodeSize: MapSize.large,
+            ),
           );
-        }
+          await fx.mount(
+            tester,
+            size: size,
+            locale: Locale(locale),
+            textScale: size.width < 400 ? 2 : 1,
+          );
+          await tester.tap(fx.node(fx.site.designId));
+          await tester.pumpAndSettle();
+          expect(tester.takeException()?.toString(), isNull);
+          expect(find.byKey(kMindMapEditorKey), findsOneWidget);
+        });
       }
     }
   });

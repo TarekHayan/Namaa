@@ -37,7 +37,7 @@ void main() {
       supportedLocales: FoundationLocalizations.supportedLocales,
       localizationsDelegates: FoundationLocalizations.localizationsDelegates,
       home: Scaffold(
-        body: TodayPrayerCard(colors: AppColors.light, prayer: section),
+        body: TodayPrayerCard(colors: AppColors.home, prayer: section),
       ),
     );
     await tester.pumpWidget(card(setup));
@@ -83,7 +83,7 @@ void main() {
         supportedLocales: FoundationLocalizations.supportedLocales,
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
         home: Scaffold(
-          body: TodayPrayerCard(colors: AppColors.light, prayer: section),
+          body: TodayPrayerCard(colors: AppColors.home, prayer: section),
         ),
       ),
     );
@@ -165,11 +165,11 @@ void main() {
                     TodayProgressHero(
                       state: state,
                       strings: strings,
-                      colors: AppColors.light,
+                      colors: AppColors.home,
                       onOpenPrayer: () => opens++,
                     ),
                     TodayQuickHubs(
-                      colors: AppColors.light,
+                      colors: AppColors.home,
                       onPrayer: () => opens++,
                     ),
                   ],

@@ -54,6 +54,11 @@ import 'package:namma_project/core/platform/connectivity_adapter.dart';
 import 'package:namma_project/core/platform/default_connectivity_port.dart';
 import 'package:namma_project/core/platform/platform_capability_reporter.dart';
 import 'package:namma_project/core/platform/secure_credential_vault.dart';
+import 'package:namma_project/features/achieve_overview/application/overview_ports.dart';
+import 'package:namma_project/features/achieve_overview/data/habits_overview_adapter.dart';
+import 'package:namma_project/features/achieve_overview/data/maps_overview_adapter.dart';
+import 'package:namma_project/features/achieve_overview/data/tasks_overview_adapter.dart';
+import 'package:namma_project/features/achieve_overview/presentation/overview_cubit.dart';
 import 'package:namma_project/features/adhkar/application/adhkar_catalog_port.dart';
 import 'package:namma_project/features/adhkar/application/adhkar_clock_port.dart';
 import 'package:namma_project/features/adhkar/application/adhkar_commands.dart';
@@ -88,13 +93,11 @@ import 'package:namma_project/features/adhkar/presentation/adhkar_cubit.dart';
 import 'package:namma_project/features/adhkar/presentation/my_adhkar_cubit.dart';
 import 'package:namma_project/features/foundation/application/foundation_use_cases.dart';
 import 'package:namma_project/features/foundation/application/locale_preferences.dart';
-import 'package:namma_project/features/foundation/application/theme_preferences.dart';
 import 'package:namma_project/features/foundation/domain/foundation_entities.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_state.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/synchronization_cubit.dart';
-import 'package:namma_project/features/foundation/presentation/state/theme_cubit.dart';
 import 'package:namma_project/features/habits/application/habit_commands.dart';
 import 'package:namma_project/features/habits/application/habit_reconciliation.dart';
 import 'package:namma_project/features/habits/application/habit_remote_reader.dart';
@@ -442,7 +445,7 @@ Future<void> configureDependencies({
       () => PlatformCapabilityReporter(
         encryptedLocalStoreProbe: () async =>
             (await localStore.readPreference(
-              FoundationPreferenceKey.appearance.name,
+              FoundationPreferenceKey.locale.name,
             )).failureOrNull ==
             null,
         credentialVaultProbe: () async =>
@@ -698,6 +701,34 @@ Future<void> configureDependencies({
         nightPort: getIt<QiyamNightPort>(),
         qiyamClock: getIt<QiyamClockPort>(),
         qiyamRepository: getIt<QiyamRepository>(),
+      ),
+    );
+    getIt.registerLazySingleton<OverviewTasksPort>(
+      () => TasksOverviewAdapter(
+        getIt<TaskRepository>(),
+        completionService: getIt<TaskCompletionService>(),
+        awardLedger: getIt<AwardLedgerPort>(),
+        syncService: preview ? null : getIt<TaskSyncService>(),
+      ),
+    );
+    getIt.registerLazySingleton<OverviewHabitsPort>(
+      () => HabitsOverviewAdapter(
+        getIt<HabitRepository>(),
+        commands: getIt<HabitCommands>(),
+        syncService: preview ? null : getIt<HabitSyncService>(),
+      ),
+    );
+    getIt.registerLazySingleton<OverviewMapsPort>(
+      () => MapsOverviewAdapter(
+        getIt<MapRepository>(),
+        tasks: getIt<MapTaskLinkPort>(),
+      ),
+    );
+    getIt.registerFactory<OverviewCubit>(
+      () => OverviewCubit(
+        tasks: getIt<OverviewTasksPort>(),
+        habits: getIt<OverviewHabitsPort>(),
+        maps: getIt<OverviewMapsPort>(),
       ),
     );
     getIt.registerLazySingleton<TodayCalendarPort>(SystemTodayCalendar.new);
@@ -986,12 +1017,6 @@ void _registerUseCasesAndCubits(
   getIt.registerLazySingleton<SaveLocalePreferenceUseCase>(
     () => SaveLocalePreferenceUseCase(localStore: getIt<LocalStorePort>()),
   );
-  getIt.registerLazySingleton<RestoreThemePreferenceUseCase>(
-    () => RestoreThemePreferenceUseCase(localStore: getIt<LocalStorePort>()),
-  );
-  getIt.registerLazySingleton<SaveThemePreferenceUseCase>(
-    () => SaveThemePreferenceUseCase(localStore: getIt<LocalStorePort>()),
-  );
   getIt.registerFactory<FoundationCubit>(
     () => FoundationCubit(getIt<BootstrapUseCase>()),
   );
@@ -999,12 +1024,6 @@ void _registerUseCasesAndCubits(
     () => LocaleCubit(
       restore: getIt<RestoreLocalePreferenceUseCase>(),
       save: getIt<SaveLocalePreferenceUseCase>(),
-    ),
-  );
-  getIt.registerFactory<ThemeCubit>(
-    () => ThemeCubit(
-      restore: getIt<RestoreThemePreferenceUseCase>(),
-      save: getIt<SaveThemePreferenceUseCase>(),
     ),
   );
   getIt.registerFactory<SynchronizationCubit>(

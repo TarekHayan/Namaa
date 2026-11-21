@@ -11,9 +11,6 @@ import 'package:namma_project/app/widgets/app_toast.dart';
 
 import '../../../support/shared_widget_harness.dart';
 
-AppColors _colors(Brightness brightness) =>
-    brightness == Brightness.dark ? AppColors.dark : AppColors.light;
-
 /// A page with one button that runs [open] under the page's own context.
 Widget _opener(Future<void> Function(BuildContext context) open) => Builder(
   builder: (context) => TextButton(
@@ -36,18 +33,17 @@ Widget _formSheet({String title = 'Create group', Widget? footer}) =>
 
 void main() {
   group('showAppAdaptiveSheet', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('a phone opens a bottom sheet with a drag handle ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           _opener(
             (context) =>
                 showAppAdaptiveSheet<void>(context, (_) => _formSheet()),
           ),
-          brightness: brightness,
           direction: direction,
         );
         await tester.tap(find.byKey(const Key('open')));
@@ -83,7 +79,6 @@ void main() {
             (context) =>
                 showAppAdaptiveSheet<void>(context, (_) => _formSheet()),
           ),
-          brightness: brightness,
           direction: direction,
           size: const Size(1100, 800),
         );
@@ -154,7 +149,6 @@ void main() {
             ),
           ],
         ),
-        brightness: Brightness.dark,
       );
       await tester.tap(find.byKey(const Key('open')));
       await tester.pumpAndSettle();
@@ -163,7 +157,7 @@ void main() {
       final barrier = tester.widget<ModalBarrier>(
         find.byType(ModalBarrier).last,
       );
-      expect(barrier.color, AppColors.dark.scrim);
+      expect(barrier.color, AppColors.home.scrim);
     });
 
     testWidgets('a dialog is capped at its max width', (tester) async {
@@ -188,11 +182,11 @@ void main() {
   });
 
   group('showAppConfirmDialog', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('confirm resolves true, cancel resolves false ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         bool? result;
         await pumpShared(
           tester,
@@ -208,7 +202,6 @@ void main() {
               confirmKey: const Key('confirm'),
             );
           }),
-          brightness: brightness,
           direction: direction,
         );
         await tester.tap(find.byKey(const Key('open')));
@@ -315,11 +308,11 @@ void main() {
   });
 
   group('AppInlineConfirmation', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('tinted card, texts and both actions ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         var confirmed = 0;
         var cancelled = 0;
         await pumpShared(
@@ -336,7 +329,6 @@ void main() {
             confirmKey: const Key('confirm'),
             cancelKey: const Key('cancel'),
           ),
-          brightness: brightness,
           direction: direction,
         );
         final box =
@@ -416,11 +408,11 @@ void main() {
   });
 
   group('AppToast', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets(
         'shows a pill, replaces the previous one, then goes ($name)',
         (tester) async {
-          final colors = _colors(brightness);
+          final colors = AppColors.home;
           await pumpShared(
             tester,
             Builder(
@@ -432,7 +424,6 @@ void main() {
                 child: const Text('go'),
               ),
             ),
-            brightness: brightness,
             direction: direction,
           );
           await tester.tap(find.byKey(const Key('toast')));
@@ -468,7 +459,7 @@ void main() {
       );
     }
 
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('an action runs once, dismisses and stays for its '
           'duration ($name)', (tester) async {
         var undone = 0;
@@ -489,7 +480,6 @@ void main() {
               child: const Text('go'),
             ),
           ),
-          brightness: brightness,
           direction: direction,
         );
         await tester.tap(find.byKey(const Key('toast')));

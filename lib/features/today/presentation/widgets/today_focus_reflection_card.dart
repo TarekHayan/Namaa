@@ -122,23 +122,12 @@ class TodayFocusReflectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final copy = FoundationLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border.all(color: colors.border),
         borderRadius: BorderRadius.circular(22),
-        boxShadow: !isDark
-            ? [
-                BoxShadow(
-                  color: colors.textPrimary.withValues(alpha: 0.035),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
-                ),
-              ]
-            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,7 +204,7 @@ class TodayFocusReflectionCard extends StatelessWidget {
                 onPressed: () => _showNotice(context, copy),
                 style: FilledButton.styleFrom(
                   backgroundColor: colors.primary,
-                  foregroundColor: isDark ? colors.background : Colors.white,
+                  foregroundColor: colors.onAccentStrong,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 8,

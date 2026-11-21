@@ -100,22 +100,14 @@ class TodayDashboardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final baseTheme = Theme.of(context);
-    final colors = baseTheme.brightness == Brightness.dark
-        ? AppColors.dark
-        : AppColors.light;
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: colors.primary,
-          brightness: baseTheme.brightness,
-        ).copyWith(
-          primary: colors.primary,
-          onPrimary: baseTheme.brightness == Brightness.dark
-              ? colors.background
-              : Colors.white,
-          surface: colors.surface,
-          onSurface: colors.textPrimary,
-          error: colors.error,
-        );
+    final colors = AppColors.of(context);
+    final scheme = baseTheme.colorScheme.copyWith(
+      primary: colors.primary,
+      onPrimary: colors.onAccentStrong,
+      surface: colors.surface,
+      onSurface: colors.textPrimary,
+      error: colors.error,
+    );
 
     final presentation = DashboardPresentation.fromState(state);
     final taskItems = state.tasks.value?.items ?? const [];
@@ -169,6 +161,7 @@ class TodayDashboardView extends StatelessWidget {
             onOpen: onOpenPreview ?? (_) {},
             child: Scaffold(
               key: kTodayScreenKey,
+              backgroundColor: colors.clear,
               extendBodyBehindAppBar: true,
               appBar: TodayDashboardHeader(
                 state: state,

@@ -153,6 +153,10 @@ class _TasksScreenState extends State<TasksScreen>
   Timer? _syncingTimer;
   String? _confirmingDeleteId;
   final Set<String> _justCompleted = {};
+
+  /// A task was completed on this screen and not reopened since: the card
+  /// that says today is done celebrates when it appears.
+  bool _celebrate = false;
   final Map<String, Timer> _holdTimers = {};
   final Map<String, FocusNode> _rowNodes = {};
   String? _returnFocusTo;
@@ -366,7 +370,10 @@ class _TasksScreenState extends State<TasksScreen>
       );
       return null;
     }
-    if (mounted) _hold(task.id);
+    if (mounted) {
+      _hold(task.id);
+      setState(() => _celebrate = true);
+    }
     toast.show(
       firstAward
           ? l10n.taskToastCompletedXp(kTaskCompletionXp)
@@ -425,6 +432,7 @@ class _TasksScreenState extends State<TasksScreen>
   }
 
   void _release(String taskId) {
+    _celebrate = false;
     _holdTimers.remove(taskId)?.cancel();
     if (mounted && _justCompleted.contains(taskId)) {
       setState(() => _justCompleted.remove(taskId));
@@ -506,7 +514,7 @@ class _TasksScreenState extends State<TasksScreen>
         final colors = AppColors.of(context);
         return switch (state) {
           TasksInitial() || TasksLoading() => Scaffold(
-            backgroundColor: colors.background,
+            backgroundColor: colors.clear,
             body: SafeArea(
               child: ListView(
                 padding: _pagePadding(context),
@@ -526,7 +534,7 @@ class _TasksScreenState extends State<TasksScreen>
             ),
           ),
           TasksFailure() => Scaffold(
-            backgroundColor: colors.background,
+            backgroundColor: colors.clear,
             body: AppStatusView.error(
               title: l10n.tasksFailure,
               message: l10n.tasksFailureBody,
@@ -694,6 +702,7 @@ class _TasksScreenState extends State<TasksScreen>
             rows: rows,
             syncingVisible: _syncingVisible,
             padding: bodyPadding,
+            celebrate: _celebrate,
             onCreate: () => _openSheet(date: state.today),
             onClearCategory: () => widget.cubit.selectCategory(null),
             onShowOverdue: () =>
@@ -720,7 +729,7 @@ class _TasksScreenState extends State<TasksScreen>
         ? kTasksDesktopLayoutKey
         : kTasksMobileLayoutKey;
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: colors.clear,
       body: SafeArea(
         child: KeyedSubtree(
           key: layoutKey,

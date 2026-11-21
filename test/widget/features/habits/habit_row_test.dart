@@ -32,7 +32,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     MaterialApp(
       locale: locale,
-      theme: AppTheme.light,
+      theme: AppTheme.namaa,
       supportedLocales: FoundationLocalizations.supportedLocales,
       localizationsDelegates: FoundationLocalizations.localizationsDelegates,
       home: AppWorldTheme(

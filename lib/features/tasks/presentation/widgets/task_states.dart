@@ -1,19 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
-import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
-import 'package:namma_project/app/widgets/app_world_motif.dart';
+import 'package:namma_project/app/widgets/app_world_atmosphere.dart';
+import 'package:namma_project/app/widgets/app_world_scene.dart';
 
 const Key kTasksSyncingKey = Key('tasks_syncing');
 
-/// «أنجزت كل مهام اليوم»: the warm card above today's completed tasks.
+/// «أنجزت كل مهام اليوم»: the warm card above today's completed tasks. It
+/// shows the Achieve «done» scene; with [celebrate] (the last open task was
+/// just completed) the scene plays its small celebration once. Reduced motion
+/// shows the settled scene and announces the title instead.
 class TaskAllDoneCard extends StatelessWidget {
-  const TaskAllDoneCard({super.key, required this.title, required this.body});
+  const TaskAllDoneCard({
+    super.key,
+    required this.title,
+    required this.body,
+    this.celebrate = false,
+  });
 
   final String title;
   final String body;
+  final bool celebrate;
 
   @override
   Widget build(BuildContext context) {
@@ -25,47 +34,48 @@ class TaskAllDoneCard extends StatelessWidget {
         borderRadius: AppRadii.xlAll,
         child: Stack(
           children: [
-            const Positioned.fill(child: AppWorldMotif()),
+            const Positioned.fill(
+              child: AppWorldAtmosphere(fade: double.maxFinite),
+            ),
             Padding(
               padding: const EdgeInsets.all(AppSpacing.s4),
-              child: Row(
-                children: [
-                  Container(
-                    width: AppSizes.worldTileLg + AppSpacing.s1,
-                    height: AppSizes.worldTileLg + AppSpacing.s1,
-                    decoration: BoxDecoration(
-                      color: colors.primary,
-                      borderRadius: AppRadii.lgAll,
+              child: Semantics(
+                container: true,
+                liveRegion: true,
+                label: '$title. $body',
+                excludeSemantics: true,
+                child: Column(
+                  children: [
+                    SizedBox(
+                      width: AppSizes.emptySceneWidth,
+                      height: AppSizes.emptySceneHeight,
+                      child: AppWorldScene(
+                        moment: AppSceneMoment.done,
+                        motion: celebrate
+                            ? AppSceneMotion.celebration
+                            : AppSceneMotion.none,
+                        announcement: title,
+                      ),
                     ),
-                    child: Icon(
-                      AppIcons.sparkle,
-                      size: AppSizes.iconLg,
-                      color: colors.onAccentStrong,
+                    const SizedBox(height: AppSpacing.s3),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.role(
+                        AppTextRole.heading,
+                        colors.textPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.s4),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: AppTypography.role(
-                            AppTextRole.heading,
-                            colors.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          body,
-                          style: AppTypography.role(
-                            AppTextRole.label,
-                            colors.textSecondary,
-                          ),
-                        ),
-                      ],
+                    Text(
+                      body,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.role(
+                        AppTextRole.label,
+                        colors.textSecondary,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],

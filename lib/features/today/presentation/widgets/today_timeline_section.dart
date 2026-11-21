@@ -39,7 +39,6 @@ class TodayTimelineSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final copy = FoundationLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Build timeline items: Real tasks + Sample timeline checkpoints
     final items = _buildTimelineItems(copy);
@@ -187,9 +186,7 @@ class TodayTimelineSection extends StatelessWidget {
                   bottom: 14,
                   child: Container(
                     width: 2,
-                    color: colors.primary.withValues(
-                      alpha: isDark ? 0.2 : 0.15,
-                    ),
+                    color: colors.primary.withValues(alpha: 0.2),
                   ),
                 ),
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
 import 'package:namma_project/app/widgets/app_full_screen.dart';
+import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_labels.dart';
@@ -34,14 +35,12 @@ void main() {
     WidgetTester tester, {
     Size size = const Size(390, 844),
     Locale locale = const Locale('en'),
-    bool dark = false,
     double textScale = 1,
   }) => pumpMapsApp(
     tester,
     screen(),
     size: size,
     locale: locale,
-    dark: dark,
     textScale: textScale,
   );
 
@@ -334,6 +333,76 @@ void main() {
     });
   });
 
+  group('a request to open the latest map', () {
+    Widget host(ValueNotifier<OpenLatestMapRequest?> request) =>
+        ValueListenableBuilder<OpenLatestMapRequest?>(
+          valueListenable: request,
+          builder: (context, value, _) => MapLibraryScreen(
+            cubit: cubit,
+            ownerId: kMindMapsTestAccountA,
+            stringsResolver: resolveMindMapsStrings,
+            openLatest: value,
+          ),
+        );
+
+    testWidgets('opens the first listed map in the editor, once per request', (
+      tester,
+    ) async {
+      await seed('Older plan');
+      await seed('Newest plan');
+      final request = ValueNotifier<OpenLatestMapRequest?>(null);
+      addTearDown(request.dispose);
+      await pumpMapsApp(tester, host(request));
+      expect(find.byKey(kMindMapEditorKey), findsNothing);
+
+      final first = OpenLatestMapRequest();
+      request.value = first;
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapEditorKey), findsOneWidget);
+      expect(find.text('Newest plan'), findsWidgets);
+      expect(find.text('Older plan'), findsNothing);
+
+      // Back to the library: the handled request does not open it again.
+      await tester.tap(find.byKey(kMindMapBackKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapEditorKey), findsNothing);
+      request.value = first;
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapEditorKey), findsNothing);
+
+      // A new request (another tap on the overview) opens it again.
+      request.value = OpenLatestMapRequest();
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapEditorKey), findsOneWidget);
+    });
+
+    testWidgets('waits for the library, and clears a search first', (
+      tester,
+    ) async {
+      await seed('Alpha plan');
+      await seed('Beta plan');
+      final request = ValueNotifier<OpenLatestMapRequest?>(null);
+      addTearDown(request.dispose);
+      await pumpMapsApp(tester, host(request));
+      await tester.enterText(find.byKey(kMapLibrarySearchKey), 'Alpha');
+      await tester.pumpAndSettle();
+      request.value = OpenLatestMapRequest();
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapEditorKey), findsOneWidget);
+      expect(find.text('Beta plan'), findsWidgets);
+    });
+
+    testWidgets('a library with no maps opens nothing', (tester) async {
+      final request = ValueNotifier<OpenLatestMapRequest?>(
+        OpenLatestMapRequest(),
+      );
+      addTearDown(request.dispose);
+      await pumpMapsApp(tester, host(request));
+      expect(find.byKey(kMindMapEditorKey), findsNothing);
+      expect(find.byKey(kMapLibraryEmptyKey), findsOneWidget);
+    });
+  });
+
   group('columns', () {
     Future<int> columnsAt(WidgetTester tester, double width) async {
       for (var i = 0; i < 3; i++) {
@@ -364,28 +433,23 @@ void main() {
   });
 
   group('looks', () {
-    for (final dark in [false, true]) {
-      for (final locale in ['en', 'ar']) {
-        testWidgets('$locale ${dark ? 'dark' : 'light'} at 320 px and 200%', (
+    for (final locale in ['en', 'ar']) {
+      testWidgets('$locale at 320 px and 200%', (tester) async {
+        await seed(
+          'A map with a rather long title that wraps over two lines of text',
+          description:
+              'And a description that is long enough to need two lines too',
+          ideas: 2,
+        );
+        await open(
           tester,
-        ) async {
-          await seed(
-            'A map with a rather long title that wraps over two lines of text',
-            description:
-                'And a description that is long enough to need two lines too',
-            ideas: 2,
-          );
-          await open(
-            tester,
-            size: const Size(320, 640),
-            locale: Locale(locale),
-            dark: dark,
-            textScale: 2,
-          );
-          expect(tester.takeException()?.toString(), isNull);
-          expect(find.byKey(kMapLibraryCreateKey), findsOneWidget);
-        });
-      }
+          size: const Size(320, 640),
+          locale: Locale(locale),
+          textScale: 2,
+        );
+        expect(tester.takeException()?.toString(), isNull);
+        expect(find.byKey(kMapLibraryCreateKey), findsOneWidget);
+      });
     }
   });
 }

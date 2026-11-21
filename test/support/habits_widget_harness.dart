@@ -344,14 +344,13 @@ final class HabitsWidgetHarness {
   }
 
   /// Mounts the Habits screen. [size] is the window, [locale] the language
-  /// ('ar' is right to left), [dark] the brightness and [textScale] the
+  /// ('ar' is right to left), [textScale] the
   /// user's text size.
   Future<void> pump(
     WidgetTester tester, {
     String? accountId = kHabitsPreviewAccountId,
     Size size = const Size(390, 844),
     Locale locale = const Locale('en'),
-    bool dark = false,
     double textScale = 1,
     OwnerEntryIntent? entryIntent,
     CloudSessionPort? sessionOverride,
@@ -367,7 +366,7 @@ final class HabitsWidgetHarness {
     await tester.pumpWidget(
       MaterialApp(
         locale: locale,
-        theme: dark ? AppTheme.dark : AppTheme.light,
+        theme: AppTheme.namaa,
         supportedLocales: FoundationLocalizations.supportedLocales,
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
         home: AppWorldTheme(

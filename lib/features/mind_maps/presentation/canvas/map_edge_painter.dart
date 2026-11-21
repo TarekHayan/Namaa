@@ -53,7 +53,7 @@ final class MapEdgePainter extends CustomPainter {
       _stroke(
         canvas,
         _curve(from, to, layout, side: false),
-        color: AppMapColors.resolve(slot.appearance.argb, colors.brightness),
+        color: AppMapColors.resolve(slot.appearance.argb, colors),
         width: slot.appearance.width,
         pattern: slot.appearance.pattern,
         opacity: faded ? AppMapSizes.lineMutedOpacity : AppMapSizes.lineOpacity,
@@ -203,7 +203,7 @@ final class MapEdgePainter extends CustomPainter {
 Color mapCanvasBackground(AppColors colors, MapCanvasPattern pattern) =>
     switch (pattern) {
       MapCanvasPattern.dots || MapCanvasPattern.plain => colors.surface,
-      MapCanvasPattern.dark => AppColors.dark.surfaceSecondary,
+      MapCanvasPattern.dark => colors.surfaceSecondary,
       _ => colors.background,
     };
 

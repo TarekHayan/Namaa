@@ -31,18 +31,14 @@ enum MapNodeDragState {
 /// The link of an idea to a Task.
 enum MapNodeLink { none, linked, unavailable }
 
-/// The colors of an idea: its accent, its fill and its outline, resolved for
-/// the page's brightness.
+/// The colors of an idea: its accent, its fill and its outline, resolved in
+/// the active theme.
 final class MapNodePalette {
   MapNodePalette(AppColors colors, int argb, MapNodeShape shape)
-    : accent = AppMapColors.resolve(argb, colors.brightness),
+    : accent = AppMapColors.resolve(argb, colors),
       glass = shape == MapNodeShape.glass {
     final base = glass ? colors.background : colors.surface;
-    final tint = glass
-        ? AppMapSizes.glassTint
-        : colors.brightness == Brightness.dark
-        ? AppMapSizes.tintDark
-        : AppMapSizes.tintLight;
+    final tint = glass ? AppMapSizes.glassTint : AppMapSizes.tint;
     fill = Color.alphaBlend(accent.withValues(alpha: tint), base);
     outline = glass ? colors.borderStrong : accent;
   }

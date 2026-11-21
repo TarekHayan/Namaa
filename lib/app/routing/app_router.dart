@@ -25,6 +25,8 @@ const Key kFoundationUnknownRouteKey = Key('foundation_unknown_route');
 
 /// Keys used to verify that account data is never opened before a session is
 /// resolved.
+const Key kOverviewRouteLoadingKey = Key('overview_route_loading');
+const Key kOverviewRouteSignedOutKey = Key('overview_route_signed_out');
 const Key kTasksRouteLoadingKey = Key('tasks_route_loading');
 const Key kTasksRouteSignedOutKey = Key('tasks_route_signed_out');
 const Key kHabitsRouteLoadingKey = Key('habits_route_loading');
@@ -38,6 +40,8 @@ const Key kAdhkarRouteSignedOutKey = Key('adhkar_route_signed_out');
 const Key kQiyamRouteLoadingKey = Key('qiyam_route_loading');
 const Key kQiyamRouteSignedOutKey = Key('qiyam_route_signed_out');
 
+typedef AuthenticatedOverviewBuilder =
+    Widget Function(BuildContext context, String accountId);
 typedef AuthenticatedTasksBuilder =
     Widget Function(BuildContext context, String accountId);
 typedef AuthenticatedHabitsBuilder =
@@ -59,6 +63,8 @@ class FoundationAppRouter {
   FoundationAppRouter({
     required WidgetBuilder rootBuilder,
     AppFrameServices frame = const AppFrameServices(),
+    CloudSessionPort? overviewSession,
+    AuthenticatedOverviewBuilder? overviewBuilder,
     CloudSessionPort? cloudSession,
     AuthenticatedTasksBuilder? tasksBuilder,
     CloudSessionPort? habitsSession,
@@ -77,6 +83,7 @@ class FoundationAppRouter {
       AuthenticatedTasksBuilder? builder,
       _GateKind kind, {
       OwnerEntryIntent? intent,
+      OpenLatestMapRequest? mapRequest,
     }) => session == null || builder == null
         ? const _UnavailablePage()
         : _TasksRouteGate(
@@ -84,6 +91,7 @@ class FoundationAppRouter {
             tasksBuilder: builder,
             kind: kind,
             intent: intent,
+            mapRequest: mapRequest,
           );
 
     Widget soon(
@@ -139,12 +147,12 @@ class FoundationAppRouter {
                 _tab(
                   AppWorld.achieve,
                   kAchieveRoute,
-                  (context, _) => soon(
-                    context,
-                    (l) => l.worldAchieve,
-                    (l) => l.soonAchieveTitle,
-                    (l) => l.soonAchieveBody,
+                  (context, _) => gate(
+                    overviewSession,
+                    overviewBuilder,
+                    _GateKind.overview,
                   ),
+                  name: 'achieve',
                 ),
                 _tab(
                   AppWorld.achieve,
@@ -189,10 +197,13 @@ class FoundationAppRouter {
                 _tab(
                   AppWorld.achieve,
                   kMindMapsRoute,
-                  (context, _) => gate(
+                  (context, state) => gate(
                     mindMapsSession,
                     mindMapsBuilder,
                     _GateKind.mindMaps,
+                    mapRequest: state.extra is OpenLatestMapRequest
+                        ? state.extra as OpenLatestMapRequest
+                        : null,
                   ),
                   name: 'mind-maps',
                 ),
@@ -434,7 +445,7 @@ class _NotFound extends StatelessWidget {
 }
 
 /// Which section a route gate opens: its keys and signed-out message.
-enum _GateKind { tasks, habits, mindMaps, prayer, adhkar, qiyam }
+enum _GateKind { overview, tasks, habits, mindMaps, prayer, adhkar, qiyam }
 
 /// Resolves the non-secret account identity before creating the Tasks graph.
 /// A signed-out session stays at a localized boundary and cannot resolve an
@@ -445,12 +456,14 @@ class _TasksRouteGate extends StatefulWidget {
     required this.tasksBuilder,
     required this.kind,
     this.intent,
+    this.mapRequest,
   });
 
   final CloudSessionPort cloudSession;
   final AuthenticatedTasksBuilder tasksBuilder;
   final _GateKind kind;
   final OwnerEntryIntent? intent;
+  final OpenLatestMapRequest? mapRequest;
 
   @override
   State<_TasksRouteGate> createState() => _TasksRouteGateState();
@@ -563,12 +576,14 @@ class _TasksRouteGateState extends State<_TasksRouteGate> {
     if (_status == CloudSessionStatus.signedIn && accountId != null) {
       return OwnerEntryIntentScope(
         intent: widget.intent,
+        mapRequest: widget.mapRequest,
         child: widget.tasksBuilder(context, accountId),
       );
     }
     if (_status == CloudSessionStatus.signedOut) {
       return AppFrameMessage(
         key: switch (widget.kind) {
+          _GateKind.overview => kOverviewRouteSignedOutKey,
           _GateKind.tasks => kTasksRouteSignedOutKey,
           _GateKind.habits => kHabitsRouteSignedOutKey,
           _GateKind.mindMaps => kMindMapsRouteSignedOutKey,
@@ -577,6 +592,7 @@ class _TasksRouteGateState extends State<_TasksRouteGate> {
           _GateKind.qiyam => kQiyamRouteSignedOutKey,
         },
         title: switch (widget.kind) {
+          _GateKind.overview => copy.tasksSignInRequired,
           _GateKind.tasks => copy.tasksSignInRequired,
           _GateKind.habits => copy.habitsSignInRequired,
           _GateKind.mindMaps => copy.mindMapsSignInRequired,
@@ -588,6 +604,7 @@ class _TasksRouteGateState extends State<_TasksRouteGate> {
     }
     return AppFrameChecking(
       key: switch (widget.kind) {
+        _GateKind.overview => kOverviewRouteLoadingKey,
         _GateKind.tasks => kTasksRouteLoadingKey,
         _GateKind.habits => kHabitsRouteLoadingKey,
         _GateKind.mindMaps => kMindMapsRouteLoadingKey,

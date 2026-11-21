@@ -100,7 +100,7 @@ final class _AdhkarScreenState extends State<AdhkarScreen> {
     final Widget page;
     if (state.catalog == null) {
       page = Scaffold(
-        backgroundColor: colors.background,
+        backgroundColor: colors.clear,
         body: state.loading
             ? const Center(child: CircularProgressIndicator())
             : AdhkarErrorView(
@@ -192,7 +192,7 @@ final class _AdhkarPage extends StatelessWidget {
     final morning = tab == AdhkarTab.morning;
     final wide = AppLayout.isWide(context);
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: colors.clear,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {

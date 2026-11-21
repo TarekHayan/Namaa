@@ -503,11 +503,11 @@ void main() {
       expect(circle.dx, lessThan(100));
     });
 
-    habitTest('light and dark both draw without errors', (tester) async {
+    habitTest('the screen draws in the app theme without errors', (
+      tester,
+    ) async {
       seedMix();
       await harness.pump(tester);
-      expect(tester.takeException(), isNull);
-      await harness.pump(tester, dark: true);
       expect(tester.takeException(), isNull);
       expect(find.byKey(row('reading')), findsOneWidget);
     });

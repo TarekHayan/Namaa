@@ -9,8 +9,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_layout.dart';
 import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
+import '../widgets/app_world_atmosphere.dart';
 import '../widgets/app_world_cover.dart';
-import '../widgets/app_world_motif.dart';
 
 /// A page with nothing to do yet: the world's cover with its title and one
 /// sentence. One layout, tinted by the surrounding world.
@@ -71,7 +71,7 @@ class AppFrameChecking extends StatelessWidget {
   }
 }
 
-/// A frame message on the world's motif: signed out (the section's message,
+/// A frame message on the world's atmosphere: signed out (the section's message,
 /// no action, since there is no sign-in screen yet), a page not found (with a
 /// way back to Home), or a page that could not open (with a retry).
 class AppFrameMessage extends StatelessWidget {
@@ -142,7 +142,9 @@ class _CenteredState extends StatelessWidget {
     final colors = AppColors.of(context);
     return Stack(
       children: [
-        const Positioned.fill(child: AppWorldMotif()),
+        const Positioned.fill(
+          child: AppWorldAtmosphere(fade: double.maxFinite),
+        ),
         Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.s6),

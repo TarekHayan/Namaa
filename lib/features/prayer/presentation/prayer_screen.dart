@@ -71,13 +71,11 @@ class PrayerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.dark
-        : AppColors.light;
+    final colors = AppColors.of(context);
     // Like every other feature route, the screen owns its Material surface.
     // Without it, unstyled text falls back to Flutter's debug style (large
     // red text with a yellow underline) inside the navigation shell.
-    return Scaffold(backgroundColor: colors.background, body: _body(context));
+    return Scaffold(backgroundColor: colors.clear, body: _body(context));
   }
 
   Widget _body(BuildContext context) {
@@ -116,9 +114,7 @@ class PrayerScreen extends StatelessWidget {
         }
         final pref = snapshot.preferences!;
         final schedule = snapshot.schedule;
-        final colors = Theme.of(context).brightness == Brightness.dark
-            ? AppColors.dark
-            : AppColors.light;
+        final colors = AppColors.of(context);
         final locale = Localizations.localeOf(context).languageCode;
         final projection = snapshot.projection;
         return SafeArea(

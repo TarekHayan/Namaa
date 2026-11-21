@@ -979,11 +979,11 @@ void main() {
       });
     }
 
-    habitTest('dark mode draws the sheet', (tester) async {
+    habitTest('the sheet draws in the app theme', (tester) async {
       harness.repository.seed(
         habits: [testHabit(id: 'r', name: 'Read')],
       );
-      await harness.pump(tester, size: _tallPhone, dark: true);
+      await harness.pump(tester, size: _tallPhone);
       await tester.tap(key('habit-r'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

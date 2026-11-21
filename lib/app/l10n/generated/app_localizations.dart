@@ -197,12 +197,6 @@ abstract class FoundationLocalizations {
   /// **'Language'**
   String get todayLanguage;
 
-  /// No description provided for @todayAppearance.
-  ///
-  /// In en, this message translates to:
-  /// **'Appearance'**
-  String get todayAppearance;
-
   /// No description provided for @todayEnglish.
   ///
   /// In en, this message translates to:
@@ -214,24 +208,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'العربية'**
   String get todayArabic;
-
-  /// No description provided for @todaySystem.
-  ///
-  /// In en, this message translates to:
-  /// **'System'**
-  String get todaySystem;
-
-  /// No description provided for @todayLight.
-  ///
-  /// In en, this message translates to:
-  /// **'Light'**
-  String get todayLight;
-
-  /// No description provided for @todayDark.
-  ///
-  /// In en, this message translates to:
-  /// **'Dark'**
-  String get todayDark;
 
   /// No description provided for @foundationReady.
   ///
@@ -256,12 +232,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Your language preference could not be saved.'**
   String get foundationLocaleRecoverable;
-
-  /// No description provided for @foundationThemeRecoverable.
-  ///
-  /// In en, this message translates to:
-  /// **'Your appearance preference could not be saved.'**
-  String get foundationThemeRecoverable;
 
   /// No description provided for @foundationRouteUnavailable.
   ///
@@ -5116,18 +5086,6 @@ abstract class FoundationLocalizations {
   /// **'Back to Home'**
   String get frameBackHome;
 
-  /// No description provided for @soonAchieveTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Achieve overview is coming soon'**
-  String get soonAchieveTitle;
-
-  /// No description provided for @soonAchieveBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Your day\'s tasks and habits in one place. Nothing to do here yet.'**
-  String get soonAchieveBody;
-
   /// No description provided for @soonFocusTitle.
   ///
   /// In en, this message translates to:
@@ -5175,6 +5133,144 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Expenses, income and budgets in one place. Nothing to do here yet.'**
   String get soonBalanceBody;
+
+  /// No description provided for @overviewCoverLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Today in Achieve'**
+  String get overviewCoverLabel;
+
+  /// No description provided for @overviewGreetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get overviewGreetingMorning;
+
+  /// No description provided for @overviewGreetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get overviewGreetingEvening;
+
+  /// No description provided for @overviewDatePattern.
+  ///
+  /// In en, this message translates to:
+  /// **'EEEE, d MMMM'**
+  String get overviewDatePattern;
+
+  /// No description provided for @overviewTasksChip.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total, plural, =1{1 task} other{{total} tasks}} today'**
+  String overviewTasksChip(int done, int total);
+
+  /// No description provided for @overviewTodayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s tasks'**
+  String get overviewTodayTitle;
+
+  /// No description provided for @overviewAllTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'All tasks'**
+  String get overviewAllTasks;
+
+  /// No description provided for @overviewNoOpenTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'No open tasks for today.'**
+  String get overviewNoOpenTasks;
+
+  /// No description provided for @overviewCompleteTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete “{title}”'**
+  String overviewCompleteTask(String title);
+
+  /// No description provided for @overviewOpenHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'Open habits'**
+  String get overviewOpenHabits;
+
+  /// No description provided for @overviewLastMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest map'**
+  String get overviewLastMap;
+
+  /// No description provided for @overviewMapProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} · {percent}%'**
+  String overviewMapProgress(int done, int total, int percent);
+
+  /// No description provided for @overviewMapLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest map: {title}, {done} of {total}'**
+  String overviewMapLabel(String title, int done, int total);
+
+  /// No description provided for @overviewFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get overviewFocus;
+
+  /// No description provided for @overviewNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Achieve'**
+  String get overviewNewTitle;
+
+  /// No description provided for @overviewNewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A calm place for your tasks and habits. Start with one step.'**
+  String get overviewNewBody;
+
+  /// No description provided for @overviewFirstTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first task'**
+  String get overviewFirstTask;
+
+  /// No description provided for @overviewWhatHere.
+  ///
+  /// In en, this message translates to:
+  /// **'What you will find in Achieve'**
+  String get overviewWhatHere;
+
+  /// No description provided for @overviewIntroTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'What you want to get done, today and later.'**
+  String get overviewIntroTasks;
+
+  /// No description provided for @overviewIntroHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'Small steps that repeat.'**
+  String get overviewIntroHabits;
+
+  /// No description provided for @overviewIntroMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Big ideas broken into branches.'**
+  String get overviewIntroMaps;
+
+  /// No description provided for @overviewLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the overview'**
+  String get overviewLoading;
+
+  /// No description provided for @overviewLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The overview could not be loaded.'**
+  String get overviewLoadFailed;
 }
 
 class _FoundationLocalizationsDelegate

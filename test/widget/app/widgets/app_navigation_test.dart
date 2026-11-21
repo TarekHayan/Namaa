@@ -26,7 +26,7 @@ List<AppNavItem> _items(List<String> taps) => [
 ];
 
 void main() {
-  for (final (name, brightness, direction) in kSharedMatrix) {
+  for (final (name, direction) in kSharedMatrix) {
     testWidgets('bottom bar: the active slot takes its world color ($name)', (
       tester,
     ) async {
@@ -37,16 +37,15 @@ void main() {
           alignment: Alignment.bottomCenter,
           child: AppBottomBar(items: _items(taps), selectedIndex: 2),
         ),
-        brightness: brightness,
         direction: direction,
       );
       expect(
         tester.widget<Text>(find.text('سكينة')).style!.color,
-        AppColors.forWorld(AppWorld.serenity, brightness).accentText,
+        AppColors.forWorld(AppWorld.serenity).accentText,
       );
       expect(
         tester.widget<Text>(find.text('إنجاز')).style!.color,
-        AppColors.forBrightness(brightness).textSecondary,
+        AppColors.home.textSecondary,
       );
       expect(
         tester.getSize(find.byType(AppBottomBar)).height,
@@ -112,7 +111,6 @@ void main() {
           ),
         ),
         size: const Size(800, 900),
-        brightness: brightness,
         direction: direction,
       );
       expect(
@@ -121,7 +119,7 @@ void main() {
       );
       expect(
         tester.widget<Text>(find.text('المهام')).style!.color,
-        AppColors.forWorld(AppWorld.achieve, brightness).accentText,
+        AppColors.forWorld(AppWorld.achieve).accentText,
       );
       expect(find.text('1,240 XP'), findsOneWidget);
       expect(find.text('قريبًا'), findsOneWidget);

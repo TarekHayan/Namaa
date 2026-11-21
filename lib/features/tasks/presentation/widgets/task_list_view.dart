@@ -10,6 +10,7 @@ import 'package:namma_project/app/widgets/app_confirmation.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
 import 'package:namma_project/app/widgets/app_list_heading.dart';
 import 'package:namma_project/app/widgets/app_notice.dart';
+import 'package:namma_project/app/widgets/app_world_scene.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
@@ -167,6 +168,7 @@ class TaskListView extends StatelessWidget {
     required this.onClearCategory,
     required this.onShowOverdue,
     required this.padding,
+    this.celebrate = false,
   });
 
   final TasksReady state;
@@ -180,6 +182,10 @@ class TaskListView extends StatelessWidget {
   final VoidCallback onClearCategory;
   final VoidCallback onShowOverdue;
   final EdgeInsets padding;
+
+  /// The last open task of today was just completed: the all-done card plays
+  /// its small celebration when it appears.
+  final bool celebrate;
 
   bool get _isToday => state.filter == TaskListFilter.today;
 
@@ -210,6 +216,7 @@ class TaskListView extends StatelessWidget {
         children: [
           AppEmptyCard(
             motif: true,
+            illustration: const AppWorldScene(moment: AppSceneMoment.empty),
             icon: AppIcons.tasks,
             title: l10n.tasksEmpty,
             body: l10n.tasksEmptyHint,
@@ -274,6 +281,7 @@ class TaskListView extends StatelessWidget {
           key: kTasksAllDoneKey,
           title: l10n.tasksAllDone,
           body: l10n.tasksAllDoneBody,
+          celebrate: celebrate,
         ),
       );
     }

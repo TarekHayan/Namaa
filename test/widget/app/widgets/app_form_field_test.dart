@@ -5,15 +5,12 @@ import 'package:namma_project/app/widgets/app_form_field.dart';
 
 import '../../../support/shared_widget_harness.dart';
 
-AppColors _colors(Brightness brightness) =>
-    brightness == Brightness.dark ? AppColors.dark : AppColors.light;
-
 void main() {
-  for (final (name, brightness, direction) in kSharedMatrix) {
+  for (final (name, direction) in kSharedMatrix) {
     testWidgets('a labeled field with the counted decoration ($name)', (
       tester,
     ) async {
-      final colors = _colors(brightness);
+      final colors = AppColors.home;
       late InputDecoration decoration;
       await pumpShared(
         tester,
@@ -32,7 +29,6 @@ void main() {
             );
           },
         ),
-        brightness: brightness,
         direction: direction,
       );
       expect(find.text('Group name'), findsOneWidget);
@@ -57,7 +53,7 @@ void main() {
 
     testWidgets('an error shows its note, and the counter stays left to '
         'right ($name)', (tester) async {
-      final colors = _colors(brightness);
+      final colors = AppColors.home;
       await pumpShared(
         tester,
         Builder(
@@ -71,7 +67,6 @@ void main() {
             ),
           ),
         ),
-        brightness: brightness,
         direction: direction,
       );
       expect(find.text('Enter 1 to 60 characters.'), findsOneWidget);

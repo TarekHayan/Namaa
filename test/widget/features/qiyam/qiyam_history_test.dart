@@ -11,7 +11,7 @@ import '../../../support/qiyam_test_support.dart';
 /// T054/T107: the history section on its own (the screen tests cover it in
 /// place): newest first and read-only, the four night forms and never
 /// "missed", "Load more" and the failure with its retry, a tap opening the
-/// night, and the AR/EN, light/dark, 320 px at 200% matrix.
+/// night, and the AR/EN, 320 px at 200% matrix.
 void main() {
   List<QiyamHistoryEntry> page() => [
     QiyamHistoryEntry(
@@ -32,7 +32,6 @@ void main() {
   Future<void> pumpSection(
     WidgetTester tester, {
     Locale locale = const Locale('en'),
-    Brightness brightness = Brightness.light,
     Size size = const Size(390, 1200),
     double textScale = 1,
     List<QiyamHistoryEntry>? entries,
@@ -54,7 +53,7 @@ void main() {
         locale: locale,
         supportedLocales: FoundationLocalizations.supportedLocales,
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
-        theme: brightness == Brightness.dark ? AppTheme.dark : AppTheme.light,
+        theme: AppTheme.namaa,
         home: Builder(
           builder: (context) => Scaffold(
             body: SingleChildScrollView(
@@ -177,28 +176,22 @@ void main() {
   });
 
   for (final locale in const [Locale('ar'), Locale('en')]) {
-    for (final brightness in Brightness.values) {
-      testWidgets('no overflow at 320 px and 200% - $locale $brightness', (
+    testWidgets('no overflow at 320 px and 200% - $locale', (tester) async {
+      await pumpSection(
         tester,
-      ) async {
-        await pumpSection(
-          tester,
-          locale: locale,
-          brightness: brightness,
-          size: const Size(320, 900),
-          textScale: 2,
-        );
-        expect(tester.takeException(), isNull);
-        await pumpSection(
-          tester,
-          locale: locale,
-          brightness: brightness,
-          size: const Size(320, 900),
-          textScale: 2,
-          failed: true,
-        );
-        expect(tester.takeException(), isNull);
-      });
-    }
+        locale: locale,
+        size: const Size(320, 900),
+        textScale: 2,
+      );
+      expect(tester.takeException(), isNull);
+      await pumpSection(
+        tester,
+        locale: locale,
+        size: const Size(320, 900),
+        textScale: 2,
+        failed: true,
+      );
+      expect(tester.takeException(), isNull);
+    });
   }
 }

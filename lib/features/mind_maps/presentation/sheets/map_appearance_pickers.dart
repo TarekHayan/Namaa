@@ -32,15 +32,15 @@ class MapColorPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = AppColors.of(context).brightness;
+    final colors = AppColors.of(context);
     return AppSwatchPicker(
       selectedIndex: AppMapColors.indexOf(argb),
       onChanged: (index) => onChanged(AppMapColors.storedArgb(index)),
       swatches: [
-        for (var i = 0; i < AppMapColors.swatches.length; i++)
+        for (var i = 0; i < colors.mapNodes.length; i++)
           AppSwatch(
             key: ValueKey('${keyPrefix}_$i'),
-            color: AppMapColors.swatches[i].of(brightness),
+            color: colors.mapNodes[i],
             label: strings.colorName(i),
           ),
       ],

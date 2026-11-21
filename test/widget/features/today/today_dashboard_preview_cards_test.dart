@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/l10n/today_localization_adapter.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/features/prayer/domain/prayer_name.dart';
 import 'package:namma_project/features/today/domain/today_prayer_reference.dart';
 import 'package:namma_project/features/today/domain/today_section.dart';
@@ -28,67 +29,62 @@ void main() {
     ),
   );
   for (final locale in const [Locale('ar'), Locale('en')]) {
-    for (final brightness in Brightness.values) {
-      testWidgets(
-        'sample dashboard cards fit narrow $locale $brightness at 1.5x text',
-        (tester) async {
-          tester.view.physicalSize = const Size(320, 2400);
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.resetPhysicalSize);
-          addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets('sample dashboard cards fit narrow $locale at 1.5x text', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-          final colors = brightness == Brightness.dark
-              ? AppColors.dark
-              : AppColors.light;
+      final colors = AppColors.home;
 
-          await tester.pumpWidget(
-            MaterialApp(
-              locale: locale,
-              supportedLocales: FoundationLocalizations.supportedLocales,
-              localizationsDelegates:
-                  FoundationLocalizations.localizationsDelegates,
-              theme: ThemeData(brightness: brightness),
-              home: MediaQuery(
-                data: const MediaQueryData(
-                  size: Size(320, 2400),
-                  textScaler: TextScaler.linear(1.5),
-                ),
-                child: Scaffold(
-                  body: Builder(
-                    builder: (context) {
-                      final strings = resolveTodayStrings(context);
-                      return SingleChildScrollView(
-                        child: Column(
-                          children: [
-                            TodayPrayerCard(colors: colors, prayer: prayer),
-                            TodayQuranCard(colors: colors),
-                            TodayFinanceCard(colors: colors),
-                            TodayCountersCard(colors: colors, strings: strings),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: locale,
+          supportedLocales: FoundationLocalizations.supportedLocales,
+          localizationsDelegates:
+              FoundationLocalizations.localizationsDelegates,
+          theme: AppTheme.namaa,
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 2400),
+              textScaler: TextScaler.linear(1.5),
+            ),
+            child: Scaffold(
+              body: Builder(
+                builder: (context) {
+                  final strings = resolveTodayStrings(context);
+                  return SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        TodayPrayerCard(colors: colors, prayer: prayer),
+                        TodayQuranCard(colors: colors),
+                        TodayFinanceCard(colors: colors),
+                        TodayCountersCard(colors: colors, strings: strings),
+                      ],
+                    ),
+                  );
+                },
               ),
             ),
-          );
-
-          expect(tester.takeException(), isNull);
-          final copy = FoundationLocalizations.of(
-            tester.element(find.byType(TodayPrayerCard)),
-          );
-          expect(find.text(copy.dashboardSampleBadge), findsNWidgets(4));
-          expect(find.text('Cairo'), findsOneWidget);
-        },
+          ),
+        ),
       );
-    }
+
+      expect(tester.takeException(), isNull);
+      final copy = FoundationLocalizations.of(
+        tester.element(find.byType(TodayPrayerCard)),
+      );
+      expect(find.text(copy.dashboardSampleBadge), findsNWidgets(4));
+      expect(find.text('Cairo'), findsOneWidget);
+    });
   }
 
   testWidgets(
     'future-domain cards render sample badges and accessible semantics',
     (tester) async {
-      final colors = AppColors.light;
+      final colors = AppColors.home;
 
       await tester.pumpWidget(
         MaterialApp(
@@ -143,7 +139,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final colors = AppColors.light;
+      final colors = AppColors.home;
       var prayerOpens = 0;
       final previews = <DashboardPreviewFeature>[];
 

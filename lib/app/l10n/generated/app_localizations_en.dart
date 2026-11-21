@@ -58,22 +58,10 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get todayLanguage => 'Language';
 
   @override
-  String get todayAppearance => 'Appearance';
-
-  @override
   String get todayEnglish => 'English';
 
   @override
   String get todayArabic => 'العربية';
-
-  @override
-  String get todaySystem => 'System';
-
-  @override
-  String get todayLight => 'Light';
-
-  @override
-  String get todayDark => 'Dark';
 
   @override
   String get foundationReady => 'Namaa is ready';
@@ -88,10 +76,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   @override
   String get foundationLocaleRecoverable =>
       'Your language preference could not be saved.';
-
-  @override
-  String get foundationThemeRecoverable =>
-      'Your appearance preference could not be saved.';
 
   @override
   String get foundationRouteUnavailable => 'This route is unavailable.';
@@ -2864,13 +2848,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get frameBackHome => 'Back to Home';
 
   @override
-  String get soonAchieveTitle => 'Achieve overview is coming soon';
-
-  @override
-  String get soonAchieveBody =>
-      'Your day\'s tasks and habits in one place. Nothing to do here yet.';
-
-  @override
   String get soonFocusTitle => 'Focus is coming soon';
 
   @override
@@ -2897,4 +2874,89 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   @override
   String get soonBalanceBody =>
       'Expenses, income and budgets in one place. Nothing to do here yet.';
+
+  @override
+  String get overviewCoverLabel => 'Today in Achieve';
+
+  @override
+  String get overviewGreetingMorning => 'Good morning';
+
+  @override
+  String get overviewGreetingEvening => 'Good evening';
+
+  @override
+  String get overviewDatePattern => 'EEEE, d MMMM';
+
+  @override
+  String overviewTasksChip(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total tasks',
+      one: '1 task',
+    );
+    return '$done of $_temp0 today';
+  }
+
+  @override
+  String get overviewTodayTitle => 'Today’s tasks';
+
+  @override
+  String get overviewAllTasks => 'All tasks';
+
+  @override
+  String get overviewNoOpenTasks => 'No open tasks for today.';
+
+  @override
+  String overviewCompleteTask(String title) {
+    return 'Complete “$title”';
+  }
+
+  @override
+  String get overviewOpenHabits => 'Open habits';
+
+  @override
+  String get overviewLastMap => 'Latest map';
+
+  @override
+  String overviewMapProgress(int done, int total, int percent) {
+    return '$done of $total · $percent%';
+  }
+
+  @override
+  String overviewMapLabel(String title, int done, int total) {
+    return 'Latest map: $title, $done of $total';
+  }
+
+  @override
+  String get overviewFocus => 'Focus';
+
+  @override
+  String get overviewNewTitle => 'Welcome to Achieve';
+
+  @override
+  String get overviewNewBody =>
+      'A calm place for your tasks and habits. Start with one step.';
+
+  @override
+  String get overviewFirstTask => 'Add your first task';
+
+  @override
+  String get overviewWhatHere => 'What you will find in Achieve';
+
+  @override
+  String get overviewIntroTasks =>
+      'What you want to get done, today and later.';
+
+  @override
+  String get overviewIntroHabits => 'Small steps that repeat.';
+
+  @override
+  String get overviewIntroMaps => 'Big ideas broken into branches.';
+
+  @override
+  String get overviewLoading => 'Loading the overview';
+
+  @override
+  String get overviewLoadFailed => 'The overview could not be loaded.';
 }
