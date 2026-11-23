@@ -2980,9 +2980,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get overviewLoadFailed => 'تعذر تحميل النظرة العامة.';
 
   @override
-  String get introGuideBadgeAchieve => 'بُرعُم · مرشدك في «إنجاز»';
-
-  @override
   String get introClose => 'إغلاق';
 
   @override
@@ -3017,11 +3014,11 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get introSoon => 'قريبًا';
 
   @override
-  String get introAchieveWelcome1Title => 'أنا بُرعُم، أهلًا بك';
+  String get introAchieveWelcome1Title => 'أهلًا بك في «إنجاز»';
 
   @override
   String get introAchieveWelcome1Line =>
-      'سأكون معك في «إنجاز»، وأحكي لك فكرته في دقيقة.';
+      'مكان هادئ لمهامك وعاداتك وأفكارك الكبيرة، نعرّفك به في دقيقة.';
 
   @override
   String get introAchieveWelcome2Title => 'فكرة «إنجاز»';
@@ -3046,18 +3043,17 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get introAchieveLineMaps => 'نفتح الفكرة الكبيرة إلى فروع.';
 
   @override
-  String get introAchieveWelcome3Title => 'أبقى قريبًا ولا أُقاطعك';
+  String get introAchieveWelcome3Title => 'نعرّفك ثم نترك لك المكان';
 
   @override
-  String get introAchieveWelcome3Line =>
-      'أعرّفك بكل جزء جديد في جملتين، ثم أترك لك المكان.';
+  String get introAchieveWelcome3Line => 'كل جزء جديد يعرّف نفسه في جملتين.';
 
   @override
   String get introPromiseLabel => 'وعد';
 
   @override
   String get introAchieveWelcome3Promise =>
-      'تختار «لا تعرض هذا مرة أخرى» فلا أظهر هنا ثانية.';
+      'اختر «لا تعرض هذا مرة أخرى» فلا يظهر هذا التعريف ثانية.';
 
   @override
   String get introTasksLead => 'هنا نحوّل ما في رأسك إلى مهام واضحة.';

@@ -2,9 +2,8 @@
 /// a world is entered and the card shown when one of its tabs is opened.
 ///
 /// A world with no entry here shows nothing. Adding a world's intros means
-/// adding one [AppWorldIntro] to [AppIntroContent.worlds] (and drawing its
-/// character in `AppCharacterDrawing`); the host and the pop-up do not
-/// change.
+/// adding one [AppWorldIntro] to [AppIntroContent.worlds]; the host and the
+/// pop-up do not change.
 library;
 
 import 'package:flutter/widgets.dart';
@@ -13,7 +12,6 @@ import '../l10n/generated/app_localizations.dart';
 import '../routing/app_routes.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_world.dart';
-import '../widgets/app_character.dart';
 import '../widgets/app_intro_dialog.dart';
 import 'app_frame_destinations.dart';
 
@@ -22,15 +20,11 @@ import 'app_frame_destinations.dart';
 final class AppWorldIntro {
   const AppWorldIntro({
     required this.world,
-    required this.badge,
     required this.welcome,
     required this.cards,
   });
 
   final AppWorld world;
-
-  /// The character's name badge («بُرعُم · مرشدك في «إنجاز»»).
-  final String Function(FoundationLocalizations) badge;
 
   /// The pages of the welcome shown when the world is entered.
   final List<AppIntroPage> Function(
@@ -67,7 +61,6 @@ abstract final class AppIntroContent {
     FoundationLocalizations l,
     AppWorldIntro intro,
   ) => AppIntroLabels(
-    badge: intro.badge(l),
     close: l.introClose,
     skip: l.introSkip,
     next: l.introNext,
@@ -93,7 +86,6 @@ abstract final class AppIntroContent {
 
   static final AppWorldIntro _achieve = AppWorldIntro(
     world: AppWorld.achieve,
-    badge: (l) => l.introGuideBadgeAchieve,
     welcome: (l, frame) {
       // What each tab of the world is, in a sentence. A tab not built yet
       // shows «قريبًا» instead.
@@ -108,7 +100,6 @@ abstract final class AppIntroContent {
         AppIntroPage(
           title: l.introAchieveWelcome1Title,
           line: l.introAchieveWelcome1Line,
-          pose: AppCharacterPose.welcome,
         ),
         AppIntroPage(
           title: l.introAchieveWelcome2Title,
@@ -126,7 +117,6 @@ abstract final class AppIntroContent {
         AppIntroPage(
           title: l.introAchieveWelcome3Title,
           line: l.introAchieveWelcome3Line,
-          pose: AppCharacterPose.think,
           tipLabel: l.introPromiseLabel,
           tip: l.introAchieveWelcome3Promise,
         ),

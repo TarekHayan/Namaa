@@ -94,8 +94,8 @@ Other rules:
   feature keeps only what is specific to it. See `docs/design/app_components.md`
   before writing a new one.
 - **Intros.** Each world can introduce itself: a welcome when it is entered
-  and a card when one of its tabs is opened, with the world's character
-  («بُرعُم» for «إنجاز»). What each world says lives in one table,
+  and a card when one of its tabs is opened; there is no character in the
+  app. What each world says lives in one table,
   `lib/app/frame/app_intro_content.dart`; `AppIntroHost` shows it; the
   «لا تعرض هذا مرة أخرى» flags are kept on the device by `IntroStorePort`
   (the local preferences table, no sync). A build without an intro store shows

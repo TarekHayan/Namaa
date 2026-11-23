@@ -207,11 +207,8 @@ abstract final class AppSizes {
   static const double swatchDisc = 32;
   static const double swatchRing = 2;
 
-  /// An intro pop-up's scene band along the top of the card, how far its
-  /// character reaches above the band, and so the height of the scene box.
+  /// The height of an intro pop-up's scene band along the top of the card.
   static const double introBand = 78;
-  static const double introCharacterRise = 52;
-  static const double introScene = introBand + introCharacterRise;
 
   /// The icon tile of a row or a point inside an intro pop-up.
   static const double introTile = 36;
@@ -226,9 +223,6 @@ abstract final class AppSizes {
   /// The box of a checkbox row, and the glyph inside it.
   static const double checkBox = 24;
   static const double checkBoxIcon = 16;
-
-  /// The character at the end of a row (the «no open tasks» line).
-  static const double characterInline = 40;
 
   /// The Namaa mark at the top of the side bar.
   static const double brandMark = 40;

@@ -4,7 +4,6 @@ import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
-import 'package:namma_project/app/widgets/app_character.dart';
 import 'package:namma_project/app/widgets/app_check_mark.dart';
 import 'package:namma_project/app/widgets/app_linear_progress.dart';
 import 'package:namma_project/app/widgets/app_navigation.dart'
@@ -20,7 +19,6 @@ import '../overview_strings.dart';
 const Key kOverviewTasksCardKey = Key('overview_tasks_card');
 const Key kOverviewAllTasksKey = Key('overview_all_tasks');
 const Key kOverviewNoOpenKey = Key('overview_no_open');
-const Key kOverviewNoOpenCharacterKey = Key('overview_no_open_character');
 const Key kOverviewHabitsCardKey = Key('overview_habits_card');
 const Key kOverviewOpenHabitsKey = Key('overview_open_habits');
 const Key kOverviewMapCardKey = Key('overview_map_card');
@@ -88,14 +86,9 @@ class OverviewTasksCard extends StatelessWidget {
     required this.tasks,
     required this.onToggle,
     required this.onOpenTasks,
-    this.allDone = false,
   });
 
   final OverviewStrings strings;
-
-  /// Whether every task of today is done; with no open row, «بُرعُم»
-  /// celebrates then, and waits on a day that has no tasks at all.
-  final bool allDone;
 
   /// The rows to show: open tasks, and ones just checked that have not yet
   /// moved away.
@@ -133,7 +126,7 @@ class OverviewTasksCard extends StatelessWidget {
             ),
           ),
           if (tasks.isEmpty)
-            _NoOpenTasks(text: strings.noOpenTasks, allDone: allDone)
+            _NoOpenTasks(text: strings.noOpenTasks)
           else
             for (final task in tasks)
               _TaskRow(strings: strings, task: task, onToggle: onToggle),
@@ -144,10 +137,9 @@ class OverviewTasksCard extends StatelessWidget {
 }
 
 class _NoOpenTasks extends StatelessWidget {
-  const _NoOpenTasks({required this.text, required this.allDone});
+  const _NoOpenTasks({required this.text});
 
   final String text;
-  final bool allDone;
 
   @override
   Widget build(BuildContext context) {
@@ -161,10 +153,18 @@ class _NoOpenTasks extends StatelessWidget {
       ),
       child: Row(
         children: [
-          AppCharacter(
-            key: kOverviewNoOpenCharacterKey,
-            pose: allDone ? AppCharacterPose.celebrate : AppCharacterPose.wait,
-            size: AppSizes.characterInline,
+          Container(
+            width: AppSizes.iconLg,
+            height: AppSizes.iconLg,
+            decoration: BoxDecoration(
+              color: colors.primary,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              AppIcons.check,
+              size: AppSizes.markIcon,
+              color: colors.onAccentStrong,
+            ),
           ),
           const SizedBox(width: AppSpacing.s3),
           Expanded(

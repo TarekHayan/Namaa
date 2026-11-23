@@ -206,7 +206,6 @@ class _OverviewScreenState extends State<OverviewScreen> {
       tasks: rows,
       onToggle: _toggleTask,
       onOpenTasks: widget.onOpenTasks,
-      allDone: s.allDone,
     );
     final habits = OverviewHabitsCard(
       strings: strings,

@@ -6,7 +6,6 @@ import 'package:flutter/widgets.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_world.dart';
-import 'app_character_drawing.dart';
 import 'app_scene_shapes.dart';
 import 'app_svg_path.dart';
 
@@ -16,23 +15,18 @@ enum AppSceneMoment {
   /// flag, cards and a plant. The flag rises with [AppWorldScene.done].
   cover,
 
-  /// A list with nothing in it yet: the first steps, Bud waiting beside an
-  /// empty card.
+  /// A list with nothing in it yet: the first steps, a flag and an empty
+  /// card.
   empty,
 
-  /// Everything done: the steps reached, Bud celebrating, a sparkle.
+  /// Everything done: the steps reached, the flag raised, a sparkle.
   done,
 
   /// One small scene per world, for covers and the header's end.
   thumb,
 
-  /// The world's character alone in a given [AppCharacterPose], on a soft
-  /// disc: the 120 unit square that stays recognizable from 24 to 420 px.
-  pose,
-
-  /// The band along the top of an intro pop-up, with the character standing
-  /// in it. It is drawn to the box it is given, one unit to one pixel, and
-  /// the character reaches above the band, so the box is taller than the band.
+  /// The band along the top of an intro pop-up: the world's hills and
+  /// crescent. It is drawn to the box it is given, one unit to one pixel.
   intro,
 }
 
@@ -70,18 +64,9 @@ class AppWorldScene extends StatefulWidget {
     this.skyless = false,
     this.motion = AppSceneMotion.none,
     this.announcement,
-    this.pose = AppCharacterPose.welcome,
-    this.spark = false,
   });
 
   final AppSceneMoment moment;
-
-  /// The character's pose in the [AppSceneMoment.pose] and
-  /// [AppSceneMoment.intro] moments.
-  final AppCharacterPose pose;
-
-  /// Sparkles around the character in the [AppSceneMoment.intro] moment.
-  final bool spark;
 
   /// The world to draw; the surrounding world when null.
   final AppWorld? world;
@@ -199,8 +184,6 @@ class _AppWorldSceneState extends State<AppWorldScene>
               total: widget.total,
               evening: widget.evening,
               skyless: widget.skyless,
-              pose: widget.pose,
-              spark: widget.spark,
               mirror: Directionality.of(context) == TextDirection.rtl,
               frame: _frame,
             ),
@@ -271,8 +254,6 @@ class AppSceneStyle extends CustomPainter {
     required this.skyless,
     required this.mirror,
     required this.frame,
-    this.pose = AppCharacterPose.welcome,
-    this.spark = false,
   });
 
   final AppColors colors;
@@ -281,8 +262,6 @@ class AppSceneStyle extends CustomPainter {
   final int total;
   final bool evening;
   final bool skyless;
-  final AppCharacterPose pose;
-  final bool spark;
   final bool mirror;
   final AppSceneFrame frame;
 
@@ -297,8 +276,6 @@ class AppSceneStyle extends CustomPainter {
     total: total,
     evening: evening,
     skyless: skyless,
-    pose: pose,
-    spark: spark,
     sparkle: frame.sparkle,
   );
 
@@ -385,8 +362,6 @@ class AppSceneStyle extends CustomPainter {
       old.total != total ||
       old.evening != evening ||
       old.skyless != skyless ||
-      old.pose != pose ||
-      old.spark != spark ||
       old.mirror != mirror ||
       old.frame != frame;
 }
@@ -412,8 +387,6 @@ final class _SceneBuilder {
     required this.total,
     required this.evening,
     required this.skyless,
-    required this.pose,
-    required this.spark,
     required this.sparkle,
   });
 
@@ -423,8 +396,6 @@ final class _SceneBuilder {
   final int total;
   final bool evening;
   final bool skyless;
-  final AppCharacterPose pose;
-  final bool spark;
   final double sparkle;
 
   final List<SceneShape> _shapes = [];
@@ -688,10 +659,6 @@ final class _SceneBuilder {
         _vw = 240;
         _vh = 160;
         _allDone();
-      case AppSceneMoment.pose:
-        _vw = 120;
-        _vh = 120;
-        _pose();
       case AppSceneMoment.intro:
         _vw = size.width;
         _vh = size.height;
@@ -727,28 +694,18 @@ final class _SceneBuilder {
     }
   }
 
-  void _bud(double x, double y, double s, AppCharacterPose pose) =>
-      AppCharacterDrawing.bud(
-        _shapes,
-        SceneInk(colors),
-        x: x,
-        y: y,
-        s: s,
-        pose: pose,
-      );
-
   void _empty() {
     _add(ScenePaths.circle(120, 84, 66), fill: _l(0.86), layer: SceneLayer.sky);
     _add('M30 138H210', stroke: _l(0.6), width: 2, layer: SceneLayer.sky);
     _steps(138, 196, 138, 3, 0, 12);
-    _bud(98, 138, 0.9, AppCharacterPose.wait);
     _add(
-      ScenePaths.rect(126, 70, 44, 34, 7),
+      ScenePaths.rect(70, 62, 64, 46, 9),
       fill: colors.surface,
       stroke: _l(0.5),
       width: 1.2,
-      dash: const [4, 3],
     );
+    _add('M84 78h36M84 92h24', stroke: _l(0.62), width: 3, dash: const [4, 4]);
+    _flag(132, 138, 34);
     _plant(52, 138, 0.15, bloom: false);
   }
 
@@ -757,7 +714,8 @@ final class _SceneBuilder {
     _add('M30 138H210', stroke: _l(0.6), width: 2, layer: SceneLayer.sky);
     final steps = _steps(96, 196, 138, 5, 5, 13);
     final top = steps[4];
-    _bud(top.$1 - 4, top.$2, 0.62, AppCharacterPose.celebrate);
+    _flag(top.$1 + 4, top.$2, 32);
+    _figure(top.$1 - 9, top.$2, 1.1, arms: true);
     _plant(54, 138, 1, bloom: true);
     _sparkles([
       [top.$1 + 26, top.$2 - 34],
@@ -768,41 +726,8 @@ final class _SceneBuilder {
     ]);
   }
 
-  void _pose() {
-    _add(ScenePaths.circle(60, 64, 46), fill: _l(0.86), layer: SceneLayer.sky);
-    _add('M18 104H102', stroke: _l(0.6), width: 1.6, layer: SceneLayer.sky);
-    _bud(56, 104, 1.05, pose);
-    switch (pose) {
-      case AppCharacterPose.celebrate:
-        _sparkles([
-          [22, 34],
-          [96, 30],
-          [100, 62],
-        ]);
-      case AppCharacterPose.work:
-        _add(
-          ScenePaths.rect(78, 70, 26, 20, 4),
-          fill: colors.surface,
-          stroke: _l(0.5),
-          width: 1,
-        );
-      case AppCharacterPose.wait:
-        _add(
-          ScenePaths.rect(80, 70, 26, 20, 4),
-          stroke: _l(0.45),
-          width: 1.2,
-          dash: const [3, 3],
-        );
-      case AppCharacterPose.welcome ||
-          AppCharacterPose.present ||
-          AppCharacterPose.think ||
-          AppCharacterPose.rest:
-        break;
-    }
-  }
-
   void _intro() {
-    final top = _vh - 78;
+    const top = 0.0;
     final ground = _vh - 12;
     _add(
       'M0 ${ScenePaths.n(top + 24)}Q0 ${ScenePaths.n(top)} 24 ${ScenePaths.n(top)}'
@@ -837,20 +762,6 @@ final class _SceneBuilder {
     final steps = _steps(_vw * 0.7, _vw - 26, ground, 3, 2, 8);
     _flag(steps[2].$1, steps[2].$2, 20);
     _plant(_vw * 0.14, ground + 2, 0.55, bloom: false);
-    _add(
-      ScenePaths.circle(_vw / 2, ground - 36, 62),
-      fill: _l(0.6),
-      opacity: 0.22,
-      layer: SceneLayer.sky,
-    );
-    _bud(_vw / 2, ground, 1.95, pose);
-    if (spark) {
-      _sparkles([
-        [_vw / 2 - 70, top - 4],
-        [_vw / 2 + 74, top + 6],
-        [_vw / 2 - 40, 14],
-      ]);
-    }
   }
 
   void _thumb() {

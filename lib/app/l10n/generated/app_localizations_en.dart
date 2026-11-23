@@ -2961,9 +2961,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get overviewLoadFailed => 'The overview could not be loaded.';
 
   @override
-  String get introGuideBadgeAchieve => 'Bud · your guide in Achieve';
-
-  @override
   String get introClose => 'Close';
 
   @override
@@ -2998,11 +2995,11 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get introSoon => 'Soon';
 
   @override
-  String get introAchieveWelcome1Title => 'I’m Bud, welcome';
+  String get introAchieveWelcome1Title => 'Welcome to Achieve';
 
   @override
   String get introAchieveWelcome1Line =>
-      'I’ll be with you in Achieve, and tell you its idea in a minute.';
+      'A calm place for your tasks, your habits and your big ideas. Here it is in a minute.';
 
   @override
   String get introAchieveWelcome2Title => 'The idea of Achieve';
@@ -3028,18 +3025,18 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get introAchieveLineMaps => 'We open a big idea into branches.';
 
   @override
-  String get introAchieveWelcome3Title => 'I stay close, and I don’t interrupt';
+  String get introAchieveWelcome3Title => 'We introduce, then step aside';
 
   @override
   String get introAchieveWelcome3Line =>
-      'I introduce each new part in two sentences, then leave the space to you.';
+      'Each new part introduces itself in two sentences.';
 
   @override
   String get introPromiseLabel => 'Promise';
 
   @override
   String get introAchieveWelcome3Promise =>
-      'Choose “Don’t show this again” and I stop appearing here.';
+      'Choose “Don’t show this again” and this intro won’t appear again.';
 
   @override
   String get introTasksLead =>

@@ -2,8 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import '../theme/app_colors.dart';
-
 /// Which layer of a scene a shape belongs to. A scene's motion shows each
 /// layer on its own: the sky first, then the steps, the figures, the effects.
 enum SceneLayer { sky, steps, figures, effects }
@@ -70,30 +68,4 @@ abstract final class ScenePaths {
       'M${n(x + r * 0.2)} ${n(y - r)}'
       'a${n(r)} ${n(r)} 0 1 0 ${n(r * 0.8)} ${n(r * 1.75)}'
       'a${n(r * 0.82)} ${n(r * 0.82)} 0 1 1 ${n(-r * 0.8)} ${n(-r * 1.75)}Z';
-}
-
-/// The colors a scene mixes from one world's tokens: its accent toward its
-/// base, and toward its lightest text color. A scene holds no color of its
-/// own, so any theme or world tints it without a change.
-@immutable
-final class SceneInk {
-  const SceneInk(this.colors);
-
-  final AppColors colors;
-
-  Color get accent => colors.primary;
-  Color get base => colors.background;
-  Color get surface => colors.surface;
-
-  /// Text and icons drawn on the accent (the character's face).
-  Color get onAccent => colors.onAccentStrong;
-
-  /// The accent toward the world's base.
-  Color l(double t) => Color.lerp(accent, base, t)!;
-
-  /// The accent toward the page's lightest color.
-  Color lift(double t) => Color.lerp(accent, colors.textPrimary, t)!;
-
-  /// [a] toward [b].
-  Color mix(Color a, Color b, double t) => Color.lerp(a, b, t)!;
 }

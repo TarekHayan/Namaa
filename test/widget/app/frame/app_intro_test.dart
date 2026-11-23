@@ -11,6 +11,9 @@ import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_world.dart';
 import 'package:namma_project/app/widgets/app_intro_dialog.dart';
+import 'package:namma_project/app/widgets/app_pill.dart';
+import 'package:namma_project/app/widgets/app_scene_shapes.dart';
+import 'package:namma_project/app/widgets/app_world_scene.dart';
 
 import '../../../support/intro_test_support.dart';
 
@@ -80,20 +83,18 @@ double _cardOpacity(WidgetTester tester) => tester
 
 void main() {
   group('triggers', () {
-    testWidgets(
-      'entering «إنجاز» shows its welcome, with the badge and steps',
-      (tester) async {
-        await pumpIntroFrame(tester, store: MemoryIntroStore());
-        expect(_dialog, findsNothing);
-        await _openWorld(tester, _achieve);
-        expect(_dialog, findsOneWidget);
-        expect(_titleText(tester), 'أنا بُرعُم، أهلًا بك');
-        expect(find.text('بُرعُم · مرشدك في «إنجاز»'), findsOneWidget);
-        expect(find.byKey(kIntroStepsKey), findsOneWidget);
-        // The page behind has already loaded.
-        expect(find.text('overview page'), findsOneWidget);
-      },
-    );
+    testWidgets('entering «إنجاز» shows its welcome, with its steps', (
+      tester,
+    ) async {
+      await pumpIntroFrame(tester, store: MemoryIntroStore());
+      expect(_dialog, findsNothing);
+      await _openWorld(tester, _achieve);
+      expect(_dialog, findsOneWidget);
+      expect(_titleText(tester), 'أهلًا بك في «إنجاز»');
+      expect(find.byKey(kIntroStepsKey), findsOneWidget);
+      // The page behind has already loaded.
+      expect(find.text('overview page'), findsOneWidget);
+    });
 
     testWidgets('never two at once: the landing tab waits for the next visit', (
       tester,
@@ -102,7 +103,7 @@ void main() {
       router.go(kTasksRoute);
       await tester.pumpAndSettle();
       expect(_dialog, findsOneWidget);
-      expect(_titleText(tester), 'أنا بُرعُم، أهلًا بك');
+      expect(_titleText(tester), 'أهلًا بك في «إنجاز»');
       await _tapKey(tester, kIntroCloseKey);
       expect(_dialog, findsNothing);
       // Nothing else follows the welcome in this visit.
@@ -287,7 +288,7 @@ void main() {
       expect(_dialog, findsNothing);
       await _openWorld(tester, _home);
       await _openWorld(tester, _achieve);
-      expect(_titleText(tester), 'أنا بُرعُم، أهلًا بك');
+      expect(_titleText(tester), 'أهلًا بك في «إنجاز»');
       await _tapKey(tester, kIntroCloseKey);
       await _openTab(tester, kMatrixRoute);
       expect(_titleText(tester), 'المصفوفة');
@@ -313,7 +314,6 @@ void main() {
         'المهمة تُضاف بسطر واحد، وتفاصيلها يمكن أن تنتظر.',
         'لكل مهمة تاريخ ووقت وتصنيف ومهام فرعية، ومكانها في المصفوفة.',
         'عند إكمالها أول مرة تنال نقاطًا، والتراجع متاح دائمًا.',
-        'بُرعُم · مرشدك في «إنجاز»',
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
@@ -333,7 +333,6 @@ void main() {
         'Every map starts from one central idea.',
         'Branches are added with “+”, and an idea dragged onto another moves under it.',
         'Any idea can be linked to a task, so it becomes a step.',
-        'Bud · your guide in Achieve',
         'Got it',
       ]) {
         expect(
@@ -350,13 +349,10 @@ void main() {
       await _tapKey(tester, kIntroPrimaryKey);
       await _tapKey(tester, kIntroPrimaryKey);
       expect(
-        find.text('تختار «لا تعرض هذا مرة أخرى» فلا أظهر هنا ثانية.'),
+        find.text('اختر «لا تعرض هذا مرة أخرى» فلا يظهر هذا التعريف ثانية.'),
         findsOneWidget,
       );
-      expect(
-        find.text('أعرّفك بكل جزء جديد في جملتين، ثم أترك لك المكان.'),
-        findsOneWidget,
-      );
+      expect(find.text('كل جزء جديد يعرّف نفسه في جملتين.'), findsOneWidget);
     });
   });
 
@@ -487,7 +483,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpIntroFrame(tester, store: MemoryIntroStore());
       await _openWorld(tester, _achieve);
-      expect(_titleText(tester), 'أنا بُرعُم، أهلًا بك');
+      expect(_titleText(tester), 'أهلًا بك في «إنجاز»');
       expect(find.text('1 من 3'), findsOneWidget);
       expect(find.bySemanticsLabel('الخطوة 1 من 3'), findsOneWidget);
       expect(find.byKey(kIntroPrevKey), findsNothing);
@@ -502,7 +498,7 @@ void main() {
       expect(find.byKey(kIntroSkipKey), findsOneWidget);
 
       await _tapKey(tester, kIntroPrimaryKey);
-      expect(_titleText(tester), 'أبقى قريبًا ولا أُقاطعك');
+      expect(_titleText(tester), 'نعرّفك ثم نترك لك المكان');
       expect(find.text('3 من 3'), findsOneWidget);
       expect(find.text('ابدأ'), findsOneWidget);
       expect(find.byKey(kIntroSkipKey), findsNothing);
@@ -511,7 +507,7 @@ void main() {
       await _tapKey(tester, kIntroPrevKey);
       expect(_titleText(tester), 'فكرة «إنجاز»');
       await _tapKey(tester, kIntroPrevKey);
-      expect(_titleText(tester), 'أنا بُرعُم، أهلًا بك');
+      expect(_titleText(tester), 'أهلًا بك في «إنجاز»');
       expect(find.byKey(kIntroPrevKey), findsNothing);
       handle.dispose();
     });
@@ -574,16 +570,14 @@ void main() {
       await pumpIntroFrame(tester, store: MemoryIntroStore());
       await _openWorld(tester, _achieve);
       final node = tester.getSemantics(_dialog);
-      expect(node.label, 'أنا بُرعُم، أهلًا بك');
+      expect(node.label, 'أهلًا بك في «إنجاز»');
       expect(node.flagsCollection.scopesRoute, isTrue);
       expect(node.flagsCollection.namesRoute, isTrue);
       expect(_focusIn(kIntroPrimaryKey), isTrue);
       handle.dispose();
     });
 
-    testWidgets('the character and the scene are hidden from screen readers', (
-      tester,
-    ) async {
+    testWidgets('the scene is hidden from screen readers', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpIntroFrame(tester, store: MemoryIntroStore());
       await _openWorld(tester, _achieve);
@@ -595,6 +589,44 @@ void main() {
         findsWidgets,
       );
       handle.dispose();
+    });
+
+    testWidgets('the band draws no character and the card has no badge', (
+      tester,
+    ) async {
+      await pumpIntroFrame(tester, store: MemoryIntroStore());
+      await _openWorld(tester, _achieve);
+      // The band is just the band: it starts at the card's top edge and
+      // nothing reaches above it.
+      final card = tester.getRect(find.byKey(kIntroCardKey));
+      final band = tester.getRect(find.byKey(kIntroSceneKey));
+      expect(band.top, card.top);
+      expect(band.height, AppSizes.introBand);
+      // Hills and a crescent only: no figure shade, no sparkles.
+      final painter = tester
+          .widgetList<CustomPaint>(
+            find.descendant(
+              of: find.byKey(kIntroSceneKey),
+              matching: find.byType(CustomPaint),
+            ),
+          )
+          .map((paint) => paint.painter)
+          .whereType<AppSceneStyle>()
+          .single;
+      final shapes = painter.shapesFor(band.size);
+      expect(shapes.where((shape) => shape.opacity == 0.32), isEmpty);
+      expect(
+        shapes.where((shape) => shape.layer == SceneLayer.effects),
+        isEmpty,
+      );
+      // No name badge (a pill) above the title.
+      expect(
+        find.descendant(
+          of: find.byKey(kIntroCardKey),
+          matching: find.byType(AppPill),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('Tab and Shift+Tab stay inside the dialog', (tester) async {
@@ -735,11 +767,9 @@ void main() {
         final skip = tester.getCenter(find.byKey(kIntroSkipKey)).dx;
         final close = tester.getCenter(find.byKey(kIntroCloseKey)).dx;
         expect(skip < close, !rtl);
-        // The character reaches above the card; nothing is cut off.
-        expect(card.top, greaterThanOrEqualTo(AppSizes.introCharacterRise));
         expect(tester.takeException(), isNull);
         if (!rtl) {
-          expect(find.text('I’m Bud, welcome'), findsOneWidget);
+          expect(find.text('Welcome to Achieve'), findsOneWidget);
           expect(find.text('1 of 3'), findsOneWidget);
           expect(find.text('Next'), findsOneWidget);
           expect(find.text('Don’t show this again'), findsOneWidget);

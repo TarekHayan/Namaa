@@ -13,9 +13,7 @@ import '../theme/app_typography.dart';
 import '../theme/app_world.dart';
 import '../theme/app_world_theme.dart';
 import 'app_button.dart';
-import 'app_character_drawing.dart';
 import 'app_checkbox_row.dart';
-import 'app_pill.dart';
 import 'app_step_indicator.dart';
 import 'app_world_scene.dart';
 
@@ -56,15 +54,13 @@ final class AppIntroPoint {
   final String text;
 }
 
-/// One page of an intro: the character's [pose], a [title], a [line], and
-/// then rows, a tip or points. A welcome has several pages; a tab's card has
+/// One page of an intro: a [title], a [line], and then rows, a tip or points. A welcome has several pages; a tab's card has
 /// one.
 @immutable
 final class AppIntroPage {
   const AppIntroPage({
     required this.title,
     required this.line,
-    this.pose = AppCharacterPose.present,
     this.rows = const [],
     this.tipLabel,
     this.tip,
@@ -73,7 +69,6 @@ final class AppIntroPage {
 
   final String title;
   final String line;
-  final AppCharacterPose pose;
   final List<AppIntroRow> rows;
 
   /// A short promise or tip in a tinted box, with its small [tipLabel].
@@ -86,7 +81,6 @@ final class AppIntroPage {
 @immutable
 final class AppIntroLabels {
   const AppIntroLabels({
-    required this.badge,
     required this.close,
     required this.skip,
     required this.next,
@@ -98,8 +92,6 @@ final class AppIntroLabels {
     required this.stepLabel,
   });
 
-  /// The character's name badge above the title («بُرعُم · مرشدك في «إنجاز»»).
-  final String badge;
   final String close;
   final String skip;
   final String next;
@@ -140,7 +132,7 @@ final class AppIntroHandle {
 }
 
 /// Opens an intro over the page: a card in the middle of the window with the
-/// world's character standing on its top edge. [pages] with one page is a
+/// world's scene band across its top. [pages] with one page is a
 /// card («فهمت»); with several it is a walk-through («التالي» and «السابق»,
 /// «تخطٍّ» before the last page, «ابدأ» on it).
 ///
@@ -148,9 +140,8 @@ final class AppIntroHandle {
 /// does «تخطٍّ». [AppIntroHandle.closed] says whether «لا تعرض هذا مرة أخرى»
 /// was ticked when it closed: the caller stores the choice.
 ///
-/// The card rises and fades in over [AppMotion.introEnter] and the character
-/// makes a small welcome gesture; reduced motion shows the final state at
-/// once. The card is a dialog route, so focus starts on the primary button,
+/// The card rises and fades in over [AppMotion.introEnter]; reduced motion
+/// shows the final state at once. The card is a dialog route, so focus starts on the primary button,
 /// stays inside while it is open and returns to where it was when it closes.
 AppIntroHandle showAppIntro({
   required BuildContext context,
@@ -230,7 +221,7 @@ class _IntroCardState extends State<_IntroCard> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _band(context, page, animation),
+          _band(context),
           Flexible(
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
@@ -254,7 +245,7 @@ class _IntroCardState extends State<_IntroCard> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.s4,
-              AppSpacing.s3 + AppSizes.introCharacterRise,
+              AppSpacing.s3,
               AppSpacing.s4,
               AppSpacing.s3,
             ),
@@ -299,64 +290,20 @@ class _IntroCardState extends State<_IntroCard> {
     );
   }
 
-  /// How far below its place the character is at [a] of the route's
-  /// animation: it starts [AppMotion.introGestureFrom] px low, lifts to
-  /// [AppMotion.introGestureLift] px above its place by 70% and settles.
-  static double _gestureOffset(double a) {
-    const peak = AppMotion.introGesturePeak;
-    if (a < peak) {
-      final p = Curves.easeOut.transform((a / peak).clamp(0.0, 1.0));
-      return AppMotion.introGestureFrom +
-          (-AppMotion.introGestureLift - AppMotion.introGestureFrom) * p;
-    }
-    final q = Curves.easeOut.transform(
-      ((a - peak) / (1 - peak)).clamp(0.0, 1.0),
-    );
-    return -AppMotion.introGestureLift * (1 - q);
-  }
-
-  /// The scene band across the top of the card with the character reaching
-  /// above it, «تخطٍّ» at the start and ✕ at the end.
-  Widget _band(
-    BuildContext context,
-    AppIntroPage page,
-    Animation<double>? animation,
-  ) {
+  /// The scene band across the top of the card, «تخطٍّ» at the start and ✕
+  /// at the end.
+  Widget _band(BuildContext context) {
     final colors = AppColors.of(context);
     final labels = widget.labels;
-    Widget scene = AppWorldScene(
-      key: kIntroSceneKey,
-      moment: AppSceneMoment.intro,
-      pose: page.pose,
-      spark: page.pose == AppCharacterPose.welcome,
-    );
-    if (animation != null) {
-      scene = AnimatedBuilder(
-        animation: animation,
-        builder: (context, child) {
-          final a = animation.value.clamp(0.0, 1.0);
-          return Opacity(
-            opacity: const Interval(0, AppMotion.introGestureFade).transform(a),
-            child: Transform.translate(
-              offset: Offset(0, _gestureOffset(a)),
-              child: child,
-            ),
-          );
-        },
-        child: scene,
-      );
-    }
     return SizedBox(
       height: AppSizes.introBand,
       child: Stack(
-        clipBehavior: Clip.none,
         children: [
-          Positioned(
-            top: -AppSizes.introCharacterRise,
-            left: 0,
-            right: 0,
-            height: AppSizes.introScene,
-            child: scene,
+          const Positioned.fill(
+            child: AppWorldScene(
+              key: kIntroSceneKey,
+              moment: AppSceneMoment.intro,
+            ),
           ),
           if (_walkThrough && !_last)
             PositionedDirectional(
@@ -401,17 +348,6 @@ class _IntroCardState extends State<_IntroCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(
-          child: AppPill(
-            label: widget.labels.badge,
-            textRole: AppTextRole.captionStrong,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s3,
-              vertical: AppSpacing.s1,
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.s1),
         Semantics(
           header: true,
           child: Text(

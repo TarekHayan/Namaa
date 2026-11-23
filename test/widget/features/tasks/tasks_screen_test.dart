@@ -20,21 +20,6 @@ import '../../../support/tasks_widget_harness.dart';
 const Size _tablet = Size(834, 1194);
 const Size _desktop = Size(1440, 900);
 
-/// Whether the scene on screen draws Bud: the shade of its body is the only
-/// layer drawn at 0.32 opacity.
-bool _drawsBud(WidgetTester tester) => tester
-    .widgetList<CustomPaint>(
-      find.descendant(
-        of: find.byType(AppWorldScene),
-        matching: find.byType(CustomPaint),
-      ),
-    )
-    .map((paint) => paint.painter)
-    .whereType<AppSceneStyle>()
-    .first
-    .shapesFor(const Size(240, 160))
-    .any((shape) => shape.opacity == 0.32);
-
 void main() {
   late TasksWidgetHarness harness;
 
@@ -259,8 +244,6 @@ void main() {
       final scene = tester.widget<AppWorldScene>(find.byType(AppWorldScene));
       expect(scene.moment, AppSceneMoment.empty);
       expect(scene.motion, AppSceneMotion.none);
-      // Bud waits in it, in place of the old flat figure.
-      expect(_drawsBud(tester), isTrue);
 
       await tester.tap(find.byKey(kTasksEmptyCreateKey));
       await tester.pumpAndSettle();
@@ -282,8 +265,6 @@ void main() {
       final scene = tester.widget<AppWorldScene>(find.byType(AppWorldScene));
       expect(scene.moment, AppSceneMoment.done);
       expect(scene.motion, AppSceneMotion.none);
-      // Bud celebrates on the top step.
-      expect(_drawsBud(tester), isTrue);
     });
 
     taskTest('completing the last open task celebrates once the card shows', (
@@ -308,7 +289,6 @@ void main() {
       final scene = tester.widget<AppWorldScene>(find.byType(AppWorldScene));
       expect(scene.moment, AppSceneMoment.done);
       expect(scene.motion, AppSceneMotion.celebration);
-      expect(_drawsBud(tester), isTrue);
       expect(scene.announcement, 'All of today’s tasks are done');
       await tester.pumpAndSettle();
     });

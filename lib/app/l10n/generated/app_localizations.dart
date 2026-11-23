@@ -5272,12 +5272,6 @@ abstract class FoundationLocalizations {
   /// **'The overview could not be loaded.'**
   String get overviewLoadFailed;
 
-  /// No description provided for @introGuideBadgeAchieve.
-  ///
-  /// In en, this message translates to:
-  /// **'Bud · your guide in Achieve'**
-  String get introGuideBadgeAchieve;
-
   /// No description provided for @introClose.
   ///
   /// In en, this message translates to:
@@ -5341,13 +5335,13 @@ abstract class FoundationLocalizations {
   /// No description provided for @introAchieveWelcome1Title.
   ///
   /// In en, this message translates to:
-  /// **'I’m Bud, welcome'**
+  /// **'Welcome to Achieve'**
   String get introAchieveWelcome1Title;
 
   /// No description provided for @introAchieveWelcome1Line.
   ///
   /// In en, this message translates to:
-  /// **'I’ll be with you in Achieve, and tell you its idea in a minute.'**
+  /// **'A calm place for your tasks, your habits and your big ideas. Here it is in a minute.'**
   String get introAchieveWelcome1Line;
 
   /// No description provided for @introAchieveWelcome2Title.
@@ -5395,13 +5389,13 @@ abstract class FoundationLocalizations {
   /// No description provided for @introAchieveWelcome3Title.
   ///
   /// In en, this message translates to:
-  /// **'I stay close, and I don’t interrupt'**
+  /// **'We introduce, then step aside'**
   String get introAchieveWelcome3Title;
 
   /// No description provided for @introAchieveWelcome3Line.
   ///
   /// In en, this message translates to:
-  /// **'I introduce each new part in two sentences, then leave the space to you.'**
+  /// **'Each new part introduces itself in two sentences.'**
   String get introAchieveWelcome3Line;
 
   /// No description provided for @introPromiseLabel.
@@ -5413,7 +5407,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @introAchieveWelcome3Promise.
   ///
   /// In en, this message translates to:
-  /// **'Choose “Don’t show this again” and I stop appearing here.'**
+  /// **'Choose “Don’t show this again” and this intro won’t appear again.'**
   String get introAchieveWelcome3Promise;
 
   /// No description provided for @introTasksLead.
