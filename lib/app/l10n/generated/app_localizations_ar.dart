@@ -2953,7 +2953,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get overviewFocus => 'تركيز';
 
   @override
-  String get overviewNewTitle => 'أهلًا بك في «إنجاز»';
+  String get overviewNewTitle => 'خطوتك الأولى';
 
   @override
   String get overviewNewBody => 'مكان هادئ لمهامك وعاداتك. ابدأ بخطوة واحدة.';
@@ -2978,4 +2978,151 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get overviewLoadFailed => 'تعذر تحميل النظرة العامة.';
+
+  @override
+  String get introGuideBadgeAchieve => 'بُرعُم · مرشدك في «إنجاز»';
+
+  @override
+  String get introClose => 'إغلاق';
+
+  @override
+  String get introSkip => 'تخطٍّ';
+
+  @override
+  String get introNext => 'التالي';
+
+  @override
+  String get introPrev => 'السابق';
+
+  @override
+  String get introStart => 'ابدأ';
+
+  @override
+  String get introGotIt => 'فهمت';
+
+  @override
+  String get introNever => 'لا تعرض هذا مرة أخرى';
+
+  @override
+  String introStepText(int i, int n) {
+    return '$i من $n';
+  }
+
+  @override
+  String introStepLabel(int i, int n) {
+    return 'الخطوة $i من $n';
+  }
+
+  @override
+  String get introSoon => 'قريبًا';
+
+  @override
+  String get introAchieveWelcome1Title => 'أنا بُرعُم، أهلًا بك';
+
+  @override
+  String get introAchieveWelcome1Line =>
+      'سأكون معك في «إنجاز»، وأحكي لك فكرته في دقيقة.';
+
+  @override
+  String get introAchieveWelcome2Title => 'فكرة «إنجاز»';
+
+  @override
+  String get introAchieveWelcome2Line =>
+      'نحوّل ما تريده إلى خطوات صغيرة، ونراها تكبر يومًا بعد يوم.';
+
+  @override
+  String get introAchieveLineOverview => 'نجمع يومك في نظرة واحدة.';
+
+  @override
+  String get introAchieveLineTasks => 'نكتب ما تريد إنجازه ونتابعه.';
+
+  @override
+  String get introAchieveLineMatrix => 'نفرّق بين الأهم والأعجل.';
+
+  @override
+  String get introAchieveLineHabits => 'نبني الأشياء الصغيرة التي تتكرر.';
+
+  @override
+  String get introAchieveLineMaps => 'نفتح الفكرة الكبيرة إلى فروع.';
+
+  @override
+  String get introAchieveWelcome3Title => 'أبقى قريبًا ولا أُقاطعك';
+
+  @override
+  String get introAchieveWelcome3Line =>
+      'أعرّفك بكل جزء جديد في جملتين، ثم أترك لك المكان.';
+
+  @override
+  String get introPromiseLabel => 'وعد';
+
+  @override
+  String get introAchieveWelcome3Promise =>
+      'تختار «لا تعرض هذا مرة أخرى» فلا أظهر هنا ثانية.';
+
+  @override
+  String get introTasksLead => 'هنا نحوّل ما في رأسك إلى مهام واضحة.';
+
+  @override
+  String get introTasksPoint1 =>
+      'المهمة تُضاف بسطر واحد، وتفاصيلها يمكن أن تنتظر.';
+
+  @override
+  String get introTasksPoint2 =>
+      'لكل مهمة تاريخ ووقت وتصنيف ومهام فرعية، ومكانها في المصفوفة.';
+
+  @override
+  String get introTasksPoint3 =>
+      'عند إكمالها أول مرة تنال نقاطًا، والتراجع متاح دائمًا.';
+
+  @override
+  String get introMatrixLead => 'هنا نفرّق بين الأهم والأعجل.';
+
+  @override
+  String get introMatrixPoint1 =>
+      'أربعة أقسام: «افعل أولاً» و«خطط له» و«فوّض» و«تجاهل».';
+
+  @override
+  String get introMatrixPoint2 =>
+      'تنتقل المهمة بين الأقسام بالسحب كلما تغيّرت أولويتها. على الهاتف تفتح القسم لترى مهامه.';
+
+  @override
+  String get introMatrixPoint3 => 'ويمكن إضافة مهمة مباشرة داخل أي قسم.';
+
+  @override
+  String get introHabitsLead => 'هنا نبني الأشياء الصغيرة التي تتكرر.';
+
+  @override
+  String get introHabitsPoint1 =>
+      'لكل عادة أيامها وهدفها اليومي: مرة واحدة أو عدّ.';
+
+  @override
+  String get introHabitsPoint2 => 'يُسجَّل إنجاز اليوم بلمسة، أو «+1» للعدّاد.';
+
+  @override
+  String get introHabitsPoint3 =>
+      'ويظهر تتابع العادة وآخر خمسة أسابيع في ورقتها.';
+
+  @override
+  String get introMapsLead => 'هنا تتفرّع الفكرة الكبيرة إلى أفكار أصغر.';
+
+  @override
+  String get introMapsPoint1 => 'كل خريطة تبدأ من فكرة مركزية واحدة.';
+
+  @override
+  String get introMapsPoint2 =>
+      'تُضاف الفروع بزر «+»، وتُنقل الفكرة بسحبها فوق أخرى لتصير تحتها.';
+
+  @override
+  String get introMapsPoint3 =>
+      'ويمكن ربط أي فكرة بمهمة، فتتحول الفكرة إلى خطوة.';
+
+  @override
+  String get introReplayTitle => 'إعادة عرض التعريفات';
+
+  @override
+  String get introReplayHelp =>
+      'تظهر كل التعريفات مرة أخرى عند دخول كل عالم وتبويب.';
+
+  @override
+  String get introReplayToast => 'ستظهر التعريفات مرة أخرى';
 }

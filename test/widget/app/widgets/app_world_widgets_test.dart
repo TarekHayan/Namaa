@@ -8,7 +8,6 @@ import 'package:namma_project/app/theme/namaa_theme.dart';
 import 'package:namma_project/app/widgets/app_world_atmosphere.dart';
 import 'package:namma_project/app/widgets/app_world_cover.dart';
 import 'package:namma_project/app/widgets/app_world_header.dart';
-import 'package:namma_project/app/widgets/app_world_welcome.dart';
 
 import '../../../support/shared_widget_harness.dart';
 
@@ -173,66 +172,5 @@ void main() {
         expect(tester.getSize(find.byType(AppWorldHeader)).height, 56);
       });
     }
-  });
-
-  group('AppWorldWelcome', () {
-    for (final (name, direction) in kSharedMatrix) {
-      testWidgets('start and skip both finish the welcome ($name)', (
-        tester,
-      ) async {
-        var done = 0;
-        await pumpShared(
-          tester,
-          AppWorldTheme(
-            world: AppWorld.achieve,
-            child: AppWorldWelcome(
-              worldName: 'إنجاز',
-              description: 'مهامك وعاداتك وخرائطك في مكان واحد.',
-              tools: const [
-                AppWorldWelcomeTool(icon: AppIcons.tasks, label: 'المهام'),
-                AppWorldWelcomeTool(icon: AppIcons.matrix, label: 'المصفوفة'),
-                AppWorldWelcomeTool(icon: AppIcons.habits, label: 'العادات'),
-                AppWorldWelcomeTool(icon: AppIcons.mindMaps, label: 'الخرائط'),
-              ],
-              startLabel: 'ابدأ',
-              skipLabel: 'تخطٍّ',
-              startKey: const Key('start'),
-              skipKey: const Key('skip'),
-              onDone: () => done++,
-            ),
-          ),
-          direction: direction,
-        );
-        expect(find.text('إنجاز'), findsOneWidget);
-        expect(find.byIcon(AppIcons.habits), findsOneWidget);
-        await tester.tap(find.byKey(const Key('start')));
-        await tester.tap(find.byKey(const Key('skip')));
-        expect(done, 2);
-      });
-    }
-
-    testWidgets('fits 320 px at 200% text', (tester) async {
-      await pumpShared(
-        tester,
-        AppWorldTheme(
-          world: AppWorld.serenity,
-          child: AppWorldWelcome(
-            worldName: 'سكينة',
-            description: 'صلاتك وأذكارك وقيامك في مكان هادئ واحد.',
-            tools: const [
-              AppWorldWelcomeTool(icon: AppIcons.prayer, label: 'الصلاة'),
-              AppWorldWelcomeTool(icon: AppIcons.adhkar, label: 'الأذكار'),
-            ],
-            startLabel: 'ابدأ',
-            skipLabel: 'تخطٍّ',
-            onDone: () {},
-          ),
-        ),
-        size: const Size(320, 640),
-        textScale: 2,
-        direction: TextDirection.rtl,
-      );
-      expect(tester.takeException(), isNull);
-    });
   });
 }

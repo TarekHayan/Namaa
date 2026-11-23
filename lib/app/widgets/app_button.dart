@@ -74,6 +74,7 @@ class AppButton extends StatelessWidget {
     this.trailingIcon,
     this.fill,
     this.tuning,
+    this.autofocus = false,
   });
 
   final String label;
@@ -101,6 +102,10 @@ class AppButton extends StatelessWidget {
 
   /// Refined look: one-off adjustments of the size's metrics.
   final AppButtonTuning? tuning;
+
+  /// Refined look: the button takes keyboard focus when it first shows (the
+  /// primary action of a dialog).
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -347,6 +352,7 @@ class AppButton extends StatelessWidget {
     final Widget button;
     if (trailingIcon != null) {
       button = FilledButton(
+        autofocus: autofocus,
         onPressed: onPressed,
         style: style,
         child: Row(
@@ -361,6 +367,7 @@ class AppButton extends StatelessWidget {
       );
     } else if (icon != null) {
       button = FilledButton.icon(
+        autofocus: autofocus,
         onPressed: onPressed,
         style: style,
         icon: Icon(icon, size: iconSize),
@@ -368,6 +375,7 @@ class AppButton extends StatelessWidget {
       );
     } else {
       button = FilledButton(
+        autofocus: autofocus,
         onPressed: onPressed,
         style: style,
         child: Text(label, textAlign: TextAlign.center),

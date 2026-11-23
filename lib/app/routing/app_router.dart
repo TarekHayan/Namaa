@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
+import 'package:namma_project/core/application/ports/intro_store_port.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 
 import '../frame/app_frame.dart';
@@ -327,6 +328,7 @@ final class AppFrameServices {
     this.sideBarStore,
     this.watchPoints,
     this.serenityOverview,
+    this.introStore,
   });
 
   final void Function(BuildContext context)? onPreferences;
@@ -339,6 +341,10 @@ final class AppFrameServices {
 
   /// The «نظرة عامة» page of سكينة.
   final WidgetBuilder? serenityOverview;
+
+  /// Where the dismissed intros are remembered. Without it no intro shows
+  /// (a build with no local store has nowhere to keep «لا تعرض هذا مرة أخرى»).
+  final IntroStorePort? introStore;
 }
 
 class _MemorySideBarStore implements AppFrameSideBarStore {
@@ -403,6 +409,7 @@ class _FrameHostState extends State<_FrameHost> {
       onReselect: _reselect,
       onPreferences: () => widget.frame.onPreferences?.call(context),
       sideBarStore: _store,
+      introStore: widget.frame.introStore,
       points: points,
       child: widget.child,
     );

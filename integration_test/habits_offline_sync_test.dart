@@ -9,6 +9,7 @@ import 'package:namma_project/app/frame/app_frame.dart';
 import 'package:namma_project/app/frame/app_frame_destinations.dart';
 import 'package:namma_project/app/routing/app_router.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
+import 'package:namma_project/core/application/ports/intro_store_port.dart';
 import 'package:namma_project/core/data/local/drift_local_store.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
@@ -26,6 +27,7 @@ import 'package:namma_project/features/today/presentation/today_screen.dart';
 
 import '../test/support/foundation_test_support.dart';
 import '../test/support/habits_test_support.dart';
+import '../test/support/intro_test_support.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -383,6 +385,8 @@ void main() {
     });
 
     await configure();
+    // This test is not about the intros; they stay dismissed on this device.
+    await dismissAllIntros(GetIt.instance<IntroStorePort>());
     await tester.pumpWidget(const FoundationApp());
     await tester.pumpAndSettle();
     expect(find.byKey(kTodayScreenKey), findsOneWidget);

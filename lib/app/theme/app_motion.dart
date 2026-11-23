@@ -88,6 +88,21 @@ abstract final class AppMotion {
   static const Duration dialog = Duration(milliseconds: 200);
   static const double dialogScale = 0.96;
 
+  /// An intro pop-up rises from [introRise] px below and fades in over
+  /// [introEnter]; its character arrives with a small welcome gesture: it
+  /// starts [introGestureFrom] px low, lifts by [introGestureLift] px above
+  /// its place and settles back.
+  static const Duration introEnter = Duration(milliseconds: 360);
+  static const Curve introCurve = Cubic(0.05, 0.7, 0.1, 1);
+  static const double introRise = 28;
+  static const double introGestureFrom = 10;
+  static const double introGestureLift = 5;
+
+  /// The share of the animation in which the character fades in, and the
+  /// share by which it has reached its highest point before it settles.
+  static const double introGestureFade = 0.6;
+  static const double introGesturePeak = 0.7;
+
   /// The active navigation pill growing from the icon's centre.
   static const Duration navPill = Duration(milliseconds: 200);
 

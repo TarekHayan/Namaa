@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
+import 'package:namma_project/app/widgets/app_character.dart';
 import 'package:namma_project/app/widgets/app_world_scene.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/features/achieve_overview/domain/overview_models.dart';
@@ -34,6 +35,14 @@ List<OverviewTask> _week() => [
   overviewTask('plan', title: 'تجهيز خطة المذاكرة للأسبوع القادم'),
   overviewTask('other-day', day: DateTime(2026, 11, 20)),
 ];
+
+/// The cover's scene (the page also shows Bud in its «no open tasks» row).
+AppWorldScene _cover(WidgetTester tester) => tester.widget<AppWorldScene>(
+  find.descendant(
+    of: find.byKey(kOverviewCoverKey),
+    matching: find.byType(AppWorldScene),
+  ),
+);
 
 void main() {
   group('loading and failure', () {
@@ -88,7 +97,7 @@ void main() {
       harness.seed(tasks: _week());
       await harness.pump(tester);
       expect(find.text('صباح الخير'), findsOneWidget);
-      final scene = tester.widget<AppWorldScene>(find.byType(AppWorldScene));
+      final scene = _cover(tester);
       expect(scene.evening, isFalse);
       expect(scene.moment, AppSceneMoment.cover);
     });
@@ -97,7 +106,7 @@ void main() {
       final harness = OverviewHarness();
       harness.seed(tasks: _week());
       await harness.pump(tester);
-      var scene = tester.widget<AppWorldScene>(find.byType(AppWorldScene));
+      var scene = _cover(tester);
       expect(scene.done, OverviewCover.sceneDone(6, 3));
       expect(scene.total, OverviewCover.sceneTotal(6));
       harness.tasks.emit([
@@ -105,7 +114,7 @@ void main() {
           overviewTask(task.id, done: true, title: task.title),
       ]);
       await tester.pumpAndSettle();
-      scene = tester.widget<AppWorldScene>(find.byType(AppWorldScene));
+      scene = _cover(tester);
       expect(scene.done, scene.total);
       expect(scene.motion, AppSceneMotion.celebration);
     });
@@ -238,7 +247,7 @@ void main() {
       final harness = OverviewHarness();
       harness.seed();
       await harness.pump(tester);
-      expect(find.text('أهلًا بك في «إنجاز»'), findsOneWidget);
+      expect(find.text('خطوتك الأولى'), findsOneWidget);
       expect(
         find.text('مكان هادئ لمهامك وعاداتك. ابدأ بخطوة واحدة.'),
         findsOneWidget,
@@ -252,7 +261,7 @@ void main() {
       expect(find.byKey(kOverviewTasksCardKey), findsNothing);
       expect(find.byKey(kOverviewHabitsCardKey), findsNothing);
       expect(find.byKey(kOverviewChipKey), findsNothing);
-      expect(tester.widget<AppWorldScene>(find.byType(AppWorldScene)).done, 0);
+      expect(_cover(tester).done, 0);
     });
 
     testWidgets('«أضف مهمتك الأولى» opens a new task', (tester) async {
@@ -273,6 +282,15 @@ void main() {
       expect(find.byKey(kOverviewIntroCardKey), findsNothing);
       expect(find.byKey(kOverviewTasksCardKey), findsOneWidget);
       expect(find.text('لا مهام مفتوحة لليوم.'), findsOneWidget);
+      // Nothing was planned for today, so «بُرعُم» waits; it celebrates only
+      // when today's tasks are done.
+      final bud = tester.widget<AppWorldScene>(
+        find.descendant(
+          of: find.byKey(kOverviewNoOpenCharacterKey),
+          matching: find.byType(AppWorldScene),
+        ),
+      );
+      expect(bud.pose, AppCharacterPose.wait);
     });
   });
 
@@ -293,8 +311,18 @@ void main() {
       );
       expect(find.byKey(kOverviewNoOpenKey), findsOneWidget);
       expect(find.text('لا مهام مفتوحة لليوم.'), findsOneWidget);
-      final scene = tester.widget<AppWorldScene>(find.byType(AppWorldScene));
+      final scene = _cover(tester);
       expect(scene.done, scene.total);
+      // The cover keeps its flat scene; Bud celebrates in the empty row.
+      expect(scene.moment, AppSceneMoment.cover);
+      final bud = tester.widget<AppWorldScene>(
+        find.descendant(
+          of: find.byKey(kOverviewNoOpenCharacterKey),
+          matching: find.byType(AppWorldScene),
+        ),
+      );
+      expect(bud.moment, AppSceneMoment.pose);
+      expect(bud.pose, AppCharacterPose.celebrate);
     });
   });
 

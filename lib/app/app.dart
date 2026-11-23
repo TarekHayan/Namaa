@@ -28,6 +28,7 @@ import 'package:namma_project/app/routing/owner_entry_intent.dart';
 import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
+import 'package:namma_project/core/application/ports/intro_store_port.dart';
 import 'package:namma_project/features/achieve_overview/presentation/overview_cubit.dart';
 import 'package:namma_project/features/achieve_overview/presentation/overview_screen.dart';
 import 'package:namma_project/features/achieve_overview/presentation/overview_state.dart';
@@ -294,7 +295,9 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
     _router = FoundationAppRouter(
       rootBuilder: (_) => widget.home,
       frame: AppFrameServices(
-        onPreferences: showAppPreferencesSheet,
+        onPreferences: (context) =>
+            showAppPreferencesSheet(context, introStore: _introStore()),
+        introStore: _introStore(),
         sideBarStore: getIt.isRegistered<LocalStorePort>()
             ? _LocalSideBarStore(getIt<LocalStorePort>())
             : null,
@@ -664,7 +667,8 @@ class _TodayBoundViewState extends State<_TodayBoundView> {
       onQiyam: GetIt.instance.isRegistered<QiyamCubit>()
           ? () => GoRouter.of(context).go(kQiyamRoute)
           : null,
-      onPreferences: () => showAppPreferencesSheet(context),
+      onPreferences: () =>
+          showAppPreferencesSheet(context, introStore: _introStore()),
       onNewTask: () =>
           GoRouter.of(context).go(kTasksRoute, extra: OwnerEntryIntent.newTask),
       onNewHabit: () => GoRouter.of(
@@ -1088,6 +1092,12 @@ Stream<int> Function()? _watchPoints() {
     });
   };
 }
+
+/// The intro store of this build, or null where there is no local store (no
+/// intro shows then).
+IntroStorePort? _introStore() => GetIt.instance.isRegistered<IntroStorePort>()
+    ? GetIt.instance<IntroStorePort>()
+    : null;
 
 /// Keeps the side bar's collapsed state on this device only.
 final class _LocalSideBarStore implements AppFrameSideBarStore {

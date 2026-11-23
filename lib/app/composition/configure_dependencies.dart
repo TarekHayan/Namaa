@@ -36,6 +36,7 @@ import 'package:namma_project/app/composition/today_scope_resolver.dart';
 import 'package:namma_project/app/composition/unconfigured_adapters.dart';
 import 'package:namma_project/app/theme/app_digits.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
+import 'package:namma_project/core/application/ports/intro_store_port.dart';
 import 'package:namma_project/core/application/synchronization_engine.dart';
 import 'package:namma_project/core/data/cloud/supabase/secure_supabase_storage.dart';
 import 'package:namma_project/core/data/cloud/supabase/supabase_environment.dart';
@@ -44,6 +45,7 @@ import 'package:namma_project/core/data/cloud/supabase/supabase_sync_adapter.dar
 import 'package:namma_project/core/data/local/adhkar_unit_of_work.dart';
 import 'package:namma_project/core/data/local/drift_local_store.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
+import 'package:namma_project/core/data/local/local_intro_store.dart';
 import 'package:namma_project/core/data/local/prayer_report_unit_of_work.dart';
 import 'package:namma_project/core/data/local/qiyam_unit_of_work.dart';
 import 'package:namma_project/core/data/local/task_completion_unit_of_work.dart';
@@ -324,6 +326,11 @@ Future<void> configureDependencies({
     );
     final localStore = DriftLocalStore(database);
     getIt.registerLazySingleton<LocalStorePort>(() => localStore);
+    // One instance for the whole app: it keeps the dismissed intros in
+    // memory, so the frame and the preferences sheet must share it.
+    getIt.registerLazySingleton<IntroStorePort>(
+      () => LocalIntroStore(localStore),
+    );
     const taskCodec = TaskPayloadCodec();
     const habitCodec = HabitPayloadCodec();
     getIt.registerLazySingleton<TaskPayloadCodec>(() => taskCodec);

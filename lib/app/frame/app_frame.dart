@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:namma_project/core/application/ports/intro_store_port.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../l10n/today_localization_adapter.dart';
@@ -22,6 +23,7 @@ import '../widgets/app_sheets.dart';
 import '../widgets/app_world_atmosphere.dart';
 import '../widgets/app_world_header.dart';
 import 'app_frame_destinations.dart';
+import 'app_intro_host.dart';
 
 const Key kFrameBottomBarKey = Key('frame_bottom_bar');
 const Key kFrameRailKey = Key('frame_rail');
@@ -89,6 +91,7 @@ class AppFrame extends StatefulWidget {
     required this.onPreferences,
     required this.sideBarStore,
     this.points,
+    this.introStore,
   });
 
   /// The path of the page on screen.
@@ -110,6 +113,9 @@ class AppFrame extends StatefulWidget {
 
   /// The total points for the side bar, when known.
   final int? points;
+
+  /// Where the dismissed intros are remembered; without it no intro shows.
+  final IntroStorePort? introStore;
 
   @override
   State<AppFrame> createState() => _AppFrameState();
@@ -235,54 +241,40 @@ class _AppFrameState extends State<AppFrame> {
         // window changes with the world, not only the page.
         child: AppWorldTheme(
           world: world.world,
-          child: ValueListenableBuilder<int>(
-            valueListenable: _fullScreen,
-            builder: (context, fullScreen, _) => LayoutBuilder(
-              builder: (context, constraints) {
-                final page = _PageArea(
-                  world: world,
-                  location: widget.location,
-                  atmosphere: fullScreen == 0,
-                  showHeader:
-                      fullScreen == 0 &&
-                      (AppLayout.navigationFor(constraints.maxWidth) !=
-                              AppNavigationLayout.sideBar ||
-                          _collapsed),
-                  onTab: _selectTab,
-                  child: widget.child,
-                );
-                if (fullScreen > 0) return page;
-                return switch (AppLayout.navigationFor(constraints.maxWidth)) {
-                  AppNavigationLayout.bottomBar => Scaffold(
-                    body: page,
-                    bottomNavigationBar: AppBottomBar(
-                      key: kFrameBottomBarKey,
-                      selectedIndex: AppFrameDestinations.worlds.indexOf(world),
-                      items: [
-                        for (final entry in AppFrameDestinations.worlds)
-                          _worldItem(copy, entry),
-                        AppNavItem(
-                          key: kFrameMoreKey,
-                          label: copy.dashboardMore,
-                          icon: AppIcons.more,
-                          world: AppWorld.home,
-                          onTap: () => _openMore(context),
-                        ),
-                      ],
-                    ),
-                  ),
-                  AppNavigationLayout.rail => Row(
-                    children: [
-                      AppNavRail(
-                        key: kFrameRailKey,
+          child: AppIntroHost(
+            location: widget.location,
+            store: widget.introStore,
+            fullScreen: _fullScreen,
+            child: ValueListenableBuilder<int>(
+              valueListenable: _fullScreen,
+              builder: (context, fullScreen, _) => LayoutBuilder(
+                builder: (context, constraints) {
+                  final page = _PageArea(
+                    world: world,
+                    location: widget.location,
+                    atmosphere: fullScreen == 0,
+                    showHeader:
+                        fullScreen == 0 &&
+                        (AppLayout.navigationFor(constraints.maxWidth) !=
+                                AppNavigationLayout.sideBar ||
+                            _collapsed),
+                    onTab: _selectTab,
+                    child: widget.child,
+                  );
+                  if (fullScreen > 0) return page;
+                  return switch (AppLayout.navigationFor(
+                    constraints.maxWidth,
+                  )) {
+                    AppNavigationLayout.bottomBar => Scaffold(
+                      body: page,
+                      bottomNavigationBar: AppBottomBar(
+                        key: kFrameBottomBarKey,
                         selectedIndex: AppFrameDestinations.worlds.indexOf(
                           world,
                         ),
                         items: [
                           for (final entry in AppFrameDestinations.worlds)
                             _worldItem(copy, entry),
-                        ],
-                        trailing: [
                           AppNavItem(
                             key: kFrameMoreKey,
                             label: copy.dashboardMore,
@@ -292,17 +284,40 @@ class _AppFrameState extends State<AppFrame> {
                           ),
                         ],
                       ),
-                      Expanded(child: page),
-                    ],
-                  ),
-                  AppNavigationLayout.sideBar => Row(
-                    children: [
-                      _sideBar(context, copy, world),
-                      Expanded(child: page),
-                    ],
-                  ),
-                };
-              },
+                    ),
+                    AppNavigationLayout.rail => Row(
+                      children: [
+                        AppNavRail(
+                          key: kFrameRailKey,
+                          selectedIndex: AppFrameDestinations.worlds.indexOf(
+                            world,
+                          ),
+                          items: [
+                            for (final entry in AppFrameDestinations.worlds)
+                              _worldItem(copy, entry),
+                          ],
+                          trailing: [
+                            AppNavItem(
+                              key: kFrameMoreKey,
+                              label: copy.dashboardMore,
+                              icon: AppIcons.more,
+                              world: AppWorld.home,
+                              onTap: () => _openMore(context),
+                            ),
+                          ],
+                        ),
+                        Expanded(child: page),
+                      ],
+                    ),
+                    AppNavigationLayout.sideBar => Row(
+                      children: [
+                        _sideBar(context, copy, world),
+                        Expanded(child: page),
+                      ],
+                    ),
+                  };
+                },
+              ),
             ),
           ),
         ),

@@ -1227,7 +1227,7 @@
     "placeholders": {"title": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}}
   },
   "overviewFocus": "Focus",
-  "overviewNewTitle": "Welcome to Achieve",
+  "overviewNewTitle": "Your first step",
   "overviewNewBody": "A calm place for your tasks and habits. Start with one step.",
   "overviewFirstTask": "Add your first task",
   "overviewWhatHere": "What you will find in Achieve",
@@ -1235,5 +1235,60 @@
   "overviewIntroHabits": "Small steps that repeat.",
   "overviewIntroMaps": "Big ideas broken into branches.",
   "overviewLoading": "Loading the overview",
-  "overviewLoadFailed": "The overview could not be loaded."
+  "overviewLoadFailed": "The overview could not be loaded.",
+  "introGuideBadgeAchieve": "Bud · your guide in Achieve",
+  "introClose": "Close",
+  "introSkip": "Skip",
+  "introNext": "Next",
+  "introPrev": "Back",
+  "introStart": "Start",
+  "introGotIt": "Got it",
+  "introNever": "Don’t show this again",
+  "introStepText": "{i} of {n}",
+  "@introStepText": {
+    "placeholders": {
+      "i": {"type": "int"},
+      "n": {"type": "int"}
+    }
+  },
+  "introStepLabel": "Step {i} of {n}",
+  "@introStepLabel": {
+    "placeholders": {
+      "i": {"type": "int"},
+      "n": {"type": "int"}
+    }
+  },
+  "introSoon": "Soon",
+  "introAchieveWelcome1Title": "I’m Bud, welcome",
+  "introAchieveWelcome1Line": "I’ll be with you in Achieve, and tell you its idea in a minute.",
+  "introAchieveWelcome2Title": "The idea of Achieve",
+  "introAchieveWelcome2Line": "We turn what you want into small steps, and watch them grow day by day.",
+  "introAchieveLineOverview": "We gather your day in one glance.",
+  "introAchieveLineTasks": "We write down what you want done and follow it.",
+  "introAchieveLineMatrix": "We tell the important from the urgent.",
+  "introAchieveLineHabits": "We build the small things that repeat.",
+  "introAchieveLineMaps": "We open a big idea into branches.",
+  "introAchieveWelcome3Title": "I stay close, and I don’t interrupt",
+  "introAchieveWelcome3Line": "I introduce each new part in two sentences, then leave the space to you.",
+  "introPromiseLabel": "Promise",
+  "introAchieveWelcome3Promise": "Choose “Don’t show this again” and I stop appearing here.",
+  "introTasksLead": "Here we turn what’s in your head into clear tasks.",
+  "introTasksPoint1": "A task takes one line to add, and its details can wait.",
+  "introTasksPoint2": "Each task has a date, time, category and subtasks, and its place in the matrix.",
+  "introTasksPoint3": "Complete it for the first time and you earn points. Undo is always there.",
+  "introMatrixLead": "Here we tell the important from the urgent.",
+  "introMatrixPoint1": "Four quadrants: “Do first”, “Plan”, “Delegate” and “Ignore”.",
+  "introMatrixPoint2": "A task moves between quadrants by dragging as its priority changes. On a phone, open a quadrant to see its tasks.",
+  "introMatrixPoint3": "A task can also be added straight into any quadrant.",
+  "introHabitsLead": "Here we build the small things that repeat.",
+  "introHabitsPoint1": "Each habit has its days and a daily target: once, or a count.",
+  "introHabitsPoint2": "Today’s progress is logged with one tap, or “+1” for a counter.",
+  "introHabitsPoint3": "Each habit’s streak and its last five weeks appear in its sheet.",
+  "introMapsLead": "Here a big idea branches into smaller ones.",
+  "introMapsPoint1": "Every map starts from one central idea.",
+  "introMapsPoint2": "Branches are added with “+”, and an idea dragged onto another moves under it.",
+  "introMapsPoint3": "Any idea can be linked to a task, so it becomes a step.",
+  "introReplayTitle": "Show intros again",
+  "introReplayHelp": "All intros will show again when you enter each world and tab.",
+  "introReplayToast": "Intros will show again"
 }

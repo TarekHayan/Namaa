@@ -2932,7 +2932,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get overviewFocus => 'Focus';
 
   @override
-  String get overviewNewTitle => 'Welcome to Achieve';
+  String get overviewNewTitle => 'Your first step';
 
   @override
   String get overviewNewBody =>
@@ -2959,4 +2959,155 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get overviewLoadFailed => 'The overview could not be loaded.';
+
+  @override
+  String get introGuideBadgeAchieve => 'Bud · your guide in Achieve';
+
+  @override
+  String get introClose => 'Close';
+
+  @override
+  String get introSkip => 'Skip';
+
+  @override
+  String get introNext => 'Next';
+
+  @override
+  String get introPrev => 'Back';
+
+  @override
+  String get introStart => 'Start';
+
+  @override
+  String get introGotIt => 'Got it';
+
+  @override
+  String get introNever => 'Don’t show this again';
+
+  @override
+  String introStepText(int i, int n) {
+    return '$i of $n';
+  }
+
+  @override
+  String introStepLabel(int i, int n) {
+    return 'Step $i of $n';
+  }
+
+  @override
+  String get introSoon => 'Soon';
+
+  @override
+  String get introAchieveWelcome1Title => 'I’m Bud, welcome';
+
+  @override
+  String get introAchieveWelcome1Line =>
+      'I’ll be with you in Achieve, and tell you its idea in a minute.';
+
+  @override
+  String get introAchieveWelcome2Title => 'The idea of Achieve';
+
+  @override
+  String get introAchieveWelcome2Line =>
+      'We turn what you want into small steps, and watch them grow day by day.';
+
+  @override
+  String get introAchieveLineOverview => 'We gather your day in one glance.';
+
+  @override
+  String get introAchieveLineTasks =>
+      'We write down what you want done and follow it.';
+
+  @override
+  String get introAchieveLineMatrix => 'We tell the important from the urgent.';
+
+  @override
+  String get introAchieveLineHabits => 'We build the small things that repeat.';
+
+  @override
+  String get introAchieveLineMaps => 'We open a big idea into branches.';
+
+  @override
+  String get introAchieveWelcome3Title => 'I stay close, and I don’t interrupt';
+
+  @override
+  String get introAchieveWelcome3Line =>
+      'I introduce each new part in two sentences, then leave the space to you.';
+
+  @override
+  String get introPromiseLabel => 'Promise';
+
+  @override
+  String get introAchieveWelcome3Promise =>
+      'Choose “Don’t show this again” and I stop appearing here.';
+
+  @override
+  String get introTasksLead =>
+      'Here we turn what’s in your head into clear tasks.';
+
+  @override
+  String get introTasksPoint1 =>
+      'A task takes one line to add, and its details can wait.';
+
+  @override
+  String get introTasksPoint2 =>
+      'Each task has a date, time, category and subtasks, and its place in the matrix.';
+
+  @override
+  String get introTasksPoint3 =>
+      'Complete it for the first time and you earn points. Undo is always there.';
+
+  @override
+  String get introMatrixLead => 'Here we tell the important from the urgent.';
+
+  @override
+  String get introMatrixPoint1 =>
+      'Four quadrants: “Do first”, “Plan”, “Delegate” and “Ignore”.';
+
+  @override
+  String get introMatrixPoint2 =>
+      'A task moves between quadrants by dragging as its priority changes. On a phone, open a quadrant to see its tasks.';
+
+  @override
+  String get introMatrixPoint3 =>
+      'A task can also be added straight into any quadrant.';
+
+  @override
+  String get introHabitsLead => 'Here we build the small things that repeat.';
+
+  @override
+  String get introHabitsPoint1 =>
+      'Each habit has its days and a daily target: once, or a count.';
+
+  @override
+  String get introHabitsPoint2 =>
+      'Today’s progress is logged with one tap, or “+1” for a counter.';
+
+  @override
+  String get introHabitsPoint3 =>
+      'Each habit’s streak and its last five weeks appear in its sheet.';
+
+  @override
+  String get introMapsLead => 'Here a big idea branches into smaller ones.';
+
+  @override
+  String get introMapsPoint1 => 'Every map starts from one central idea.';
+
+  @override
+  String get introMapsPoint2 =>
+      'Branches are added with “+”, and an idea dragged onto another moves under it.';
+
+  @override
+  String get introMapsPoint3 =>
+      'Any idea can be linked to a task, so it becomes a step.';
+
+  @override
+  String get introReplayTitle => 'Show intros again';
+
+  @override
+  String get introReplayHelp =>
+      'All intros will show again when you enter each world and tab.';
+
+  @override
+  String get introReplayToast => 'Intros will show again';
 }

@@ -93,6 +93,15 @@ Other rules:
   from the `AppColors` tokens, so a redesign changes them in one place. A
   feature keeps only what is specific to it. See `docs/design/app_components.md`
   before writing a new one.
+- **Intros.** Each world can introduce itself: a welcome when it is entered
+  and a card when one of its tabs is opened, with the world's character
+  («بُرعُم» for «إنجاز»). What each world says lives in one table,
+  `lib/app/frame/app_intro_content.dart`; `AppIntroHost` shows it; the
+  «لا تعرض هذا مرة أخرى» flags are kept on the device by `IntroStorePort`
+  (the local preferences table, no sync). A build without an intro store shows
+  no intros, so tests build the router without one unless they are about
+  intros (`test/support/intro_test_support.dart`). See
+  `docs/design/app_components.md`.
 - **Theme.** The app shows one active theme with fixed colors, the default
   «نماء» (owner decision, 2026-11-21): there is no light or dark mode and no
   appearance setting. `NamaaTheme` (`lib/app/theme/namaa_theme.dart`) holds

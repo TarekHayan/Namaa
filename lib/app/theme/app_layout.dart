@@ -55,6 +55,12 @@ abstract final class AppLayout {
   /// A small confirmation dialog's largest width.
   static const double compactDialogMaxWidth = 340;
 
+  /// An intro pop-up's card: its widest on a phone (it keeps
+  /// [AppSpacing.s4] to the window edges), and its width from the middle
+  /// layout up.
+  static const double introCardPhone = 358;
+  static const double introCardWide = 540;
+
   /// A dialog's largest width and its distance from the window edges.
   static const double dialogMaxWidth = 520;
   static const double dialogInset = 40;

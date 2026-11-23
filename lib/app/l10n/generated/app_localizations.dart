@@ -5221,7 +5221,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @overviewNewTitle.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to Achieve'**
+  /// **'Your first step'**
   String get overviewNewTitle;
 
   /// No description provided for @overviewNewBody.
@@ -5271,6 +5271,264 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'The overview could not be loaded.'**
   String get overviewLoadFailed;
+
+  /// No description provided for @introGuideBadgeAchieve.
+  ///
+  /// In en, this message translates to:
+  /// **'Bud · your guide in Achieve'**
+  String get introGuideBadgeAchieve;
+
+  /// No description provided for @introClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get introClose;
+
+  /// No description provided for @introSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get introSkip;
+
+  /// No description provided for @introNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get introNext;
+
+  /// No description provided for @introPrev.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get introPrev;
+
+  /// No description provided for @introStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get introStart;
+
+  /// No description provided for @introGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get introGotIt;
+
+  /// No description provided for @introNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t show this again'**
+  String get introNever;
+
+  /// No description provided for @introStepText.
+  ///
+  /// In en, this message translates to:
+  /// **'{i} of {n}'**
+  String introStepText(int i, int n);
+
+  /// No description provided for @introStepLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {i} of {n}'**
+  String introStepLabel(int i, int n);
+
+  /// No description provided for @introSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon'**
+  String get introSoon;
+
+  /// No description provided for @introAchieveWelcome1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m Bud, welcome'**
+  String get introAchieveWelcome1Title;
+
+  /// No description provided for @introAchieveWelcome1Line.
+  ///
+  /// In en, this message translates to:
+  /// **'I’ll be with you in Achieve, and tell you its idea in a minute.'**
+  String get introAchieveWelcome1Line;
+
+  /// No description provided for @introAchieveWelcome2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'The idea of Achieve'**
+  String get introAchieveWelcome2Title;
+
+  /// No description provided for @introAchieveWelcome2Line.
+  ///
+  /// In en, this message translates to:
+  /// **'We turn what you want into small steps, and watch them grow day by day.'**
+  String get introAchieveWelcome2Line;
+
+  /// No description provided for @introAchieveLineOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'We gather your day in one glance.'**
+  String get introAchieveLineOverview;
+
+  /// No description provided for @introAchieveLineTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'We write down what you want done and follow it.'**
+  String get introAchieveLineTasks;
+
+  /// No description provided for @introAchieveLineMatrix.
+  ///
+  /// In en, this message translates to:
+  /// **'We tell the important from the urgent.'**
+  String get introAchieveLineMatrix;
+
+  /// No description provided for @introAchieveLineHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'We build the small things that repeat.'**
+  String get introAchieveLineHabits;
+
+  /// No description provided for @introAchieveLineMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'We open a big idea into branches.'**
+  String get introAchieveLineMaps;
+
+  /// No description provided for @introAchieveWelcome3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'I stay close, and I don’t interrupt'**
+  String get introAchieveWelcome3Title;
+
+  /// No description provided for @introAchieveWelcome3Line.
+  ///
+  /// In en, this message translates to:
+  /// **'I introduce each new part in two sentences, then leave the space to you.'**
+  String get introAchieveWelcome3Line;
+
+  /// No description provided for @introPromiseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise'**
+  String get introPromiseLabel;
+
+  /// No description provided for @introAchieveWelcome3Promise.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose “Don’t show this again” and I stop appearing here.'**
+  String get introAchieveWelcome3Promise;
+
+  /// No description provided for @introTasksLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Here we turn what’s in your head into clear tasks.'**
+  String get introTasksLead;
+
+  /// No description provided for @introTasksPoint1.
+  ///
+  /// In en, this message translates to:
+  /// **'A task takes one line to add, and its details can wait.'**
+  String get introTasksPoint1;
+
+  /// No description provided for @introTasksPoint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Each task has a date, time, category and subtasks, and its place in the matrix.'**
+  String get introTasksPoint2;
+
+  /// No description provided for @introTasksPoint3.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete it for the first time and you earn points. Undo is always there.'**
+  String get introTasksPoint3;
+
+  /// No description provided for @introMatrixLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Here we tell the important from the urgent.'**
+  String get introMatrixLead;
+
+  /// No description provided for @introMatrixPoint1.
+  ///
+  /// In en, this message translates to:
+  /// **'Four quadrants: “Do first”, “Plan”, “Delegate” and “Ignore”.'**
+  String get introMatrixPoint1;
+
+  /// No description provided for @introMatrixPoint2.
+  ///
+  /// In en, this message translates to:
+  /// **'A task moves between quadrants by dragging as its priority changes. On a phone, open a quadrant to see its tasks.'**
+  String get introMatrixPoint2;
+
+  /// No description provided for @introMatrixPoint3.
+  ///
+  /// In en, this message translates to:
+  /// **'A task can also be added straight into any quadrant.'**
+  String get introMatrixPoint3;
+
+  /// No description provided for @introHabitsLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Here we build the small things that repeat.'**
+  String get introHabitsLead;
+
+  /// No description provided for @introHabitsPoint1.
+  ///
+  /// In en, this message translates to:
+  /// **'Each habit has its days and a daily target: once, or a count.'**
+  String get introHabitsPoint1;
+
+  /// No description provided for @introHabitsPoint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s progress is logged with one tap, or “+1” for a counter.'**
+  String get introHabitsPoint2;
+
+  /// No description provided for @introHabitsPoint3.
+  ///
+  /// In en, this message translates to:
+  /// **'Each habit’s streak and its last five weeks appear in its sheet.'**
+  String get introHabitsPoint3;
+
+  /// No description provided for @introMapsLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Here a big idea branches into smaller ones.'**
+  String get introMapsLead;
+
+  /// No description provided for @introMapsPoint1.
+  ///
+  /// In en, this message translates to:
+  /// **'Every map starts from one central idea.'**
+  String get introMapsPoint1;
+
+  /// No description provided for @introMapsPoint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Branches are added with “+”, and an idea dragged onto another moves under it.'**
+  String get introMapsPoint2;
+
+  /// No description provided for @introMapsPoint3.
+  ///
+  /// In en, this message translates to:
+  /// **'Any idea can be linked to a task, so it becomes a step.'**
+  String get introMapsPoint3;
+
+  /// No description provided for @introReplayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show intros again'**
+  String get introReplayTitle;
+
+  /// No description provided for @introReplayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'All intros will show again when you enter each world and tab.'**
+  String get introReplayHelp;
+
+  /// No description provided for @introReplayToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Intros will show again'**
+  String get introReplayToast;
 }
 
 class _FoundationLocalizationsDelegate

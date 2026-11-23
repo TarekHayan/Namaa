@@ -206,4 +206,27 @@ abstract final class AppSizes {
   /// The tap area is [touchTarget].
   static const double swatchDisc = 32;
   static const double swatchRing = 2;
+
+  /// An intro pop-up's scene band along the top of the card, how far its
+  /// character reaches above the band, and so the height of the scene box.
+  static const double introBand = 78;
+  static const double introCharacterRise = 52;
+  static const double introScene = introBand + introCharacterRise;
+
+  /// The icon tile of a row or a point inside an intro pop-up.
+  static const double introTile = 36;
+
+  /// The dots of a step indicator: the other steps and the current one.
+  static const double stepDot = 8;
+  static const double stepDotCurrent = 22;
+
+  /// The round close button's visible disc inside its [touchTarget] area.
+  static const double closeDisc = 36;
+
+  /// The box of a checkbox row, and the glyph inside it.
+  static const double checkBox = 24;
+  static const double checkBoxIcon = 16;
+
+  /// The character at the end of a row (the «no open tasks» line).
+  static const double characterInline = 40;
 }

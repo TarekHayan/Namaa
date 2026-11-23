@@ -117,10 +117,13 @@ legacy: older feature screens still use it and move to roles when redesigned.
 | `AppValueRow`, `AppValueGroup` | A line of a form sheet's bordered group: icon, label, value and an optional clear button, the whole line opening a picker (the task's date and time, the habit's reminder). |
 | `AppTextScaleClamp` | Caps the text scale for a banner or chip so it wraps instead of clipping. |
 | `AppWorldAtmosphere` | The world's light from above (a soft accent glow) and its pattern of symbols (for Achieve a check, a flag, a calendar and steps), fading out `fade` pixels from the top; `scene` adds a touch of the world's scene at the end of the top edge. The frame draws it behind every world page (header, tabs and 96 px below them), so a page's `Scaffold` uses `colors.clear` as its background. It fills its parent, takes no pointers, is hidden from screen readers and mirrors in RTL. Sheets, menus, dialogs and the map editor stay plain: they do not use it. |
-| `AppWorldScene` | A flat vector scene in the theme's colors (the accent mixed into the world's base): `cover` (the Achieve overview, the flag climbs with `done` of `total`), `empty`, `done` and `thumb` (one small scene per world, for covers and the header). `motion: entrance` plays the world-opening phases (sky and hills, then steps rising 8 px, then the flag and cards, 420 ms, again each time a kept-alive world is reopened); `motion: celebration` plays the small sparkle (300 ms peak, settled by 900 ms). Reduced motion shows the final state and announces `announcement` once. Painted from SVG path data by `AppSvgPath`, a small parser of the design's path strings. |
+| `AppWorldScene` | A flat vector scene in the theme's colors (the accent mixed into the world's base): `cover` (the Achieve overview, the flag climbs with `done` of `total`), `empty` (Bud waiting beside an empty card), `done` (Bud celebrating on the top step), `thumb` (one small scene per world, for covers and the header), `pose` (a character alone on a soft disc, in the 120 unit square) and `intro` (the band of an intro pop-up with the character standing in it, drawn one unit to one pixel). `motion: entrance` plays the world-opening phases (sky and hills, then steps rising 8 px, then the flag and cards, 420 ms, again each time a kept-alive world is reopened); `motion: celebration` plays the small sparkle (300 ms peak, settled by 900 ms). Reduced motion shows the final state and announces `announcement` once. Painted from SVG path data by `AppSvgPath`, a small parser of the design's path strings; the shapes (`SceneShape`, `ScenePaths`, `SceneInk` in `app_scene_shapes.dart`) are shared with the character drawing. |
 | `AppWorldCover` | The cover of a world's «coming soon» pages: soft tint, the atmosphere with a scene touch, icon tile, world name, greeting and summary; fades in once. The Achieve overview has its own cover (`OverviewCover`, in `lib/features/achieve_overview/`) built on `AppWorldScene`. |
 | `AppWorldHeader`, `AppWorldTabs` | A world's 56 px header and its 48 px tab strip (active tab in the accent with a 3 px indicator; "coming soon" tabs). |
-| `AppWorldWelcome` | The one-time welcome of a world: atmosphere, icon, name, one sentence, its tools, «ابدأ» and «تخطٍّ». |
+| `AppCharacter`, `AppCharacterPose`, `AppCharacterDrawing` | A world's character on its own, in one of seven poses (welcome, present, think, work, celebrate, rest, wait), on a soft disc. Today only «إنجاز» has one: «بُرعُم» (Bud: a soft bell of a body, a two-leaf sprout on its head, a check badge on its chest). It is painted from the design's path data in the world's colors (no color of its own), keeps its proportions from 24 to 420 px, mirrors in RTL, takes no pointers and is hidden from screen readers. Bud replaces the flat scene in Achieve's empty and all-done states and stands in the intro pop-ups; it never appears in an error, a delete or any other serious message, and the overview cover keeps its flat scene with the flag. Another world's character is another drawing in `AppCharacterDrawing`. |
+| `showAppIntro`, `AppIntroPage`, `AppIntroRow`, `AppIntroPoint`, `AppIntroLabels`, `AppIntroHandle` | The intro pop-up: a card in the middle of the window (358 px at most on a phone, 540 px from 600 px up; never a bottom sheet) with the character standing on its top edge, a name badge, a title, a sentence, then rows, a tip or points. One page is a card (**«فهمت»**); several are a walk-through (**«التالي»**, **«السابق»**, **«تخطٍّ»** before the last page, **«ابدأ»** on it) with a step indicator and the «لا تعرض هذا مرة أخرى» box on every page. It is a dialog route: focus starts on the primary button, stays inside while it is open and returns to the opener; the dialog is named by its title; the content scrolls inside the card while the buttons and the box stay fixed. It rises and fades in over 360 ms and the character makes a small welcome gesture (reduced motion shows the final state at once). `handle.closed` says whether the box was ticked, whichever way it closed (the button, ✕, Esc, the scrim, device back, «تخطٍّ»). The callers pass the translated text. |
+| `AppStepIndicator` | The progress of a short walk-through: one dot a step (the current one longer, in the accent) and the position as text; a screen reader hears the label «الخطوة 1 من 3» instead. |
+| `AppCheckboxRow` | A full-width row with a check box and a label; the whole row toggles, it is at least 48 px tall, shows the focus ring and is announced as a check box with its state. |
 | `AppBottomBar`, `AppNavRail`, `AppSideBar` (`AppSideBarGroup`, `AppSideBarItem`, `AppSideBarPoints`), `AppNavItem`, `AppSoonMarker` | The navigation pieces the app frame composes: a destination belongs to a world and takes that world's color when active; the side bar collapses to the rail. |
 | `AppFullScreen` | Hides the app frame's navigation while it is in the tree (a full-screen reader). |
 | `AppKeyCap` | A keyboard key cap for shortcut hints on desktop. |
@@ -139,6 +142,34 @@ pages (`AppWorldSoonPage` for anything not built yet, `AppFrameChecking`,
 worlds through, `AppTabPage` slides a tab in the reading direction). The page
 area also draws the world's atmosphere behind the header, the tabs and the top
 of the page.
+
+`app_intro_content.dart` holds what each world says in its intros, in one
+table: the welcome shown when a world is entered and the card of each tab.
+`AppIntroHost` watches the frame's location and shows the intro that belongs
+to a navigation (see below); a world with no entry shows nothing, so adding a
+world's intros is one table entry and its character.
+
+### Intros
+
+- Entering a world through the navigation shows its welcome; opening a tab
+  shows its card. «نظرة عامة» and the tabs not built yet have no card. Never
+  two at once: when the welcome shows, the landing tab's card waits for the
+  next visit.
+- Nothing shows when the same page comes back (a sheet closing, the map editor
+  closing), when the frame rebuilds, on the first location of a session, or
+  while a full-screen page is up; a card that is open gives way when one
+  opens.
+- Each intro shows every time until its own «لا تعرض هذا مرة أخرى» was ticked
+  when it closed. The flags are kept on the device (`IntroStorePort`, kept by
+  `LocalIntroStore` in the local preferences table under `intros.dismissed`:
+  no schema change, never synced). The welcome's flag covers all its steps.
+- «التفضيلات» has «إعادة عرض التعريفات», which forgets every flag, closes the
+  sheet and shows the toast «ستظهر التعريفات مرة أخرى»; it opens no intro by
+  itself.
+- `AppFrameServices.introStore` is how a build turns intros on: without it
+  nothing shows, so a test that builds the router without a store is never
+  blocked by an intro. `test/support/intro_test_support.dart` has a
+  `MemoryIntroStore` for the tests that are about intros.
 
 ## Content-first sizing
 
