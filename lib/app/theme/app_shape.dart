@@ -229,4 +229,7 @@ abstract final class AppSizes {
 
   /// The character at the end of a row (the «no open tasks» line).
   static const double characterInline = 40;
+
+  /// The Namaa mark at the top of the side bar.
+  static const double brandMark = 40;
 }

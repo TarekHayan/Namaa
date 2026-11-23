@@ -12,6 +12,7 @@ import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/app/theme/app_world.dart';
 import 'package:namma_project/app/widgets/app_full_screen.dart';
+import 'package:namma_project/app/widgets/app_namaa_mark.dart';
 import 'package:namma_project/app/widgets/app_navigation.dart';
 import 'package:namma_project/app/widgets/app_world_atmosphere.dart';
 
@@ -460,6 +461,31 @@ void main() {
         await tester.pumpAndSettle();
         expect(sideBarBase(), AppColors.forWorld(entry.$2).background);
       }
+    });
+
+    testWidgets('the side bar shows the Namaa mark, not the old logo', (
+      tester,
+    ) async {
+      await _pump(tester, size: const Size(1440, 900));
+      final mark = find.descendant(
+        of: find.byKey(kFrameSideBarKey),
+        matching: find.byType(AppNamaaMark),
+      );
+      expect(mark, findsOneWidget);
+      final painter = find.descendant(
+        of: mark,
+        matching: find.byType(CustomPaint),
+      );
+      expect(tester.getSize(painter), const Size.square(40));
+      // No color of its own: it takes the theme's text color.
+      expect(tester.widget<AppNamaaMark>(mark).color, isNull);
+      expect(
+        find.descendant(
+          of: find.byKey(kFrameSideBarKey),
+          matching: find.byType(Image),
+        ),
+        findsNothing,
+      );
     });
   });
 }

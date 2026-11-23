@@ -18,6 +18,7 @@ import '../theme/app_typography.dart';
 import '../theme/app_world.dart';
 import '../theme/app_world_theme.dart';
 import '../widgets/app_full_screen.dart';
+import '../widgets/app_namaa_mark.dart';
 import '../widgets/app_navigation.dart';
 import '../widgets/app_sheets.dart';
 import '../widgets/app_world_atmosphere.dart';
@@ -340,7 +341,6 @@ class _AppFrameState extends State<AppFrame> {
     FoundationLocalizations copy,
     AppFrameWorld active,
   ) {
-    final colors = AppColors.of(context);
     final strings = resolveTodayStrings(context);
     final points = widget.points;
     final entries = <AppSideBarEntry>[];
@@ -384,20 +384,9 @@ class _AppFrameState extends State<AppFrame> {
     return AppSideBar(
       key: kFrameSideBarKey,
       collapseKey: kFrameCollapseKey,
-      brandIcon: ClipRRect(
-        borderRadius: AppRadii.mdAll,
-        child: Image.asset(
-          'assets/images/namaa_icon.png',
-          width: AppSizes.touchTarget,
-          height: AppSizes.touchTarget,
-          fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) => Container(
-            width: AppSizes.touchTarget,
-            height: AppSizes.touchTarget,
-            color: colors.primary,
-            child: Icon(AppIcons.home, color: colors.onAccentStrong),
-          ),
-        ),
+      brandIcon: const SizedBox.square(
+        dimension: AppSizes.touchTarget,
+        child: Center(child: AppNamaaMark()),
       ),
       brandName: copy.appTitle,
       tagline: copy.dashboardSidebarTagline,
