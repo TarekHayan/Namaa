@@ -50,7 +50,7 @@ Four steps in each world, with the same lightness steps in every world (OKLCH
 | Home | `#0D2318` | `#162D21` | `#1F382B` | `#294436` | `#F4F8F5` | `#C8D4CD` | `#AEBBB3` |
 | Achieve | `#0B212D` | `#132B38` | `#1C3543` | `#274150` | `#F3F7FA` | `#C7D3DA` | `#ADBAC1` |
 | Serenity | `#261829` | `#302233` | `#3B2B3E` | `#47364B` | `#F8F6F9` | `#D6CED8` | `#BDB4BF` |
-| Balance | `#261D08` | `#302611` | `#3B3019` | `#473C23` | `#F8F7F3` | `#D6D0C5` | `#BDB7AB` |
+| Balance | `#221E14` | `#2C271D` | `#363126` | `#423D31` | `#F8F7F3` | `#D6D0C5` | `#BDB7AB` |
 | Wellbeing | `#2D1812` | `#38211B` | `#432A24` | `#51352E` | `#FAF6F4` | `#DBCDCA` | `#C3B4B0` |
 
 Borders are white 11%, strong borders white 20%. Every text token reads at 4.5:1

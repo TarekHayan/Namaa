@@ -82,7 +82,7 @@ void main() {
       );
       expect(
         theme.baseOf(AppWorld.balance).background,
-        const Color(0xFF261D08),
+        const Color(0xFF221E14),
       );
       expect(
         theme.baseOf(AppWorld.wellbeing).background,
