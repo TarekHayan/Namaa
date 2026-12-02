@@ -1,6 +1,7 @@
 const String kPrayerDoneAwardSource = 'prayer_done';
 const String kAdhkarSetDoneAwardSource = 'adhkar_set_done';
 const String kQiyamDoneAwardSource = 'qiyam_done';
+const String kFocusDoneAwardSource = 'focus_done';
 
 /// Canonical shared XP evidence for one first completion.
 final class XpAward {
@@ -18,7 +19,10 @@ final class XpAward {
             (source == kPrayerDoneAwardSource &&
                 (amount == 5 || amount == 10)) ||
             (source == kAdhkarSetDoneAwardSource && amount == 15) ||
-            (source == kQiyamDoneAwardSource && amount == 30))) {
+            (source == kQiyamDoneAwardSource && amount == 30) ||
+            (source == kFocusDoneAwardSource &&
+                amount >= 0 &&
+                amount <= 108))) {
       throw ArgumentError('Invalid XP award');
     }
   }
@@ -39,7 +43,8 @@ final class XpAward {
             source != 'task_completion' &&
             source != kPrayerDoneAwardSource &&
             source != kAdhkarSetDoneAwardSource &&
-            source != kQiyamDoneAwardSource)) {
+            source != kQiyamDoneAwardSource &&
+            source != kFocusDoneAwardSource)) {
       throw ArgumentError('Invalid stored XP award');
     }
   }

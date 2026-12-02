@@ -63,6 +63,7 @@ class AppButton extends StatelessWidget {
     this.variant = AppButtonVariant.primary,
     this.size = AppButtonSize.medium,
     this.icon,
+    this.iconColor,
     this.color,
     this.loading = false,
     this.expanded = false,
@@ -82,6 +83,7 @@ class AppButton extends StatelessWidget {
   final AppButtonVariant variant;
   final AppButtonSize size;
   final IconData? icon;
+  final Color? iconColor;
   final Color? color;
   final bool loading;
   final bool expanded;
@@ -209,7 +211,7 @@ class AppButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: _iconSize),
+                  Icon(icon, size: _iconSize, color: iconColor),
                   const SizedBox(width: 8),
                 ],
                 Flexible(
@@ -312,7 +314,7 @@ class AppButton extends StatelessWidget {
         outline = color ?? colors.border;
       case AppButtonVariant.text:
         background = Colors.transparent;
-        foreground = colors.accentStrong;
+        foreground = color ?? colors.accentStrong;
         outline = null;
     }
     final font = DefaultTextStyle.of(context).style;
@@ -361,7 +363,7 @@ class AppButton extends StatelessWidget {
           children: [
             Flexible(child: Text(label, textAlign: TextAlign.center)),
             SizedBox(width: iconGap),
-            Icon(trailingIcon, size: iconSize),
+            Icon(trailingIcon, size: iconSize, color: iconColor),
           ],
         ),
       );
@@ -370,7 +372,7 @@ class AppButton extends StatelessWidget {
         autofocus: autofocus,
         onPressed: onPressed,
         style: style,
-        icon: Icon(icon, size: iconSize),
+        icon: Icon(icon, size: iconSize, color: iconColor),
         label: Text(label),
       );
     } else {

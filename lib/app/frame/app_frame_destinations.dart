@@ -119,7 +119,6 @@ abstract final class AppFrameDestinations {
           icon: AppIcons.focus,
           tabLabel: (l) => l.tabFocus,
           sideBarLabel: (l) => l.tabFocus,
-          soon: true,
         ),
       ],
     ),

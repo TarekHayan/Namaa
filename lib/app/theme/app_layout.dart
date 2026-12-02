@@ -28,6 +28,15 @@ abstract final class AppLayout {
   /// From this width the rail gives way to the side bar.
   static const double sideBarBreakpoint = 1100;
 
+  /// From this width two-column desktop layouts apply (e.g. Focus card ring sizing).
+  static const double desktopBreakpoint = 1024;
+
+  /// Window width below which the Focus primary button spans the full card width.
+  static const double focusCompactWidth = 340;
+
+  /// Window width below which 200% scaled text expands the Focus primary button.
+  static const double focusScaledCompactWidth = 520;
+
   /// The bottom bar's height (five equal slots).
   static const double bottomBarHeight = 72;
 

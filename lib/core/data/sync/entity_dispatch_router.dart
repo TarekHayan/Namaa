@@ -19,6 +19,7 @@ const String kAdhkarItemEntityType = 'adhkar_item';
 const String kQiyamNightEntityType = 'qiyam_night';
 const String kMyAdhkarGroupEntityType = 'my_adhkar_group';
 const String kMyAdhkarItemEntityType = 'my_adhkar_item';
+const String kFocusSessionEntityType = 'focus_session';
 const String _unsupportedEntityMessageKey = 'foundation.cloud.recoverable';
 
 /// Routes each durable outbox entity to the adapter that owns its remote

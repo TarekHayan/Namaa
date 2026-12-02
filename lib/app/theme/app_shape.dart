@@ -226,4 +226,26 @@ abstract final class AppSizes {
 
   /// The Namaa mark at the top of the side bar.
   static const double brandMark = 40;
+
+  /// Focus countdown ring diameters: min, phone max, tablet max, desktop max,
+  /// and horizontal inset inside the card.
+  static const double focusRingMin = 168;
+  static const double focusRingPhoneMax = 220;
+  static const double focusRingTabletMax = 240;
+  static const double focusRingDesktopMax = 232;
+  static const double focusRingInset = 8;
+
+  /// Focus countdown ring stroke widths at >= focusRingPhoneMax and below.
+  static const double focusRingStroke = 12;
+  static const double focusRingStrokeCompact = 10;
+
+  /// Focus countdown digit max size, ring-diameter multiplier, and >5-char scale.
+  static const double focusTimeMaxFontSize = 66;
+  static const double focusTimeFontScale = 0.25;
+  static const double focusTimeLongScale = 0.84;
+
+  /// Focus primary start/pause/resume action button dimensions and paused pill height.
+  static const double focusPrimaryButtonHeight = 56;
+  static const double focusPrimaryButtonMinWidth = 148;
+  static const double focusPausedPillMinHeight = 32;
 }

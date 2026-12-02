@@ -1,0 +1,98 @@
+import 'package:flutter/widgets.dart';
+import 'package:namma_project/app/l10n/generated/app_localizations.dart';
+import 'package:namma_project/features/focus/domain/focus_mode.dart';
+import 'package:namma_project/features/focus/presentation/focus_strings.dart';
+
+FocusStrings resolveFocusStrings(BuildContext context) =>
+    _AppFocusStrings(FoundationLocalizations.of(context));
+
+final class _AppFocusStrings implements FocusStrings {
+  const _AppFocusStrings(this._l10n);
+
+  final FoundationLocalizations _l10n;
+
+  @override
+  String modeName(FocusMode mode) => switch (mode) {
+    FocusMode.focus => _l10n.focusModeFocus,
+    FocusMode.shortBreak => _l10n.focusModeShortBreak,
+    FocusMode.longBreak => _l10n.focusModeLongBreak,
+  };
+
+  @override
+  String get timerLabel => _l10n.focusTimerLabel;
+
+  @override
+  String get start => _l10n.focusStart;
+
+  @override
+  String get pause => _l10n.focusPause;
+
+  @override
+  String get resume => _l10n.focusResume;
+
+  @override
+  String get pausedMark => _l10n.focusPausedMark;
+
+  @override
+  String get chimeOn => _l10n.focusChimeOn;
+
+  @override
+  String get chimeOff => _l10n.focusChimeOff;
+
+  @override
+  String chimeLabel({required bool muted}) =>
+      muted ? _l10n.focusChimeOffLabel : _l10n.focusChimeOnLabel;
+
+  @override
+  String get loading => _l10n.focusLoading;
+
+  @override
+  String get loadError => _l10n.focusLoadError;
+
+  @override
+  String get retry => _l10n.focusRetry;
+
+  @override
+  String get saveFailed => _l10n.focusSaveFailed;
+
+  @override
+  String completed(int xp) => _l10n.focusCompleted(xp);
+
+  @override
+  String get completedCapped => _l10n.focusCompletedCapped;
+
+  @override
+  String get breakFinished => _l10n.focusBreakFinished;
+
+  @override
+  String remainingSemantics(int wholeMinutes) => wholeMinutes <= 0
+      ? _l10n.focusSemanticsUnderMinute
+      : _l10n.focusSemanticsRemaining(wholeMinutes);
+
+  String _inlineRemaining(int wholeMinutes) => wholeMinutes <= 0
+      ? _l10n.focusRemainingUnderMinuteInline
+      : _l10n.focusSemanticsRemaining(wholeMinutes);
+
+  @override
+  String countdownSemantics(FocusMode mode, int wholeMinutes) =>
+      _l10n.focusSemanticsCountdown(
+        modeName(mode),
+        remainingSemantics(wholeMinutes),
+      );
+
+  @override
+  String announceStarted(FocusMode mode, int minutes) =>
+      _l10n.focusAnnounceStarted(switch (mode) {
+        FocusMode.focus => 'focus',
+        FocusMode.shortBreak => 'shortBreak',
+        FocusMode.longBreak => 'longBreak',
+      }, minutes);
+
+  @override
+  String announcePaused(int wholeMinutes) =>
+      _l10n.focusAnnouncePaused(_inlineRemaining(wholeMinutes));
+
+  @override
+  String announceResumed(int wholeMinutes) =>
+      _l10n.focusAnnounceResumed(_inlineRemaining(wholeMinutes));
+}

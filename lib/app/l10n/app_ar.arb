@@ -1187,8 +1187,6 @@
   "frameNotFoundTitle": "لم نجد هذه الصفحة",
   "frameNotFoundBody": "ربما نُقلت أو لم تعد موجودة.",
   "frameBackHome": "العودة إلى الرئيسية",
-  "soonFocusTitle": "التركيز قريبًا",
-  "soonFocusBody": "جلسات تركيز هادئة لمهامك. لا شيء لتفعله هنا الآن.",
   "soonQuranTitle": "القرآن قريبًا",
   "soonQuranBody": "قراءة القرآن ووردك اليومي في مكان واحد. لا شيء لتفعله هنا الآن.",
   "soonCountersTitle": "العدادات قريبًا",
@@ -1249,6 +1247,7 @@
   "introAchieveLineMatrix": "نفرّق بين الأهم والأعجل.",
   "introAchieveLineHabits": "نبني الأشياء الصغيرة التي تتكرر.",
   "introAchieveLineMaps": "نفتح الفكرة الكبيرة إلى فروع.",
+  "introAchieveLineFocus": "جلسات قصيرة بلا تشتّت، تتخللها استراحات.",
   "introAchieveWelcome3Title": "نعرّفك ثم نترك لك المكان",
   "introAchieveWelcome3Line": "كل جزء جديد يعرّف نفسه في جملتين.",
   "introPromiseLabel": "وعد",
@@ -1269,7 +1268,55 @@
   "introMapsPoint1": "كل خريطة تبدأ من فكرة مركزية واحدة.",
   "introMapsPoint2": "تُضاف الفروع بزر «+»، وتُنقل الفكرة بسحبها فوق أخرى لتصير تحتها.",
   "introMapsPoint3": "ويمكن ربط أي فكرة بمهمة، فتتحول الفكرة إلى خطوة.",
+  "introFocusLead": "هنا تعمل على شيء واحد في كل مرة، بجلسات قصيرة تتخللها استراحات.",
+  "introFocusPoint1": "اختر 25/5 أو 50/10، أو عدّل الدقائق بنفسك.",
+  "introFocusPoint2": "اربط الجلسة بمهمة مفتوحة، أو ابدأ بدون مهمة.",
+  "introFocusPoint3": "تنال نقاطًا عن كل جلسة مكتملة بحسب طولها، بحد أقصى 120 نقطة في اليوم.",
   "introReplayTitle": "إعادة عرض التعريفات",
   "introReplayHelp": "تظهر كل التعريفات مرة أخرى عند دخول كل عالم وتبويب.",
-  "introReplayToast": "ستظهر التعريفات مرة أخرى"
+  "introReplayToast": "ستظهر التعريفات مرة أخرى",
+  "focusModeFocus": "تركيز",
+  "focusModeShortBreak": "استراحة قصيرة",
+  "focusModeLongBreak": "استراحة طويلة",
+  "focusTimerLabel": "المؤقت",
+  "focusStart": "ابدأ",
+  "focusPause": "إيقاف مؤقت",
+  "focusResume": "استئناف",
+  "focusPausedMark": "متوقف مؤقتًا",
+  "focusChimeOn": "الصوت",
+  "focusChimeOff": "صامت",
+  "focusChimeOnLabel": "صوت التنبيه عند الانتهاء: مفعّل",
+  "focusChimeOffLabel": "صوت التنبيه عند الانتهاء: صامت",
+  "focusLoading": "جارٍ التحميل",
+  "focusLoadError": "تعذّر تحميل جلساتك. حاول مرة أخرى.",
+  "focusRetry": "حاول مرة أخرى",
+  "focusSaveFailed": "تعذّر الحفظ. حاول مرة أخرى.",
+  "focusCompleted": "اكتملت جلسة التركيز · +{xp, plural, zero{{xp} نقطة} one{{xp} نقطة} two{{xp} نقطة} few{{xp} نقاط} many{{xp} نقطة} other{{xp} نقطة}}",
+  "@focusCompleted": {
+    "placeholders": {"xp": {"type": "int"}}
+  },
+  "focusCompletedCapped": "اكتملت جلسة التركيز · بلغت حد نقاط التركيز اليوم",
+  "focusBreakFinished": "انتهت الاستراحة",
+  "focusSemanticsRemaining": "{minutes, plural, zero{متبقٍ {minutes} دقيقة} one{متبقٍ دقيقة واحدة} two{متبقٍ دقيقتان} few{متبقٍ {minutes} دقائق} many{متبقٍ {minutes} دقيقة} other{متبقٍ {minutes} دقيقة}}",
+  "@focusSemanticsRemaining": {
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "focusSemanticsUnderMinute": "متبقٍ أقل من دقيقة",
+  "focusRemainingUnderMinuteInline": "متبقٍ أقل من دقيقة",
+  "focusSemanticsCountdown": "{mode} · {remaining}",
+  "@focusSemanticsCountdown": {
+    "placeholders": {"mode": {"type": "String"}, "remaining": {"type": "String"}}
+  },
+  "focusAnnounceStarted": "{mode, select, focus{بدأت جلسة التركيز} shortBreak{بدأت الاستراحة القصيرة} other{بدأت الاستراحة الطويلة}} · {minutes, plural, zero{{minutes} دقيقة} one{دقيقة واحدة} two{دقيقتان} few{{minutes} دقائق} many{{minutes} دقيقة} other{{minutes} دقيقة}}",
+  "@focusAnnounceStarted": {
+    "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
+  },
+  "focusAnnouncePaused": "أُوقف المؤقت مؤقتًا، {remaining}",
+  "@focusAnnouncePaused": {
+    "placeholders": {"remaining": {"type": "String"}}
+  },
+  "focusAnnounceResumed": "استؤنف المؤقت، {remaining}",
+  "@focusAnnounceResumed": {
+    "placeholders": {"remaining": {"type": "String"}}
+  }
 }

@@ -12468,6 +12468,540 @@ class MyAdhkarItemGroupsCompanion extends UpdateCompanion<MyAdhkarItemGroup> {
   }
 }
 
+class $FocusSessionsTable extends FocusSessions
+    with TableInfo<$FocusSessionsTable, FocusSessionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FocusSessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durationMinutesMeta = const VerificationMeta(
+    'durationMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> durationMinutes = GeneratedColumn<int>(
+    'duration_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _taskIdMeta = const VerificationMeta('taskId');
+  @override
+  late final GeneratedColumn<String> taskId = GeneratedColumn<String>(
+    'task_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _taskTitleMeta = const VerificationMeta(
+    'taskTitle',
+  );
+  @override
+  late final GeneratedColumn<String> taskTitle = GeneratedColumn<String>(
+    'task_title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<String> completedAt = GeneratedColumn<String>(
+    'completed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _localDateMeta = const VerificationMeta(
+    'localDate',
+  );
+  @override
+  late final GeneratedColumn<String> localDate = GeneratedColumn<String>(
+    'local_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _localOffsetMinutesMeta =
+      const VerificationMeta('localOffsetMinutes');
+  @override
+  late final GeneratedColumn<int> localOffsetMinutes = GeneratedColumn<int>(
+    'local_offset_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    accountId,
+    sessionId,
+    durationMinutes,
+    taskId,
+    taskTitle,
+    completedAt,
+    localDate,
+    localOffsetMinutes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'focus_sessions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FocusSessionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('duration_minutes')) {
+      context.handle(
+        _durationMinutesMeta,
+        durationMinutes.isAcceptableOrUnknown(
+          data['duration_minutes']!,
+          _durationMinutesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_durationMinutesMeta);
+    }
+    if (data.containsKey('task_id')) {
+      context.handle(
+        _taskIdMeta,
+        taskId.isAcceptableOrUnknown(data['task_id']!, _taskIdMeta),
+      );
+    }
+    if (data.containsKey('task_title')) {
+      context.handle(
+        _taskTitleMeta,
+        taskTitle.isAcceptableOrUnknown(data['task_title']!, _taskTitleMeta),
+      );
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_completedAtMeta);
+    }
+    if (data.containsKey('local_date')) {
+      context.handle(
+        _localDateMeta,
+        localDate.isAcceptableOrUnknown(data['local_date']!, _localDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_localDateMeta);
+    }
+    if (data.containsKey('local_offset_minutes')) {
+      context.handle(
+        _localOffsetMinutesMeta,
+        localOffsetMinutes.isAcceptableOrUnknown(
+          data['local_offset_minutes']!,
+          _localOffsetMinutesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_localOffsetMinutesMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {accountId, sessionId};
+  @override
+  FocusSessionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FocusSessionRow(
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      )!,
+      durationMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_minutes'],
+      )!,
+      taskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_id'],
+      ),
+      taskTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_title'],
+      ),
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}completed_at'],
+      )!,
+      localDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_date'],
+      )!,
+      localOffsetMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}local_offset_minutes'],
+      )!,
+    );
+  }
+
+  @override
+  $FocusSessionsTable createAlias(String alias) {
+    return $FocusSessionsTable(attachedDatabase, alias);
+  }
+}
+
+class FocusSessionRow extends DataClass implements Insertable<FocusSessionRow> {
+  final String accountId;
+  final String sessionId;
+  final int durationMinutes;
+  final String? taskId;
+  final String? taskTitle;
+
+  /// UTC ISO-8601 with microseconds, so text order is time order.
+  final String completedAt;
+  final String localDate;
+  final int localOffsetMinutes;
+  const FocusSessionRow({
+    required this.accountId,
+    required this.sessionId,
+    required this.durationMinutes,
+    this.taskId,
+    this.taskTitle,
+    required this.completedAt,
+    required this.localDate,
+    required this.localOffsetMinutes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['account_id'] = Variable<String>(accountId);
+    map['session_id'] = Variable<String>(sessionId);
+    map['duration_minutes'] = Variable<int>(durationMinutes);
+    if (!nullToAbsent || taskId != null) {
+      map['task_id'] = Variable<String>(taskId);
+    }
+    if (!nullToAbsent || taskTitle != null) {
+      map['task_title'] = Variable<String>(taskTitle);
+    }
+    map['completed_at'] = Variable<String>(completedAt);
+    map['local_date'] = Variable<String>(localDate);
+    map['local_offset_minutes'] = Variable<int>(localOffsetMinutes);
+    return map;
+  }
+
+  FocusSessionsCompanion toCompanion(bool nullToAbsent) {
+    return FocusSessionsCompanion(
+      accountId: Value(accountId),
+      sessionId: Value(sessionId),
+      durationMinutes: Value(durationMinutes),
+      taskId: taskId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(taskId),
+      taskTitle: taskTitle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(taskTitle),
+      completedAt: Value(completedAt),
+      localDate: Value(localDate),
+      localOffsetMinutes: Value(localOffsetMinutes),
+    );
+  }
+
+  factory FocusSessionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FocusSessionRow(
+      accountId: serializer.fromJson<String>(json['accountId']),
+      sessionId: serializer.fromJson<String>(json['sessionId']),
+      durationMinutes: serializer.fromJson<int>(json['durationMinutes']),
+      taskId: serializer.fromJson<String?>(json['taskId']),
+      taskTitle: serializer.fromJson<String?>(json['taskTitle']),
+      completedAt: serializer.fromJson<String>(json['completedAt']),
+      localDate: serializer.fromJson<String>(json['localDate']),
+      localOffsetMinutes: serializer.fromJson<int>(json['localOffsetMinutes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'accountId': serializer.toJson<String>(accountId),
+      'sessionId': serializer.toJson<String>(sessionId),
+      'durationMinutes': serializer.toJson<int>(durationMinutes),
+      'taskId': serializer.toJson<String?>(taskId),
+      'taskTitle': serializer.toJson<String?>(taskTitle),
+      'completedAt': serializer.toJson<String>(completedAt),
+      'localDate': serializer.toJson<String>(localDate),
+      'localOffsetMinutes': serializer.toJson<int>(localOffsetMinutes),
+    };
+  }
+
+  FocusSessionRow copyWith({
+    String? accountId,
+    String? sessionId,
+    int? durationMinutes,
+    Value<String?> taskId = const Value.absent(),
+    Value<String?> taskTitle = const Value.absent(),
+    String? completedAt,
+    String? localDate,
+    int? localOffsetMinutes,
+  }) => FocusSessionRow(
+    accountId: accountId ?? this.accountId,
+    sessionId: sessionId ?? this.sessionId,
+    durationMinutes: durationMinutes ?? this.durationMinutes,
+    taskId: taskId.present ? taskId.value : this.taskId,
+    taskTitle: taskTitle.present ? taskTitle.value : this.taskTitle,
+    completedAt: completedAt ?? this.completedAt,
+    localDate: localDate ?? this.localDate,
+    localOffsetMinutes: localOffsetMinutes ?? this.localOffsetMinutes,
+  );
+  FocusSessionRow copyWithCompanion(FocusSessionsCompanion data) {
+    return FocusSessionRow(
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      durationMinutes: data.durationMinutes.present
+          ? data.durationMinutes.value
+          : this.durationMinutes,
+      taskId: data.taskId.present ? data.taskId.value : this.taskId,
+      taskTitle: data.taskTitle.present ? data.taskTitle.value : this.taskTitle,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+      localDate: data.localDate.present ? data.localDate.value : this.localDate,
+      localOffsetMinutes: data.localOffsetMinutes.present
+          ? data.localOffsetMinutes.value
+          : this.localOffsetMinutes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FocusSessionRow(')
+          ..write('accountId: $accountId, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('durationMinutes: $durationMinutes, ')
+          ..write('taskId: $taskId, ')
+          ..write('taskTitle: $taskTitle, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('localDate: $localDate, ')
+          ..write('localOffsetMinutes: $localOffsetMinutes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    accountId,
+    sessionId,
+    durationMinutes,
+    taskId,
+    taskTitle,
+    completedAt,
+    localDate,
+    localOffsetMinutes,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FocusSessionRow &&
+          other.accountId == this.accountId &&
+          other.sessionId == this.sessionId &&
+          other.durationMinutes == this.durationMinutes &&
+          other.taskId == this.taskId &&
+          other.taskTitle == this.taskTitle &&
+          other.completedAt == this.completedAt &&
+          other.localDate == this.localDate &&
+          other.localOffsetMinutes == this.localOffsetMinutes);
+}
+
+class FocusSessionsCompanion extends UpdateCompanion<FocusSessionRow> {
+  final Value<String> accountId;
+  final Value<String> sessionId;
+  final Value<int> durationMinutes;
+  final Value<String?> taskId;
+  final Value<String?> taskTitle;
+  final Value<String> completedAt;
+  final Value<String> localDate;
+  final Value<int> localOffsetMinutes;
+  final Value<int> rowid;
+  const FocusSessionsCompanion({
+    this.accountId = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.durationMinutes = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.taskTitle = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.localDate = const Value.absent(),
+    this.localOffsetMinutes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FocusSessionsCompanion.insert({
+    required String accountId,
+    required String sessionId,
+    required int durationMinutes,
+    this.taskId = const Value.absent(),
+    this.taskTitle = const Value.absent(),
+    required String completedAt,
+    required String localDate,
+    required int localOffsetMinutes,
+    this.rowid = const Value.absent(),
+  }) : accountId = Value(accountId),
+       sessionId = Value(sessionId),
+       durationMinutes = Value(durationMinutes),
+       completedAt = Value(completedAt),
+       localDate = Value(localDate),
+       localOffsetMinutes = Value(localOffsetMinutes);
+  static Insertable<FocusSessionRow> custom({
+    Expression<String>? accountId,
+    Expression<String>? sessionId,
+    Expression<int>? durationMinutes,
+    Expression<String>? taskId,
+    Expression<String>? taskTitle,
+    Expression<String>? completedAt,
+    Expression<String>? localDate,
+    Expression<int>? localOffsetMinutes,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (accountId != null) 'account_id': accountId,
+      if (sessionId != null) 'session_id': sessionId,
+      if (durationMinutes != null) 'duration_minutes': durationMinutes,
+      if (taskId != null) 'task_id': taskId,
+      if (taskTitle != null) 'task_title': taskTitle,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (localDate != null) 'local_date': localDate,
+      if (localOffsetMinutes != null)
+        'local_offset_minutes': localOffsetMinutes,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FocusSessionsCompanion copyWith({
+    Value<String>? accountId,
+    Value<String>? sessionId,
+    Value<int>? durationMinutes,
+    Value<String?>? taskId,
+    Value<String?>? taskTitle,
+    Value<String>? completedAt,
+    Value<String>? localDate,
+    Value<int>? localOffsetMinutes,
+    Value<int>? rowid,
+  }) {
+    return FocusSessionsCompanion(
+      accountId: accountId ?? this.accountId,
+      sessionId: sessionId ?? this.sessionId,
+      durationMinutes: durationMinutes ?? this.durationMinutes,
+      taskId: taskId ?? this.taskId,
+      taskTitle: taskTitle ?? this.taskTitle,
+      completedAt: completedAt ?? this.completedAt,
+      localDate: localDate ?? this.localDate,
+      localOffsetMinutes: localOffsetMinutes ?? this.localOffsetMinutes,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (durationMinutes.present) {
+      map['duration_minutes'] = Variable<int>(durationMinutes.value);
+    }
+    if (taskId.present) {
+      map['task_id'] = Variable<String>(taskId.value);
+    }
+    if (taskTitle.present) {
+      map['task_title'] = Variable<String>(taskTitle.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<String>(completedAt.value);
+    }
+    if (localDate.present) {
+      map['local_date'] = Variable<String>(localDate.value);
+    }
+    if (localOffsetMinutes.present) {
+      map['local_offset_minutes'] = Variable<int>(localOffsetMinutes.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FocusSessionsCompanion(')
+          ..write('accountId: $accountId, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('durationMinutes: $durationMinutes, ')
+          ..write('taskId: $taskId, ')
+          ..write('taskTitle: $taskTitle, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('localDate: $localDate, ')
+          ..write('localOffsetMinutes: $localOffsetMinutes, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$FoundationDatabase extends GeneratedDatabase {
   _$FoundationDatabase(QueryExecutor e) : super(e);
   $FoundationDatabaseManager get managers => $FoundationDatabaseManager(this);
@@ -12508,6 +13042,7 @@ abstract class _$FoundationDatabase extends GeneratedDatabase {
   late final $MyAdhkarGroupsTable myAdhkarGroups = $MyAdhkarGroupsTable(this);
   late final $MyAdhkarItemGroupsTable myAdhkarItemGroups =
       $MyAdhkarItemGroupsTable(this);
+  late final $FocusSessionsTable focusSessions = $FocusSessionsTable(this);
   late final Index taskRecordsAccountDate = Index(
     'task_records_account_date',
     'CREATE INDEX task_records_account_date ON task_records (account_id, scheduled_date)',
@@ -12644,6 +13179,14 @@ abstract class _$FoundationDatabase extends GeneratedDatabase {
     'my_adhkar_item_groups_owner_group',
     'CREATE INDEX my_adhkar_item_groups_owner_group ON my_adhkar_item_groups (account_id, group_id, added_at)',
   );
+  late final Index focusSessionsOwnerCompleted = Index(
+    'focus_sessions_owner_completed',
+    'CREATE INDEX focus_sessions_owner_completed ON focus_sessions (account_id, completed_at, session_id)',
+  );
+  late final Index focusSessionsOwnerDay = Index(
+    'focus_sessions_owner_day',
+    'CREATE INDEX focus_sessions_owner_day ON focus_sessions (account_id, local_date)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -12670,6 +13213,7 @@ abstract class _$FoundationDatabase extends GeneratedDatabase {
     myAdhkarItems,
     myAdhkarGroups,
     myAdhkarItemGroups,
+    focusSessions,
     taskRecordsAccountDate,
     taskRecordsAccountCategory,
     taskRecordsAccountQuadrant,
@@ -12704,6 +13248,8 @@ abstract class _$FoundationDatabase extends GeneratedDatabase {
     myAdhkarGroupsOwnerTab,
     myAdhkarGroupsOwnerVersion,
     myAdhkarItemGroupsOwnerGroup,
+    focusSessionsOwnerCompleted,
+    focusSessionsOwnerDay,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -18891,6 +19437,279 @@ typedef $$MyAdhkarItemGroupsTableProcessedTableManager =
       MyAdhkarItemGroup,
       PrefetchHooks Function()
     >;
+typedef $$FocusSessionsTableCreateCompanionBuilder =
+    FocusSessionsCompanion Function({
+      required String accountId,
+      required String sessionId,
+      required int durationMinutes,
+      Value<String?> taskId,
+      Value<String?> taskTitle,
+      required String completedAt,
+      required String localDate,
+      required int localOffsetMinutes,
+      Value<int> rowid,
+    });
+typedef $$FocusSessionsTableUpdateCompanionBuilder =
+    FocusSessionsCompanion Function({
+      Value<String> accountId,
+      Value<String> sessionId,
+      Value<int> durationMinutes,
+      Value<String?> taskId,
+      Value<String?> taskTitle,
+      Value<String> completedAt,
+      Value<String> localDate,
+      Value<int> localOffsetMinutes,
+      Value<int> rowid,
+    });
+
+class $$FocusSessionsTableFilterComposer
+    extends Composer<_$FoundationDatabase, $FocusSessionsTable> {
+  $$FocusSessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMinutes => $composableBuilder(
+    column: $table.durationMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get taskTitle => $composableBuilder(
+    column: $table.taskTitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localDate => $composableBuilder(
+    column: $table.localDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get localOffsetMinutes => $composableBuilder(
+    column: $table.localOffsetMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FocusSessionsTableOrderingComposer
+    extends Composer<_$FoundationDatabase, $FocusSessionsTable> {
+  $$FocusSessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMinutes => $composableBuilder(
+    column: $table.durationMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get taskTitle => $composableBuilder(
+    column: $table.taskTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localDate => $composableBuilder(
+    column: $table.localDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get localOffsetMinutes => $composableBuilder(
+    column: $table.localOffsetMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FocusSessionsTableAnnotationComposer
+    extends Composer<_$FoundationDatabase, $FocusSessionsTable> {
+  $$FocusSessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get sessionId =>
+      $composableBuilder(column: $table.sessionId, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMinutes => $composableBuilder(
+    column: $table.durationMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get taskId =>
+      $composableBuilder(column: $table.taskId, builder: (column) => column);
+
+  GeneratedColumn<String> get taskTitle =>
+      $composableBuilder(column: $table.taskTitle, builder: (column) => column);
+
+  GeneratedColumn<String> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get localDate =>
+      $composableBuilder(column: $table.localDate, builder: (column) => column);
+
+  GeneratedColumn<int> get localOffsetMinutes => $composableBuilder(
+    column: $table.localOffsetMinutes,
+    builder: (column) => column,
+  );
+}
+
+class $$FocusSessionsTableTableManager
+    extends
+        RootTableManager<
+          _$FoundationDatabase,
+          $FocusSessionsTable,
+          FocusSessionRow,
+          $$FocusSessionsTableFilterComposer,
+          $$FocusSessionsTableOrderingComposer,
+          $$FocusSessionsTableAnnotationComposer,
+          $$FocusSessionsTableCreateCompanionBuilder,
+          $$FocusSessionsTableUpdateCompanionBuilder,
+          (
+            FocusSessionRow,
+            BaseReferences<
+              _$FoundationDatabase,
+              $FocusSessionsTable,
+              FocusSessionRow
+            >,
+          ),
+          FocusSessionRow,
+          PrefetchHooks Function()
+        > {
+  $$FocusSessionsTableTableManager(
+    _$FoundationDatabase db,
+    $FocusSessionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FocusSessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FocusSessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FocusSessionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> accountId = const Value.absent(),
+                Value<String> sessionId = const Value.absent(),
+                Value<int> durationMinutes = const Value.absent(),
+                Value<String?> taskId = const Value.absent(),
+                Value<String?> taskTitle = const Value.absent(),
+                Value<String> completedAt = const Value.absent(),
+                Value<String> localDate = const Value.absent(),
+                Value<int> localOffsetMinutes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FocusSessionsCompanion(
+                accountId: accountId,
+                sessionId: sessionId,
+                durationMinutes: durationMinutes,
+                taskId: taskId,
+                taskTitle: taskTitle,
+                completedAt: completedAt,
+                localDate: localDate,
+                localOffsetMinutes: localOffsetMinutes,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String accountId,
+                required String sessionId,
+                required int durationMinutes,
+                Value<String?> taskId = const Value.absent(),
+                Value<String?> taskTitle = const Value.absent(),
+                required String completedAt,
+                required String localDate,
+                required int localOffsetMinutes,
+                Value<int> rowid = const Value.absent(),
+              }) => FocusSessionsCompanion.insert(
+                accountId: accountId,
+                sessionId: sessionId,
+                durationMinutes: durationMinutes,
+                taskId: taskId,
+                taskTitle: taskTitle,
+                completedAt: completedAt,
+                localDate: localDate,
+                localOffsetMinutes: localOffsetMinutes,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FocusSessionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FoundationDatabase,
+      $FocusSessionsTable,
+      FocusSessionRow,
+      $$FocusSessionsTableFilterComposer,
+      $$FocusSessionsTableOrderingComposer,
+      $$FocusSessionsTableAnnotationComposer,
+      $$FocusSessionsTableCreateCompanionBuilder,
+      $$FocusSessionsTableUpdateCompanionBuilder,
+      (
+        FocusSessionRow,
+        BaseReferences<
+          _$FoundationDatabase,
+          $FocusSessionsTable,
+          FocusSessionRow
+        >,
+      ),
+      FocusSessionRow,
+      PrefetchHooks Function()
+    >;
 
 class $FoundationDatabaseManager {
   final _$FoundationDatabase _db;
@@ -18940,4 +19759,6 @@ class $FoundationDatabaseManager {
       $$MyAdhkarGroupsTableTableManager(_db, _db.myAdhkarGroups);
   $$MyAdhkarItemGroupsTableTableManager get myAdhkarItemGroups =>
       $$MyAdhkarItemGroupsTableTableManager(_db, _db.myAdhkarItemGroups);
+  $$FocusSessionsTableTableManager get focusSessions =>
+      $$FocusSessionsTableTableManager(_db, _db.focusSessions);
 }

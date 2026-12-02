@@ -1,0 +1,160 @@
+# Focus application contract
+
+References: [data-model](../data-model.md), [research](../research.md). All names are planned. Ports live in `lib/features/focus/application/`; their adapters in `lib/features/focus/data/` (or `lib/core/data/local/` for the unit of work, as for Qiyam).
+
+## Ports
+
+### `FocusClockPort`
+
+```text
+DateTime nowUtc()
+int localOffsetMinutesAt(DateTime utc)   // the device's offset at that instant
+String localDateAt(DateTime utc)         // 'YYYY-MM-DD' in the device's zone
+```
+
+The single source of time for every transition and command. Tests use a fake.
+
+### `FocusIdentityPort`
+
+`String newSessionId()` and `String newOperationId()`: UUIDv4 through the existing `uuid` package.
+
+### `FocusTimerStatePort` (device state)
+
+```text
+Future<AppResult<FocusTimerSnapshot?>> read()  // null when absent or invalid; a failed read is a failure
+Future<AppResult<void>> save(FocusTimerSnapshot snapshot)
+Future<AppResult<void>> clear()
+Future<bool> readChimeMuted();  Future<void> saveChimeMuted(bool)
+Future<bool> readFloatingTimer(); Future<void> saveFloatingTimer(bool)
+Future<bool> readNotificationsAsked(); Future<void> markNotificationsAsked()
+```
+
+Implemented by `PreferenceFocusTimerStore` over `LocalStorePort` (keys in the data model). A failed write keeps the choice for this run only and is not shown as an error, as `LocalIntroStore` does. A failed read of the timer state is not "no timer": the service does not become ready, so a new start can never replace a stored run. The page shows its error state, and "try again" reads again.
+
+### `FocusSessionRepository`
+
+```text
+Stream<List<FocusHistoryEntry>> watchHistory(owner, {int limit = 50})   // newest first
+Future<AppResult<List<FocusHistoryEntry>>> historyPage(owner, {required FocusHistoryCursor before, int limit = 50})
+Stream<FocusTotals> watchTotals(owner)
+Stream<FocusDay> watchDay(owner, String localDate)
+Future<AppResult<FocusHistoryEntry?>> read(owner, sessionId)   // the session and its award amount
+```
+
+Read-only for the UI. Implemented by `DriftFocusSessionRepository` (indexed reads, one aggregate query for the totals).
+
+### `FocusCompletionCommitPort`
+
+```text
+Future<AppResult<FocusCompletionOutcome>> commit(FocusCompletionRequest request)
+  request: session (FocusSession), operationId, nextTimer (FocusTimerSnapshot)
+  outcome: recorded(xp) | alreadyRecorded(xp)
+```
+
+Implemented by `DriftFocusUnitOfWork` (`lib/core/data/local/focus_unit_of_work.dart`): the one-transaction completion in the data model (session, capped provisional award, outbox, next timer state). It is the only writer of sessions apart from the inbound reader.
+
+### `FocusTasksPort`
+
+```text
+Stream<List<FocusTaskOption>> watchOpenTasks(owner)   // not completed, not deleted, Tasks order
+Future<AppResult<FocusTaskOption?>> readTask(owner, taskId)   // null when deleted or missing
+```
+
+Implemented by `TasksFocusAdapter` over `TaskRepository` (Tasks application). It has no write method (FR-014).
+
+### `FocusAlertPort` (device notification, FR-021)
+
+```text
+Future<FocusAlertPermission> requestPermissionOnce()   // granted | denied | unsupported
+Future<void> scheduleEnd({required DateTime endsAtUtc, required FocusMode mode, required String title})
+Future<void> cancel()
+Future<void> dismissShown()   // removes a notification that was already shown
+bool get schedulesWhenClosed  // false on Linux
+```
+
+Implemented by `LocalNotificationFocusAlerts` (`flutter_local_notifications`, pending owner approval D1). One fixed notification ID. Every method swallows platform errors (the timer never fails because of a notification). The title comes from `FocusStrings` at scheduling time.
+
+### `FocusChimePort`
+
+`Future<void> play()`: implemented by `AssetFocusChime` (the audio package, pending D1). Failures are ignored.
+
+## Domain transitions (`FocusTimer`, pure)
+
+```text
+FocusTimer.initial()                                   // focus, p25_5, idle 25:00
+start(now, sessionId?) / pause(now) / resume(now)
+reset() / skip() / selectMode(mode) / selectPreset(preset)
+nudge(delta: +1|-1, now) -> FocusTimer?                // null when not allowed
+linkTask(FocusTaskLink?)
+completeAt(plannedEnd) -> (FocusTimer next, FocusCompletion? focusCompletion)
+```
+
+- Each returns a new value; invalid transitions (pause when idle, resume when running) return the same value.
+- `completeAt` returns a `FocusCompletion` (session ID, length, task link, completed instant) only for a focus run.
+
+## `FocusTimerService` (application, one per app)
+
+The single in-process authority for the running timer. It is created by composition at start-up and shared by the Focus page, the floating timer and the overview adapter.
+
+```text
+Stream<FocusTimerView> get state        // emits on transitions only, never per second
+FocusTimerView get current
+Future<void> start() / pause() / resume() / reset() / skip()
+Future<void> nudge(int deltaMinutes)
+Future<void> selectMode(FocusMode) / selectPreset(FocusPreset)
+Future<void> linkTask(FocusTaskOption?)
+Future<void> setChimeMuted(bool) / setFloatingTimer(bool)
+Stream<FocusEvent> get events           // completed(xp, mode), permissionDenied, saveFailed
+```
+
+`FocusTimerView`: the `FocusTimer` value, the owner, `chimeMuted`, `floatingTimer`, `lengths` and `canNudgeUp` / `canNudgeDown`.
+
+Behavior:
+- **Owner scope.** It observes `CloudSessionPort.observeSession()` (or the preview owner). On an owner change it cancels the alert, clears the stored state, drops any running session without recording, and restores the new owner's stored state (normally none). Results from an earlier owner generation are discarded, as in the Qiyam Cubit.
+- **Session status.** Only `signedOut` or a different account ID is an owner change. `unknown` and a stream error change nothing and clear nothing: Supabase can report `unknown` while the app starts.
+- **Restore.** Read the stored state when the owner is resolved. On every `AppLifecycleState.resumed`, check the timer in memory again without reading: after a failed save, the stored copy is older. (If the first read failed, resume reads again.) In both cases: if a focus run is due, call `CompleteFocusSession` at its planned end; if a break is due, move to focus, idle; if still running, reschedule the alert and the end timer.
+- **One at a time.** Owner changes, restores, user actions and the end timer run in one queue, so a save can never land after a completion and bring an old state back.
+- **Silent completions.** A completion found by a restore or a resume check, or more than 5 s after the planned end, is recorded without the chime and without a `completed` event.
+- **End timer.** One `Timer` toward `plannedEndUtc`, never armed for more than 10 s at a time: a timer measures elapsed time, so after the device sleeps or its clock moves forward it could otherwise wait long after the planned end while the page shows 00:00. When it fires it re-reads the clock and completes only when due, or arms again. It never emits by itself.
+- **Every transition** saves the snapshot through `FocusTimerStatePort` and then emits. Start also calls `requestPermissionOnce()` the first time on the device.
+- **Chime.** After a live completion (at most 5 s after the planned end) and when not muted, `FocusChimePort.play()`.
+
+## Commands
+
+### `CompleteFocusSession(owner, timer, completedAt)`
+
+1. Check the owner is current and the run is a due focus run with a session ID.
+2. Resolve the task title: `FocusTasksPort.readTask`; keep the snapshot when the task is gone.
+3. Build the `FocusSession` (length = the focus length; `localDate` and `localOffsetMinutes` from `FocusClockPort` at `completedAt`).
+4. `FocusCompletionCommitPort.commit` with the next timer state (short break, idle).
+5. Return `recorded(xp)` or `alreadyRecorded(xp)`, or a typed failure (`staleOwner`, `persistence`). On failure the timer state is not advanced, so the next restore retries.
+
+### Device choices
+
+`SetChimeMuted(bool)` and `SetFloatingTimer(bool)` save device keys and emit. They never touch account data.
+
+## Sync service
+
+`FocusSyncService` (`lib/features/focus/application/focus_sync_service.dart`), the same shape as `QiyamSyncService`: on sign-in and on reconnect it runs the shared outbound engine and then `FocusInboundSyncPort.receive(accountId, isCurrentScope)`, which returns `FocusInboundSummary(importedSessions, importedAwards)`. A failure is isolated to Focus.
+
+## Cubits and lifecycle
+
+- **`FocusCubit(owner)`** (the Focus page): combines `FocusTimerService.state`, `FocusSessionRepository.watchTotals` and `watchHistory`, and `FocusTasksPort.watchOpenTasks`. It forwards user actions to the service, loads the next history page on scroll, and turns service events into one-shot UI events (completion with XP, permission denied). Closing the page never stops the timer.
+- **`FocusFloatingTimerCubit`** (the frame overlay): exposes `visible`, the mode, the status and the planned end or remaining, from `FocusTimerService.state` only.
+- **Overview**: `OverviewCubit` reads `OverviewFocusPort` (see [focus-ui.md](focus-ui.md)); it never imports Focus presentation or data.
+
+## Overview port (owned by the overview)
+
+```text
+abstract interface class OverviewFocusPort {
+  Stream<OverviewFocus> watchFocus(String ownerId);
+}
+OverviewFocus: todaySessions, todayMinutes, live (OverviewFocusTimer?: mode, running|paused, plannedEndUtc?, remaining?)
+```
+
+Implemented by `FocusOverviewAdapter` (`lib/features/achieve_overview/data/`) through `FocusSessionRepository.watchDay` and `FocusTimerService.state`.
+
+## Preview and owner boundaries
+
+- **Debug preview owner.** The same commands and service with local persistence and awards; the outbox is never dispatched, as in 008 and 009.
+- **Changing the account** discards the running timer (nothing recorded) and closes the page Cubit; no session or total of the previous owner is shown.

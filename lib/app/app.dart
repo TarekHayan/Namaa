@@ -11,11 +11,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:namma_project/app/composition/adhkar_preview_adapters.dart';
+import 'package:namma_project/app/composition/focus_preview_adapters.dart';
 import 'package:namma_project/app/composition/habits_preview_adapters.dart';
 import 'package:namma_project/app/composition/prayer_preview_adapters.dart';
 import 'package:namma_project/app/composition/qiyam_preview_adapters.dart';
 import 'package:namma_project/app/composition/today_scope_resolver.dart';
 import 'package:namma_project/app/frame/app_frame.dart';
+import 'package:namma_project/app/l10n/focus_strings_adapter.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/l10n/habits_strings_adapter.dart';
 import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
@@ -42,6 +44,9 @@ import 'package:namma_project/features/adhkar/presentation/adhkar_conflicts_view
 import 'package:namma_project/features/adhkar/presentation/adhkar_cubit.dart';
 import 'package:namma_project/features/adhkar/presentation/adhkar_screen.dart';
 import 'package:namma_project/features/adhkar/presentation/my_adhkar_cubit.dart';
+import 'package:namma_project/features/focus/application/focus_timer_service.dart';
+import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
+import 'package:namma_project/features/focus/presentation/focus_screen.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_state.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
@@ -265,6 +270,7 @@ class _LocalizedFoundationApp extends StatefulWidget {
 
 class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
   late final FoundationAppRouter _router;
+  AppLifecycleListener? _lifecycle;
 
   @override
   void initState() {
@@ -292,6 +298,16 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
     final qiyamAvailable =
         getIt.isRegistered<QiyamCubit>() &&
         getIt.isRegistered<CloudSessionPort>();
+    final focusAvailable =
+        getIt.isRegistered<FocusCubit>() &&
+        getIt.isRegistered<FocusTimerService>() &&
+        getIt.isRegistered<CloudSessionPort>();
+    if (getIt.isRegistered<FocusTimerService>()) {
+      final focusService = getIt<FocusTimerService>();
+      _lifecycle = AppLifecycleListener(
+        onResume: () => unawaited(focusService.recheck()),
+      );
+    }
     _router = FoundationAppRouter(
       rootBuilder: (_) => widget.home,
       frame: AppFrameServices(
@@ -373,11 +389,21 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
           ? (_, accountId) =>
                 _QiyamRouteScope(key: ValueKey(accountId), accountId: accountId)
           : null,
+      focusSession: focusAvailable
+          ? (getIt.isRegistered<FocusPreviewSession>()
+                ? getIt<FocusPreviewSession>()
+                : getIt<CloudSessionPort>())
+          : null,
+      focusBuilder: focusAvailable
+          ? (_, accountId) =>
+                _FocusRouteScope(key: ValueKey(accountId), accountId: accountId)
+          : null,
     );
   }
 
   @override
   void dispose() {
+    _lifecycle?.dispose();
     _router.dispose();
     super.dispose();
   }
@@ -1023,6 +1049,32 @@ class _QiyamRouteScopeState extends State<_QiyamRouteScope> {
       onOpenPrayerSetup: () => GoRouter.of(context).go(kPrayerRoute),
     ),
   );
+}
+
+class _FocusRouteScope extends StatefulWidget {
+  const _FocusRouteScope({super.key, required this.accountId});
+  final String accountId;
+
+  @override
+  State<_FocusRouteScope> createState() => _FocusRouteScopeState();
+}
+
+/// One route visit owns the Focus Cubit for one owner and closes it on leave.
+/// Closing the Cubit leaves the app-scoped [FocusTimerService] running.
+class _FocusRouteScopeState extends State<_FocusRouteScope> {
+  late final FocusCubit _cubit = GetIt.instance<FocusCubit>(
+    param1: widget.accountId,
+  );
+
+  @override
+  void dispose() {
+    unawaited(_cubit.close());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FocusScreen(cubit: _cubit, stringsResolver: resolveFocusStrings);
 }
 
 class _StartupShell extends StatelessWidget {

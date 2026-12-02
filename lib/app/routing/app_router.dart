@@ -40,6 +40,8 @@ const Key kAdhkarRouteLoadingKey = Key('adhkar_route_loading');
 const Key kAdhkarRouteSignedOutKey = Key('adhkar_route_signed_out');
 const Key kQiyamRouteLoadingKey = Key('qiyam_route_loading');
 const Key kQiyamRouteSignedOutKey = Key('qiyam_route_signed_out');
+const Key kFocusRouteLoadingKey = Key('focus_route_loading');
+const Key kFocusRouteSignedOutKey = Key('focus_route_signed_out');
 
 typedef AuthenticatedOverviewBuilder =
     Widget Function(BuildContext context, String accountId);
@@ -54,6 +56,9 @@ typedef AuthenticatedPrayerBuilder =
 typedef AuthenticatedAdhkarBuilder =
     Widget Function(BuildContext context, String accountId);
 typedef AuthenticatedQiyamBuilder =
+    Widget Function(BuildContext context, String accountId);
+
+typedef AuthenticatedFocusBuilder =
     Widget Function(BuildContext context, String accountId);
 
 /// Owns the app's routes: Home, then one branch per world. Each branch keeps
@@ -78,6 +83,8 @@ class FoundationAppRouter {
     AuthenticatedAdhkarBuilder? adhkarBuilder,
     CloudSessionPort? qiyamSession,
     AuthenticatedQiyamBuilder? qiyamBuilder,
+    CloudSessionPort? focusSession,
+    AuthenticatedFocusBuilder? focusBuilder,
   }) {
     Widget gate(
       CloudSessionPort? session,
@@ -211,12 +218,8 @@ class FoundationAppRouter {
                 _tab(
                   AppWorld.achieve,
                   kFocusRoute,
-                  (context, _) => soon(
-                    context,
-                    (l) => l.worldAchieve,
-                    (l) => l.soonFocusTitle,
-                    (l) => l.soonFocusBody,
-                  ),
+                  (_, _) => gate(focusSession, focusBuilder, _GateKind.focus),
+                  name: 'focus',
                 ),
               ],
             ),
@@ -452,7 +455,16 @@ class _NotFound extends StatelessWidget {
 }
 
 /// Which section a route gate opens: its keys and signed-out message.
-enum _GateKind { overview, tasks, habits, mindMaps, prayer, adhkar, qiyam }
+enum _GateKind {
+  overview,
+  tasks,
+  habits,
+  mindMaps,
+  focus,
+  prayer,
+  adhkar,
+  qiyam,
+}
 
 /// Resolves the non-secret account identity before creating the Tasks graph.
 /// A signed-out session stays at a localized boundary and cannot resolve an
@@ -594,6 +606,7 @@ class _TasksRouteGateState extends State<_TasksRouteGate> {
           _GateKind.tasks => kTasksRouteSignedOutKey,
           _GateKind.habits => kHabitsRouteSignedOutKey,
           _GateKind.mindMaps => kMindMapsRouteSignedOutKey,
+          _GateKind.focus => kFocusRouteSignedOutKey,
           _GateKind.prayer => kPrayerRouteSignedOutKey,
           _GateKind.adhkar => kAdhkarRouteSignedOutKey,
           _GateKind.qiyam => kQiyamRouteSignedOutKey,
@@ -603,6 +616,7 @@ class _TasksRouteGateState extends State<_TasksRouteGate> {
           _GateKind.tasks => copy.tasksSignInRequired,
           _GateKind.habits => copy.habitsSignInRequired,
           _GateKind.mindMaps => copy.mindMapsSignInRequired,
+          _GateKind.focus => copy.tasksSignInRequired,
           _GateKind.prayer => copy.prayerSignInRequired,
           _GateKind.adhkar => copy.adhkarSignInRequired,
           _GateKind.qiyam => copy.qiyamSignInRequired,
@@ -615,6 +629,7 @@ class _TasksRouteGateState extends State<_TasksRouteGate> {
         _GateKind.tasks => kTasksRouteLoadingKey,
         _GateKind.habits => kHabitsRouteLoadingKey,
         _GateKind.mindMaps => kMindMapsRouteLoadingKey,
+        _GateKind.focus => kFocusRouteLoadingKey,
         _GateKind.prayer => kPrayerRouteLoadingKey,
         _GateKind.adhkar => kAdhkarRouteLoadingKey,
         _GateKind.qiyam => kQiyamRouteLoadingKey,

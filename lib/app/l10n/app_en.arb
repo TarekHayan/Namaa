@@ -1193,8 +1193,6 @@
   "frameNotFoundTitle": "We couldn't find this page",
   "frameNotFoundBody": "It may have moved or no longer exists.",
   "frameBackHome": "Back to Home",
-  "soonFocusTitle": "Focus is coming soon",
-  "soonFocusBody": "Calm focus sessions for your tasks. Nothing to do here yet.",
   "soonQuranTitle": "Quran is coming soon",
   "soonQuranBody": "Quran reading and your daily portion in one place. Nothing to do here yet.",
   "soonCountersTitle": "Counters are coming soon",
@@ -1267,6 +1265,7 @@
   "introAchieveLineMatrix": "We tell the important from the urgent.",
   "introAchieveLineHabits": "We build the small things that repeat.",
   "introAchieveLineMaps": "We open a big idea into branches.",
+  "introAchieveLineFocus": "Short, distraction-free sessions with breaks.",
   "introAchieveWelcome3Title": "We introduce, then step aside",
   "introAchieveWelcome3Line": "Each new part introduces itself in two sentences.",
   "introPromiseLabel": "Promise",
@@ -1287,7 +1286,55 @@
   "introMapsPoint1": "Every map starts from one central idea.",
   "introMapsPoint2": "Branches are added with “+”, and an idea dragged onto another moves under it.",
   "introMapsPoint3": "Any idea can be linked to a task, so it becomes a step.",
+  "introFocusLead": "Work on one thing at a time, in short sessions with breaks between.",
+  "introFocusPoint1": "Pick 25/5 or 50/10, or adjust the minutes yourself.",
+  "introFocusPoint2": "Link the session to an open task, or start without one.",
+  "introFocusPoint3": "Each completed session earns points by its length, up to 120 points a day.",
   "introReplayTitle": "Show intros again",
   "introReplayHelp": "All intros will show again when you enter each world and tab.",
-  "introReplayToast": "Intros will show again"
+  "introReplayToast": "Intros will show again",
+  "focusModeFocus": "Focus",
+  "focusModeShortBreak": "Short break",
+  "focusModeLongBreak": "Long break",
+  "focusTimerLabel": "Timer",
+  "focusStart": "Start",
+  "focusPause": "Pause",
+  "focusResume": "Resume",
+  "focusPausedMark": "Paused",
+  "focusChimeOn": "Sound",
+  "focusChimeOff": "Muted",
+  "focusChimeOnLabel": "End chime: on",
+  "focusChimeOffLabel": "End chime: muted",
+  "focusLoading": "Loading",
+  "focusLoadError": "Could not load your sessions. Try again.",
+  "focusRetry": "Try again",
+  "focusSaveFailed": "Could not save. Try again.",
+  "focusCompleted": "Focus session complete · +{xp, plural, =1{1 point} other{{xp} points}}",
+  "@focusCompleted": {
+    "placeholders": {"xp": {"type": "int"}}
+  },
+  "focusCompletedCapped": "Focus session complete · you reached today’s Focus points limit",
+  "focusBreakFinished": "Break finished",
+  "focusSemanticsRemaining": "{minutes, plural, =1{1 minute left} other{{minutes} minutes left}}",
+  "@focusSemanticsRemaining": {
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "focusSemanticsUnderMinute": "Less than a minute left",
+  "focusRemainingUnderMinuteInline": "less than a minute left",
+  "focusSemanticsCountdown": "{mode} · {remaining}",
+  "@focusSemanticsCountdown": {
+    "placeholders": {"mode": {"type": "String"}, "remaining": {"type": "String"}}
+  },
+  "focusAnnounceStarted": "{mode, select, focus{Focus session started} shortBreak{Short break started} other{Long break started}} · {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@focusAnnounceStarted": {
+    "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
+  },
+  "focusAnnouncePaused": "Timer paused, {remaining}",
+  "@focusAnnouncePaused": {
+    "placeholders": {"remaining": {"type": "String"}}
+  },
+  "focusAnnounceResumed": "Timer resumed, {remaining}",
+  "@focusAnnounceResumed": {
+    "placeholders": {"remaining": {"type": "String"}}
+  }
 }

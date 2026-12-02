@@ -95,6 +95,7 @@ abstract final class AppIntroContent {
         kMatrixRoute: (l) => l.introAchieveLineMatrix,
         kHabitsRoute: (l) => l.introAchieveLineHabits,
         kMindMapsRoute: (l) => l.introAchieveLineMaps,
+        kFocusRoute: (l) => l.introAchieveLineFocus,
       };
       return [
         AppIntroPage(
@@ -142,6 +143,11 @@ abstract final class AppIntroContent {
         (AppIcons.mindMaps, l.introMapsPoint1),
         (AppIcons.add, l.introMapsPoint2),
         (AppIcons.link, l.introMapsPoint3),
+      ]),
+      kFocusRoute: (l) => _card(l.tabFocus, l.introFocusLead, [
+        (AppIcons.time, l.introFocusPoint1),
+        (AppIcons.link, l.introFocusPoint2),
+        (AppIcons.sparkle, l.introFocusPoint3),
       ]),
     },
   );

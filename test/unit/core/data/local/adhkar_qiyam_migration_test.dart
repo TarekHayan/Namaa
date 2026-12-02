@@ -6,7 +6,7 @@ import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import '../../../../support/foundation_test_support.dart';
 
-/// T015 + T086: every historical local schema (v1…v10) upgrades to v11 with
+/// T015 + T086: every historical local schema (v1…v10) upgrades to v12 with
 /// all existing rows preserved (v10→v11 keeps the Adhkar and Qiyam rows); a
 /// fresh v11 is created correctly; an injected migration failure leaves the
 /// prior database readable and recoverable.
@@ -40,6 +40,8 @@ void main() {
     'my_adhkar_groups',
     'my_adhkar_item_groups',
   ];
+
+  const v12Tables = <String>[...v11Tables, 'focus_sessions'];
 
   const v8Tables = <String>[
     'foundation_preferences',
@@ -146,7 +148,7 @@ void main() {
       // v9 and v10 also carry the customStatement annual-timetable table.
       keep = [...v10Tables, 'prayer_annual_timetables'];
     }
-    for (final table in v11Tables.reversed) {
+    for (final table in v12Tables.reversed) {
       if (!keep.contains(table)) {
         await db.rawExecute('DROP TABLE IF EXISTS $table');
       }
@@ -223,7 +225,7 @@ void main() {
     );
   }
 
-  test('installed v9 upgrades to v11, keeps every row and restarts', () async {
+  test('installed v9 upgrades to v12, keeps every row and restarts', () async {
     final temp = TemporaryDatabasePath();
     FoundationDatabase? db;
     try {
@@ -231,8 +233,8 @@ void main() {
       db = await installed(path, key, 9);
       await db.close();
       db = await FoundationDatabase.openEncrypted(path: path, key: key);
-      expect(db.schemaVersion, 11);
-      expect(await db.journalStatusFor(11), 'completed');
+      expect(db.schemaVersion, 12);
+      expect(await db.journalStatusFor(12), 'completed');
       await expectLegacyRowsSurvive(db);
       expect(
         await db.rawScalar(
@@ -253,7 +255,7 @@ void main() {
   });
 
   test(
-    'installed v10 upgrades to v11 and keeps its Adhkar and Qiyam rows',
+    'installed v10 upgrades to v12 and keeps its Adhkar and Qiyam rows',
     () async {
       final temp = TemporaryDatabasePath();
       FoundationDatabase? db;
@@ -277,8 +279,8 @@ void main() {
         );
         await db.close();
         db = await FoundationDatabase.openEncrypted(path: path, key: key);
-        expect(db.schemaVersion, 11);
-        expect(await db.journalStatusFor(11), 'completed');
+        expect(db.schemaVersion, 12);
+        expect(await db.journalStatusFor(12), 'completed');
         expect(await db.rawScalar('SELECT count FROM adhkar_item_counts'), 1);
         expect(await db.rawScalar('SELECT performed FROM qiyam_nights'), 1);
         expect(
@@ -301,7 +303,7 @@ void main() {
     },
   );
 
-  test('installed v8 upgrades to v11 and keeps its Prayer report', () async {
+  test('installed v8 upgrades to v12 and keeps its Prayer report', () async {
     final temp = TemporaryDatabasePath();
     FoundationDatabase? db;
     try {
@@ -309,7 +311,7 @@ void main() {
       db = await installed(path, key, 8);
       await db.close();
       db = await FoundationDatabase.openEncrypted(path: path, key: key);
-      expect(db.schemaVersion, 11);
+      expect(db.schemaVersion, 12);
       expect(
         await db.rawScalar('SELECT report_id FROM prayer_reports'),
         'old-report',
@@ -330,7 +332,7 @@ void main() {
 
   for (var version = 1; version <= 7; version++) {
     test(
-      'physical v$version upgrades to v11, retains rows and restarts',
+      'physical v$version upgrades to v12, retains rows and restarts',
       () async {
         final temp = TemporaryDatabasePath();
         FoundationDatabase? db;
@@ -339,8 +341,8 @@ void main() {
           db = await installed(path, key, version);
           await db.close();
           db = await FoundationDatabase.openEncrypted(path: path, key: key);
-          expect(db.schemaVersion, 11);
-          expect(await db.journalStatusFor(11), 'completed');
+          expect(db.schemaVersion, 12);
+          expect(await db.journalStatusFor(12), 'completed');
           expect(
             await db.rawScalar('SELECT value FROM foundation_preferences'),
             'ar',
@@ -388,7 +390,7 @@ void main() {
   }
 
   test(
-    'fresh v11 creates the four tables with their columns and indexes',
+    'fresh v12 creates the four tables with their columns and indexes',
     () async {
       final temp = TemporaryDatabasePath();
       final db = await FoundationDatabase.openEncrypted(
@@ -396,7 +398,7 @@ void main() {
         key: key,
       );
       try {
-        expect(db.schemaVersion, 11);
+        expect(db.schemaVersion, 12);
         final adhkarColumns = await db
             .customSelect('PRAGMA table_info(adhkar_item_counts)')
             .get();
@@ -556,9 +558,9 @@ void main() {
             seen.add('$from>$to@$step');
           },
         );
-        expect(db.schemaVersion, 11);
-        // A v7 -> v11 upgrade runs steps 8, 9, 10 and 11, each firing once.
-        expect(seen, ['7>11@8', '7>11@9', '7>11@10', '7>11@11']);
+        expect(db.schemaVersion, 12);
+        // A v7 -> v12 upgrade runs steps 8 to 12, each firing once.
+        expect(seen, ['7>12@8', '7>12@9', '7>12@10', '7>12@11', '7>12@12']);
       } finally {
         await db?.close();
         temp.dispose();
@@ -621,13 +623,13 @@ void main() {
             'SELECT version FROM migration_journal '
             "WHERE status = 'failed' ORDER BY started_at DESC LIMIT 1",
           ),
-          11,
+          12,
         );
         await reopened.close();
         // A subsequent clean upgrade marks the failed attempt recovered.
         db = await FoundationDatabase.openEncrypted(path: path, key: key);
-        expect(db.schemaVersion, 11);
-        expect(await db.journalStatusFor(11), 'recovered');
+        expect(db.schemaVersion, 12);
+        expect(await db.journalStatusFor(12), 'recovered');
         expect(
           await db.rawScalar('SELECT report_id FROM prayer_reports'),
           'old-report',

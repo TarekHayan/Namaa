@@ -1,0 +1,1377 @@
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:namma_project/core/application/ports/foundation_ports.dart';
+import 'package:namma_project/core/domain/failures/app_failure.dart';
+import 'package:namma_project/core/domain/results/app_result.dart';
+import 'package:namma_project/features/focus/application/complete_focus_session.dart';
+import 'package:namma_project/features/focus/application/focus_chime_port.dart';
+import 'package:namma_project/features/focus/application/focus_clock_port.dart';
+import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
+import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_timer_service.dart';
+import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
+import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
+import 'package:namma_project/features/focus/domain/focus_lengths.dart';
+import 'package:namma_project/features/focus/domain/focus_mode.dart';
+import 'package:namma_project/features/focus/domain/focus_session.dart';
+import 'package:namma_project/features/focus/domain/focus_timer.dart';
+
+class _FakeSessionPort implements CloudSessionPort {
+  final StreamController<CloudSessionSnapshot> _controller =
+      StreamController<CloudSessionSnapshot>.broadcast(sync: true);
+
+  void emit(CloudSessionSnapshot snapshot) => _controller.add(snapshot);
+
+  void emitError(Object error) => _controller.addError(error);
+
+  @override
+  Stream<CloudSessionSnapshot> observeSession() => _controller.stream;
+
+  @override
+  Future<AppResult<void>> initialize() async => const AppResult.success(null);
+
+  @override
+  Future<AppResult<CloudSyncContext>> obtainSyncContext() =>
+      throw UnimplementedError();
+
+  Future<void> close() => _controller.close();
+}
+
+class _FakeClock implements FocusClockPort {
+  _FakeClock(this._baseUtc, {FakeAsync? async}) : _async = async;
+
+  DateTime _baseUtc;
+  final FakeAsync? _async;
+  Duration _manualOffset = Duration.zero;
+
+  @override
+  DateTime nowUtc() =>
+      _baseUtc.add(_async?.elapsed ?? Duration.zero).add(_manualOffset);
+
+  void shift(Duration delta) => _manualOffset += delta;
+
+  void setNow(DateTime utc) {
+    _baseUtc = utc.toUtc();
+    _manualOffset = Duration.zero;
+  }
+
+  @override
+  int localOffsetMinutesAt(DateTime utc) => 120;
+
+  @override
+  String localDateAt(DateTime utc) => FocusSession.localDateFor(utc, 120);
+}
+
+class _SteppedBackClock implements FocusClockPort {
+  _SteppedBackClock(this._baseUtc, this._async);
+
+  final DateTime _baseUtc;
+  final FakeAsync _async;
+  Duration _offset = Duration.zero;
+  Duration? _pendingStepBack;
+  bool _armedForSecondRead = false;
+
+  void stepBackOnceBy(Duration delta) => _pendingStepBack = delta;
+
+  @override
+  DateTime nowUtc() {
+    if (_armedForSecondRead) {
+      _armedForSecondRead = false;
+      _offset -= _pendingStepBack!;
+      _pendingStepBack = null;
+    } else if (_pendingStepBack != null &&
+        _async.elapsed >= const Duration(minutes: 25)) {
+      _armedForSecondRead = true;
+    }
+    return _baseUtc.add(_async.elapsed).add(_offset);
+  }
+
+  @override
+  int localOffsetMinutesAt(DateTime utc) => 120;
+
+  @override
+  String localDateAt(DateTime utc) => FocusSession.localDateFor(utc, 120);
+}
+
+class _FakeIdentity implements FocusIdentityPort {
+  int _sessions = 0;
+  int _ops = 0;
+
+  @override
+  String newSessionId() => 'session-${++_sessions}';
+
+  @override
+  String newOperationId() => 'op-${++_ops}';
+}
+
+class _MemoryPreferences implements LocalStorePort {
+  final Map<String, String> saved = {};
+  bool failReads = false;
+  bool failWrites = false;
+  Completer<AppResult<String?>>? blockedTimerRead;
+  Completer<AppResult<void>>? blockedSave;
+  int timerReads = 0;
+
+  AppFailure get _failure => AppFailure.recoverable(
+    category: AppFailureCategory.persistence,
+    messageKey: 'test.failure',
+    occurredAt: DateTime.utc(2026, 11, 24),
+  );
+
+  @override
+  Future<AppResult<String?>> readPreference(String key) {
+    if (key == PreferenceFocusTimerStore.timerKey) {
+      timerReads++;
+      final blocked = blockedTimerRead;
+      if (blocked != null) {
+        blockedTimerRead = null;
+        return blocked.future;
+      }
+    }
+    return Future<AppResult<String?>>.value(
+      failReads
+          ? AppResult<String?>.failure(_failure)
+          : AppResult<String?>.success(saved[key]),
+    );
+  }
+
+  @override
+  Future<AppResult<void>> savePreference(String key, String value) async {
+    final blocked = blockedSave;
+    if (blocked != null) {
+      blockedSave = null;
+      final res = await blocked.future;
+      if (res.failureOrNull != null) return res;
+      saved[key] = value;
+      return res;
+    }
+    if (failWrites) return AppResult<void>.failure(_failure);
+    saved[key] = value;
+    return const AppResult.success(null);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeCommitPort implements FocusCompletionCommitPort {
+  _FakeCommitPort(this._store);
+
+  final PreferenceFocusTimerStore _store;
+  final List<FocusCompletionRequest> requests = [];
+  final Set<String> recordedIds = {};
+  bool failCommit = false;
+  Completer<AppResult<FocusCompletionOutcome>>? blockedCommit;
+
+  @override
+  Future<AppResult<FocusCompletionOutcome>> commit(
+    FocusCompletionRequest request,
+  ) async {
+    requests.add(request);
+    final blocked = blockedCommit;
+    if (blocked != null) {
+      blockedCommit = null;
+      return blocked.future;
+    }
+    if (failCommit) {
+      return AppResult.failure(
+        AppFailure.recoverable(
+          category: AppFailureCategory.persistence,
+          messageKey: 'test.commit.failed',
+          occurredAt: DateTime.utc(2026, 11, 24),
+        ),
+      );
+    }
+    final isNew = recordedIds.add(request.session.sessionId);
+    await _store.save(request.nextTimer);
+    return AppResult.success(
+      isNew
+          ? const FocusCompletionOutcome.recorded(15)
+          : const FocusCompletionOutcome.alreadyRecorded(15),
+    );
+  }
+}
+
+class _FakeChime implements FocusChimePort {
+  int plays = 0;
+  bool throwSync = false;
+  bool failAsync = false;
+
+  @override
+  Future<void> play() {
+    plays++;
+    if (throwSync) throw StateError('audio sync error');
+    if (failAsync) return Future<void>.error(StateError('audio async error'));
+    return Future<void>.value();
+  }
+}
+
+/// T029: FocusTimerService orchestration, owner scope, restore, queue,
+/// end timer, live vs silent completions, and chime.
+void main() {
+  final t0 = DateTime.utc(2026, 11, 24, 10);
+
+  ({
+    _FakeSessionPort session,
+    _FakeClock clock,
+    _MemoryPreferences prefs,
+    PreferenceFocusTimerStore store,
+    _FakeCommitPort commit,
+    _FakeChime chime,
+    FocusTimerService service,
+  })
+  createHarness({FakeAsync? async}) {
+    final session = _FakeSessionPort();
+    final clock = _FakeClock(t0, async: async);
+    final prefs = _MemoryPreferences();
+    final store = PreferenceFocusTimerStore(prefs);
+    final commit = _FakeCommitPort(store);
+    final chime = _FakeChime();
+    final service = FocusTimerService(
+      session: session,
+      stateStore: store,
+      completeSession: CompleteFocusSession(
+        clock: clock,
+        identity: _FakeIdentity(),
+        commit: commit,
+      ),
+      clock: clock,
+      identity: _FakeIdentity(),
+      chime: chime,
+    );
+    return (
+      session: session,
+      clock: clock,
+      prefs: prefs,
+      store: store,
+      commit: commit,
+      chime: chime,
+      service: service,
+    );
+  }
+
+  Future<void> flush() async {
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+  }
+
+  group('session status and owner scoping', () {
+    test(
+      'starts loading with no owner and ignores actions until ready',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        expect(h.service.current.owner, isNull);
+        expect(h.service.current.timer, FocusTimer.initial());
+        expect(h.service.current.chimeMuted, isFalse);
+        expect(h.service.current.loadStatus, FocusTimerLoadStatus.loading);
+
+        await h.service.start();
+        await h.service.pause();
+        await h.service.resume();
+        expect(h.prefs.saved, isEmpty);
+        expect(h.service.current.loadStatus, FocusTimerLoadStatus.loading);
+      },
+    );
+
+    test(
+      'unknown, blank signedIn, repeated signedIn, and errors are no-ops',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        final running = FocusTimerSnapshot(
+          owner: 'owner-a',
+          timer: FocusTimer.initial().start(t0, 'stored-run'),
+        );
+        await h.store.save(running);
+
+        final views = <FocusTimerView>[];
+        final sub = h.service.state.listen(views.add);
+        addTearDown(sub.cancel);
+
+        h.session.emit(
+          const CloudSessionSnapshot(status: CloudSessionStatus.unknown),
+        );
+        h.session.emit(
+          const CloudSessionSnapshot(status: CloudSessionStatus.signedIn),
+        );
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: '  ',
+          ),
+        );
+        h.session.emitError(StateError('stream hiccup'));
+        await flush();
+
+        // Stored state must not have been cleared by unknown/errors.
+        expect(views, isEmpty);
+        expect((await h.store.read()).valueOrNull, running);
+
+        // First signedIn restores the stored run without clearing it first.
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+        expect(h.service.current.owner, 'owner-a');
+        expect(h.service.current.loadStatus, FocusTimerLoadStatus.ready);
+        expect(h.service.current.timer, running.timer);
+
+        // Repeated signedIn with same ID or unknown changes nothing.
+        views.clear();
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        h.session.emit(
+          const CloudSessionSnapshot(status: CloudSessionStatus.unknown),
+        );
+        h.session.emitError(StateError('later hiccup'));
+        await flush();
+        expect(views, isEmpty);
+      },
+    );
+
+    test(
+      'signedOut first in run clears stored state; switch clears old owner',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        await h.store.save(
+          FocusTimerSnapshot(
+            owner: 'owner-a',
+            timer: FocusTimer.initial().start(t0, 'stale-run'),
+          ),
+        );
+
+        // signedOut first in a run clears stored state.
+        h.session.emit(
+          const CloudSessionSnapshot(status: CloudSessionStatus.signedOut),
+        );
+        await flush();
+        expect((await h.store.read()).valueOrNull, isNull);
+        expect(h.service.current.owner, isNull);
+
+        // Owner A starts a session, then switches to Owner B.
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+        await h.service.start();
+        expect(h.service.current.timer.status, FocusTimerStatus.running);
+
+        final views = <FocusTimerView>[];
+        final sub = h.service.state.listen(views.add);
+        addTearDown(sub.cancel);
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-b',
+          ),
+        );
+        // Synchronously after the switch, current already dropped owner-a.
+        expect(h.service.current.owner, 'owner-b');
+        expect(h.service.current.timer, FocusTimer.initial());
+        expect(h.service.current.loadStatus, FocusTimerLoadStatus.loading);
+
+        await flush();
+        expect(views.first.owner, 'owner-b');
+        expect(views.first.loadStatus, FocusTimerLoadStatus.loading);
+        expect((await h.store.read()).valueOrNull, isNull);
+        expect(h.service.current.owner, 'owner-b');
+        expect(h.service.current.loadStatus, FocusTimerLoadStatus.ready);
+        expect(h.service.current.timer, FocusTimer.initial());
+        expect(h.commit.requests, isEmpty);
+      },
+    );
+
+    test(
+      'stored state of another owner is cleared on sign-in and never recorded',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        // Due focus run belonging to owner-a stored on device.
+        await h.store.save(
+          FocusTimerSnapshot(
+            owner: 'owner-a',
+            timer: FocusTimer.initial().start(
+              t0.subtract(const Duration(minutes: 30)),
+              'other-session',
+            ),
+          ),
+        );
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-b',
+          ),
+        );
+        await flush();
+
+        expect(h.service.current.owner, 'owner-b');
+        expect(h.service.current.loadStatus, FocusTimerLoadStatus.ready);
+        expect(h.service.current.timer, FocusTimer.initial());
+        expect((await h.store.read()).valueOrNull, isNull);
+        expect(h.commit.requests, isEmpty);
+      },
+    );
+
+    test(
+      'older generation read result is dropped without changing view',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        final blockedRead = Completer<AppResult<String?>>();
+        h.prefs.blockedTimerRead = blockedRead;
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+        // Switch to owner-b while owner-a's read is still waiting.
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-b',
+          ),
+        );
+
+        blockedRead.complete(
+          AppResult.success(
+            PreferenceFocusTimerStore.encodeSnapshot(
+              FocusTimerSnapshot(
+                owner: 'owner-a',
+                timer: FocusTimer.initial().start(t0, 'stale-a'),
+              ),
+            ),
+          ),
+        );
+        await flush();
+
+        expect(h.service.current.owner, 'owner-b');
+        expect(h.service.current.loadStatus, FocusTimerLoadStatus.ready);
+        expect(h.service.current.timer, FocusTimer.initial());
+      },
+    );
+
+    test(
+      'sign-out during in-flight commit clears store and emits nothing',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        final events = <FocusEvent>[];
+        final sub = h.service.events.listen(events.add);
+        addTearDown(sub.cancel);
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+        await h.service.start();
+
+        // Advance clock so run is due, then pause() enters commit held open.
+        h.clock.shift(const Duration(minutes: 25));
+        final blockedCommit = Completer<AppResult<FocusCompletionOutcome>>();
+        h.commit.blockedCommit = blockedCommit;
+
+        final pauseFuture = h.service.pause();
+        await flush();
+        expect(h.commit.requests, hasLength(1));
+
+        // User signs out while commit is still running.
+        h.session.emit(
+          const CloudSessionSnapshot(status: CloudSessionStatus.signedOut),
+        );
+        expect(h.service.current.owner, isNull);
+        expect(h.service.current.timer, FocusTimer.initial());
+
+        // Commit completes and writes owner-a's nextTimer to preferences.
+        final committedReq = h.commit.requests.single;
+        await h.store.save(committedReq.nextTimer);
+        blockedCommit.complete(
+          const AppResult.success(FocusCompletionOutcome.recorded(15)),
+        );
+        await pauseFuture;
+        await flush();
+
+        // After queue drains: stored state is cleared, old nextTimer not shown,
+        // and no event or chime fired.
+        expect((await h.store.read()).valueOrNull, isNull);
+        expect(h.service.current.owner, isNull);
+        expect(h.service.current.timer, FocusTimer.initial());
+        expect(events, isEmpty);
+        expect(h.chime.plays, 0);
+      },
+    );
+
+    test('queued completion reached after sign-out records nothing', () async {
+      final h = createHarness();
+      addTearDown(() async {
+        await h.service.dispose();
+        await h.session.close();
+      });
+
+      // Hold the initial restore read open, queue a recheck/completion behind
+      // it, then sign out before the read finishes.
+      await h.store.save(
+        FocusTimerSnapshot(
+          owner: 'owner-a',
+          timer: FocusTimer.initial().start(
+            t0.subtract(const Duration(minutes: 30)),
+            's-late',
+          ),
+        ),
+      );
+      final blockedRead = Completer<AppResult<String?>>();
+      h.prefs.blockedTimerRead = blockedRead;
+
+      h.session.emit(
+        const CloudSessionSnapshot(
+          status: CloudSessionStatus.signedIn,
+          accountId: 'owner-a',
+        ),
+      );
+      await flush();
+      final recheckFuture = h.service.recheck();
+      h.session.emit(
+        const CloudSessionSnapshot(status: CloudSessionStatus.signedOut),
+      );
+      blockedRead.complete(
+        AppResult.success(h.prefs.saved[PreferenceFocusTimerStore.timerKey]),
+      );
+      await recheckFuture;
+      // Drain the queue past the sign-out clear job.
+      await h.service.recheck();
+      await flush();
+
+      expect(h.commit.requests, isEmpty);
+      expect((await h.store.read()).valueOrNull, isNull);
+    });
+
+    test(
+      'queued pause completion reached after sign-out records nothing',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+        await h.service.start();
+        h.clock.shift(const Duration(minutes: 25));
+
+        // Hold the queue with a blocked read on retry/recheck? Use a blocked
+        // save via blockedTimerRead on a second session switch, or block commit
+        // for a prior job: here a blocked chime read on restore is not needed—
+        // pause() queued right before signedOut in the same turn runs after
+        // signedOut has already incremented _generation.
+        final pauseFuture = h.service.pause();
+        h.session.emit(
+          const CloudSessionSnapshot(status: CloudSessionStatus.signedOut),
+        );
+        await pauseFuture;
+        await h.service.recheck();
+        await flush();
+
+        expect(h.commit.requests, isEmpty);
+        expect((await h.store.read()).valueOrNull, isNull);
+      },
+    );
+
+    test(
+      'sign-out clear runs at its queue place even if same owner signs back in',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+        await h.service.start();
+        h.clock.shift(const Duration(minutes: 25));
+
+        final blockedCommit = Completer<AppResult<FocusCompletionOutcome>>();
+        h.commit.blockedCommit = blockedCommit;
+        final recheckFuture = h.service.recheck();
+        await flush();
+
+        h.session.emit(
+          const CloudSessionSnapshot(status: CloudSessionStatus.signedOut),
+        );
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        // Simulate a prior stored run still on disk for owner-a before clear runs.
+        await h.store.save(
+          FocusTimerSnapshot(
+            owner: 'owner-a',
+            timer: FocusTimer.initial().start(t0, 'discarded-run'),
+          ),
+        );
+        blockedCommit.complete(
+          const AppResult.success(FocusCompletionOutcome.recorded(15)),
+        );
+        await recheckFuture;
+        await h.service.recheck();
+        await flush();
+
+        expect(h.service.current.owner, 'owner-a');
+        expect(h.service.current.loadStatus, FocusTimerLoadStatus.ready);
+        expect(h.service.current.timer, FocusTimer.initial());
+        expect((await h.store.read()).valueOrNull, isNull);
+      },
+    );
+
+    test(
+      'initial signedOut followed immediately by signedIn for stored owner clears without restoring',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        await h.store.save(
+          FocusTimerSnapshot(
+            owner: 'owner-a',
+            timer: FocusTimer.initial().start(t0, 'stale-run'),
+          ),
+        );
+
+        h.session.emit(
+          const CloudSessionSnapshot(status: CloudSessionStatus.signedOut),
+        );
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await h.service.recheck();
+        await flush();
+
+        expect(h.service.current.owner, 'owner-a');
+        expect(h.service.current.loadStatus, FocusTimerLoadStatus.ready);
+        expect(h.service.current.timer, FocusTimer.initial());
+        expect((await h.store.read()).valueOrNull, isNull);
+      },
+    );
+
+    test(
+      'start captures generation on call so account switch before job runs does nothing',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        final blockedSave = Completer<AppResult<void>>();
+        h.prefs.blockedSave = blockedSave;
+        final chimeFuture = h.service.setChimeMuted(true);
+        await flush();
+
+        final startFuture = h.service.start();
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-b',
+          ),
+        );
+
+        blockedSave.complete(const AppResult.success(null));
+        await chimeFuture;
+        await startFuture;
+        await h.service.recheck();
+        await flush();
+
+        expect(h.service.current.owner, 'owner-b');
+        expect(h.service.current.loadStatus, FocusTimerLoadStatus.ready);
+        expect(h.service.current.timer, FocusTimer.initial());
+        expect((await h.store.read()).valueOrNull, isNull);
+      },
+    );
+  });
+
+  group('failed reads, failed saves, retry, recheck, and chime choice', () {
+    test(
+      'failed first read blocks start and retry() restores stored run',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        final stored = FocusTimerSnapshot(
+          owner: 'owner-a',
+          timer: FocusTimer.initial().start(t0, 'saved-run'),
+        );
+        await h.store.save(stored);
+        h.prefs.failReads = true;
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        expect(h.service.current.owner, 'owner-a');
+        expect(h.service.current.loadStatus, FocusTimerLoadStatus.failed);
+        expect(h.service.current.timer, FocusTimer.initial());
+
+        // start() does nothing and saves nothing while failed.
+        await h.service.start();
+        expect((await h.store.read()).failureOrNull, isNotNull);
+
+        // Recovery via retry() restores the stored running timer.
+        h.prefs.failReads = false;
+        await h.service.retry();
+        expect(h.service.current.loadStatus, FocusTimerLoadStatus.ready);
+        expect(h.service.current.timer, stored.timer);
+      },
+    );
+
+    test(
+      'save-then-emit order, failed save stays in memory across recheck()',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        final events = <FocusEvent>[];
+        final eventSub = h.service.events.listen(events.add);
+        addTearDown(eventSub.cancel);
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        // Verify save happens before emission.
+        String? persistedAtEmit;
+        final stateSub = h.service.state.listen((view) {
+          if (view.timer.status == FocusTimerStatus.running) {
+            persistedAtEmit = h.prefs.saved[PreferenceFocusTimerStore.timerKey];
+          }
+        });
+        addTearDown(stateSub.cancel);
+
+        // Wait for async broadcast state listener to receive the emission.
+        await h.service.start();
+        await flush();
+        expect(persistedAtEmit, isNotNull);
+        final readsBeforeRecheck = h.prefs.timerReads;
+
+        // Fail preference write on pause: new paused state stays in memory and
+        // emits with no error event; recheck() does not re-read older stored copy.
+        h.prefs.failWrites = true;
+        await h.service.pause();
+        expect(h.service.current.timer.status, FocusTimerStatus.paused);
+        expect(events, isEmpty);
+
+        await h.service.recheck();
+        expect(h.prefs.timerReads, readsBeforeRecheck);
+        expect(h.service.current.timer.status, FocusTimerStatus.paused);
+      },
+    );
+
+    test(
+      'setChimeMuted works with no owner and persists across restart',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        expect(h.service.current.owner, isNull);
+        await h.service.setChimeMuted(true);
+        expect(h.service.current.chimeMuted, isTrue);
+        expect(h.prefs.saved[PreferenceFocusTimerStore.chimeMutedKey], 'true');
+        expect(await h.store.readChimeMuted(), isTrue);
+      },
+    );
+
+    test(
+      'an unexpected error in one queued job does not stall later jobs',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        // Force an unexpected exception inside completeSession on a due run.
+        await h.service.start();
+        h.clock.shift(const Duration(minutes: 25));
+        final explodingCommit = Completer<AppResult<FocusCompletionOutcome>>();
+        h.commit.blockedCommit = explodingCommit;
+        final pauseFuture = h.service.pause();
+        await flush();
+        explodingCommit.completeError(StateError('unexpected commit throw'));
+        await pauseFuture;
+
+        // Subsequent queued work still executes normally.
+        await h.service.setChimeMuted(true);
+        expect(h.service.current.chimeMuted, isTrue);
+      },
+    );
+  });
+
+  group('end timer, restore, live vs silent completions, and dispose', () {
+    test(
+      'no emissions during 24 min; early wake re-arms; live completion once',
+      () {
+        fakeAsync((async) {
+          final h = createHarness(async: async);
+
+          final views = <FocusTimerView>[];
+          final events = <FocusEvent>[];
+          final vSub = h.service.state.listen(views.add);
+          final eSub = h.service.events.listen(events.add);
+
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+          h.service.start();
+          async.flushMicrotasks();
+          expect(h.service.current.timer.status, FocusTimerStatus.running);
+          views.clear();
+
+          // Elapse 24 minutes: zero emissions while running.
+          async.elapse(const Duration(minutes: 24));
+          expect(views, isEmpty);
+          expect(h.commit.requests, isEmpty);
+
+          // Simulate clock lagging 2 seconds behind elapsed time when the timer
+          // fires at 25:00 -> must re-arm for 2 seconds and NOT complete yet.
+          h.clock.shift(const Duration(seconds: -2));
+          async.elapse(const Duration(minutes: 1));
+          expect(views, isEmpty);
+          expect(h.commit.requests, isEmpty);
+
+          // Elapse remaining 2 seconds -> completes live once, plays chime once.
+          async.elapse(const Duration(seconds: 2));
+          expect(h.commit.requests, hasLength(1));
+          expect(h.service.current.timer.mode, FocusMode.shortBreak);
+          expect(h.service.current.timer.status, FocusTimerStatus.idle);
+          expect(events, [const FocusEvent.completed(15, FocusMode.focus)]);
+          expect(h.chime.plays, 1);
+
+          // Duplicate recheck at the end records nothing more.
+          h.service.recheck();
+          async.flushMicrotasks();
+          expect(h.commit.requests, hasLength(1));
+
+          vSub.cancel();
+          eSub.cancel();
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
+      },
+    );
+
+    test(
+      'end timer capped at 10 s catches forward clock jumps within 10 s silently',
+      () {
+        fakeAsync((async) {
+          final h = createHarness(async: async);
+          final events = <FocusEvent>[];
+          final eSub = h.service.events.listen(events.add);
+
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+          h.service.start();
+          async.flushMicrotasks();
+
+          // 1 s passes, then system clock jumps +30 min (sleep/clock change);
+          // within 10 s the capped end timer wakes, sees it is due, and records silently.
+          async.elapse(const Duration(seconds: 1));
+          h.clock.shift(const Duration(minutes: 30));
+          async.elapse(const Duration(seconds: 10));
+
+          expect(h.commit.requests, hasLength(1));
+          expect(h.service.current.timer.mode, FocusMode.shortBreak);
+          expect(h.service.current.timer.status, FocusTimerStatus.idle);
+          expect(events, isEmpty);
+          expect(h.chime.plays, 0);
+
+          eSub.cancel();
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
+      },
+    );
+
+    test('muted or late (>5 s) or restore or recheck completions are silent', () {
+      fakeAsync((async) {
+        final h = createHarness(async: async);
+        final events = <FocusEvent>[];
+        final eSub = h.service.events.listen(events.add);
+
+        // 1. Muted live completion: event emits, chime does NOT play.
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        async.flushMicrotasks();
+        h.service.setChimeMuted(true);
+        h.service.start();
+        async.elapse(const Duration(minutes: 25));
+        expect(events, [const FocusEvent.completed(15, FocusMode.focus)]);
+        expect(h.chime.plays, 0);
+
+        // 2. Break completion when live and unmuted emits (0, shortBreak) + chime.
+        h.service.setChimeMuted(false);
+        events.clear();
+        h.service.start();
+        async.elapse(const Duration(minutes: 5));
+        expect(events, [const FocusEvent.completed(0, FocusMode.shortBreak)]);
+        expect(h.chime.plays, 1);
+        expect(h.service.current.timer.mode, FocusMode.focus);
+        expect(h.service.current.timer.status, FocusTimerStatus.idle);
+
+        // 3. > 5 s late (pause after 6 s past end) records silently.
+        events.clear();
+        h.chime.plays = 0;
+        h.service.start();
+        async.flushMicrotasks();
+        // Shift clock past end + 6 s before timer fires, then tap pause().
+        h.clock.shift(const Duration(minutes: 25, seconds: 6));
+        h.service.pause();
+        async.flushMicrotasks();
+        expect(h.service.current.timer.mode, FocusMode.shortBreak);
+        expect(events, isEmpty);
+        expect(h.chime.plays, 0);
+
+        eSub.cancel();
+        h.service.dispose();
+        h.session.close();
+        async.flushMicrotasks();
+      });
+    });
+
+    test('null outcome from CompleteFocusSession re-arms without saveFailed', () {
+      fakeAsync((async) {
+        final session = _FakeSessionPort();
+        final clock = _SteppedBackClock(t0, async);
+        final prefs = _MemoryPreferences();
+        final store = PreferenceFocusTimerStore(prefs);
+        final commit = _FakeCommitPort(store);
+        final chime = _FakeChime();
+        final service = FocusTimerService(
+          session: session,
+          stateStore: store,
+          completeSession: CompleteFocusSession(
+            clock: clock,
+            identity: _FakeIdentity(),
+            commit: commit,
+          ),
+          clock: clock,
+          identity: _FakeIdentity(),
+          chime: chime,
+        );
+
+        final events = <FocusEvent>[];
+        final eSub = service.events.listen(events.add);
+
+        session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        async.flushMicrotasks();
+        service.start();
+        async.flushMicrotasks();
+
+        // At 25:00, service reads t0+25m (due), then CompleteFocusSession reads
+        // t0+24m58s (2s earlier -> returns null). Must stay running, emit no
+        // event, and arm end timer for 2s.
+        clock.stepBackOnceBy(const Duration(seconds: 2));
+        async.elapse(const Duration(minutes: 25));
+
+        expect(commit.requests, isEmpty);
+        expect(events, isEmpty);
+        expect(service.current.timer.status, FocusTimerStatus.running);
+
+        // Wait the remaining 2 seconds -> completes once cleanly.
+        async.elapse(const Duration(seconds: 2));
+        expect(commit.requests, hasLength(1));
+        expect(service.current.timer.mode, FocusMode.shortBreak);
+        expect(service.current.timer.status, FocusTimerStatus.idle);
+        expect(events, [const FocusEvent.completed(15, FocusMode.focus)]);
+        expect(chime.plays, 1);
+
+        eSub.cancel();
+        service.dispose();
+        session.close();
+        async.flushMicrotasks();
+      });
+    });
+
+    test(
+      'pause() on a run due <= 5 s ago completes live with event and chime',
+      () {
+        fakeAsync((async) {
+          final h = createHarness(async: async);
+          final events = <FocusEvent>[];
+          final eSub = h.service.events.listen(events.add);
+
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+          h.service.start();
+          async.flushMicrotasks();
+
+          // Jump clock 25m03s forward before end timer fires, then tap pause.
+          h.clock.shift(const Duration(minutes: 25, seconds: 3));
+          h.service.pause();
+          async.flushMicrotasks();
+
+          expect(h.commit.requests, hasLength(1));
+          expect(h.service.current.timer.mode, FocusMode.shortBreak);
+          expect(h.service.current.timer.status, FocusTimerStatus.idle);
+          expect(events, [const FocusEvent.completed(15, FocusMode.focus)]);
+          expect(h.chime.plays, 1);
+
+          eSub.cancel();
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
+      },
+    );
+
+    test(
+      'restore handles due focus (silent), due break (silent), and paused',
+      () async {
+        // 1. Due focus on restore: recorded silently at plannedEnd.
+        final h1 = createHarness();
+        final dueFocus = FocusTimerSnapshot(
+          owner: 'owner-a',
+          timer: FocusTimer.initial().start(
+            t0.subtract(const Duration(minutes: 26)),
+            'due-s1',
+          ),
+        );
+        await h1.store.save(dueFocus);
+        final events1 = <FocusEvent>[];
+        final eSub1 = h1.service.events.listen(events1.add);
+
+        h1.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        expect(h1.commit.requests, hasLength(1));
+        expect(h1.service.current.timer.mode, FocusMode.shortBreak);
+        expect(h1.service.current.timer.status, FocusTimerStatus.idle);
+        expect(events1, isEmpty);
+        expect(h1.chime.plays, 0);
+        await eSub1.cancel();
+        await h1.service.dispose();
+        await h1.session.close();
+
+        // 2. Due break on restore: moves to focus idle silently, no command call.
+        final h2 = createHarness();
+        final dueBreak = FocusTimerSnapshot(
+          owner: 'owner-a',
+          timer: FocusTimer(
+            mode: FocusMode.shortBreak,
+            preset: FocusPreset.p25x5,
+            lengths: FocusPreset.p25x5.lengths!,
+            status: FocusTimerStatus.idle,
+            plannedEndUtc: null,
+            remaining: const Duration(minutes: 5),
+            sessionId: null,
+          ).start(t0.subtract(const Duration(minutes: 6))),
+        );
+        await h2.store.save(dueBreak);
+        h2.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+        expect(h2.commit.requests, isEmpty);
+        expect(h2.service.current.timer.mode, FocusMode.focus);
+        expect(h2.service.current.timer.status, FocusTimerStatus.idle);
+        await h2.service.dispose();
+        await h2.session.close();
+
+        // 3. Paused on restore: stays paused unchanged.
+        final h3 = createHarness();
+        final paused = FocusTimerSnapshot(
+          owner: 'owner-a',
+          timer: FocusTimer.initial()
+              .start(t0, 'paused-s1')
+              .pause(t0.add(const Duration(minutes: 5))),
+        );
+        await h3.store.save(paused);
+        h3.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+        expect(h3.service.current.timer, paused.timer);
+        await h3.service.dispose();
+        await h3.session.close();
+      },
+    );
+
+    test(
+      'failed commit emits saveFailed, keeps due timer, retries on recheck',
+      () {
+        fakeAsync((async) {
+          final h = createHarness(async: async);
+          final events = <FocusEvent>[];
+          final eSub = h.service.events.listen(events.add);
+
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+          h.commit.failCommit = true;
+          h.service.start();
+          async.elapse(const Duration(minutes: 25));
+
+          expect(events, [const FocusEvent.saveFailed()]);
+          expect(h.service.current.saveFailed, isTrue);
+          expect(h.service.current.timer.mode, FocusMode.focus);
+          expect(h.service.current.timer.status, FocusTimerStatus.running);
+          expect(h.chime.plays, 0);
+
+          // No automatic retry loop on elapsed time.
+          events.clear();
+          async.elapse(const Duration(minutes: 5));
+          expect(events, isEmpty);
+          expect(h.commit.requests, hasLength(1));
+
+          // Failed recheck keeps saveFailed true and emits saveFailed again.
+          h.service.recheck();
+          async.flushMicrotasks();
+          expect(h.service.current.saveFailed, isTrue);
+          expect(events, [const FocusEvent.saveFailed()]);
+          events.clear();
+
+          // Next recheck succeeds -> clears saveFailed silently.
+          h.commit.failCommit = false;
+          h.service.recheck();
+          async.flushMicrotasks();
+          expect(h.commit.requests, hasLength(3));
+          expect(h.service.current.saveFailed, isFalse);
+          expect(h.service.current.timer.mode, FocusMode.shortBreak);
+          expect(h.service.current.timer.status, FocusTimerStatus.idle);
+          expect(events, isEmpty);
+          expect(h.chime.plays, 0);
+
+          // Finish short break to return to focus idle, then fail commit on a focus run.
+          h.service.start();
+          async.elapse(const Duration(minutes: 5));
+          expect(h.service.current.timer.mode, FocusMode.focus);
+
+          // Sign-out also clears saveFailed when a failure is active.
+          h.commit.failCommit = true;
+          h.service.start();
+          async.elapse(const Duration(minutes: 25));
+          expect(h.service.current.saveFailed, isTrue);
+          h.session.emit(
+            const CloudSessionSnapshot(status: CloudSessionStatus.signedOut),
+          );
+          async.flushMicrotasks();
+          expect(h.service.current.saveFailed, isFalse);
+
+          eSub.cancel();
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
+      },
+    );
+
+    test('chime sync/async failures never break queue or throw', () {
+      fakeAsync((async) {
+        final h = createHarness(async: async);
+        h.chime.throwSync = true;
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        async.flushMicrotasks();
+        h.service.start();
+        async.elapse(const Duration(minutes: 25));
+        expect(h.service.current.timer.mode, FocusMode.shortBreak);
+        expect(h.chime.plays, 1);
+
+        // Next run with async chime error still continues working.
+        h.chime.throwSync = false;
+        h.chime.failAsync = true;
+        h.service.start();
+        async.elapse(const Duration(minutes: 5));
+        expect(h.service.current.timer.mode, FocusMode.focus);
+        expect(h.chime.plays, 2);
+
+        h.service.dispose();
+        h.session.close();
+        async.flushMicrotasks();
+      });
+    });
+
+    test(
+      'after dispose(), calls do nothing and nothing is emitted or saved',
+      () async {
+        final h = createHarness();
+        addTearDown(h.session.close);
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+        final savedBefore = Map.of(h.prefs.saved);
+
+        var stateEmissions = 0;
+        var eventEmissions = 0;
+        final sSub = h.service.state.listen((_) => stateEmissions++);
+        final eSub = h.service.events.listen((_) => eventEmissions++);
+        addTearDown(sSub.cancel);
+        addTearDown(eSub.cancel);
+
+        await h.service.dispose();
+        await h.service.start();
+        await h.service.pause();
+        await h.service.resume();
+        await h.service.setChimeMuted(true);
+        await h.service.recheck();
+        await h.service.retry();
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-b',
+          ),
+        );
+        await flush();
+
+        expect(stateEmissions, 0);
+        expect(eventEmissions, 0);
+        expect(h.prefs.saved, savedBefore);
+      },
+    );
+  });
+}

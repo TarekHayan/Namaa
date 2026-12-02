@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:namma_project/app/composition/adhkar_preview_adapters.dart';
 import 'package:namma_project/app/composition/configure_dependencies.dart';
+import 'package:namma_project/app/composition/focus_preview_adapters.dart';
 import 'package:namma_project/app/composition/prayer_preview_adapters.dart';
 import 'package:namma_project/app/composition/qiyam_preview_adapters.dart';
 import 'package:namma_project/app/composition/tasks_preview_adapters.dart';
@@ -24,6 +25,20 @@ import 'package:namma_project/features/adhkar/domain/adhkar_catalog.dart';
 import 'package:namma_project/features/adhkar/presentation/adhkar_cubit.dart';
 import 'package:namma_project/features/adhkar/presentation/adhkar_state.dart';
 import 'package:namma_project/features/adhkar/presentation/my_adhkar_cubit.dart';
+import 'package:namma_project/features/focus/application/complete_focus_session.dart';
+import 'package:namma_project/features/focus/application/focus_chime_port.dart';
+import 'package:namma_project/features/focus/application/focus_clock_port.dart';
+import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
+import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_session_repository.dart';
+import 'package:namma_project/features/focus/application/focus_timer_service.dart';
+import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
+import 'package:namma_project/features/focus/data/asset_focus_chime.dart';
+import 'package:namma_project/features/focus/data/drift_focus_session_repository.dart';
+import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
+import 'package:namma_project/features/focus/data/system_focus_clock.dart';
+import 'package:namma_project/features/focus/data/uuid_focus_identity.dart';
+import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_state.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
@@ -384,6 +399,48 @@ void main() {
       );
     });
 
+    test(
+      'Focus preview initializes timer service at startup under its owner',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp(
+          'namaa_focus_preview_',
+        );
+        addTearDown(() async {
+          await getIt.reset();
+          await tempDir.delete(recursive: true);
+        });
+        final dbPath = <String>[
+          tempDir.path,
+          'foundation_encrypted.db',
+        ].join(Platform.pathSeparator);
+
+        await configureDependencies(
+          environment: FoundationEnvironment.tasksPreview,
+          secureStoreOverride: InMemorySecureKeyValueStore(),
+          databasePathOverride: dbPath,
+        );
+
+        expect(getIt<FocusPreviewSession>(), isNotNull);
+        expect(
+          (await getIt<FocusPreviewSession>().obtainSyncContext())
+              .valueOrNull
+              ?.accountId,
+          kFocusPreviewAccountId,
+        );
+        expect(getIt.isRegistered<FocusTimerService>(), isTrue);
+        final service = getIt<FocusTimerService>();
+        if (service.current.loadStatus != FocusTimerLoadStatus.ready) {
+          await service.state.firstWhere(
+            (view) => view.loadStatus == FocusTimerLoadStatus.ready,
+          );
+        }
+        expect(service.current.owner, kFocusPreviewAccountId);
+        final cubit = getIt<FocusCubit>(param1: kFocusPreviewAccountId);
+        addTearDown(cubit.close);
+        expect(cubit.state.timer, service.current.timer);
+      },
+    );
+
     test('default launch resolves real Foundation adapters', () async {
       final tempDir = await Directory.systemTemp.createTemp(
         'namaa_normal_launch_',
@@ -418,6 +475,17 @@ void main() {
       expect(getIt<TaskCompletionService>(), isA<TaskCompletionService>());
       expect(getIt.isRegistered<TaskAwardRemoteReaderPort>(), isTrue);
       expect(getIt.isRegistered<TaskSyncService>(), isTrue);
+      expect(getIt<FocusClockPort>(), isA<SystemFocusClock>());
+      expect(getIt<FocusIdentityPort>(), isA<UuidFocusIdentity>());
+      expect(getIt<FocusTimerStatePort>(), isA<PreferenceFocusTimerStore>());
+      expect(getIt<FocusCompletionCommitPort>(), isNotNull);
+      expect(
+        getIt<FocusSessionRepository>(),
+        isA<DriftFocusSessionRepository>(),
+      );
+      expect(getIt<CompleteFocusSession>(), isA<CompleteFocusSession>());
+      expect(getIt<FocusChimePort>(), isA<AssetFocusChime>());
+      expect(getIt.isRegistered<FocusTimerService>(), isTrue);
       expect(getIt.isRegistered<TasksCubit>(), isTrue);
       expect(getIt<CredentialVaultPort>(), isA<SecureCredentialVault>());
       expect(

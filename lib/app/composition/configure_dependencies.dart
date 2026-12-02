@@ -25,6 +25,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:get_it/get_it.dart';
 import 'package:namma_project/app/composition/adhkar_preview_adapters.dart';
 import 'package:namma_project/app/composition/adhkar_qiyam_supplications_adapter.dart';
+import 'package:namma_project/app/composition/focus_preview_adapters.dart';
 import 'package:namma_project/app/composition/habits_preview_adapters.dart';
 import 'package:namma_project/app/composition/prayer_adhkar_times_adapter.dart';
 import 'package:namma_project/app/composition/prayer_preview_adapters.dart';
@@ -44,6 +45,7 @@ import 'package:namma_project/core/data/cloud/supabase/supabase_session_adapter.
 import 'package:namma_project/core/data/cloud/supabase/supabase_sync_adapter.dart';
 import 'package:namma_project/core/data/local/adhkar_unit_of_work.dart';
 import 'package:namma_project/core/data/local/drift_local_store.dart';
+import 'package:namma_project/core/data/local/focus_unit_of_work.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/core/data/local/local_intro_store.dart';
 import 'package:namma_project/core/data/local/prayer_report_unit_of_work.dart';
@@ -93,6 +95,20 @@ import 'package:namma_project/features/adhkar/data/uuid_adhkar_identity.dart';
 import 'package:namma_project/features/adhkar/data/uuid_my_adhkar_identity.dart';
 import 'package:namma_project/features/adhkar/presentation/adhkar_cubit.dart';
 import 'package:namma_project/features/adhkar/presentation/my_adhkar_cubit.dart';
+import 'package:namma_project/features/focus/application/complete_focus_session.dart';
+import 'package:namma_project/features/focus/application/focus_chime_port.dart';
+import 'package:namma_project/features/focus/application/focus_clock_port.dart';
+import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
+import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_session_repository.dart';
+import 'package:namma_project/features/focus/application/focus_timer_service.dart';
+import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
+import 'package:namma_project/features/focus/data/asset_focus_chime.dart';
+import 'package:namma_project/features/focus/data/drift_focus_session_repository.dart';
+import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
+import 'package:namma_project/features/focus/data/system_focus_clock.dart';
+import 'package:namma_project/features/focus/data/uuid_focus_identity.dart';
+import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/foundation/application/foundation_use_cases.dart';
 import 'package:namma_project/features/foundation/application/locale_preferences.dart';
 import 'package:namma_project/features/foundation/domain/foundation_entities.dart';
@@ -352,6 +368,9 @@ Future<void> configureDependencies({
       );
       getIt.registerLazySingleton<QiyamPreviewSession>(
         () => const QiyamPreviewSession(),
+      );
+      getIt.registerLazySingleton<FocusPreviewSession>(
+        () => const FocusPreviewSession(),
       );
     }
     if (preview) {
@@ -671,6 +690,51 @@ Future<void> configureDependencies({
         supplications: getIt<QiyamSupplicationsPort>(),
         commands: getIt<QiyamCommandRunner>(param1: ownerId),
         clock: getIt<QiyamClockPort>(),
+      ),
+    );
+    // Focus (T040). One app-scoped timer service starts listening to the
+    // session at startup before Focus is shown; debug preview records
+    // locally under its own owner and its outbox rows stay undispatched.
+    getIt.registerLazySingleton<FocusClockPort>(SystemFocusClock.new);
+    getIt.registerLazySingleton<FocusIdentityPort>(UuidFocusIdentity.new);
+    getIt.registerLazySingleton<FocusTimerStatePort>(
+      () => PreferenceFocusTimerStore(localStore),
+    );
+    getIt.registerLazySingleton<FocusCompletionCommitPort>(
+      () => DriftFocusUnitOfWork(
+        database: database,
+        awards: getIt<SharedAwardLedgerPort>(),
+      ),
+    );
+    getIt.registerLazySingleton<FocusSessionRepository>(
+      () => DriftFocusSessionRepository(database),
+    );
+    getIt.registerLazySingleton<CompleteFocusSession>(
+      () => CompleteFocusSession(
+        clock: getIt<FocusClockPort>(),
+        identity: getIt<FocusIdentityPort>(),
+        commit: getIt<FocusCompletionCommitPort>(),
+      ),
+    );
+    getIt.registerLazySingleton<FocusChimePort>(AssetFocusChime.new);
+    getIt.registerSingleton<FocusTimerService>(
+      FocusTimerService(
+        session: preview
+            ? getIt<FocusPreviewSession>()
+            : getIt<CloudSessionPort>(),
+        stateStore: getIt<FocusTimerStatePort>(),
+        completeSession: getIt<CompleteFocusSession>(),
+        clock: getIt<FocusClockPort>(),
+        identity: getIt<FocusIdentityPort>(),
+        chime: getIt<FocusChimePort>(),
+      ),
+      dispose: (service) => service.dispose(),
+    );
+    getIt.registerFactoryParam<FocusCubit, String, void>(
+      (ownerId, _) => FocusCubit(
+        ownerId: ownerId,
+        service: getIt<FocusTimerService>(),
+        clock: getIt<FocusClockPort>(),
       ),
     );
     getIt.registerLazySingleton<TodayTasksPort>(

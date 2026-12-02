@@ -57,6 +57,13 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# audioplayers_windows 4.3.1 builds as C++17, where C++/WinRT still includes
+# <experimental/coroutine>. Visual Studio 2026's STL rejects that header unless
+# this is defined (STL1011); flutter_local_notifications_windows defines it for
+# itself. Remove it when audioplayers_windows no longer needs it.
+target_compile_definitions(audioplayers_windows_plugin PRIVATE
+  _SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can

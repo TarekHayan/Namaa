@@ -70,6 +70,8 @@ Future<FoundationAppRouter> _pump(
   final router = FoundationAppRouter(
     overviewSession: const TasksPreviewSession(),
     overviewBuilder: (_, _) => const Text('overview page'),
+    focusSession: const TasksPreviewSession(),
+    focusBuilder: (_, _) => const Text('focus page'),
     rootBuilder: (_) => Scaffold(
       key: _homePage,
       body: ListView(
@@ -169,7 +171,7 @@ void main() {
       await tester.ensureVisible(find.byKey(_achieve.tabs[5].key));
       await tester.tap(find.byKey(_achieve.tabs[5].key));
       await tester.pumpAndSettle();
-      expect(find.text('التركيز قريبًا'), findsOneWidget);
+      expect(find.text('focus page'), findsOneWidget);
 
       final handled = await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();

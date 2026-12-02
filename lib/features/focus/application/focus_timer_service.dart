@@ -1,0 +1,575 @@
+import 'dart:async';
+
+import 'package:namma_project/core/application/ports/foundation_ports.dart';
+import 'package:namma_project/features/focus/application/complete_focus_session.dart';
+import 'package:namma_project/features/focus/application/focus_chime_port.dart';
+import 'package:namma_project/features/focus/application/focus_clock_port.dart';
+import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
+import 'package:namma_project/features/focus/domain/focus_mode.dart';
+import 'package:namma_project/features/focus/domain/focus_timer.dart';
+
+/// Load state of the device timer snapshot for the active owner.
+enum FocusTimerLoadStatus { loading, ready, failed }
+
+/// Snapshot emitted by [FocusTimerService.state] on transitions only.
+final class FocusTimerView {
+  const FocusTimerView({
+    required this.owner,
+    required this.timer,
+    required this.chimeMuted,
+    required this.loadStatus,
+    this.saveFailed = false,
+  });
+
+  final String? owner;
+  final FocusTimer timer;
+  final bool chimeMuted;
+  final FocusTimerLoadStatus loadStatus;
+  final bool saveFailed;
+
+  FocusTimerView copyWith({
+    String? owner,
+    bool clearOwner = false,
+    FocusTimer? timer,
+    bool? chimeMuted,
+    FocusTimerLoadStatus? loadStatus,
+    bool? saveFailed,
+  }) => FocusTimerView(
+    owner: clearOwner ? null : (owner ?? this.owner),
+    timer: timer ?? this.timer,
+    chimeMuted: chimeMuted ?? this.chimeMuted,
+    loadStatus: loadStatus ?? this.loadStatus,
+    saveFailed: saveFailed ?? this.saveFailed,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is FocusTimerView &&
+      other.owner == owner &&
+      other.timer == timer &&
+      other.chimeMuted == chimeMuted &&
+      other.loadStatus == loadStatus &&
+      other.saveFailed == saveFailed;
+
+  @override
+  int get hashCode =>
+      Object.hash(owner, timer, chimeMuted, loadStatus, saveFailed);
+}
+
+/// One-shot events emitted by [FocusTimerService.events].
+sealed class FocusEvent {
+  const FocusEvent();
+
+  const factory FocusEvent.completed(int xp, FocusMode mode) =
+      FocusCompletedEvent;
+
+  const factory FocusEvent.saveFailed() = FocusSaveFailedEvent;
+}
+
+/// Emitted only when a live timer completion finishes (`xp` is 0 for breaks).
+final class FocusCompletedEvent extends FocusEvent {
+  const FocusCompletedEvent(this.xp, this.mode);
+
+  final int xp;
+  final FocusMode mode;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FocusCompletedEvent && other.xp == xp && other.mode == mode;
+
+  @override
+  int get hashCode => Object.hash(FocusCompletedEvent, xp, mode);
+}
+
+/// Emitted when persisting a due focus session fails.
+final class FocusSaveFailedEvent extends FocusEvent {
+  const FocusSaveFailedEvent();
+
+  @override
+  bool operator ==(Object other) => other is FocusSaveFailedEvent;
+
+  @override
+  int get hashCode => (FocusSaveFailedEvent).hashCode;
+}
+
+/// Single in-process authority for the Focus timer (contracts/focus-application.md).
+final class FocusTimerService {
+  FocusTimerService({
+    required CloudSessionPort session,
+    required FocusTimerStatePort stateStore,
+    required CompleteFocusSession completeSession,
+    required FocusClockPort clock,
+    required FocusIdentityPort identity,
+    required FocusChimePort chime,
+  }) : _session = session,
+       _stateStore = stateStore,
+       _completeSession = completeSession,
+       _clock = clock,
+       _identity = identity,
+       _chime = chime {
+    _sessionSub = _session.observeSession().listen(_onSession, onError: (_) {});
+  }
+
+  static const Duration _liveWindow = Duration(seconds: 5);
+  static const Duration _maxEndTimerSlice = Duration(seconds: 10);
+
+  final CloudSessionPort _session;
+  final FocusTimerStatePort _stateStore;
+  final CompleteFocusSession _completeSession;
+  final FocusClockPort _clock;
+  final FocusIdentityPort _identity;
+  final FocusChimePort _chime;
+
+  final StreamController<FocusTimerView> _stateController =
+      StreamController<FocusTimerView>.broadcast();
+  final StreamController<FocusEvent> _eventsController =
+      StreamController<FocusEvent>.broadcast();
+
+  late final StreamSubscription<CloudSessionSnapshot> _sessionSub;
+  FocusTimerView _current = FocusTimerView(
+    owner: null,
+    timer: FocusTimer.initial(),
+    chimeMuted: false,
+    loadStatus: FocusTimerLoadStatus.loading,
+  );
+
+  String? _owner;
+  bool _sawSignedOut = false;
+  int _generation = 0;
+  bool _disposed = false;
+  Timer? _endTimer;
+  Future<void> _queue = Future<void>.value();
+
+  Stream<FocusTimerView> get state => _stateController.stream;
+
+  FocusTimerView get current => _current;
+
+  Stream<FocusEvent> get events => _eventsController.stream;
+
+  Future<void> start() {
+    final gen = _generation;
+    return _enqueue(() async {
+      final owner = _owner;
+      if (_disposed ||
+          gen != _generation ||
+          owner == null ||
+          _current.loadStatus != FocusTimerLoadStatus.ready ||
+          _current.timer.status != FocusTimerStatus.idle) {
+        return;
+      }
+      final now = _clock.nowUtc();
+      final sessionId = _current.timer.mode == FocusMode.focus
+          ? _identity.newSessionId()
+          : null;
+      final nextTimer = _current.timer.start(now, sessionId);
+      await _stateStore.save(
+        FocusTimerSnapshot(owner: owner, timer: nextTimer),
+      );
+      if (_disposed || gen != _generation) return;
+      _publishView(_current.copyWith(timer: nextTimer, saveFailed: false));
+      _armEndTimer(gen, nextTimer.plannedEndUtc!);
+    });
+  }
+
+  Future<void> pause() {
+    final gen = _generation;
+    return _enqueue(() async {
+      final owner = _owner;
+      if (_disposed ||
+          gen != _generation ||
+          owner == null ||
+          _current.loadStatus != FocusTimerLoadStatus.ready ||
+          _current.timer.status != FocusTimerStatus.running) {
+        return;
+      }
+      final timer = _current.timer;
+      final now = _clock.nowUtc();
+      if (timer.isDue(now)) {
+        await _completeDueRunning(
+          gen: gen,
+          owner: owner,
+          timer: timer,
+          chimeMuted: _current.chimeMuted,
+          now: now,
+          liveEligible: true,
+        );
+        return;
+      }
+      final paused = timer.pause(now);
+      if (paused == timer) return;
+      _cancelEndTimer();
+      await _stateStore.save(FocusTimerSnapshot(owner: owner, timer: paused));
+      if (_disposed || gen != _generation) return;
+      _publishView(_current.copyWith(timer: paused, saveFailed: false));
+    });
+  }
+
+  Future<void> resume() {
+    final gen = _generation;
+    return _enqueue(() async {
+      final owner = _owner;
+      if (_disposed ||
+          gen != _generation ||
+          owner == null ||
+          _current.loadStatus != FocusTimerLoadStatus.ready ||
+          _current.timer.status != FocusTimerStatus.paused) {
+        return;
+      }
+      final now = _clock.nowUtc();
+      final resumed = _current.timer.resume(now);
+      await _stateStore.save(FocusTimerSnapshot(owner: owner, timer: resumed));
+      if (_disposed || gen != _generation) return;
+      _publishView(_current.copyWith(timer: resumed, saveFailed: false));
+      _armEndTimer(gen, resumed.plannedEndUtc!);
+    });
+  }
+
+  Future<void> setChimeMuted(bool muted) => _enqueue(() async {
+    if (_disposed) return;
+    await _stateStore.saveChimeMuted(muted);
+    if (_disposed) return;
+    _publishView(_current.copyWith(chimeMuted: muted));
+  });
+
+  Future<void> recheck() {
+    final gen = _generation;
+    return _enqueue(() async {
+      final owner = _owner;
+      if (_disposed || gen != _generation || owner == null) return;
+      if (_current.loadStatus == FocusTimerLoadStatus.failed) {
+        await _loadAndRestore(gen: gen, owner: owner);
+        return;
+      }
+      if (_current.loadStatus != FocusTimerLoadStatus.ready) return;
+      final timer = _current.timer;
+      if (timer.status != FocusTimerStatus.running) return;
+      final now = _clock.nowUtc();
+      if (timer.isDue(now)) {
+        await _completeDueRunning(
+          gen: gen,
+          owner: owner,
+          timer: timer,
+          chimeMuted: _current.chimeMuted,
+          now: now,
+          liveEligible: false,
+        );
+        return;
+      }
+      _armEndTimer(gen, timer.plannedEndUtc!);
+    });
+  }
+
+  Future<void> retry() {
+    final gen = _generation;
+    return _enqueue(() async {
+      final owner = _owner;
+      if (_disposed ||
+          gen != _generation ||
+          owner == null ||
+          _current.loadStatus != FocusTimerLoadStatus.failed) {
+        return;
+      }
+      _publishView(
+        _current.copyWith(
+          timer: FocusTimer.initial(),
+          loadStatus: FocusTimerLoadStatus.loading,
+          saveFailed: false,
+        ),
+      );
+      await _loadAndRestore(gen: gen, owner: owner);
+    });
+  }
+
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    _cancelEndTimer();
+    await _sessionSub.cancel();
+    await _stateController.close();
+    await _eventsController.close();
+  }
+
+  void _onSession(CloudSessionSnapshot snapshot) {
+    if (_disposed) return;
+    switch (snapshot.status) {
+      case CloudSessionStatus.unknown:
+        return;
+      case CloudSessionStatus.signedIn:
+        final nextId = snapshot.accountId;
+        if (nextId == null || nextId.trim().isEmpty || nextId == _owner) {
+          return;
+        }
+        final hadPreviousOwner = _owner != null;
+        _sawSignedOut = false;
+        _cancelEndTimer();
+        final gen = ++_generation;
+        _owner = nextId;
+        _publishView(
+          _current.copyWith(
+            owner: nextId,
+            timer: FocusTimer.initial(),
+            loadStatus: FocusTimerLoadStatus.loading,
+            saveFailed: false,
+          ),
+        );
+        _enqueue(() async {
+          if (_disposed) return;
+          if (hadPreviousOwner) {
+            await _stateStore.clear();
+          }
+          if (_disposed || gen != _generation) return;
+          await _loadAndRestore(gen: gen, owner: nextId);
+        });
+      case CloudSessionStatus.signedOut:
+        if (_owner == null && _sawSignedOut) return;
+        _sawSignedOut = true;
+        _cancelEndTimer();
+        ++_generation;
+        _owner = null;
+        _publishView(
+          _current.copyWith(
+            clearOwner: true,
+            timer: FocusTimer.initial(),
+            loadStatus: FocusTimerLoadStatus.loading,
+            saveFailed: false,
+          ),
+        );
+        _enqueue(() async {
+          if (_disposed) return;
+          await _stateStore.clear();
+        });
+    }
+  }
+
+  Future<void> _loadAndRestore({
+    required int gen,
+    required String owner,
+  }) async {
+    final muted = await _stateStore.readChimeMuted();
+    if (_disposed || gen != _generation) return;
+
+    final readResult = await _stateStore.read();
+    if (_disposed || gen != _generation) return;
+
+    if (readResult.failureOrNull != null) {
+      _publishView(
+        _current.copyWith(
+          timer: FocusTimer.initial(),
+          chimeMuted: muted,
+          loadStatus: FocusTimerLoadStatus.failed,
+          saveFailed: false,
+        ),
+      );
+      return;
+    }
+
+    final snapshot = readResult.valueOrNull;
+    if (snapshot != null && snapshot.owner != owner) {
+      await _stateStore.clear();
+      if (_disposed || gen != _generation) return;
+      _publishView(
+        _current.copyWith(
+          timer: FocusTimer.initial(),
+          chimeMuted: muted,
+          loadStatus: FocusTimerLoadStatus.ready,
+          saveFailed: false,
+        ),
+      );
+      return;
+    }
+
+    final restored = snapshot?.timer ?? FocusTimer.initial();
+    if (restored.status != FocusTimerStatus.running) {
+      _cancelEndTimer();
+      _publishView(
+        _current.copyWith(
+          timer: restored,
+          chimeMuted: muted,
+          loadStatus: FocusTimerLoadStatus.ready,
+          saveFailed: false,
+        ),
+      );
+      return;
+    }
+
+    final now = _clock.nowUtc();
+    if (!restored.isDue(now)) {
+      _publishView(
+        _current.copyWith(
+          timer: restored,
+          chimeMuted: muted,
+          loadStatus: FocusTimerLoadStatus.ready,
+          saveFailed: false,
+        ),
+      );
+      _armEndTimer(gen, restored.plannedEndUtc!);
+      return;
+    }
+
+    await _completeDueRunning(
+      gen: gen,
+      owner: owner,
+      timer: restored,
+      chimeMuted: muted,
+      now: now,
+      liveEligible: false,
+    );
+  }
+
+  Future<void> _completeDueRunning({
+    required int gen,
+    required String owner,
+    required FocusTimer timer,
+    required bool chimeMuted,
+    required DateTime now,
+    required bool liveEligible,
+  }) async {
+    final plannedEnd = timer.plannedEndUtc!;
+    final isLive =
+        liveEligible &&
+        !now.isBefore(plannedEnd) &&
+        now.difference(plannedEnd) <= _liveWindow;
+    final endedMode = timer.mode;
+
+    if (endedMode == FocusMode.focus) {
+      final result = await _completeSession.execute(
+        owner: owner,
+        timer: timer,
+        isCurrentOwner: (id) =>
+            !_disposed && gen == _generation && _owner == id,
+      );
+      if (_disposed || gen != _generation) return;
+
+      if (result.failureOrNull != null) {
+        _cancelEndTimer();
+        _publishView(
+          _current.copyWith(
+            timer: timer,
+            chimeMuted: chimeMuted,
+            loadStatus: FocusTimerLoadStatus.ready,
+            saveFailed: true,
+          ),
+        );
+        _emitEvent(const FocusEvent.saveFailed());
+        return;
+      }
+
+      final outcome = result.valueOrNull;
+      if (outcome == null) {
+        // Clock stepped back between service read and command read: still running.
+        _publishView(
+          _current.copyWith(
+            timer: timer,
+            chimeMuted: chimeMuted,
+            loadStatus: FocusTimerLoadStatus.ready,
+            saveFailed: false,
+          ),
+        );
+        _armEndTimer(gen, timer.plannedEndUtc!);
+        return;
+      }
+
+      final (nextTimer, _) = timer.completeAt(now);
+      _cancelEndTimer();
+      _publishView(
+        _current.copyWith(
+          timer: nextTimer,
+          chimeMuted: chimeMuted,
+          loadStatus: FocusTimerLoadStatus.ready,
+          saveFailed: false,
+        ),
+      );
+      if (isLive) {
+        _emitEvent(FocusEvent.completed(outcome.xp, FocusMode.focus));
+        if (!_current.chimeMuted) _playChime();
+      }
+      return;
+    }
+
+    final (nextTimer, _) = timer.completeAt(now);
+    _cancelEndTimer();
+    await _stateStore.save(FocusTimerSnapshot(owner: owner, timer: nextTimer));
+    if (_disposed || gen != _generation) return;
+
+    _publishView(
+      _current.copyWith(
+        timer: nextTimer,
+        chimeMuted: chimeMuted,
+        loadStatus: FocusTimerLoadStatus.ready,
+        saveFailed: false,
+      ),
+    );
+    if (isLive) {
+      _emitEvent(FocusEvent.completed(0, endedMode));
+      if (!_current.chimeMuted) _playChime();
+    }
+  }
+
+  void _armEndTimer(int gen, DateTime plannedEndUtc) {
+    _cancelEndTimer();
+    if (_disposed || gen != _generation) return;
+    final remaining = plannedEndUtc.difference(_clock.nowUtc().toUtc());
+    final delay = remaining.isNegative
+        ? Duration.zero
+        : remaining > _maxEndTimerSlice
+        ? _maxEndTimerSlice
+        : remaining;
+    _endTimer = Timer(
+      delay,
+      () => _enqueue(() async {
+        if (_disposed || gen != _generation) return;
+        final owner = _owner;
+        if (owner == null ||
+            _current.loadStatus != FocusTimerLoadStatus.ready) {
+          return;
+        }
+        final timer = _current.timer;
+        if (timer.status != FocusTimerStatus.running) return;
+        final currentNow = _clock.nowUtc();
+        if (!timer.isDue(currentNow)) {
+          _armEndTimer(gen, timer.plannedEndUtc!);
+          return;
+        }
+        await _completeDueRunning(
+          gen: gen,
+          owner: owner,
+          timer: timer,
+          chimeMuted: _current.chimeMuted,
+          now: currentNow,
+          liveEligible: true,
+        );
+      }),
+    );
+  }
+
+  void _cancelEndTimer() {
+    _endTimer?.cancel();
+    _endTimer = null;
+  }
+
+  void _playChime() {
+    try {
+      unawaited(_chime.play().catchError((Object _) {}));
+    } catch (_) {
+      // Chime failures never break the timer or queue.
+    }
+  }
+
+  Future<void> _enqueue(Future<void> Function() action) {
+    final next = _queue.then((_) => action());
+    _queue = next.catchError((Object _) {});
+    return _queue;
+  }
+
+  void _publishView(FocusTimerView next) {
+    if (_disposed || next == _current) return;
+    _current = next;
+    _stateController.add(next);
+  }
+
+  void _emitEvent(FocusEvent event) {
+    if (_disposed) return;
+    _eventsController.add(event);
+  }
+}

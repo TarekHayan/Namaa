@@ -130,6 +130,7 @@ void main() {
       (kMatrixRoute, 'المصفوفة'),
       (kHabitsRoute, 'العادات'),
       (kMindMapsRoute, 'الخرائط الذهنية'),
+      (kFocusRoute, 'التركيز'),
     ]) {
       testWidgets('opening $route shows its card: one page, «فهمت»', (
         tester,
@@ -150,7 +151,7 @@ void main() {
       });
     }
 
-    testWidgets('the overview and «التركيز» have no card', (tester) async {
+    testWidgets('the overview has no card', (tester) async {
       await pumpIntroFrame(tester, store: MemoryIntroStore());
       await _openWorld(tester, _achieve);
       await _tapKey(tester, kIntroCloseKey);
@@ -158,10 +159,7 @@ void main() {
       await _tapKey(tester, kIntroCloseKey);
       await _openTab(tester, kAchieveRoute);
       expect(_dialog, findsNothing);
-      await _openTab(tester, kFocusRoute);
-      expect(_dialog, findsNothing);
       expect(_intro.cards.containsKey(kAchieveRoute), isFalse);
-      expect(_intro.cards.containsKey(kFocusRoute), isFalse);
     });
 
     testWidgets('Home and the worlds with no intros show nothing', (
@@ -512,9 +510,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('step 2 lists the tabs with their icons and «قريبًا»', (
-      tester,
-    ) async {
+    testWidgets('step 2 lists the tabs with their icons', (tester) async {
       await pumpIntroFrame(tester, store: MemoryIntroStore());
       await _openWorld(tester, _achieve);
       await _tapKey(tester, kIntroPrimaryKey);
@@ -537,8 +533,12 @@ void main() {
       }
       expect(find.text('نكتب ما تريد إنجازه ونتابعه.'), findsOneWidget);
       expect(
-        find.descendant(of: _dialog, matching: find.text('قريبًا')),
+        find.text('جلسات قصيرة بلا تشتّت، تتخللها استراحات.'),
         findsOneWidget,
+      );
+      expect(
+        find.descendant(of: _dialog, matching: find.text('قريبًا')),
+        findsNothing,
       );
     });
 
@@ -858,8 +858,9 @@ void main() {
       kMatrixRoute,
       kHabitsRoute,
       kMindMapsRoute,
+      kFocusRoute,
     ]);
-    expect(_all.length, 5);
+    expect(_all.length, 6);
     // Every flag has its own id.
     expect(_all, hasLength(_intro.cards.length + 1));
   });

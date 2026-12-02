@@ -1,0 +1,105 @@
+# Focus UI and navigation contract
+
+References: [spec](../spec.md) FR-001…007, FR-013, FR-017…023; the prototype's `PomodoroView.tsx`; the «نماء» theme (`AppColors.of(context)`, `lib/app/theme/`) and the shared widgets in `lib/app/widgets/`.
+
+**Approved canvas (2026-11-24).** The owner approved the «التركيز» page of the Claude Design canvas (https://claude.ai/artifact/Bh9u6Ubk4DPduJcj18kdVV, boards `FocusBody`, `FocusComps`, `FocusPill`, `FocusAround`, `FocusOverlay`, `FocusIntro`, `FocusLarge`, `FocusAccess`, `FocusPhones*`, `FocusNotes`, `FocusCopy`). Layout, sizes and visual details follow it, and its copy board (`FocusCopy`) is the source of the ARB strings below where they differ. Four owner-confirmed adjustments to the canvas:
+1. The long break of the 50/10 preset is **20** minutes (spec), not the canvas's 30.
+2. The load-error text drops the connection hint (sessions load from the device): «تعذّر تحميل جلساتك. حاول مرة أخرى.» / "Could not load your sessions. Try again."
+3. While the floating timer shows, pages get bottom padding equal to the pill plus its margin, so the pill never hides a page's last item.
+4. The canvas's light-theme variants are ignored; the app has the one «نماء» theme.
+
+## Route and frame
+
+- **Route.** `kFocusRoute` (`/focus`) stays the «التركيز» tab of «إنجاز» in `app_router.dart`, behind the same authenticated gate as the other tabs (`_GateKind.focus`, `AuthenticatedFocusBuilder`, keys `kFocusRouteLoadingKey` and `kFocusRouteSignedOutKey`). It replaces the «قريبًا» page (FR-001).
+- **Destinations.** The Focus tab in `app_frame_destinations.dart` drops `soon: true`; the tab no longer shows the «قريبًا» label.
+- **Navigation.** Tabs switch with `go`; nothing stacks; there is no app-bar back arrow; device back returns Home, after closing the topmost sheet first (the task picker).
+- **Intro.** The «إنجاز» welcome lists Focus with its line, and the Focus tab gets a card like the other built tabs (`app_intro_content.dart`).
+- **Leaving the page never stops the timer.**
+
+## Focus page (`FocusScreen`, `lib/features/focus/presentation/`)
+
+Sections, in the prototype's order (final arrangement from the canvas):
+
+1. **Timer card.**
+   - **Mode selector** (segmented: «تركيز» / «استراحة قصيرة» / «استراحة طويلة»). Choosing a mode while a timer runs or is paused stops it like reset (nothing recorded).
+   - **Progress ring** with the countdown (`AppCountdownText`) and the mode name; a paused mark when paused.
+   - **Linked task** title under the timer when one is linked (one line, ellipsized, direction from the text).
+   - **Controls:** −1 min, start / pause / resume (the primary button), +1 min, reset, skip. ±1 is disabled at its limit (research R8); reset is disabled when idle.
+   - **Chime toggle** (sound on / muted), remembered on the device.
+2. **Presets.** «25/5» and «50/10» chips; «مخصص» shows as selected after a nudge. Choosing a preset while a timer runs or is paused stops it like reset.
+3. **Task link.** A field showing the linked task or «بدون مهمة»; it opens a picker (bottom sheet on phone, dialog on desktop) listing «بدون مهمة» and the open tasks only (AS3.1). An empty state in the picker when there are no open tasks. Changing the link never changes the timer.
+4. **Floating timer option.** A switch «عرض المؤقت فوق الصفحات» (default off), remembered on the device (FR-023).
+5. **Statistics.** Three totals over all sessions: sessions, focus minutes, Focus XP (FR-018). Latin digits, as everywhere in the app.
+6. **History.** Completed sessions, newest first (FR-017): each row shows the length («25 دقيقة»), the linked task's stored title (or nothing), the local completion date and time, and «+15 نقطة» (or «+0 نقطة» when the day's cap was reached). More rows load as the list scrolls (pages of 50). No edit or delete (FR-012).
+7. **Empty state** (no sessions): one sentence and a «ابدأ جلسة تركيز» button that starts focus (FR-017, AS4.1).
+
+States:
+- **Loading** (skeleton), **error** (retry), **ready**.
+- **Completion feedback** (one-shot, not stored): «اكتملت جلسة التركيز · +15 نقطة», or «اكتملت جلسة التركيز · بلغت حد نقاط التركيز اليوم» when the award is 0. A break's end shows «انتهت الاستراحة».
+- **Permission refused**: no message beyond the OS's own; the timer works the same (FR-021).
+
+Layout: one column on phone; on desktop (≥ 1024 px) the timer card and the history sit in two columns, with the readable-width caps of the other «إنجاز» pages. RTL and LTR from ARB strings; 320 px with 200% text and nothing clipped (SC-005).
+
+## Floating timer (`FocusFloatingTimer`)
+
+- Built by composition and passed to the frame as `AppFrameServices.focusOverlay`; the frame places it in `_PageArea`'s stack at the bottom **end** corner of the page area (research R11).
+- **Visible** only when the option is on and a focus or break timer is running or paused; **hidden** on `kFocusRoute`, while any `AppFullScreen` is active (the Adhkar reader, the map editor), and when idle.
+- Content: the mode icon, the remaining time (ticking while visible), a paused mark. Tap: `go(kFocusRoute)`.
+- It sits inside the page area, so it never covers the bottom bar, the rail, the side bar, the world header or the tabs; main actions are pinned at the top of pages.
+- Semantics: one button, «مؤقت التركيز، متبقٍ 12 دقيقة، افتح التركيز» (minute granularity, not a live region).
+
+## Overview Focus card (`OverviewFocusCard`)
+
+Replaces the «قريبًا» card (FR-022):
+- **No timer, no session today:** «لا جلسات تركيز اليوم» with the Focus icon.
+- **Sessions today:** «3 جلسات · 75 دقيقة اليوم».
+- **Timer running or paused:** the mode and the remaining time («تركيز · 12:34 متبقية», paused mark when paused), above today's totals.
+- The whole card is one tappable surface that opens `kFocusRoute` with `go`.
+- Data comes only from `OverviewFocusPort`; the card uses `AppCountdownText` for the live time.
+
+## Device notification (FR-021)
+
+- Titles: «انتهت جلسة التركيز» / "Focus session finished"; «انتهت الاستراحة» / "Break finished". No body, no actions.
+- Tapping it opens the app on `kFocusRoute`.
+- Permission is asked the first time a timer starts on the device; nothing is shown in the app if it is refused.
+
+## Keys (for widget and integration tests)
+
+`kFocusScreenKey`, `kFocusModeSelectorKey`, `kFocusModeFocusKey`, `kFocusModeShortBreakKey`, `kFocusModeLongBreakKey`, `kFocusCountdownKey`, `kFocusStartPauseKey`, `kFocusResetKey`, `kFocusSkipKey`, `kFocusMinusMinuteKey`, `kFocusPlusMinuteKey`, `kFocusChimeToggleKey`, `kFocusPreset25Key`, `kFocusPreset50Key`, `kFocusPresetCustomKey`, `kFocusTaskFieldKey`, `kFocusTaskPickerKey`, `kFocusNoTaskOptionKey`, `kFocusFloatingSwitchKey`, `kFocusStatsKey`, `kFocusHistoryListKey`, `kFocusEmptyStateKey`, `kFocusEmptyStartKey`, `kFocusFloatingTimerKey`, and the existing `kOverviewFocusCardKey`.
+
+## Strings (ARB keys, `app_ar.arb` and `app_en.arb`, line-by-line edits)
+
+| Key | Arabic | English |
+|---|---|---|
+| focusModeFocus | تركيز | Focus |
+| focusModeShortBreak | استراحة قصيرة | Short break |
+| focusModeLongBreak | استراحة طويلة | Long break |
+| focusStart / focusPause / focusResume | ابدأ / إيقاف مؤقت / متابعة | Start / Pause / Resume |
+| focusReset / focusSkip | إعادة / تخطٍّ | Reset / Skip |
+| focusMinusMinute / focusPlusMinute | إنقاص دقيقة / إضافة دقيقة | One minute less / One minute more |
+| focusChimeOn / focusChimeOff | الصوت مفعّل / الصوت مكتوم | Sound on / Sound muted |
+| focusPreset25 / focusPreset50 / focusPresetCustom | 25/5 / 50/10 / مخصص | 25/5 / 50/10 / Custom |
+| focusTaskLabel / focusNoTask / focusNoOpenTasks | المهمة / بدون مهمة / لا مهام مفتوحة | Task / No task / No open tasks |
+| focusFloatingTimer | عرض المؤقت فوق الصفحات | Show the timer over other pages |
+| focusStatsSessions / focusStatsMinutes / focusStatsXp | الجلسات / دقائق التركيز / نقاط التركيز | Sessions / Focus minutes / Focus points |
+| focusHistoryTitle | الجلسات المكتملة | Completed sessions |
+| focusMinutes (plural) | {n} دقيقة | {n} min |
+| focusXpAwarded | +{n} نقطة | +{n} points |
+| focusEmptyTitle / focusEmptyStart | لا جلسات بعد. ابدأ جلسة تركيز الآن. / ابدأ جلسة تركيز | No sessions yet. Start a focus session now. / Start a focus session |
+| focusCompleted / focusCompletedCapped | اكتملت جلسة التركيز · +{n} نقطة / اكتملت جلسة التركيز · بلغت حد نقاط التركيز اليوم | Focus session complete · +{n} points / Focus session complete · today's Focus points limit reached |
+| focusNotifyFocusEnded / focusNotifyBreakEnded | انتهت جلسة التركيز / انتهت الاستراحة | Focus session finished / Break finished |
+| focusSemanticsRemaining (plural) | متبقٍ {n} دقيقة | {n} minutes left |
+| focusSemanticsUnderMinute | متبقٍ أقل من دقيقة | Less than a minute left |
+| focusAnnounceStarted / Paused / Resumed / ModeChanged | بدأ المؤقت / توقف المؤقت مؤقتًا / استُؤنف المؤقت / الوضع: {mode} | Timer started / Timer paused / Timer resumed / Mode: {mode} |
+| focusFloatingSemantics | مؤقت التركيز، {remaining}، افتح التركيز | Focus timer, {remaining}, open Focus |
+| overviewFocusNone / overviewFocusToday / overviewFocusLive | لا جلسات تركيز اليوم / {sessions} جلسات · {minutes} دقيقة اليوم / {mode} · {time} متبقية | No focus sessions today / {sessions} sessions · {minutes} min today / {mode} · {time} left |
+| introAchieveLineFocus, introFocusLead, introFocusPoint1…3 | (from the canvas) | (from the canvas) |
+
+The exact wording is confirmed with the canvas; plurals use ICU `plural` in both files. **Removed:** `soonFocusTitle` and `soonFocusBody` (replaced page), and the overview's `soon` getter in `OverviewStrings` (its ARB key `dashboardComingSoon` stays: other pages use it).
+
+## Accessibility and layout
+
+- **Screen readers** (FR-020): the countdown's value changes per minute and is not a live region; one announcement per state change (started, paused, resumed, mode changed, completed). Every control has a label; the ring is decorative.
+- **Keyboard:** every control is reachable in reading order; Space and Enter activate the focused control; the task picker closes with Escape.
+- **Digits:** Latin digits in both languages (owner decision 2026-11-18, `app_digits.dart`); the countdown stays left-to-right inside RTL text (`mm:ss` never mirrors).
+- **Widths:** 320, 390, 768, 1024 and 1440 px; text scale 100–200%; nothing clipped (SC-005).

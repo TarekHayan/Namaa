@@ -2866,13 +2866,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get frameBackHome => 'العودة إلى الرئيسية';
 
   @override
-  String get soonFocusTitle => 'التركيز قريبًا';
-
-  @override
-  String get soonFocusBody =>
-      'جلسات تركيز هادئة لمهامك. لا شيء لتفعله هنا الآن.';
-
-  @override
   String get soonQuranTitle => 'القرآن قريبًا';
 
   @override
@@ -3043,6 +3036,10 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get introAchieveLineMaps => 'نفتح الفكرة الكبيرة إلى فروع.';
 
   @override
+  String get introAchieveLineFocus =>
+      'جلسات قصيرة بلا تشتّت، تتخللها استراحات.';
+
+  @override
   String get introAchieveWelcome3Title => 'نعرّفك ثم نترك لك المكان';
 
   @override
@@ -3113,6 +3110,20 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
       'ويمكن ربط أي فكرة بمهمة، فتتحول الفكرة إلى خطوة.';
 
   @override
+  String get introFocusLead =>
+      'هنا تعمل على شيء واحد في كل مرة، بجلسات قصيرة تتخللها استراحات.';
+
+  @override
+  String get introFocusPoint1 => 'اختر 25/5 أو 50/10، أو عدّل الدقائق بنفسك.';
+
+  @override
+  String get introFocusPoint2 => 'اربط الجلسة بمهمة مفتوحة، أو ابدأ بدون مهمة.';
+
+  @override
+  String get introFocusPoint3 =>
+      'تنال نقاطًا عن كل جلسة مكتملة بحسب طولها، بحد أقصى 120 نقطة في اليوم.';
+
+  @override
   String get introReplayTitle => 'إعادة عرض التعريفات';
 
   @override
@@ -3121,4 +3132,130 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get introReplayToast => 'ستظهر التعريفات مرة أخرى';
+
+  @override
+  String get focusModeFocus => 'تركيز';
+
+  @override
+  String get focusModeShortBreak => 'استراحة قصيرة';
+
+  @override
+  String get focusModeLongBreak => 'استراحة طويلة';
+
+  @override
+  String get focusTimerLabel => 'المؤقت';
+
+  @override
+  String get focusStart => 'ابدأ';
+
+  @override
+  String get focusPause => 'إيقاف مؤقت';
+
+  @override
+  String get focusResume => 'استئناف';
+
+  @override
+  String get focusPausedMark => 'متوقف مؤقتًا';
+
+  @override
+  String get focusChimeOn => 'الصوت';
+
+  @override
+  String get focusChimeOff => 'صامت';
+
+  @override
+  String get focusChimeOnLabel => 'صوت التنبيه عند الانتهاء: مفعّل';
+
+  @override
+  String get focusChimeOffLabel => 'صوت التنبيه عند الانتهاء: صامت';
+
+  @override
+  String get focusLoading => 'جارٍ التحميل';
+
+  @override
+  String get focusLoadError => 'تعذّر تحميل جلساتك. حاول مرة أخرى.';
+
+  @override
+  String get focusRetry => 'حاول مرة أخرى';
+
+  @override
+  String get focusSaveFailed => 'تعذّر الحفظ. حاول مرة أخرى.';
+
+  @override
+  String focusCompleted(int xp) {
+    String _temp0 = intl.Intl.pluralLogic(
+      xp,
+      locale: localeName,
+      other: '$xp نقطة',
+      many: '$xp نقطة',
+      few: '$xp نقاط',
+      two: '$xp نقطة',
+      one: '$xp نقطة',
+      zero: '$xp نقطة',
+    );
+    return 'اكتملت جلسة التركيز · +$_temp0';
+  }
+
+  @override
+  String get focusCompletedCapped =>
+      'اكتملت جلسة التركيز · بلغت حد نقاط التركيز اليوم';
+
+  @override
+  String get focusBreakFinished => 'انتهت الاستراحة';
+
+  @override
+  String focusSemanticsRemaining(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'متبقٍ $minutes دقيقة',
+      many: 'متبقٍ $minutes دقيقة',
+      few: 'متبقٍ $minutes دقائق',
+      two: 'متبقٍ دقيقتان',
+      one: 'متبقٍ دقيقة واحدة',
+      zero: 'متبقٍ $minutes دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get focusSemanticsUnderMinute => 'متبقٍ أقل من دقيقة';
+
+  @override
+  String get focusRemainingUnderMinuteInline => 'متبقٍ أقل من دقيقة';
+
+  @override
+  String focusSemanticsCountdown(String mode, String remaining) {
+    return '$mode · $remaining';
+  }
+
+  @override
+  String focusAnnounceStarted(String mode, int minutes) {
+    String _temp0 = intl.Intl.selectLogic(mode, {
+      'focus': 'بدأت جلسة التركيز',
+      'shortBreak': 'بدأت الاستراحة القصيرة',
+      'other': 'بدأت الاستراحة الطويلة',
+    });
+    String _temp1 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      many: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+      zero: '$minutes دقيقة',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String focusAnnouncePaused(String remaining) {
+    return 'أُوقف المؤقت مؤقتًا، $remaining';
+  }
+
+  @override
+  String focusAnnounceResumed(String remaining) {
+    return 'استؤنف المؤقت، $remaining';
+  }
 }

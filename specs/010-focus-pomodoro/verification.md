@@ -1,0 +1,466 @@
+# 010 Focus (Pomodoro) — implementation evidence
+
+This file records 010 evidence only. Evidence from earlier features stays in
+their own `specs/NNN-*/verification.md` files and is never copied here.
+
+## Baseline (T001, 2026-11-29, before any Phase 1 change)
+
+- Branch: `namaa/ui-worlds-foundation`, head
+  `4c2e36a065df309689f40b40b725fe9e9456bbd5`. The working tree had only the
+  untracked `specs/010-focus-pomodoro/` folder and three generated registrant
+  files that differed in line endings only.
+- Flutter 3.41.8; Dart 3.11.5; Windows x64 host (owner's machine).
+- Local schema is **11** (`kFoundationSchemaVersion = 11` in
+  `lib/core/data/local/foundation_database.dart:30`).
+- Supabase migrations: 0001–0017, ending in `0017_my_adhkar.sql`. Phase 1 runs
+  no database operation.
+- Owner decisions D1–D5: [research.md](research.md#owner-decisions-answered-2026-11-24).
+- Approved canvas (2026-11-24, with four adjustments in
+  [contracts/focus-ui.md](contracts/focus-ui.md)):
+  https://claude.ai/artifact/Bh9u6Ubk4DPduJcj18kdVV
+- `checklists/requirements.md`: 16 of 16 items checked (read-only).
+- No ignore-file change is needed; the new asset path is not ignored.
+
+| Command | Result |
+|---|---|
+| `flutter analyze` | exit 0, "No issues found!" |
+| `flutter test --reporter expanded` | exit 0, 1979 passed, 1 skipped |
+
+## Phase 1: Setup (2026-11-29)
+
+### T002 — packages
+
+The versions first approved, `flutter_local_notifications` 23.0.4 and
+`audioplayers` 6.8.1, did not resolve. `flutter pub add <package>:<version>
+--dry-run` in copies of the pubspec outside the repository failed:
+- 23.0.x needs Dart 3.12 and Flutter 3.44; the project has Dart 3.11.5;
+- 6.8.x needs Flutter 3.44; the project has 3.41.8.
+
+T002 stopped there. **Owner decision (2026-11-29): use the newest versions
+that support Flutter 3.41.8, and keep Flutter on 3.41.8.** Neither version is
+retracted on pub.dev.
+
+| Package | Version | License | Publisher |
+|---|---|---|---|
+| `flutter_local_notifications` | 22.3.3 | BSD-3-Clause | dexterx.dev |
+| `audioplayers` | 6.7.1 | MIT | blue-fire.xyz |
+
+- `python .github/scripts/pub-get-with-retry.py`: exit 0 with
+  `timezone: 0.11.2` unchanged.
+- `pubspec.lock` gained 13 entries: these two packages, their platform
+  packages, and `synchronized` 3.4.0+1 (MIT). No existing entry changed.
+- The Linux, macOS and Windows registrants were regenerated. Their content
+  changes only add these plugins. They are not committed yet: commits wait for
+  the owner.
+
+### T003 — chime
+
+`assets/sounds/focus_chime.wav`: mono, 16-bit, 44,100 Hz, 1.000 s.
+SHA-256 `9ec7a050918cb69461827ccacf0d03e65db773ff2333a4f945964569a6b78f22`.
+
+- **Recipe** (from `prototype/src/views/PomodoroView.tsx`, `playChime`): one
+  sine oscillator at D5 587.33 Hz, then A5 880 Hz from 0.18 s. Its gain falls
+  exponentially from 0.25 to 0.001 at 0.9 s, and it is silent after that.
+- **Checks:** generated twice with the same SHA-256. Counting zero crossings
+  gives about 583 Hz before 0.18 s and 881 Hz after it. The peak is 8169 of
+  32767, and every sample after 0.9 s is 0. Nobody has listened to it yet.
+- It has no third-party content, and no generator script is in the repository.
+  Command (Python 3.11.0, standard library only): `python gen.py
+  focus_chime.wav`, where `gen.py` is:
+
+```python
+import math, struct, sys, wave
+R = 44100; DUR = 1.0; STEP = 0.18; END = 0.9; G0 = 0.25; G1 = 0.001
+n = int(R * DUR); phase = 0.0; out = bytearray()
+for i in range(n):
+    t = i / R
+    g = G0 * (G1 / G0) ** (t / END) if t < END else 0.0
+    out += struct.pack('<h', int(round(32767 * g * math.sin(phase))))
+    phase += 2 * math.pi * (587.33 if t < STEP else 880.0) / R
+with wave.open(sys.argv[1], 'wb') as w:
+    w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes(bytes(out))
+```
+
+### T004 — Android
+
+The setup follows the 22.3.3 README.
+
+- **Manifest diff**, exactly:
+  - permissions: `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` and
+    `SCHEDULE_EXACT_ALARM` (not `USE_EXACT_ALARM`);
+  - receivers, both `exported="false"`: `ScheduledNotificationReceiver`, and
+    `ScheduledNotificationBootReceiver` with the four boot and replace actions.
+- The plugin's own manifest also merges `VIBRATE`.
+- **Gradle:** `isCoreLibraryDesugaringEnabled = true` and
+  `coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")`.
+- The README samples also set `multiDexEnabled`. It is not set here, because
+  multidex is native from API 21.
+
+### T005 — Darwin
+
+- **iOS:** one line (with a comment) in `ios/Runner/AppDelegate.swift` sets the
+  notification-center delegate. `setPluginRegistrantCallback` is not used: it
+  serves notification actions, and Focus has none.
+- **macOS:** no change. The 22.3.3 plugin sets itself as the
+  notification-center delegate when it registers, and neither its README nor
+  its example changes the macOS `AppDelegate`. Setting another delegate could
+  replace the plugin's. This differs from the original T005 text, which now
+  says so.
+- No background mode or entitlement was added.
+- **Build proof:** pending, from the hosted iOS and macOS jobs (T091).
+
+### T006 — Linux and Windows
+
+- **Linux:** the Linux job's `apt-get install` line now has
+  `libgstreamer1.0-dev` and `libgstreamer-plugins-base1.0-dev`. Build proof:
+  pending, from the hosted Linux job (T091).
+- **Windows:** `audioplayers_windows` downloads `nuget.exe` during the build
+  when it is not installed. The plugin pins the download's SHA-256.
+- **Windows build fix:** the first build failed. Visual Studio 2026 (MSVC
+  14.51) rejects `<experimental/coroutine>` (error C2338, STL1011), and
+  `audioplayers_windows` 4.3.1 was the only target that failed.
+  `windows/CMakeLists.txt` now defines
+  `_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`, the macro the error
+  message names, for `audioplayers_windows_plugin` only.
+  `flutter_local_notifications_windows` already defines it for itself.
+- **Finding for Phase 7** (read in the `flutter_local_notifications_windows`
+  3.1.1 source, not run yet): without MSIX, `cancel(id)` removes a scheduled
+  toast but not one already shown. `cancelAll()` clears both. See research R9.
+
+### Checkpoint 1
+
+All runs are on the Windows x64 host, on 2026-11-29, after the Phase 1 changes
+and before any Phase 2 code.
+
+| Command | Result |
+|---|---|
+| `flutter build windows --debug` | first run exit 1 (STL1011, above); after the fix exit 0, `namma_project.exe` built |
+| `flutter build apk --debug` | `Built build\app\outputs\flutter-apk\app-debug.apk` (423.4 s) |
+| `dart format --output=none --set-exit-if-changed lib test integration_test` | exit 0, 744 files, 0 changed |
+| `flutter analyze` | exit 0, "No issues found!" |
+| `flutter test --reporter expanded` | 1979 passed, 1 skipped, "All tests passed!" (same as the baseline) |
+| `python -m unittest discover -s .github/scripts/tests -p "test_*.py"` | exit 0, 67 tests, OK (see below) |
+
+- The APK build and the full test run were started by a script whose session
+  ended before they finished. They kept running, so their results come from
+  their complete logs, not from a captured exit code.
+- **CI script tests:** one earlier run had 2 failures out of 67, both in
+  `IosGroupRunnerTest`: `test_prayer_group_runs_all_its_entries_in_order` and
+  `test_suite_filter_runs_only_the_named_file`. Each saw another suite's calls.
+  A second copy of the same tests was probably still running, but this was not
+  proven. Run alone, all 67 passed, both on this working tree and on a clean
+  copy of `4c2e36a`.
+- iOS, macOS and Linux builds: pending (T091).
+
+## Phase 2: Foundational (2026-11-29)
+
+Every test file was added before its code. Runs are on the Windows x64 host;
+the SQL runs use the **local** Supabase stack only (Docker 29.7.2, Supabase CLI
+2.119.0). The CLI is linked to staging, so every database command that can
+change or test a database was run on the local one, and the reset and the
+final runs pass `--local` explicitly. Nothing was pushed to staging, and
+production was not touched.
+
+### Failing first
+
+| Tests | Result before the code |
+|---|---|
+| T007, T009, T018 (`test/unit/features/focus`) | all 4 files failed to compile: the Focus files did not exist |
+| T011 (`xp_award_sources_test.dart`, `xp_today_adapter_test.dart`) | both failed to compile: `kFocusDoneAwardSource` was undefined. The second also used a getter that does not exist (`isSuccess`), a mistake in the test that was fixed |
+| T015, T016 (4 pgTAP files, database at 0017) | all 4 failed: `apply_focus_session_v1` did not exist |
+| T013 (`focus_migration_test.dart`) | all 15 failed, but see below |
+
+**T013 was not a clean failing-first run.** The 13 tests that start from an
+older schema failed for a wrong reason: the seeded `local_records` row missed
+`updated_at`, and a file-deletion error hid it. After both were fixed and v12
+was added, removing `createTable(focusSessions)` for one run made all eleven
+v1…v11 upgrade tests and the single-step test fail. The file was then restored
+with the same SHA-256.
+
+### Results
+
+- **T007–T012, T018:** `flutter test test/unit/features/focus
+  test/unit/features/xp test/unit/features/today/data`: 94 passed.
+  - In Dart the presets are named `p25x5` and `p50x10` (lower camel case). The
+    stored codes are the contract's `p25_5` and `p50_10`.
+- **T013–T014:** `dart run build_runner build --delete-conflicting-outputs`
+  exit 0. `foundation_database.g.dart` was the only generated file that
+  changed, with additions only. `flutter test test/unit/core/data/local`:
+  76 passed.
+  - `schema_versions.json` gained v8, v9, v11 and v12, so the new test reads
+    every schema from it.
+  - The Adhkar/Qiyam, Prayer and habit-counter migration tests now expect
+    version 12, and the first two also drop `focus_sessions` when they build an
+    older schema. The Adhkar/Qiyam step list gained step 12. No assertion was
+    removed.
+- **T015–T017:** `supabase db reset --local` exit 0 (0001…0018 and the seed).
+  Before the reset, the local database held only 14 `example.test` test
+  accounts. `supabase test db --local`: exit 0, 31 files, 519 tests, PASS. The
+  four Focus files have 101 of them (23, 37, 14 and 27).
+  - The first run after 0018 failed in two files because of how they called
+    `results_eq`: pgTAP treats a query without spaces as the name of a prepared
+    statement. One space was added to each query; the expected values did not
+    change.
+  - Beyond the contract, the RPC also rejects an infinite `completed_at`
+    (`22023`, "Focus session outside its day").
+- **The concurrency test.** `focus_xp_integrity_test.sql` opens two `dblink`
+  connections to the test database, with the local default password.
+  - The first session takes the last 15 XP and stays uncommitted. The second
+    waits for the day lock and then gets 0, so the total is 120.
+  - To check the test, the day lock was removed from the local function for
+    one run: 3 assertions failed and the total was 135. The original function
+    was restored (its definition is identical), and the file passed again.
+  - The test commits one user, and deletes it and its rows at the end. None
+    was left after any run where this was checked.
+
+### Finding: local migrations do not run in a transaction
+
+Drift 2.34.4 (the locked version; first written here as 2.35.2 by mistake)
+does not wrap `onUpgrade` in a transaction, although a comment in
+`foundation_database.dart` (`_recordFailedMigration`) said the transaction
+rolled back. This is older than 010. The first version of the v12 failure test
+expected a full rollback, which neither T013 nor the persistence contract
+requires, and it failed.
+- **v12 is safe to retry:** the table is created with `IF NOT EXISTS`, and each
+  index only when it is missing. The test now fails the step after the table is
+  created and before its indexes. The v11 rows stay readable, the journal says
+  `failed`, and the next upgrade finishes the step and is marked `recovered`.
+- **The older steps** were not checked in Phase 2. They were checked and
+  fixed afterwards: see "Interrupted create and upgrade" below.
+
+### Checkpoint 2
+
+On 2026-11-29, on the final Phase 2 tree. No code, test or SQL file changed
+after these runs started.
+
+| Command | Result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed lib test integration_test` | exit 0, 758 files, 0 changed |
+| `flutter analyze` | exit 0, "No issues found!" |
+| `flutter test --reporter expanded` | exit 0, 2043 passed, 1 skipped (baseline: 1979 passed, 1 skipped) |
+| `supabase test db --local` | 31 files, 519 tests, "Result: PASS" |
+
+Not run in Phase 2: the app builds (last built in Phase 1) and the device
+integration tests.
+
+## Interrupted create and upgrade (2026-11-29, owner-approved fix)
+
+This problem is older than 010 and was found by its Phase 2 tests. The owner
+asked for an investigation first, then approved this fix.
+
+### Cause
+
+Drift 2.34.4 runs `onCreate` and `onUpgrade` without a transaction and writes
+`user_version` after both, so a stop makes the next open run them again. Two
+kinds of statement then failed: `CREATE INDEX` in `createAll()` (33 indexes,
+none with `IF NOT EXISTS`), and the `addColumn` calls in v5 and v6, which did
+not check for the column. Five Drift files, including the code that opens and
+migrates a database, are identical in 2.34.4 and 2.35.2.
+
+### Investigation
+
+A throwaway test, since deleted, used temporary databases on Windows. It
+stopped before every write and before the `user_version` write. At each point
+it tried two cases: the file after an error, and a copy of the file as a kill
+at that moment would leave it. It then opened the file normally. Both cases
+gave the same results, and a second open after an error did not help. The fix
+column is a throwaway prototype with the same changes, except that v7 kept its
+own column check.
+
+| Start | Stop points | Could not open afterwards | With the fix |
+|---|---|---|---|
+| First launch | 62 | 39 | 0 |
+| v1, v2 | 119 | 0 | 0 |
+| v3 | 53 | 45 | 0 |
+| v4 | 49 | 47 | 0 |
+| v5 | 33 | 31 | 0 |
+| v6 to v11 | 130 | 0 | 0 |
+| **Total** | **446** | **162** | **0** |
+
+- Every other point finished with the same tables, columns, index names and
+  rows as an uninterrupted run (the journal's rows are not compared).
+- The old code failed three times to open each of 8 files it had left stuck
+  (first launch, v3, v4 and v5, at the first and last bad points). The
+  prototype opened all 8, and they matched an uninterrupted run.
+- On first launch, the risky part took 246 to 573 ms in five runs on this
+  machine. It was not measured on a phone.
+- A v12 file opened by a v3, v4 or v5 build could not be opened by v12 again.
+  Going to v6 or v11 and back worked. With the prototype, all five worked.
+
+### Fix (`lib/core/data/local/foundation_database.dart`)
+
+- `onCreate` creates each index only when it is missing.
+- v5, v6 and v7 add a column only when it is missing, through
+  `_addColumnIfMissing`. v7 already had its own check, which this replaces.
+- The v6 backfill changes only rows whose `daily_count` is 0, so running it
+  again never replaces a real count.
+- The wrong comment is corrected, and a comment on `migration` says that every
+  statement must be safe to run again.
+- No table, column, index or version number changed.
+
+The checks compare names only, not the definition of a column or an index.
+
+### Tests
+
+- **New:** `interrupted_migration_test.dart` has 14 tests. For a first launch
+  and each upgrade from v1 to v11, it copies the file before every write and
+  opens every copy; each must match an uninterrupted run. Two more tests cover
+  a create that fails with an error, and the v6 backfill. It took 2 min 10 s
+  on its own.
+- **Failing first:** on the old code, 6 of the 14 failed. The first bad writes
+  were 24 (first launch), 9 (v3), 3 (v4) and 3 (v5), as in the investigation.
+  The backfill test failed only because the file did not open. With the fix
+  but without `AND daily_count = 0`, it failed for the right reason (expected
+  5, got 1). The file was then restored with the same SHA-256.
+- The helpers that build older schemas moved from `focus_migration_test.dart`
+  to `test/support/schema_history_support.dart`. Its 15 tests passed before
+  the fix was applied.
+
+| Command | Result |
+|---|---|
+| `flutter test test/unit/core/data/local/interrupted_migration_test.dart` | before the fix exit 1 (6 of 14 failed); after it exit 0, 14 passed |
+| `flutter test test/unit/core/data/local` | exit 0, 90 passed |
+| `flutter test integration_test/foundation_migration_test.dart -d windows` | exit 0, 1 passed |
+
+Final checks on the tree with the fix (the second full run, see below):
+
+| Command | Result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed lib test integration_test` | exit 0, 760 files, 0 changed |
+| `flutter analyze` | exit 0, "No issues found!" |
+| `flutter test --reporter expanded` | exit 0, 2057 passed, 1 skipped |
+
+**The first full run failed**, with two separate problems:
+- **`flutter analyze`:** one `strict_raw_type` warning on the new
+  `_addColumnIfMissing` (`TableInfo` without type arguments). Fixed. It is a
+  type annotation only. The tests in the previous table ran before this
+  change. The unit tests ran again in the second full run; the Windows
+  integration test did not.
+- **`flutter test`:** 2056 passed, 1 skipped, 1 failed:
+  `prayer_context_service_test.dart`, "cached year wins; after coverage ends
+  offline local fallback is labelled". It does not use the database, and no
+  Prayer file changed. It uses real time: a 10 ms tick and 30 ms waits. Alone
+  it passed 5 of 5 runs. With 16 busy processes on 8 cores, 1 of 10 runs
+  failed: the same test, and "one owner stream recalculates the selected city
+  day at midnight". So this test can fail on a busy machine without this fix's
+  code or tests. The new interrupted-migration test may add to the load. The
+  Prayer test was not changed, and no retry was added.
+
+**Not covered:** a real process kill or power loss, any other platform, and
+the owner's own app database, which was not touched. The "try again" button
+on the failed-start screen returns the stored failure without opening the
+database again. It is not changed, so even a database that can recover needs
+an app restart.
+
+## Phase 3: User Story 1, run a session and earn XP (2026-12-02)
+
+T019 to T042 are done. The owner asked for them to be implemented by the
+Antigravity CLI (`agy` 1.5.21, Gemini 4 Hydrogen High) with its own
+`/speckit-implement` skill, in six batches. The reviewer read every diff,
+sent the problems found back to it, and ran every check below itself.
+
+### How agy ran
+
+- Auto mode is not available on this machine (Windows 10: the terminal
+  sandbox needs Windows 11 24H2), so headless runs refuse every command by
+  default. The owner chose a short list of commands, given for each run only
+  (`agy --mode accept-edits --settings <file>`), never saved, and never
+  `--dangerously-skip-permissions`.
+- Allowed: `flutter test` on paths under `test/` or `integration_test/` (and
+  `-d windows`), `flutter analyze`, `dart format` on `lib/`, `test/` or
+  `integration_test/`, `git status`, `git diff`, `git rev-parse --git-dir`,
+  and the Spec Kit prerequisites script. Every rule matches a whole line, so
+  `;`, `&&`, pipes and redirects are refused.
+- Denied to its file tools: reading `.secrets/`, and writing `.git`,
+  `.github`, `.specify`, `.agents`, `.claude`, `supabase/`, the platform
+  folders, `assets/`, `pubspec.*`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`,
+  `foundation_database.dart` and its `.g.dart`, and this file.
+- Checked first in a throwaway folder: an allowed command ran, a chained
+  command was refused, and writing `supabase/` and reading a dummy
+  `.secrets/` file were refused. The saved `agy` settings did not change.
+- Two commands were refused during the work: the first run's first command
+  (before this setup), and a final `rg` search. Neither changed anything.
+  `flutter gen-l10n` was not allowed, so the reviewer ran it.
+
+### Decisions made during review (contracts updated)
+
+- `FocusSessionRepository.read` returns the session with its award amount
+  (`FocusHistoryEntry`), as T025 asks; the contract said the session only.
+- A failed read of the timer state is a failure, not "no timer": the page
+  shows the load error and «حاول مرة أخرى», and a start cannot replace a
+  stored run.
+- Only `signedOut` or another account changes the owner; `unknown` clears
+  nothing. A resume checks the timer in memory (after a failed save the
+  stored copy is older). One queue runs owner changes, restores, actions and
+  the end timer. A clear requested by a sign-out always runs. An action
+  belongs to the owner of the moment it was made.
+- Completions found by a restore or a resume, or more than 5 s late, are
+  silent: no chime and no toast.
+- The end timer is armed for at most 10 s at a time, so a sleep or a clock
+  jump cannot leave the page at 00:00.
+- A failed save is part of the service's view, so a page opened later shows
+  it, and its button records the session again.
+
+Problems the review found and had fixed, each with a test that failed first:
+a run lost after a pause with less than 1 ms left; a muted choice overwritten
+by a slower read; a discarded run restored after a quick sign-out and
+sign-in; an action applied to the next account; a timer stuck when the clock
+moved back at the end; spoken minutes that disagreed with the shown time; a
+stale mode name for screen readers; a retry that did not retry the save.
+
+### Checks (run by the reviewer, 2026-12-02, Windows 10, Flutter 3.41.8)
+
+| Command | Result |
+|---|---|
+| `flutter gen-l10n` | exit 0; the three generated files gain the Focus keys and lose `soonFocusTitle` and `soonFocusBody` (464 lines added, 26 removed) |
+| `dart format --output=none --set-exit-if-changed lib test integration_test` | exit 0, 795 files, 0 changed |
+| `flutter analyze` | exit 0, "No issues found!" |
+| `flutter test --reporter expanded` | exit 0, 2165 passed, 1 skipped (7 min 57 s) |
+| `flutter test integration_test/focus_flow_test.dart -d windows` | exit 0, 1 passed |
+| `flutter test integration_test/focus_localized_route_test.dart -d windows` | exit 0, 7 passed |
+| `flutter test integration_test/tasks_localized_route_test.dart -d windows` | exit 0, 1 passed |
+| `flutter test integration_test/habits_localized_route_test.dart -d windows` | exit 0, 1 passed |
+| `flutter test integration_test/mind_maps_localized_route_test.dart -d windows` | exit 0, 2 passed |
+| `flutter test integration_test/prayer_localized_route_test.dart -d windows` | exit 0, 4 passed |
+| `flutter test integration_test/adhkar_qiyam_localized_route_test.dart -d windows` | exit 1, 2 passed, 4 failed (see below) |
+
+- **Adhkar and Qiyam route test:** the four phone variants time out in step 6
+  (the Serenity entry reopens «قيام الليل», `present: [qiyam_header]`). The
+  same four fail in the same way on a clean checkout of `4c2e36a`, which has
+  none of 010, so this failure is older than Focus. It is not fixed here.
+- **Keyboard on a wide window:** `agy` wrapped the side bar and the page in
+  separate `FocusTraversalGroup`s in `lib/app/frame/app_frame.dart`. Without
+  it, Tab from Home cannot reach «إنجاز» in the side bar (the "en keyboard
+  desktop" variant of `focus_localized_route_test.dart` failed, 6 passed, 1
+  failed). This changes Tab order in every world. The owner approved
+  keeping it on 2026-12-02. The other route tests above passed with it.
+- **Look:** the reviewer rendered the card to images (a throwaway test,
+  deleted) in Arabic and English: idle, running, paused, a long break and a
+  failed save, at 390 px, at 320 px with 200% text and at 1024 px. It matches
+  the approved canvas, with nothing clipped.
+- A Windows build writes the generated localizations unformatted; run
+  `flutter gen-l10n` after it, before committing.
+
+### Checkpoint US1
+
+Quickstart scenarios 1 (2 taps), 2, 3, 12, 13, 14 and 19 pass on Windows
+(the two Focus integration tests). Scenario 4 is covered locally (100 calls
+record once, in `complete_focus_session_test.dart`); its sync half belongs
+to US4. Not done here: a manual debug run with no account (T040's preview is
+covered by `configure_dependencies_test.dart`), the owner's own checks, the
+chime on a device, other platforms, and adding the two Focus integration
+tests to the CI lists.
+
+## Success criteria
+
+### SC-001 — Pending
+
+### SC-002 — Pending
+
+### SC-003 — Pending
+
+### SC-004 — Pending
+
+### SC-005 — Pending
+
+### SC-006 — Pending

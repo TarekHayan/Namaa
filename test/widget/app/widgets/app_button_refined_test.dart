@@ -392,6 +392,34 @@ void main() {
       final text = tester.widget<Text>(find.byType(Text).last);
       expect(text.maxLines, isNull);
     });
+
+    testWidgets(
+      'iconColor overrides icon tint independently of foreground color',
+      (tester) async {
+        final colors = AppColors.home;
+        await pumpShared(
+          tester,
+          AppButton(
+            key: const Key('tinted'),
+            label: 'Sound',
+            icon: Icons.volume_up,
+            variant: AppButtonVariant.text,
+            look: AppButtonLook.refined,
+            color: colors.textPrimary,
+            iconColor: colors.accentText,
+            onPressed: () {},
+          ),
+        );
+        expect(_foreground(tester, 'tinted'), colors.textPrimary);
+        final icon = tester.widget<Icon>(
+          find.descendant(
+            of: find.byKey(const Key('tinted')),
+            matching: find.byType(Icon),
+          ),
+        );
+        expect(icon.color, colors.accentText);
+      },
+    );
   });
 
   group('AppButton classic look is unchanged', () {

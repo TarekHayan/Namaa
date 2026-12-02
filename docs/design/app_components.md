@@ -95,6 +95,7 @@ legacy: older feature screens still use it and move to roles when redesigned.
 | `AppSurfaceIconButton` | A square or round icon button on a bordered surface; `raised` puts it on the page surface with elevation 1. |
 | `AppMenuButton` | The three-dot overflow menu with the shared menu design; an `AppMenuEntry` can carry a `key`. |
 | `AppProgressRing`, `AppLinearProgress` | Circular and thin linear progress from the progress tokens; the ring takes an optional `fill` for a quieter arc (a counter that is not due). |
+| `AppCountdownText`, `AppCountdownBuilder` | Live (`.running`) or paused (`.still`) countdown builder and single-line `mm:ss` / `h:mm:ss` display in tabular Latin digits (`TextDirection.ltr`); schedules exact next-second ticks only while visible via `TickerMode` and exposes a single non-live semantic label. |
 | `AppCheckMark` | The round completion circle of a list row in its 52 px tap area: it fills with the world's accent in the world's motion, a second tap undoes it, `emphasized` outlines it in the accent, `quiet` mutes a settled row, `glow` is the halo of a row just checked. Task rows and habit rows use it. |
 | `AppListHeading` | A list's title line with an optional `note` (the syncing note) and a thin progress meter (`meter`, `meterLabel`) on the other side. Tasks' heading and Habits' summary use it. |
 | `AppInlineNote` | A line of warning or error text with an icon (limits, field errors). |

@@ -2848,13 +2848,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get frameBackHome => 'Back to Home';
 
   @override
-  String get soonFocusTitle => 'Focus is coming soon';
-
-  @override
-  String get soonFocusBody =>
-      'Calm focus sessions for your tasks. Nothing to do here yet.';
-
-  @override
   String get soonQuranTitle => 'Quran is coming soon';
 
   @override
@@ -3025,6 +3018,10 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get introAchieveLineMaps => 'We open a big idea into branches.';
 
   @override
+  String get introAchieveLineFocus =>
+      'Short, distraction-free sessions with breaks.';
+
+  @override
   String get introAchieveWelcome3Title => 'We introduce, then step aside';
 
   @override
@@ -3099,6 +3096,22 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
       'Any idea can be linked to a task, so it becomes a step.';
 
   @override
+  String get introFocusLead =>
+      'Work on one thing at a time, in short sessions with breaks between.';
+
+  @override
+  String get introFocusPoint1 =>
+      'Pick 25/5 or 50/10, or adjust the minutes yourself.';
+
+  @override
+  String get introFocusPoint2 =>
+      'Link the session to an open task, or start without one.';
+
+  @override
+  String get introFocusPoint3 =>
+      'Each completed session earns points by its length, up to 120 points a day.';
+
+  @override
   String get introReplayTitle => 'Show intros again';
 
   @override
@@ -3107,4 +3120,118 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get introReplayToast => 'Intros will show again';
+
+  @override
+  String get focusModeFocus => 'Focus';
+
+  @override
+  String get focusModeShortBreak => 'Short break';
+
+  @override
+  String get focusModeLongBreak => 'Long break';
+
+  @override
+  String get focusTimerLabel => 'Timer';
+
+  @override
+  String get focusStart => 'Start';
+
+  @override
+  String get focusPause => 'Pause';
+
+  @override
+  String get focusResume => 'Resume';
+
+  @override
+  String get focusPausedMark => 'Paused';
+
+  @override
+  String get focusChimeOn => 'Sound';
+
+  @override
+  String get focusChimeOff => 'Muted';
+
+  @override
+  String get focusChimeOnLabel => 'End chime: on';
+
+  @override
+  String get focusChimeOffLabel => 'End chime: muted';
+
+  @override
+  String get focusLoading => 'Loading';
+
+  @override
+  String get focusLoadError => 'Could not load your sessions. Try again.';
+
+  @override
+  String get focusRetry => 'Try again';
+
+  @override
+  String get focusSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String focusCompleted(int xp) {
+    String _temp0 = intl.Intl.pluralLogic(
+      xp,
+      locale: localeName,
+      other: '$xp points',
+      one: '1 point',
+    );
+    return 'Focus session complete · +$_temp0';
+  }
+
+  @override
+  String get focusCompletedCapped =>
+      'Focus session complete · you reached today’s Focus points limit';
+
+  @override
+  String get focusBreakFinished => 'Break finished';
+
+  @override
+  String focusSemanticsRemaining(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes left',
+      one: '1 minute left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get focusSemanticsUnderMinute => 'Less than a minute left';
+
+  @override
+  String get focusRemainingUnderMinuteInline => 'less than a minute left';
+
+  @override
+  String focusSemanticsCountdown(String mode, String remaining) {
+    return '$mode · $remaining';
+  }
+
+  @override
+  String focusAnnounceStarted(String mode, int minutes) {
+    String _temp0 = intl.Intl.selectLogic(mode, {
+      'focus': 'Focus session started',
+      'shortBreak': 'Short break started',
+      'other': 'Long break started',
+    });
+    String _temp1 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String focusAnnouncePaused(String remaining) {
+    return 'Timer paused, $remaining';
+  }
+
+  @override
+  String focusAnnounceResumed(String remaining) {
+    return 'Timer resumed, $remaining';
+  }
 }

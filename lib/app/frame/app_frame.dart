@@ -312,8 +312,10 @@ class _AppFrameState extends State<AppFrame> {
                     ),
                     AppNavigationLayout.sideBar => Row(
                       children: [
-                        _sideBar(context, copy, world),
-                        Expanded(child: page),
+                        FocusTraversalGroup(
+                          child: _sideBar(context, copy, world),
+                        ),
+                        Expanded(child: FocusTraversalGroup(child: page)),
                       ],
                     ),
                   };

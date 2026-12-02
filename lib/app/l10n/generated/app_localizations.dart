@@ -5086,18 +5086,6 @@ abstract class FoundationLocalizations {
   /// **'Back to Home'**
   String get frameBackHome;
 
-  /// No description provided for @soonFocusTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Focus is coming soon'**
-  String get soonFocusTitle;
-
-  /// No description provided for @soonFocusBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Calm focus sessions for your tasks. Nothing to do here yet.'**
-  String get soonFocusBody;
-
   /// No description provided for @soonQuranTitle.
   ///
   /// In en, this message translates to:
@@ -5386,6 +5374,12 @@ abstract class FoundationLocalizations {
   /// **'We open a big idea into branches.'**
   String get introAchieveLineMaps;
 
+  /// No description provided for @introAchieveLineFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Short, distraction-free sessions with breaks.'**
+  String get introAchieveLineFocus;
+
   /// No description provided for @introAchieveWelcome3Title.
   ///
   /// In en, this message translates to:
@@ -5506,6 +5500,30 @@ abstract class FoundationLocalizations {
   /// **'Any idea can be linked to a task, so it becomes a step.'**
   String get introMapsPoint3;
 
+  /// No description provided for @introFocusLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Work on one thing at a time, in short sessions with breaks between.'**
+  String get introFocusLead;
+
+  /// No description provided for @introFocusPoint1.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick 25/5 or 50/10, or adjust the minutes yourself.'**
+  String get introFocusPoint1;
+
+  /// No description provided for @introFocusPoint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Link the session to an open task, or start without one.'**
+  String get introFocusPoint2;
+
+  /// No description provided for @introFocusPoint3.
+  ///
+  /// In en, this message translates to:
+  /// **'Each completed session earns points by its length, up to 120 points a day.'**
+  String get introFocusPoint3;
+
   /// No description provided for @introReplayTitle.
   ///
   /// In en, this message translates to:
@@ -5523,6 +5541,162 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Intros will show again'**
   String get introReplayToast;
+
+  /// No description provided for @focusModeFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get focusModeFocus;
+
+  /// No description provided for @focusModeShortBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Short break'**
+  String get focusModeShortBreak;
+
+  /// No description provided for @focusModeLongBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Long break'**
+  String get focusModeLongBreak;
+
+  /// No description provided for @focusTimerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer'**
+  String get focusTimerLabel;
+
+  /// No description provided for @focusStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get focusStart;
+
+  /// No description provided for @focusPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get focusPause;
+
+  /// No description provided for @focusResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get focusResume;
+
+  /// No description provided for @focusPausedMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get focusPausedMark;
+
+  /// No description provided for @focusChimeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get focusChimeOn;
+
+  /// No description provided for @focusChimeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get focusChimeOff;
+
+  /// No description provided for @focusChimeOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End chime: on'**
+  String get focusChimeOnLabel;
+
+  /// No description provided for @focusChimeOffLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End chime: muted'**
+  String get focusChimeOffLabel;
+
+  /// No description provided for @focusLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get focusLoading;
+
+  /// No description provided for @focusLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your sessions. Try again.'**
+  String get focusLoadError;
+
+  /// No description provided for @focusRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get focusRetry;
+
+  /// No description provided for @focusSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get focusSaveFailed;
+
+  /// No description provided for @focusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus session complete · +{xp, plural, =1{1 point} other{{xp} points}}'**
+  String focusCompleted(int xp);
+
+  /// No description provided for @focusCompletedCapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus session complete · you reached today’s Focus points limit'**
+  String get focusCompletedCapped;
+
+  /// No description provided for @focusBreakFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Break finished'**
+  String get focusBreakFinished;
+
+  /// No description provided for @focusSemanticsRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute left} other{{minutes} minutes left}}'**
+  String focusSemanticsRemaining(int minutes);
+
+  /// No description provided for @focusSemanticsUnderMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than a minute left'**
+  String get focusSemanticsUnderMinute;
+
+  /// No description provided for @focusRemainingUnderMinuteInline.
+  ///
+  /// In en, this message translates to:
+  /// **'less than a minute left'**
+  String get focusRemainingUnderMinuteInline;
+
+  /// No description provided for @focusSemanticsCountdown.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} · {remaining}'**
+  String focusSemanticsCountdown(String mode, String remaining);
+
+  /// No description provided for @focusAnnounceStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode, select, focus{Focus session started} shortBreak{Short break started} other{Long break started}} · {minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String focusAnnounceStarted(String mode, int minutes);
+
+  /// No description provided for @focusAnnouncePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer paused, {remaining}'**
+  String focusAnnouncePaused(String remaining);
+
+  /// No description provided for @focusAnnounceResumed.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer resumed, {remaining}'**
+  String focusAnnounceResumed(String remaining);
 }
 
 class _FoundationLocalizationsDelegate
