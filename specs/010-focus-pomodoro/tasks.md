@@ -323,35 +323,35 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 
 **Independent test**: Choose each preset and mode, nudge ±1, reset and skip, and verify the displayed time and mode after each action (quickstart scenarios 5–7).
 
-- [ ] T043 [P] [US2] Extend test/unit/features/focus/domain/focus_timer_test.dart with the control transitions.
+- [x] T043 [P] [US2] Extend test/unit/features/focus/domain/focus_timer_test.dart with the control transitions.
   - **Depends**: T020.
   - **Done**: They fail before T044 and cover:
     - `selectPreset`: 25/5 → 25 / 5 / 15, 50/10 → 50 / 10 / 20; choosing a preset or a mode while running or paused stops like reset (idle, full length, session ID dropped);
     - `nudge(+1|-1, now)` per D4: changes length and remaining together, moves the planned end when running, changes only the length when idle, sets `custom`; returns `null` at the limits (−1 at 1:30 remaining, +1 at a length of 180);
     - `reset()` returns to the full length of the current mode; `skip()` moves focus → short break idle and break → focus idle, dropping the session ID;
     - a +1 on a running focus at 40:00 of a 50 gives 41:00 and length 51, and its completion carries 51 minutes (31 XP via `focusSessionXp`).
-- [ ] T044 [US2] Implement `selectMode`, `selectPreset`, `nudge`, `reset` and `skip` in lib/features/focus/domain/focus_timer.dart, with `canNudge(+1 / −1)`.
+- [x] T044 [US2] Implement `selectMode`, `selectPreset`, `nudge`, `reset` and `skip` in lib/features/focus/domain/focus_timer.dart, with `canNudge(+1 / −1)`.
   - **Depends**: T043.
   - **Done**: T043 and T019 pass.
-- [ ] T045 [P] [US2] Extend test/unit/features/focus/application/focus_timer_service_test.dart with the controls.
+- [x] T045 [P] [US2] Extend test/unit/features/focus/application/focus_timer_service_test.dart with the controls.
   - **Depends**: T030, T044.
   - **Done**: They fail before T046 and cover: each control saves the snapshot (custom lengths kept on the device) and emits once; `canNudgeUp` and `canNudgeDown` in `FocusTimerView`; a nudge while running re-arms the end timer; reset, skip, mode and preset never record; a break completion records nothing and earns nothing (US2 AS5).
-- [ ] T046 [US2] Implement `nudge`, `reset`, `skip`, `selectMode` and `selectPreset` in lib/features/focus/application/focus_timer_service.dart.
+- [x] T046 [US2] Implement `nudge`, `reset`, `skip`, `selectMode` and `selectPreset` in lib/features/focus/application/focus_timer_service.dart.
   - **Depends**: T045.
   - **Done**: T045 passes.
-- [ ] T047 [US2] Extend test/unit/features/focus/presentation/focus_cubit_test.dart first, then lib/features/focus/presentation/focus_cubit.dart and focus_state.dart, with the controls and the "mode changed" announcement.
+- [x] T047 [US2] Extend test/unit/features/focus/presentation/focus_cubit_test.dart first, then lib/features/focus/presentation/focus_cubit.dart and focus_state.dart, with the controls and the "mode changed" announcement.
   - **Depends**: T035, T046.
   - **Done**: The new cases fail first, then pass.
-- [ ] T048 [US2] Add the US2 strings to both ARB files (line by line) and focus_strings_adapter.dart: `focusReset`, `focusSkip`, `focusMinusMinute`, `focusPlusMinute`, `focusPreset25`, `focusPreset50`, `focusPresetCustom`, `focusAnnounceModeChanged`.
+- [x] T048 [US2] Add the US2 strings to both ARB files (line by line) and focus_strings_adapter.dart: `focusReset`, `focusSkip`, `focusMinusMinute`, `focusPlusMinute`, `focusPreset25`, `focusPreset50`, `focusPresetCustom`, `focusAnnounceModeChanged`.
   - **Depends**: T047.
   - **Done**: `flutter gen-l10n` succeeds; the wording follows the canvas `FocusCopy` board.
-- [ ] T049 [P] [US2] Extend test/widget/features/focus/focus_screen_test.dart with the controls.
+- [x] T049 [P] [US2] Extend test/widget/features/focus/focus_screen_test.dart with the controls.
   - **Depends**: T048.
   - **Done**: They fail before T050 and cover: the segmented mode selector (`kFocusModeSelectorKey`, `kFocusModeFocusKey`, `kFocusModeShortBreakKey`, `kFocusModeLongBreakKey`); the preset chips (`kFocusPreset25Key`, `kFocusPreset50Key`, `kFocusPresetCustomKey` selected after a nudge); ±1 (`kFocusMinusMinuteKey`, `kFocusPlusMinuteKey`) disabled at their limits; reset (`kFocusResetKey`) disabled when idle; skip (`kFocusSkipKey`); every control labelled for screen readers and reachable by keyboard; AR/EN at 320 px and 200% text with no overflow.
-- [ ] T050 [US2] Implement lib/features/focus/presentation/widgets/focus_mode_selector.dart, focus_controls.dart and focus_presets.dart from the canvas, using `AppSegmentedControl`, `AppChoiceChip` and `AppSurfaceIconButton`.
+- [x] T050 [US2] Implement lib/features/focus/presentation/widgets/focus_mode_selector.dart, focus_controls.dart and focus_presets.dart from the canvas, using `AppSegmentedControl`, `AppChoiceChip` and `AppSurfaceIconButton`.
   - **Depends**: T049.
   - **Done**: T049 and T037 pass.
-- [ ] T051 [US2] Extend integration_test/focus_flow_test.dart with quickstart scenarios 5, 6 and 7.
+- [x] T051 [US2] Extend integration_test/focus_flow_test.dart with quickstart scenarios 5, 6 and 7.
   - **Depends**: T050, T041.
   - **Done**: It passes on Windows locally.
 

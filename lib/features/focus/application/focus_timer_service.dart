@@ -6,6 +6,7 @@ import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
+import 'package:namma_project/features/focus/domain/focus_lengths.dart';
 import 'package:namma_project/features/focus/domain/focus_mode.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
 
@@ -27,6 +28,15 @@ final class FocusTimerView {
   final bool chimeMuted;
   final FocusTimerLoadStatus loadStatus;
   final bool saveFailed;
+
+  /// Whether `+1` minute is allowed at [now]. Asked with the current instant
+  /// because a running timer's remaining time changes without view emissions.
+  bool canNudgeUp(DateTime now) =>
+      loadStatus == FocusTimerLoadStatus.ready && timer.canNudge(1, now);
+
+  /// Whether `-1` minute is allowed at [now].
+  bool canNudgeDown(DateTime now) =>
+      loadStatus == FocusTimerLoadStatus.ready && timer.canNudge(-1, now);
 
   FocusTimerView copyWith({
     String? owner,
@@ -64,6 +74,9 @@ sealed class FocusEvent {
   const factory FocusEvent.completed(int xp, FocusMode mode) =
       FocusCompletedEvent;
 
+  const factory FocusEvent.modeChanged(FocusMode mode, int minutes) =
+      FocusModeChangedEvent;
+
   const factory FocusEvent.saveFailed() = FocusSaveFailedEvent;
 }
 
@@ -91,6 +104,23 @@ final class FocusSaveFailedEvent extends FocusEvent {
 
   @override
   int get hashCode => (FocusSaveFailedEvent).hashCode;
+}
+
+/// Emitted only when `selectMode` or `skip` changes the active timer mode.
+final class FocusModeChangedEvent extends FocusEvent {
+  const FocusModeChangedEvent(this.mode, this.minutes);
+
+  final FocusMode mode;
+  final int minutes;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FocusModeChangedEvent &&
+      other.mode == mode &&
+      other.minutes == minutes;
+
+  @override
+  int get hashCode => Object.hash(FocusModeChangedEvent, mode, minutes);
 }
 
 /// Single in-process authority for the Focus timer (contracts/focus-application.md).
@@ -222,6 +252,92 @@ final class FocusTimerService {
       if (_disposed || gen != _generation) return;
       _publishView(_current.copyWith(timer: resumed, saveFailed: false));
       _armEndTimer(gen, resumed.plannedEndUtc!);
+    });
+  }
+
+  Future<void> selectMode(FocusMode mode) => _applyControl(
+    (timer, _) => timer.selectMode(mode),
+    announceModeChange: true,
+  );
+
+  Future<void> selectPreset(FocusPreset preset) {
+    if (preset.lengths == null) {
+      throw ArgumentError.value(
+        preset,
+        'preset',
+        'Custom preset has no fixed lengths',
+      );
+    }
+    return _applyControl((timer, _) => timer.selectPreset(preset));
+  }
+
+  Future<void> nudge(int deltaMinutes) {
+    if (deltaMinutes != 1 && deltaMinutes != -1) {
+      throw ArgumentError.value(
+        deltaMinutes,
+        'deltaMinutes',
+        'Nudge delta must be +1 or -1',
+      );
+    }
+    return _applyControl((timer, now) => timer.nudge(deltaMinutes, now));
+  }
+
+  Future<void> reset() => _applyControl((timer, _) => timer.reset());
+
+  Future<void> skip() =>
+      _applyControl((timer, _) => timer.skip(), announceModeChange: true);
+
+  Future<void> _applyControl(
+    FocusTimer? Function(FocusTimer timer, DateTime now) transition, {
+    bool announceModeChange = false,
+  }) {
+    final gen = _generation;
+    return _enqueue(() async {
+      final owner = _owner;
+      if (_disposed ||
+          gen != _generation ||
+          owner == null ||
+          _current.loadStatus != FocusTimerLoadStatus.ready) {
+        return;
+      }
+      final timer = _current.timer;
+      final now = _clock.nowUtc();
+      if (timer.isDue(now)) {
+        await _completeDueRunning(
+          gen: gen,
+          owner: owner,
+          timer: timer,
+          chimeMuted: _current.chimeMuted,
+          now: now,
+          liveEligible: true,
+        );
+        return;
+      }
+      final nextTimer = transition(timer, now);
+      if (nextTimer == null ||
+          identical(nextTimer, timer) ||
+          nextTimer == timer) {
+        return;
+      }
+      if (nextTimer.status != FocusTimerStatus.running) {
+        _cancelEndTimer();
+      }
+      await _stateStore.save(
+        FocusTimerSnapshot(owner: owner, timer: nextTimer),
+      );
+      if (_disposed || gen != _generation) return;
+      _publishView(_current.copyWith(timer: nextTimer, saveFailed: false));
+      if (announceModeChange && nextTimer.mode != timer.mode) {
+        _emitEvent(
+          FocusEvent.modeChanged(
+            nextTimer.mode,
+            nextTimer.lengths.minutesFor(nextTimer.mode),
+          ),
+        );
+      }
+      if (nextTimer.status == FocusTimerStatus.running) {
+        _armEndTimer(gen, nextTimer.plannedEndUtc!);
+      }
     });
   }
 

@@ -54,6 +54,9 @@ abstract final class AppSizes {
   /// The visible height of a filter chip (inside a [touchTarget] tap area).
   static const double chip = 36;
 
+  /// The gap between a chip's leading check mark and its label in compact pills.
+  static const double chipIconGap = 6;
+
   /// The refined button heights: small, medium, large.
   static const double buttonSmall = 48;
   static const double buttonMedium = 52;
@@ -247,5 +250,7 @@ abstract final class AppSizes {
   /// Focus primary start/pause/resume action button dimensions and paused pill height.
   static const double focusPrimaryButtonHeight = 56;
   static const double focusPrimaryButtonMinWidth = 148;
+  static const double focusNudgeButtonSize = 56;
+  static const double focusSecondaryButtonPaddingH = 14;
   static const double focusPausedPillMinHeight = 32;
 }

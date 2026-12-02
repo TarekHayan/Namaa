@@ -15,6 +15,7 @@ import 'package:namma_project/features/focus/data/drift_focus_session_repository
 import 'package:namma_project/features/focus/data/focus_utc_text.dart';
 import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
 import 'package:namma_project/features/focus/data/uuid_focus_identity.dart';
+import 'package:namma_project/features/focus/domain/focus_lengths.dart';
 import 'package:namma_project/features/focus/domain/focus_mode.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
 import 'package:namma_project/features/xp/data/drift_award_ledger.dart';
@@ -331,6 +332,270 @@ void main() {
     await closeApp();
     await openApp(initialOwner: owner);
     expect(service!.current.chimeMuted, isTrue);
+  });
+
+  testWidgets('US2 flow: presets, nudges, limits, reset, skip, and break end', (
+    tester,
+  ) async {
+    final temp = TemporaryDatabasePath();
+    final path = temp.allocate();
+    final clock = _MutableClock(DateTime.utc(2026, 12, 2, 9));
+    final chime = _RecordingChime();
+
+    FoundationDatabase? db;
+    PreferenceFocusTimerStore? store;
+    DriftFocusSessionRepository? repository;
+    FocusTimerService? service;
+    _SwitchableSession? session;
+    final events = <FocusEvent>[];
+    StreamSubscription<FocusEvent>? eventSub;
+
+    Future<void> openApp() async {
+      db = await FoundationDatabase.openEncrypted(path: path, key: key);
+      store = PreferenceFocusTimerStore(DriftLocalStore(db!));
+      repository = DriftFocusSessionRepository(db!);
+      session = _SwitchableSession(
+        const CloudSessionSnapshot(
+          status: CloudSessionStatus.signedIn,
+          accountId: owner,
+        ),
+      );
+      service = FocusTimerService(
+        session: session!,
+        stateStore: store!,
+        completeSession: CompleteFocusSession(
+          clock: clock,
+          identity: const UuidFocusIdentity(),
+          commit: DriftFocusUnitOfWork(
+            database: db!,
+            awards: DriftAwardLedger(db!),
+          ),
+        ),
+        clock: clock,
+        identity: const UuidFocusIdentity(),
+        chime: chime,
+      );
+      eventSub = service!.events.listen(events.add);
+      await waitForReady(service!, owner: owner);
+    }
+
+    Future<void> closeApp() async {
+      await eventSub?.cancel();
+      eventSub = null;
+      await service?.dispose();
+      service = null;
+      await session?.close();
+      session = null;
+      await db?.close();
+      db = null;
+      store = null;
+      repository = null;
+    }
+
+    addTearDown(() async {
+      await closeApp();
+      temp.dispose();
+    });
+
+    Future<int> sessionCount() async =>
+        (await db!.rawScalar('SELECT count(*) FROM focus_sessions'))! as int;
+    Future<int> awardCount() async =>
+        (await db!.rawScalar(
+              "SELECT count(*) FROM xp_awards WHERE source = 'focus_done'",
+            ))!
+            as int;
+    Future<int> outboxCount() async =>
+        (await db!.rawScalar(
+              "SELECT count(*) FROM pending_changes WHERE entity_type = 'focus_session'",
+            ))!
+            as int;
+
+    await openApp();
+
+    // Scenario 5: choose 50/10 (50 / 10 / 20), start, move clock to 40:00 left,
+    // +1 gives 41:00 left, length 51, preset custom; let it end -> 51 min & 31 XP.
+    await service!.selectPreset(FocusPreset.p50x10);
+    expect(service!.current.timer.preset, FocusPreset.p50x10);
+    expect(
+      service!.current.timer.lengths,
+      FocusLengths(
+        focusMinutes: 50,
+        shortBreakMinutes: 10,
+        longBreakMinutes: 20,
+      ),
+    );
+    expect(
+      service!.current.timer.remainingAt(clock.now),
+      const Duration(minutes: 50),
+    );
+
+    await service!.start();
+    final sessionId5 = service!.current.timer.sessionId!;
+    clock.now = clock.now.add(const Duration(minutes: 10));
+    expect(
+      service!.current.timer.remainingAt(clock.now),
+      const Duration(minutes: 40),
+    );
+
+    await service!.nudge(1);
+    expect(service!.current.timer.preset, FocusPreset.custom);
+    expect(service!.current.timer.lengths.focusMinutes, 51);
+    expect(
+      service!.current.timer.remainingAt(clock.now),
+      const Duration(minutes: 41),
+    );
+
+    final plannedEnd5 = service!.current.timer.plannedEndUtc!;
+    events.clear();
+    clock.now = plannedEnd5.subtract(const Duration(milliseconds: 50));
+    await service!.recheck();
+    clock.now = plannedEnd5;
+    await service!.state.firstWhere(
+      (view) =>
+          view.timer.mode == FocusMode.shortBreak &&
+          view.timer.status == FocusTimerStatus.idle,
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+
+    expect(events, const [FocusEvent.completed(31, FocusMode.focus)]);
+    expect(await sessionCount(), 1);
+    expect(await awardCount(), 1);
+    expect(await outboxCount(), 1);
+
+    final stored5 = (await repository!.read(owner, sessionId5)).valueOrNull;
+    expect(stored5, isNotNull);
+    expect(stored5!.session.durationMinutes, 51);
+    expect(stored5.xp, 31);
+    final dbSessionRow = (await db!.select(db!.focusSessions).get())
+        .singleWhere((r) => r.sessionId == sessionId5);
+    expect(dbSessionRow.durationMinutes, 51);
+    final dbAwardRow = (await db!.select(db!.xpAwards).get()).singleWhere(
+      (r) => r.source == 'focus_done' && r.sourceId == sessionId5,
+    );
+    expect(dbAwardRow.amount, 31);
+
+    // Scenario 6: -1 at 1:30 left and +1 at length 180 are refused:
+    // nothing saved, nothing changed.
+    await service!.selectMode(FocusMode.focus);
+    await service!.selectPreset(FocusPreset.p25x5);
+    for (var i = 0; i < 23; i++) {
+      await service!.nudge(-1);
+    }
+    expect(service!.current.timer.lengths.focusMinutes, 2);
+    await service!.start();
+    clock.now = clock.now.add(const Duration(seconds: 30));
+    expect(
+      service!.current.timer.remainingAt(clock.now),
+      const Duration(seconds: 90),
+    );
+    expect(service!.current.canNudgeDown(clock.now), isFalse);
+
+    final minTimerBefore = service!.current.timer;
+    final minSnapshotBefore = (await store!.read()).valueOrNull;
+    await service!.nudge(-1);
+    expect(service!.current.timer, minTimerBefore);
+    expect((await store!.read()).valueOrNull, minSnapshotBefore);
+    expect(await sessionCount(), 1);
+    expect(await awardCount(), 1);
+    await service!.reset();
+
+    await service!.selectPreset(FocusPreset.p50x10);
+    for (var i = 0; i < 130; i++) {
+      await service!.nudge(1);
+    }
+    expect(service!.current.timer.lengths.focusMinutes, 180);
+    expect(service!.current.canNudgeUp(clock.now), isFalse);
+
+    final maxTimerBefore = service!.current.timer;
+    final maxSnapshotBefore = (await store!.read()).valueOrNull;
+    await service!.nudge(1);
+    expect(service!.current.timer, maxTimerBefore);
+    expect((await store!.read()).valueOrNull, maxSnapshotBefore);
+    expect(await sessionCount(), 1);
+    expect(await awardCount(), 1);
+
+    // Scenario 7: reset running focus, skip focus, skip break, let break finish:
+    // no session or award added; reset returns to full length; skip advances mode;
+    // finished break moves to focus idle.
+    await service!.selectPreset(FocusPreset.p25x5);
+    await service!.start();
+    clock.now = clock.now.add(const Duration(minutes: 5));
+    await service!.reset();
+    expect(service!.current.timer.mode, FocusMode.focus);
+    expect(service!.current.timer.status, FocusTimerStatus.idle);
+    expect(
+      service!.current.timer.remainingAt(clock.now),
+      const Duration(minutes: 25),
+    );
+    expect(service!.current.timer.sessionId, isNull);
+    expect(
+      (await store!.read()).valueOrNull!.timer.status,
+      FocusTimerStatus.idle,
+    );
+    expect(await sessionCount(), 1);
+    expect(await awardCount(), 1);
+    expect(await outboxCount(), 1);
+
+    // Skip running focus -> short break idle.
+    await service!.start();
+    clock.now = clock.now.add(const Duration(minutes: 3));
+    await service!.skip();
+    expect(service!.current.timer.mode, FocusMode.shortBreak);
+    expect(service!.current.timer.status, FocusTimerStatus.idle);
+    expect(
+      service!.current.timer.remainingAt(clock.now),
+      const Duration(minutes: 5),
+    );
+    expect((await store!.read()).valueOrNull!.timer.mode, FocusMode.shortBreak);
+    expect(await sessionCount(), 1);
+    expect(await awardCount(), 1);
+    expect(await outboxCount(), 1);
+
+    // Skip running break -> focus idle.
+    await service!.start();
+    clock.now = clock.now.add(const Duration(minutes: 1));
+    await service!.skip();
+    expect(service!.current.timer.mode, FocusMode.focus);
+    expect(service!.current.timer.status, FocusTimerStatus.idle);
+    expect(
+      service!.current.timer.remainingAt(clock.now),
+      const Duration(minutes: 25),
+    );
+    expect((await store!.read()).valueOrNull!.timer.mode, FocusMode.focus);
+    expect(await sessionCount(), 1);
+    expect(await awardCount(), 1);
+    expect(await outboxCount(), 1);
+
+    // Let a break finish -> focus idle, no session or award added.
+    await service!.selectMode(FocusMode.shortBreak);
+    await service!.start();
+    final plannedEndBreak = service!.current.timer.plannedEndUtc!;
+    events.clear();
+    clock.now = plannedEndBreak.subtract(const Duration(milliseconds: 50));
+    await service!.recheck();
+    clock.now = plannedEndBreak;
+    await service!.state.firstWhere(
+      (view) =>
+          view.timer.mode == FocusMode.focus &&
+          view.timer.status == FocusTimerStatus.idle,
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+
+    expect(service!.current.timer.mode, FocusMode.focus);
+    expect(service!.current.timer.status, FocusTimerStatus.idle);
+    expect(
+      service!.current.timer.remainingAt(clock.now),
+      const Duration(minutes: 25),
+    );
+    expect(events, const [FocusEvent.completed(0, FocusMode.shortBreak)]);
+    expect((await store!.read()).valueOrNull!.timer.mode, FocusMode.focus);
+    expect(await sessionCount(), 1);
+    expect(await awardCount(), 1);
+    expect(await outboxCount(), 1);
   });
 }
 

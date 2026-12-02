@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../domain/focus_lengths.dart';
 import '../domain/focus_mode.dart';
 import '../domain/focus_timer.dart';
 
@@ -20,6 +21,38 @@ final class FocusState {
   final FocusTimer timer;
   final bool chimeMuted;
   final bool saveFailed;
+
+  bool _controlsEnabled(DateTime now) =>
+      loadStatus == FocusLoadStatus.ready && !saveFailed && !timer.isDue(now);
+
+  /// Whether `+1` minute is allowed at [now].
+  bool canNudgeUp(DateTime now) =>
+      _controlsEnabled(now) && timer.canNudge(1, now);
+
+  /// Whether `-1` minute is allowed at [now].
+  bool canNudgeDown(DateTime now) =>
+      _controlsEnabled(now) && timer.canNudge(-1, now);
+
+  /// Whether reset is allowed at [now].
+  bool canReset(DateTime now) =>
+      _controlsEnabled(now) && timer.status != FocusTimerStatus.idle;
+
+  /// Whether skip is allowed at [now].
+  bool canSkip(DateTime now) => _controlsEnabled(now);
+
+  /// Whether mode choices are enabled at [now].
+  bool canSelectMode(DateTime now) => _controlsEnabled(now);
+
+  /// Whether preset choices are enabled at [now].
+  bool canSelectPreset(DateTime now) => _controlsEnabled(now);
+
+  /// Whether [preset] chip is enabled at [now].
+  ///
+  /// Built-in presets are enabled whenever preset selection is enabled;
+  /// `custom` cannot be chosen directly and is only enabled while active.
+  bool canChoosePreset(FocusPreset preset, DateTime now) =>
+      canSelectPreset(now) &&
+      (preset.lengths != null || timer.preset == preset);
 
   FocusState copyWith({
     FocusLoadStatus? loadStatus,
@@ -61,6 +94,8 @@ sealed class FocusNotice {
   }) = FocusStartedNotice;
   const factory FocusNotice.paused(int minutes) = FocusPausedNotice;
   const factory FocusNotice.resumed(int minutes) = FocusResumedNotice;
+  const factory FocusNotice.modeChanged(FocusMode mode, int minutes) =
+      FocusModeChangedNotice;
 }
 
 final class FocusCompletedNotice extends FocusNotice {
@@ -148,4 +183,20 @@ final class FocusResumedNotice extends FocusNotice {
 
   @override
   int get hashCode => Object.hash(FocusResumedNotice, minutes);
+}
+
+final class FocusModeChangedNotice extends FocusNotice {
+  const FocusModeChangedNotice(this.mode, this.minutes);
+  final FocusMode mode;
+  final int minutes;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FocusModeChangedNotice &&
+          other.mode == mode &&
+          other.minutes == minutes;
+
+  @override
+  int get hashCode => Object.hash(FocusModeChangedNotice, mode, minutes);
 }

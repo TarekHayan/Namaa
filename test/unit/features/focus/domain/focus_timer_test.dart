@@ -1,10 +1,32 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:namma_project/core/application/ports/foundation_ports.dart';
+import 'package:namma_project/core/domain/results/app_result.dart';
+import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
+import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
 import 'package:namma_project/features/focus/domain/focus_lengths.dart';
 import 'package:namma_project/features/focus/domain/focus_mode.dart';
 import 'package:namma_project/features/focus/domain/focus_task_link.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
+import 'package:namma_project/features/focus/domain/focus_xp.dart';
 
-/// T019: the pure FocusTimer value, its invariants, and its core transitions.
+class _InMemoryLocalStore implements LocalStorePort {
+  final Map<String, String> _values = {};
+
+  @override
+  Future<AppResult<String?>> readPreference(String key) async =>
+      AppResult.success(_values[key]);
+
+  @override
+  Future<AppResult<void>> savePreference(String key, String value) async {
+    _values[key] = value;
+    return const AppResult.success(null);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// T019 & T043: the pure FocusTimer value, its invariants, and its transitions.
 void main() {
   final t0 = DateTime.utc(2026, 11, 24, 10);
   final task = FocusTaskLink(taskId: 'task-1', titleSnapshot: 'Write spec');
@@ -504,5 +526,432 @@ void main() {
         expect(completion, isNull);
       }
     });
+  });
+
+  group('T043: selectMode, selectPreset, reset, skip, and nudge', () {
+    FocusTimer makeIdle({
+      FocusMode mode = FocusMode.focus,
+      FocusPreset preset = FocusPreset.p25x5,
+      FocusLengths? lengths,
+      FocusTaskLink? taskLink,
+    }) {
+      final resolvedLengths = lengths ?? preset.lengths!;
+      return FocusTimer(
+        mode: mode,
+        preset: preset,
+        lengths: resolvedLengths,
+        status: FocusTimerStatus.idle,
+        plannedEndUtc: null,
+        remaining: Duration(minutes: resolvedLengths.minutesFor(mode)),
+        sessionId: null,
+        taskLink: taskLink,
+      );
+    }
+
+    test(
+      'selectMode switches mode to idle, drops sessionId, keeps lengths and task',
+      () {
+        final idleFocus = makeIdle(taskLink: task);
+        expect(
+          identical(idleFocus.selectMode(FocusMode.focus), idleFocus),
+          isTrue,
+        );
+
+        final shortBreak = idleFocus.selectMode(FocusMode.shortBreak);
+        expect(shortBreak.mode, FocusMode.shortBreak);
+        expect(shortBreak.status, FocusTimerStatus.idle);
+        expect(shortBreak.plannedEndUtc, isNull);
+        expect(shortBreak.remaining, const Duration(minutes: 5));
+        expect(shortBreak.sessionId, isNull);
+        expect(shortBreak.preset, FocusPreset.p25x5);
+        expect(shortBreak.lengths, FocusPreset.p25x5.lengths);
+        expect(shortBreak.taskLink, task);
+
+        // Custom lengths survive selectMode across all modes.
+        final customLengths = FocusLengths(
+          focusMinutes: 30,
+          shortBreakMinutes: 7,
+          longBreakMinutes: 20,
+        );
+        final customIdle = makeIdle(
+          preset: FocusPreset.custom,
+          lengths: customLengths,
+          taskLink: task,
+        );
+        final customLong = customIdle.selectMode(FocusMode.longBreak);
+        expect(customLong.preset, FocusPreset.custom);
+        expect(customLong.lengths, customLengths);
+        expect(customLong.remaining, const Duration(minutes: 20));
+        expect(
+          customLong.selectMode(FocusMode.focus).remaining,
+          const Duration(minutes: 30),
+        );
+
+        // Choosing a mode while running or paused stops like reset.
+        final running = idleFocus.start(t0, 'session-1');
+        final fromRunningSame = running.selectMode(FocusMode.focus);
+        expect(fromRunningSame.status, FocusTimerStatus.idle);
+        expect(fromRunningSame.plannedEndUtc, isNull);
+        expect(fromRunningSame.remaining, const Duration(minutes: 25));
+        expect(fromRunningSame.sessionId, isNull);
+        expect(fromRunningSame.taskLink, task);
+
+        final paused = running.pause(t0.add(const Duration(minutes: 5)));
+        final fromPausedOther = paused.selectMode(FocusMode.longBreak);
+        expect(fromPausedOther.mode, FocusMode.longBreak);
+        expect(fromPausedOther.status, FocusTimerStatus.idle);
+        expect(fromPausedOther.remaining, const Duration(minutes: 15));
+        expect(fromPausedOther.sessionId, isNull);
+        expect(fromPausedOther.taskLink, task);
+      },
+    );
+
+    test(
+      'selectPreset switches lengths, stops running/paused, and rejects custom',
+      () {
+        final idle25 = makeIdle(taskLink: task);
+        expect(
+          identical(idle25.selectPreset(FocusPreset.p25x5), idle25),
+          isTrue,
+        );
+
+        final idle50 = idle25.selectPreset(FocusPreset.p50x10);
+        expect(idle50.preset, FocusPreset.p50x10);
+        expect(
+          idle50.lengths,
+          FocusLengths(
+            focusMinutes: 50,
+            shortBreakMinutes: 10,
+            longBreakMinutes: 20,
+          ),
+        );
+        expect(idle50.mode, FocusMode.focus);
+        expect(idle50.status, FocusTimerStatus.idle);
+        expect(idle50.remaining, const Duration(minutes: 50));
+        expect(idle50.taskLink, task);
+
+        final backTo25 = idle50.selectPreset(FocusPreset.p25x5);
+        expect(backTo25.preset, FocusPreset.p25x5);
+        expect(
+          backTo25.lengths,
+          FocusLengths(
+            focusMinutes: 25,
+            shortBreakMinutes: 5,
+            longBreakMinutes: 15,
+          ),
+        );
+        expect(backTo25.remaining, const Duration(minutes: 25));
+
+        // Keeps current mode (shortBreak / longBreak) at the new preset's length.
+        final break50 = idle25
+            .selectMode(FocusMode.longBreak)
+            .selectPreset(FocusPreset.p50x10);
+        expect(break50.mode, FocusMode.longBreak);
+        expect(break50.remaining, const Duration(minutes: 20));
+
+        // Custom cannot be selected directly.
+        expect(
+          () => idle25.selectPreset(FocusPreset.custom),
+          throwsArgumentError,
+        );
+
+        // Choosing a preset while running or paused stops like reset.
+        final running = idle25.start(t0, 'session-1');
+        final sameWhileRunning = running.selectPreset(FocusPreset.p25x5);
+        expect(sameWhileRunning.status, FocusTimerStatus.idle);
+        expect(sameWhileRunning.plannedEndUtc, isNull);
+        expect(sameWhileRunning.remaining, const Duration(minutes: 25));
+        expect(sameWhileRunning.sessionId, isNull);
+        expect(sameWhileRunning.taskLink, task);
+
+        final paused = running.pause(t0.add(const Duration(minutes: 5)));
+        final otherWhilePaused = paused.selectPreset(FocusPreset.p50x10);
+        expect(otherWhilePaused.preset, FocusPreset.p50x10);
+        expect(otherWhilePaused.status, FocusTimerStatus.idle);
+        expect(otherWhilePaused.remaining, const Duration(minutes: 50));
+        expect(otherWhilePaused.sessionId, isNull);
+        expect(otherWhilePaused.taskLink, task);
+      },
+    );
+
+    test(
+      'reset returns running or paused timer to idle full length and keeps idle identical',
+      () {
+        final idle = makeIdle(taskLink: task);
+        expect(identical(idle.reset(), idle), isTrue);
+
+        final running = idle.start(t0, 'session-1');
+        final resetFromRunning = running.reset();
+        expect(resetFromRunning.mode, FocusMode.focus);
+        expect(resetFromRunning.preset, FocusPreset.p25x5);
+        expect(resetFromRunning.status, FocusTimerStatus.idle);
+        expect(resetFromRunning.plannedEndUtc, isNull);
+        expect(resetFromRunning.remaining, const Duration(minutes: 25));
+        expect(resetFromRunning.sessionId, isNull);
+        expect(resetFromRunning.taskLink, task);
+
+        final paused = running.pause(t0.add(const Duration(minutes: 10)));
+        final resetFromPaused = paused.reset();
+        expect(resetFromPaused, resetFromRunning);
+
+        final customBreakRunning = makeIdle(
+          mode: FocusMode.shortBreak,
+          preset: FocusPreset.custom,
+          lengths: FocusLengths(
+            focusMinutes: 30,
+            shortBreakMinutes: 7,
+            longBreakMinutes: 20,
+          ),
+          taskLink: task,
+        ).start(t0);
+        final resetBreak = customBreakRunning.reset();
+        expect(resetBreak.mode, FocusMode.shortBreak);
+        expect(resetBreak.preset, FocusPreset.custom);
+        expect(resetBreak.status, FocusTimerStatus.idle);
+        expect(resetBreak.remaining, const Duration(minutes: 7));
+        expect(resetBreak.sessionId, isNull);
+        expect(resetBreak.taskLink, task);
+      },
+    );
+
+    test(
+      'skip moves focus to shortBreak idle and either break to focus idle',
+      () {
+        final customLengths = FocusLengths(
+          focusMinutes: 30,
+          shortBreakMinutes: 7,
+          longBreakMinutes: 20,
+        );
+        final idleFocus = makeIdle(
+          preset: FocusPreset.custom,
+          lengths: customLengths,
+          taskLink: task,
+        );
+        for (final timer in [
+          idleFocus,
+          idleFocus.start(t0, 'session-1'),
+          idleFocus
+              .start(t0, 'session-2')
+              .pause(t0.add(const Duration(minutes: 5))),
+        ]) {
+          final skipped = timer.skip();
+          expect(skipped.mode, FocusMode.shortBreak);
+          expect(skipped.preset, FocusPreset.custom);
+          expect(skipped.lengths, customLengths);
+          expect(skipped.status, FocusTimerStatus.idle);
+          expect(skipped.plannedEndUtc, isNull);
+          expect(skipped.remaining, const Duration(minutes: 7));
+          expect(skipped.sessionId, isNull);
+          expect(skipped.taskLink, task);
+        }
+
+        for (final breakMode in [FocusMode.shortBreak, FocusMode.longBreak]) {
+          final idleBreak = makeIdle(
+            mode: breakMode,
+            preset: FocusPreset.custom,
+            lengths: customLengths,
+            taskLink: task,
+          );
+          for (final timer in [
+            idleBreak,
+            idleBreak.start(t0),
+            idleBreak.start(t0).pause(t0.add(const Duration(minutes: 2))),
+          ]) {
+            final skipped = timer.skip();
+            expect(skipped.mode, FocusMode.focus);
+            expect(skipped.preset, FocusPreset.custom);
+            expect(skipped.lengths, customLengths);
+            expect(skipped.status, FocusTimerStatus.idle);
+            expect(skipped.plannedEndUtc, isNull);
+            expect(skipped.remaining, const Duration(minutes: 30));
+            expect(skipped.sessionId, isNull);
+            expect(skipped.taskLink, task);
+          }
+        }
+      },
+    );
+
+    test(
+      'nudge validates delta and updates idle, paused, and running timers per D4',
+      () {
+        final idle = makeIdle(taskLink: task);
+        for (final badDelta in [0, 2, -2]) {
+          expect(() => idle.canNudge(badDelta, t0), throwsArgumentError);
+          expect(() => idle.nudge(badDelta, t0), throwsArgumentError);
+        }
+
+        // Idle: moves length and remaining together, keeps other two lengths.
+        final idleUp = idle.nudge(1, t0)!;
+        expect(idleUp.preset, FocusPreset.custom);
+        expect(
+          idleUp.lengths,
+          FocusLengths(
+            focusMinutes: 26,
+            shortBreakMinutes: 5,
+            longBreakMinutes: 15,
+          ),
+        );
+        expect(idleUp.status, FocusTimerStatus.idle);
+        expect(idleUp.remaining, const Duration(minutes: 26));
+        expect(idleUp.taskLink, task);
+
+        final idleDown = idleUp.selectMode(FocusMode.shortBreak).nudge(-1, t0)!;
+        expect(idleDown.lengths.shortBreakMinutes, 4);
+        expect(idleDown.lengths.focusMinutes, 26);
+        expect(idleDown.remaining, const Duration(minutes: 4));
+
+        // Paused: moves length and remaining together, keeps sessionId and status.
+        final paused = idle
+            .start(t0, 'session-1')
+            .pause(t0.add(const Duration(minutes: 10)));
+        final pausedDown = paused.nudge(-1, t0)!;
+        expect(pausedDown.status, FocusTimerStatus.paused);
+        expect(pausedDown.preset, FocusPreset.custom);
+        expect(pausedDown.lengths.focusMinutes, 24);
+        expect(pausedDown.remaining, const Duration(minutes: 14));
+        expect(pausedDown.sessionId, 'session-1');
+        expect(pausedDown.taskLink, task);
+
+        // Running 50/10 at 40:00 left: +1 gives 41:00 left and length 51,
+        // preset custom; completing it gives durationMinutes 51 and 31 XP.
+        final running50 = makeIdle(
+          preset: FocusPreset.p50x10,
+          taskLink: task,
+        ).start(t0, 'session-50');
+        final at40Left = t0.add(const Duration(minutes: 10));
+        expect(running50.canNudge(1, at40Left), isTrue);
+        final nudged51 = running50.nudge(1, at40Left)!;
+        expect(nudged51.status, FocusTimerStatus.running);
+        expect(nudged51.preset, FocusPreset.custom);
+        expect(nudged51.lengths.focusMinutes, 51);
+        expect(nudged51.lengths.shortBreakMinutes, 10);
+        expect(nudged51.lengths.longBreakMinutes, 20);
+        expect(nudged51.sessionId, 'session-50');
+        expect(nudged51.taskLink, task);
+        expect(nudged51.remainingAt(at40Left), const Duration(minutes: 41));
+
+        final (_, completion) = nudged51.completeAt(nudged51.plannedEndUtc!);
+        expect(completion, isNotNull);
+        expect(completion!.durationMinutes, 51);
+        expect(focusSessionXp(completion.durationMinutes), 31);
+      },
+    );
+
+    test('nudge refuses boundaries and due running timers without clamping', () {
+      // -1 refused at 1:30 left of a running focus, allowed at 2:00 left.
+      final running25 = makeIdle().start(t0, 'session-1');
+      final at1m30sLeft = t0.add(const Duration(minutes: 23, seconds: 30));
+      expect(running25.canNudge(-1, at1m30sLeft), isFalse);
+      expect(running25.nudge(-1, at1m30sLeft), isNull);
+
+      final at2m00sLeft = t0.add(const Duration(minutes: 23));
+      expect(running25.canNudge(-1, at2m00sLeft), isTrue);
+      final nudgedTo1m = running25.nudge(-1, at2m00sLeft)!;
+      expect(nudgedTo1m.remainingAt(at2m00sLeft), const Duration(minutes: 1));
+      expect(nudgedTo1m.lengths.focusMinutes, 24);
+
+      // -1 refused at 1:30 left of a paused focus.
+      final pausedAt1m30s = running25.pause(at1m30sLeft);
+      expect(pausedAt1m30s.canNudge(-1, at1m30sLeft), isFalse);
+      expect(pausedAt1m30s.nudge(-1, at1m30sLeft), isNull);
+
+      // +1 refused at length 180 (idle and running).
+      final maxIdle = makeIdle(
+        preset: FocusPreset.custom,
+        lengths: FocusLengths(
+          focusMinutes: 180,
+          shortBreakMinutes: 5,
+          longBreakMinutes: 15,
+        ),
+      );
+      expect(maxIdle.canNudge(1, t0), isFalse);
+      expect(maxIdle.nudge(1, t0), isNull);
+
+      final maxRunning = maxIdle.start(t0, 'session-max');
+      final midway = t0.add(const Duration(minutes: 80));
+      expect(maxRunning.canNudge(1, midway), isFalse);
+      expect(maxRunning.nudge(1, midway), isNull);
+
+      // +1 refused when a backward clock jump makes remaining + 1 min > 180 min.
+      final len179Running = makeIdle(
+        preset: FocusPreset.custom,
+        lengths: FocusLengths(
+          focusMinutes: 179,
+          shortBreakMinutes: 5,
+          longBreakMinutes: 15,
+        ),
+      ).start(t0, 'session-179');
+      final jumpedBack = t0.subtract(const Duration(seconds: 30));
+      expect(len179Running.canNudge(1, jumpedBack), isFalse);
+      expect(len179Running.nudge(1, jumpedBack), isNull);
+
+      // -1 refused at length 1 (idle and running).
+      final minIdle = makeIdle(
+        preset: FocusPreset.custom,
+        lengths: FocusLengths(
+          focusMinutes: 1,
+          shortBreakMinutes: 5,
+          longBreakMinutes: 15,
+        ),
+      );
+      expect(minIdle.canNudge(-1, t0), isFalse);
+      expect(minIdle.nudge(-1, t0), isNull);
+
+      final minRunning = minIdle.start(t0, 'session-min');
+      final at30sLeft = t0.add(const Duration(seconds: 30));
+      expect(minRunning.canNudge(-1, at30sLeft), isFalse);
+      expect(minRunning.nudge(-1, at30sLeft), isNull);
+      expect(minRunning.canNudge(1, at30sLeft), isTrue);
+      final upFromMin = minRunning.nudge(1, at30sLeft)!;
+      expect(upFromMin.lengths.focusMinutes, 2);
+      expect(
+        upFromMin.remainingAt(at30sLeft),
+        const Duration(minutes: 1, seconds: 30),
+      );
+
+      // Due running timer cannot be nudged in either direction.
+      final end = running25.plannedEndUtc!;
+      for (final dueNow in [end, end.add(const Duration(seconds: 10))]) {
+        expect(running25.canNudge(1, dueNow), isFalse);
+        expect(running25.canNudge(-1, dueNow), isFalse);
+        expect(running25.nudge(1, dueNow), isNull);
+        expect(running25.nudge(-1, dueNow), isNull);
+      }
+    });
+
+    test(
+      'custom preset round-trips through PreferenceFocusTimerStore while running and paused',
+      () async {
+        final store = PreferenceFocusTimerStore(_InMemoryLocalStore());
+        final runningCustom =
+            makeIdle(preset: FocusPreset.p50x10, taskLink: task)
+                .start(t0, 'session-custom')
+                .nudge(1, t0.add(const Duration(minutes: 10)))!;
+
+        final runningSnap = FocusTimerSnapshot(
+          owner: 'owner-a',
+          timer: runningCustom,
+        );
+        expect((await store.save(runningSnap)).failureOrNull, isNull);
+        final restoredRunning = (await store.read()).valueOrNull;
+        expect(restoredRunning, runningSnap);
+        expect(restoredRunning!.timer.preset, FocusPreset.custom);
+        expect(restoredRunning.timer.lengths.focusMinutes, 51);
+
+        final pausedCustom = runningCustom.pause(
+          t0.add(const Duration(minutes: 15)),
+        );
+        final pausedSnap = FocusTimerSnapshot(
+          owner: 'owner-a',
+          timer: pausedCustom,
+        );
+        expect((await store.save(pausedSnap)).failureOrNull, isNull);
+        final restoredPaused = (await store.read()).valueOrNull;
+        expect(restoredPaused, pausedSnap);
+        expect(restoredPaused!.timer.preset, FocusPreset.custom);
+        expect(restoredPaused.timer.lengths.focusMinutes, 51);
+        expect(restoredPaused.timer.status, FocusTimerStatus.paused);
+      },
+    );
   });
 }

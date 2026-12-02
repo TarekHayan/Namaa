@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:namma_project/app/widgets/app_countdown_text.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
+import 'package:namma_project/features/focus/domain/focus_lengths.dart';
 import 'package:namma_project/features/focus/domain/focus_mode.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_state.dart';
@@ -57,6 +58,17 @@ final class FocusCubit extends Cubit<FocusState> {
   Future<void> pause() => _service.pause();
 
   Future<void> resume() => _service.resume();
+
+  Future<void> selectMode(FocusMode mode) => _service.selectMode(mode);
+
+  Future<void> selectPreset(FocusPreset preset) =>
+      _service.selectPreset(preset);
+
+  Future<void> nudge(int delta) => _service.nudge(delta);
+
+  Future<void> reset() => _service.reset();
+
+  Future<void> skip() => _service.skip();
 
   Future<void> toggleChime() => _service.setChimeMuted(!state.chimeMuted);
 
@@ -156,6 +168,8 @@ final class FocusCubit extends Cubit<FocusState> {
         } else {
           _emitNotice(const FocusNotice.breakFinished());
         }
+      case FocusModeChangedEvent(:final mode, :final minutes):
+        _emitNotice(FocusNotice.modeChanged(mode, minutes));
       case FocusSaveFailedEvent():
         _emitNotice(const FocusNotice.saveFailed());
     }

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../domain/focus_lengths.dart';
 import '../domain/focus_mode.dart';
 
 /// Resolves [FocusStrings] from the active localization bundle.
@@ -9,16 +10,26 @@ typedef FocusStringsResolver = FocusStrings Function(BuildContext context);
 /// stays decoupled from generated localization classes.
 abstract interface class FocusStrings {
   String modeName(FocusMode mode);
+  String get modeGroupLabel;
 
   String get timerLabel;
   String get start;
   String get pause;
   String get resume;
+  String get reset;
+  String get skip;
+  String get minusMinute;
+  String get plusMinute;
+  String get minuteShort;
   String get pausedMark;
 
   String get chimeOn;
   String get chimeOff;
   String chimeLabel({required bool muted});
+
+  String get presetLabel;
+  String presetName(FocusPreset preset);
+  String get settingsLabel;
 
   String get loading;
   String get loadError;
@@ -35,4 +46,5 @@ abstract interface class FocusStrings {
   String announceStarted(FocusMode mode, int minutes);
   String announcePaused(int wholeMinutes);
   String announceResumed(int wholeMinutes);
+  String announceModeChanged(FocusMode mode, int minutes);
 }

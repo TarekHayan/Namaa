@@ -6,6 +6,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_shape.dart';
+import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_choice_chip.dart';
 import 'package:namma_project/app/widgets/app_switch_tile.dart';
 import 'package:namma_project/app/widgets/app_time_field.dart';
@@ -96,6 +98,159 @@ void main() {
       await tester.tap(find.byKey(const Key('chip')), warnIfMissed: false);
       expect(tester.takeException(), isNull);
     });
+
+    for (final (name, direction) in kSharedMatrix) {
+      testWidgets(
+        'showCheckmark, disabled color, radioGroup, and textDirection ($name)',
+        (tester) async {
+          final colors = AppColors.home;
+          final semantics = tester.ensureSemantics();
+          try {
+            await pumpShared(
+              tester,
+              Wrap(
+                spacing: 8,
+                children: [
+                  AppChoiceChip(
+                    key: const Key('checked'),
+                    label: '25/5',
+                    selected: true,
+                    showCheckmark: true,
+                    radioGroup: true,
+                    textDirection: TextDirection.ltr,
+                    onSelected: () {},
+                  ),
+                  const AppChoiceChip(
+                    key: Key('disabled'),
+                    label: 'Custom',
+                    selected: false,
+                    showCheckmark: true,
+                    radioGroup: true,
+                    onSelected: null,
+                  ),
+                ],
+              ),
+              direction: direction,
+            );
+            expect(
+              find.descendant(
+                of: find.byKey(const Key('checked')),
+                matching: find.byIcon(AppIcons.check),
+              ),
+              findsOneWidget,
+            );
+            expect(
+              find.descendant(
+                of: find.byKey(const Key('disabled')),
+                matching: find.byIcon(AppIcons.check),
+              ),
+              findsNothing,
+            );
+            expect(
+              tester.widget<Text>(find.text('25/5')).textDirection,
+              TextDirection.ltr,
+            );
+            expect(
+              tester.widget<Text>(find.text('Custom')).style!.color,
+              colors.textMuted,
+            );
+            final checkedSem = tester.getSemantics(
+              find.byKey(const Key('checked')),
+            );
+            expect(
+              checkedSem.flagsCollection.isInMutuallyExclusiveGroup,
+              isTrue,
+            );
+            final disabledSem = tester.getSemantics(
+              find.byKey(const Key('disabled')),
+            );
+            expect(disabledSem.flagsCollection.isEnabled, ui.Tristate.isFalse);
+            expect(
+              disabledSem.flagsCollection.isInMutuallyExclusiveGroup,
+              isTrue,
+            );
+          } finally {
+            semantics.dispose();
+          }
+        },
+      );
+    }
+
+    for (final (name, direction) in kSharedMatrix) {
+      testWidgets(
+        'compact and outlined options match Focus preset tokens ($name)',
+        (tester) async {
+          final colors = AppColors.home;
+          await pumpShared(
+            tester,
+            Wrap(
+              spacing: AppSpacing.s2,
+              children: [
+                AppChoiceChip(
+                  key: const Key('selected'),
+                  label: '25/5',
+                  selected: true,
+                  compact: true,
+                  outlined: true,
+                  showCheckmark: true,
+                  onSelected: () {},
+                ),
+                AppChoiceChip(
+                  key: const Key('idle'),
+                  label: '50/10',
+                  selected: false,
+                  compact: true,
+                  outlined: true,
+                  showCheckmark: true,
+                  onSelected: () {},
+                ),
+              ],
+            ),
+            direction: direction,
+          );
+          final selected = _surface(tester, find.byKey(const Key('selected')));
+          final idle = _surface(tester, find.byKey(const Key('idle')));
+          expect(selected.color, colors.accentSoft);
+          expect((selected.border! as Border).top.color, colors.primary);
+          expect(idle.color, Colors.transparent);
+          expect((idle.border! as Border).top.color, colors.borderStrong);
+
+          final selectedText = tester.widget<Text>(find.text('25/5'));
+          final idleText = tester.widget<Text>(find.text('50/10'));
+          expect(
+            selectedText.style!.fontSize,
+            AppTypography.fontSizeOf(AppTextRole.label),
+          );
+          expect(selectedText.style!.fontWeight, FontWeight.w700);
+          expect(selectedText.style!.color, colors.accentText);
+          expect(
+            idleText.style!.fontSize,
+            AppTypography.fontSizeOf(AppTextRole.label),
+          );
+          expect(idleText.style!.fontWeight, FontWeight.w600);
+          expect(idleText.style!.color, colors.textPrimary);
+
+          final check = tester.widget<Icon>(
+            find.descendant(
+              of: find.byKey(const Key('selected')),
+              matching: find.byIcon(AppIcons.check),
+            ),
+          );
+          expect(check.size, AppSizes.iconSm);
+          expect(check.color, colors.accentText);
+
+          final gap = tester.widget<SizedBox>(
+            find.descendant(
+              of: find.byKey(const Key('selected')),
+              matching: find.byWidgetPredicate(
+                (w) => w is SizedBox && w.width == AppSizes.chipIconGap,
+              ),
+            ),
+          );
+          expect(gap.width, AppSizes.chipIconGap);
+        },
+      );
+    }
   });
 
   group('AppSwitchTile', () {

@@ -34,6 +34,7 @@ class AppButtonTuning {
     this.radius,
     this.minHeight,
     this.padding,
+    this.fontSize,
     this.fontWeight,
     this.labelHeight,
   });
@@ -46,6 +47,9 @@ class AppButtonTuning {
 
   /// The padding, instead of the size's horizontal 20-24 and vertical 6.
   final EdgeInsetsGeometry? padding;
+
+  /// The label font size, instead of the refined default.
+  final double? fontSize;
 
   /// The label weight, instead of the variant's.
   final FontWeight? fontWeight;
@@ -345,7 +349,7 @@ class AppButton extends StatelessWidget {
           // carry it through from the surrounding text style.
           fontFamily: font.fontFamily,
           fontFamilyFallback: font.fontFamilyFallback,
-          fontSize: 16,
+          fontSize: tuning?.fontSize ?? 16,
           fontWeight: weight,
           height: tuning?.labelHeight,
         ),

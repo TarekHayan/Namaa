@@ -106,6 +106,12 @@ abstract final class AppTypography {
   static TextStyle role(AppTextRole role, Color color) =>
       _roles[role]!.copyWith(color: color);
 
+  /// The base font size of [role].
+  static double fontSizeOf(AppTextRole role) => _roles[role]!.fontSize!;
+
+  /// Tight line height for compact segmented controls.
+  static const double compactLineHeight = 1.3;
+
   /// The style of [role] in the theme's primary text color.
   static TextStyle style(BuildContext context, AppTextRole role) =>
       AppTypography.role(role, AppColors.of(context).textPrimary);

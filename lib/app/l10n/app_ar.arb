@@ -1278,15 +1278,26 @@
   "focusModeFocus": "تركيز",
   "focusModeShortBreak": "استراحة قصيرة",
   "focusModeLongBreak": "استراحة طويلة",
+  "focusModeGroupLabel": "نوع الجلسة",
   "focusTimerLabel": "المؤقت",
   "focusStart": "ابدأ",
   "focusPause": "إيقاف مؤقت",
   "focusResume": "استئناف",
+  "focusReset": "إعادة",
+  "focusSkip": "تخطّي",
+  "focusMinusMinute": "إنقاص دقيقة",
+  "focusPlusMinute": "إضافة دقيقة",
+  "focusMinuteShort": "دقيقة",
   "focusPausedMark": "متوقف مؤقتًا",
   "focusChimeOn": "الصوت",
   "focusChimeOff": "صامت",
   "focusChimeOnLabel": "صوت التنبيه عند الانتهاء: مفعّل",
   "focusChimeOffLabel": "صوت التنبيه عند الانتهاء: صامت",
+  "focusPresetLabel": "الإعداد المسبق",
+  "focusPreset25": "25/5",
+  "focusPreset50": "50/10",
+  "focusPresetCustom": "مخصص",
+  "focusSettingsLabel": "إعدادات الجلسة",
   "focusLoading": "جارٍ التحميل",
   "focusLoadError": "تعذّر تحميل جلساتك. حاول مرة أخرى.",
   "focusRetry": "حاول مرة أخرى",
@@ -1318,5 +1329,9 @@
   "focusAnnounceResumed": "استؤنف المؤقت، {remaining}",
   "@focusAnnounceResumed": {
     "placeholders": {"remaining": {"type": "String"}}
+  },
+  "focusAnnounceModeChanged": "تم اختيار {mode, select, focus{التركيز} shortBreak{الاستراحة القصيرة} other{الاستراحة الطويلة}}، {minutes, plural, zero{{minutes} دقيقة} one{دقيقة واحدة} two{دقيقتان} few{{minutes} دقائق} many{{minutes} دقيقة} other{{minutes} دقيقة}}",
+  "@focusAnnounceModeChanged": {
+    "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
   }
 }

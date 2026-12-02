@@ -113,6 +113,7 @@ class _MemoryPreferences implements LocalStorePort {
   Completer<AppResult<String?>>? blockedTimerRead;
   Completer<AppResult<void>>? blockedSave;
   int timerReads = 0;
+  int timerSaves = 0;
 
   AppFailure get _failure => AppFailure.recoverable(
     category: AppFailureCategory.persistence,
@@ -148,6 +149,7 @@ class _MemoryPreferences implements LocalStorePort {
       return res;
     }
     if (failWrites) return AppResult<void>.failure(_failure);
+    if (key == PreferenceFocusTimerStore.timerKey) timerSaves++;
     saved[key] = value;
     return const AppResult.success(null);
   }
@@ -1357,6 +1359,11 @@ void main() {
         await h.service.start();
         await h.service.pause();
         await h.service.resume();
+        await h.service.reset();
+        await h.service.skip();
+        await h.service.nudge(1);
+        await h.service.selectMode(FocusMode.shortBreak);
+        await h.service.selectPreset(FocusPreset.p50x10);
         await h.service.setChimeMuted(true);
         await h.service.recheck();
         await h.service.retry();
@@ -1371,6 +1378,659 @@ void main() {
         expect(stateEmissions, 0);
         expect(eventEmissions, 0);
         expect(h.prefs.saved, savedBefore);
+      },
+    );
+  });
+
+  group('T045: controls (selectMode, selectPreset, nudge, reset, skip)', () {
+    test(
+      'controls ignore loading, failed, signedOut, and generation change',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        // While loading: all controls are ignored.
+        await h.service.selectMode(FocusMode.shortBreak);
+        await h.service.selectPreset(FocusPreset.p50x10);
+        await h.service.nudge(1);
+        await h.service.reset();
+        await h.service.skip();
+        expect(h.prefs.timerSaves, 0);
+        expect(h.service.current.timer, FocusTimer.initial());
+
+        // While failed: all controls are ignored.
+        h.prefs.failReads = true;
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+        expect(h.service.current.loadStatus, FocusTimerLoadStatus.failed);
+        await h.service.selectPreset(FocusPreset.p50x10);
+        await h.service.nudge(1);
+        await h.service.skip();
+        expect(h.prefs.timerSaves, 0);
+
+        // Recover to ready.
+        h.prefs.failReads = false;
+        await h.service.retry();
+        expect(h.service.current.loadStatus, FocusTimerLoadStatus.ready);
+
+        // Generation change before queued control executes drops it.
+        final blockedSave = Completer<AppResult<void>>();
+        h.prefs.blockedSave = blockedSave;
+        final chimeFuture = h.service.setChimeMuted(true);
+        await flush();
+
+        final presetFuture = h.service.selectPreset(FocusPreset.p50x10);
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-b',
+          ),
+        );
+        blockedSave.complete(const AppResult.success(null));
+        await chimeFuture;
+        await presetFuture;
+        await h.service.recheck();
+        await flush();
+
+        expect(h.service.current.owner, 'owner-b');
+        expect(h.service.current.timer, FocusTimer.initial());
+        expect((await h.store.read()).valueOrNull, isNull);
+      },
+    );
+
+    test(
+      'each changing control saves once (before emit) and emits once; no-ops save and emit nothing',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        final views = <FocusTimerView>[];
+        String? persistedOnLastEmit;
+        final sub = h.service.state.listen((view) {
+          views.add(view);
+          persistedOnLastEmit =
+              h.prefs.saved[PreferenceFocusTimerStore.timerKey];
+        });
+        addTearDown(sub.cancel);
+
+        // No-op controls on initial idle 25/5 focus save nothing and emit nothing.
+        await h.service.reset();
+        await h.service.selectMode(FocusMode.focus);
+        await h.service.selectPreset(FocusPreset.p25x5);
+        expect(views, isEmpty);
+        expect(h.prefs.timerSaves, 0);
+
+        // selectPreset(p50x10): saves once, emits once.
+        await h.service.selectPreset(FocusPreset.p50x10);
+        await flush();
+        expect(views, hasLength(1));
+        expect(h.prefs.timerSaves, 1);
+        expect(persistedOnLastEmit, isNotNull);
+        expect(h.service.current.timer.preset, FocusPreset.p50x10);
+        expect(h.service.current.timer.lengths.focusMinutes, 50);
+
+        // nudge(+1): saves once, emits once, keeps custom lengths on device.
+        views.clear();
+        await h.service.nudge(1);
+        await flush();
+        expect(views, hasLength(1));
+        expect(h.prefs.timerSaves, 2);
+        expect(h.service.current.timer.preset, FocusPreset.custom);
+        expect(h.service.current.timer.lengths.focusMinutes, 51);
+        expect(h.service.current.timer.lengths.shortBreakMinutes, 10);
+        expect(h.service.current.timer.lengths.longBreakMinutes, 20);
+
+        // Restarting a service over the same store keeps the custom lengths.
+        final h2 = createHarness();
+        addTearDown(() async {
+          await h2.service.dispose();
+          await h2.session.close();
+        });
+        await h2.store.save((await h.store.read()).valueOrNull!);
+        h2.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+        expect(h2.service.current.timer.preset, FocusPreset.custom);
+        expect(h2.service.current.timer.lengths.focusMinutes, 51);
+
+        final views2 = <FocusTimerView>[];
+        final sub2 = h2.service.state.listen(views2.add);
+        addTearDown(sub2.cancel);
+
+        // selectMode(shortBreak): saves once, emits once.
+        await h2.service.selectMode(FocusMode.shortBreak);
+        await flush();
+        expect(views2, hasLength(1));
+        expect(h2.prefs.timerSaves, 2);
+        expect(h2.service.current.timer.mode, FocusMode.shortBreak);
+        expect(h2.service.current.timer.remaining, const Duration(minutes: 10));
+
+        // skip() from shortBreak idle -> focus idle: saves once, emits once.
+        views2.clear();
+        await h2.service.skip();
+        await flush();
+        expect(views2, hasLength(1));
+        expect(h2.prefs.timerSaves, 3);
+        expect(h2.service.current.timer.mode, FocusMode.focus);
+        expect(h2.service.current.timer.remaining, const Duration(minutes: 51));
+
+        // reset() from running -> idle: saves once, emits once.
+        views2.clear();
+        await h2.service.start();
+        await h2.service.reset();
+        await flush();
+        expect(views2, hasLength(2));
+        expect(h2.prefs.timerSaves, 5);
+        expect(h2.service.current.timer.status, FocusTimerStatus.idle);
+        expect(h2.service.current.timer.sessionId, isNull);
+        expect(h2.service.current.timer.lengths.focusMinutes, 51);
+      },
+    );
+
+    test(
+      'refused nudge on running/idle limits saves nothing and emits nothing',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        await h.store.save(
+          FocusTimerSnapshot(
+            owner: 'owner-a',
+            timer: FocusTimer(
+              mode: FocusMode.focus,
+              preset: FocusPreset.custom,
+              lengths: FocusLengths(
+                focusMinutes: 180,
+                shortBreakMinutes: 5,
+                longBreakMinutes: 15,
+              ),
+              status: FocusTimerStatus.idle,
+              plannedEndUtc: null,
+              remaining: const Duration(minutes: 180),
+              sessionId: null,
+            ),
+          ),
+        );
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        final views = <FocusTimerView>[];
+        final sub = h.service.state.listen(views.add);
+        addTearDown(sub.cancel);
+        final savesBefore = h.prefs.timerSaves;
+
+        await h.service.nudge(1);
+        await flush();
+        expect(views, isEmpty);
+        expect(h.prefs.timerSaves, savesBefore);
+        expect(h.service.current.timer.lengths.focusMinutes, 180);
+      },
+    );
+
+    test(
+      'FocusTimerView.canNudgeUp/Down check loadStatus and running remaining at now',
+      () {
+        fakeAsync((async) {
+          final h = createHarness(async: async);
+
+          // Loading -> both false.
+          expect(h.service.current.canNudgeUp(h.clock.nowUtc()), isFalse);
+          expect(h.service.current.canNudgeDown(h.clock.nowUtc()), isFalse);
+
+          // Failed -> both false.
+          h.prefs.failReads = true;
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+          expect(h.service.current.loadStatus, FocusTimerLoadStatus.failed);
+          expect(h.service.current.canNudgeUp(h.clock.nowUtc()), isFalse);
+          expect(h.service.current.canNudgeDown(h.clock.nowUtc()), isFalse);
+
+          // Ready idle 25:00 -> both true.
+          h.prefs.failReads = false;
+          h.service.retry();
+          async.flushMicrotasks();
+          expect(h.service.current.canNudgeUp(h.clock.nowUtc()), isTrue);
+          expect(h.service.current.canNudgeDown(h.clock.nowUtc()), isTrue);
+
+          // Start 25:00; at 23:00 elapsed (2:00 left) canNudgeDown is true;
+          // at 23:30 elapsed (1:30 left) canNudgeDown becomes false with no emission;
+          // at 25:00 (due) both become false.
+          h.service.start();
+          async.flushMicrotasks();
+          async.elapse(const Duration(minutes: 23));
+          expect(h.service.current.canNudgeDown(h.clock.nowUtc()), isTrue);
+          expect(h.service.current.canNudgeUp(h.clock.nowUtc()), isTrue);
+
+          async.elapse(const Duration(seconds: 30));
+          expect(h.service.current.canNudgeDown(h.clock.nowUtc()), isFalse);
+          expect(h.service.current.canNudgeUp(h.clock.nowUtc()), isTrue);
+
+          final plannedEnd = h.service.current.timer.plannedEndUtc!;
+          expect(h.service.current.canNudgeUp(plannedEnd), isFalse);
+          expect(h.service.current.canNudgeDown(plannedEnd), isFalse);
+
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
+      },
+    );
+
+    test(
+      'reset, skip, selectMode and selectPreset on a running timer cancel the end timer and record nothing',
+      () {
+        fakeAsync((async) {
+          final h = createHarness(async: async);
+          final events = <FocusEvent>[];
+          final eSub = h.service.events.listen(events.add);
+
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+
+          for (final stopControl in [
+            () => h.service.reset(),
+            () => h.service.skip(),
+            () => h.service.selectMode(FocusMode.longBreak),
+            () => h.service.selectPreset(FocusPreset.p50x10),
+          ]) {
+            h.service.selectPreset(FocusPreset.p25x5);
+            h.service.selectMode(FocusMode.focus);
+            h.service.start();
+            async.elapse(const Duration(minutes: 10));
+            stopControl();
+            async.flushMicrotasks();
+
+            expect(h.service.current.timer.status, FocusTimerStatus.idle);
+            expect(h.service.current.timer.sessionId, isNull);
+
+            // Advance well past original planned end: end timer was cancelled.
+            async.elapse(const Duration(minutes: 30));
+            expect(h.commit.requests, isEmpty);
+            expect(h.chime.plays, 0);
+            expect(events.whereType<FocusCompletedEvent>(), isEmpty);
+            expect(events.whereType<FocusSaveFailedEvent>(), isEmpty);
+          }
+
+          eSub.cancel();
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
+      },
+    );
+
+    test(
+      'nudge while running re-arms end timer to new planned end and records nudged duration',
+      () {
+        fakeAsync((async) {
+          final h = createHarness(async: async);
+          final events = <FocusEvent>[];
+          final eSub = h.service.events.listen(events.add);
+
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+
+          // +1 near the end (0:05 left -> 1:05 left) postpones completion by 1 minute.
+          h.service.start();
+          async.elapse(const Duration(minutes: 24, seconds: 55));
+          h.service.nudge(1);
+          async.flushMicrotasks();
+          expect(h.service.current.timer.lengths.focusMinutes, 26);
+
+          // At the old planned end (5 s later), nothing completed yet.
+          async.elapse(const Duration(seconds: 5));
+          expect(h.commit.requests, isEmpty);
+          expect(h.service.current.timer.status, FocusTimerStatus.running);
+
+          // At the new planned end (60 s later), completes with 26 minutes.
+          async.elapse(const Duration(minutes: 1));
+          expect(h.commit.requests, hasLength(1));
+          expect(h.commit.requests.single.session.durationMinutes, 26);
+          expect(events, [const FocusEvent.completed(15, FocusMode.focus)]);
+          expect(h.chime.plays, 1);
+
+          // -1 while running brings planned end earlier by 1 minute.
+          h.chime.plays = 0;
+          h.service.selectPreset(FocusPreset.p25x5);
+          h.service.selectMode(FocusMode.focus);
+          async.flushMicrotasks();
+          events.clear();
+          h.service.start();
+          async.elapse(const Duration(minutes: 23));
+          h.service.nudge(-1);
+          async.flushMicrotasks();
+          expect(h.service.current.timer.lengths.focusMinutes, 24);
+
+          async.elapse(const Duration(minutes: 1));
+          expect(h.commit.requests, hasLength(2));
+          expect(h.commit.requests.last.session.durationMinutes, 24);
+          expect(events, [const FocusEvent.completed(15, FocusMode.focus)]);
+          expect(h.chime.plays, 1);
+
+          eSub.cancel();
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
+      },
+    );
+
+    test(
+      'controls on a due running timer complete the session first (and retry failed save)',
+      () {
+        fakeAsync((async) {
+          final h = createHarness(async: async);
+          final events = <FocusEvent>[];
+          final eSub = h.service.events.listen(events.add);
+
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+
+          // Live-eligible due run when selectMode(longBreak) is called:
+          // completes focus -> shortBreak idle (does NOT switch to longBreak).
+          h.service.start();
+          async.flushMicrotasks();
+          h.clock.shift(const Duration(minutes: 25, seconds: 2));
+          h.service.selectMode(FocusMode.longBreak);
+          async.flushMicrotasks();
+
+          expect(h.commit.requests, hasLength(1));
+          expect(h.service.current.timer.mode, FocusMode.shortBreak);
+          expect(h.service.current.timer.status, FocusTimerStatus.idle);
+          expect(events, [const FocusEvent.completed(15, FocusMode.focus)]);
+          expect(h.chime.plays, 1);
+
+          // Failed save leaves run due; reset() retries the save instead of discarding.
+          events.clear();
+          h.chime.plays = 0;
+          h.service.selectMode(FocusMode.focus);
+          h.commit.failCommit = true;
+          h.service.start();
+          async.elapse(const Duration(minutes: 25));
+          expect(h.service.current.saveFailed, isTrue);
+          expect(h.service.current.timer.status, FocusTimerStatus.running);
+
+          events.clear();
+          h.commit.failCommit = false;
+          h.service.reset();
+          async.flushMicrotasks();
+          expect(h.commit.requests, hasLength(3));
+          expect(h.service.current.saveFailed, isFalse);
+          expect(h.service.current.timer.mode, FocusMode.shortBreak);
+          expect(h.service.current.timer.status, FocusTimerStatus.idle);
+          // >5s after planned end (actually at 25:00 since fakeAsync didn't advance? Wait:
+          // in fakeAsync, clock.nowUtc() IS plannedEndUtc, so now - plannedEnd <= 5s!).
+          expect(events, [const FocusEvent.completed(15, FocusMode.focus)]);
+
+          eSub.cancel();
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
+      },
+    );
+
+    test('break reaching zero records nothing and earns nothing (US2 AS5)', () {
+      fakeAsync((async) {
+        final h = createHarness(async: async);
+        final events = <FocusEvent>[];
+        final eSub = h.service.events.listen(events.add);
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        async.flushMicrotasks();
+
+        for (final breakMode in [FocusMode.shortBreak, FocusMode.longBreak]) {
+          h.chime.plays = 0;
+          h.service.selectMode(breakMode);
+          async.flushMicrotasks();
+          events.clear();
+          h.service.start();
+          async.elapse(
+            Duration(minutes: FocusPreset.p25x5.lengths!.minutesFor(breakMode)),
+          );
+          expect(h.commit.requests, isEmpty);
+          expect(events, [FocusEvent.completed(0, breakMode)]);
+          expect(h.chime.plays, 1);
+          expect(h.service.current.timer.mode, FocusMode.focus);
+          expect(h.service.current.timer.status, FocusTimerStatus.idle);
+        }
+
+        eSub.cancel();
+        h.service.dispose();
+        h.session.close();
+        async.flushMicrotasks();
+      });
+    });
+
+    test(
+      'FocusEvent.modeChanged emits only when selectMode or skip changes mode, never on completions/restore/owner change/reset/preset/nudge/no-ops',
+      () {
+        fakeAsync((async) {
+          final h = createHarness(async: async);
+          // Seed a stored shortBreak timer before signing in (restore check).
+          h.store.save(
+            FocusTimerSnapshot(
+              owner: 'owner-a',
+              timer: FocusTimer(
+                mode: FocusMode.shortBreak,
+                preset: FocusPreset.p25x5,
+                lengths: FocusPreset.p25x5.lengths!,
+                status: FocusTimerStatus.idle,
+                plannedEndUtc: null,
+                remaining: const Duration(minutes: 5),
+                sessionId: null,
+              ),
+            ),
+          );
+          async.flushMicrotasks();
+
+          final events = <FocusEvent>[];
+          final eSub = h.service.events.listen(events.add);
+
+          // 1. Restore to shortBreak -> no modeChanged.
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+          expect(h.service.current.timer.mode, FocusMode.shortBreak);
+          expect(events, isEmpty);
+
+          // 2. selectMode and skip emit FocusEvent.modeChanged(mode, fullLength)
+          //    after saving and updating current state.
+          h.service.selectMode(FocusMode.focus);
+          async.flushMicrotasks();
+          expect(events, const [FocusEvent.modeChanged(FocusMode.focus, 25)]);
+          events.clear();
+
+          // Nudge(+1) -> no modeChanged; lengths become (26, 5, 15).
+          h.service.nudge(1);
+          async.flushMicrotasks();
+          expect(events, isEmpty);
+
+          // Skip from idle focus -> shortBreak (5 min).
+          h.service.skip();
+          async.flushMicrotasks();
+          expect(events, const [
+            FocusEvent.modeChanged(FocusMode.shortBreak, 5),
+          ]);
+          events.clear();
+
+          // Nudge(+1) in shortBreak -> 6 min; skip from idle shortBreak -> focus (26 min).
+          h.service.nudge(1);
+          async.flushMicrotasks();
+          expect(events, isEmpty);
+          h.service.skip();
+          async.flushMicrotasks();
+          expect(events, const [FocusEvent.modeChanged(FocusMode.focus, 26)]);
+          events.clear();
+
+          // selectPreset(p50x10) -> no modeChanged; lengths become (50, 10, 20).
+          h.service.selectPreset(FocusPreset.p50x10);
+          async.flushMicrotasks();
+          expect(events, isEmpty);
+
+          // selectMode(longBreak) from running -> modeChanged(longBreak, 20).
+          h.service.start();
+          async.flushMicrotasks();
+          h.service.selectMode(FocusMode.longBreak);
+          async.flushMicrotasks();
+          expect(events, const [
+            FocusEvent.modeChanged(FocusMode.longBreak, 20),
+          ]);
+          events.clear();
+
+          // skip from paused longBreak -> modeChanged(focus, 50).
+          h.service.start();
+          async.flushMicrotasks();
+          h.clock.shift(const Duration(minutes: 1));
+          h.service.pause();
+          async.flushMicrotasks();
+          h.service.skip();
+          async.flushMicrotasks();
+          expect(events, const [FocusEvent.modeChanged(FocusMode.focus, 50)]);
+          events.clear();
+
+          // 3. No-ops, reset, and same-mode stop emit no modeChanged.
+          h.service.selectMode(FocusMode.focus);
+          h.service.selectPreset(FocusPreset.p50x10);
+          h.service.reset();
+          h.service.start();
+          async.flushMicrotasks();
+          h.service.reset();
+          async.flushMicrotasks();
+          h.service.start();
+          async.flushMicrotasks();
+          h.service.selectMode(FocusMode.focus);
+          async.flushMicrotasks();
+          expect(h.service.current.timer.mode, FocusMode.focus);
+          expect(h.service.current.timer.status, FocusTimerStatus.idle);
+          expect(events, isEmpty);
+
+          // 4. Completions (live and silent) never emit modeChanged.
+          h.service.selectPreset(FocusPreset.p25x5);
+          h.service.start();
+          async.elapse(const Duration(minutes: 25));
+          expect(events, const [FocusEvent.completed(15, FocusMode.focus)]);
+          events.clear();
+
+          h.service.start();
+          async.elapse(const Duration(minutes: 5));
+          expect(events, const [FocusEvent.completed(0, FocusMode.shortBreak)]);
+          events.clear();
+
+          // 5. Controls replaced by completion because run is due never emit modeChanged:
+          //    live-eligible due selectMode(longBreak) -> completed(15) only.
+          h.service.start();
+          async.flushMicrotasks();
+          h.clock.shift(const Duration(minutes: 25, seconds: 2));
+          h.service.selectMode(FocusMode.longBreak);
+          async.flushMicrotasks();
+          expect(h.service.current.timer.mode, FocusMode.shortBreak);
+          expect(events, const [FocusEvent.completed(15, FocusMode.focus)]);
+          events.clear();
+
+          //    silent due skip() on focus (> 5s late) -> no events at all.
+          h.service.selectMode(FocusMode.focus);
+          async.flushMicrotasks();
+          events.clear();
+          h.service.start();
+          async.flushMicrotasks();
+          h.clock.shift(const Duration(minutes: 25, seconds: 10));
+          h.service.skip();
+          async.flushMicrotasks();
+          expect(h.service.current.timer.mode, FocusMode.shortBreak);
+          expect(events, isEmpty);
+
+          //    due skip() after failed save -> completed(15) only, no modeChanged.
+          h.service.selectMode(FocusMode.focus);
+          async.flushMicrotasks();
+          events.clear();
+          h.commit.failCommit = true;
+          h.service.start();
+          async.elapse(const Duration(minutes: 25));
+          expect(events, const [FocusEvent.saveFailed()]);
+          events.clear();
+          h.commit.failCommit = false;
+          h.service.skip();
+          async.flushMicrotasks();
+          expect(h.service.current.timer.mode, FocusMode.shortBreak);
+          expect(events, const [FocusEvent.completed(15, FocusMode.focus)]);
+          events.clear();
+
+          // 6. Owner change never emits modeChanged.
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-b',
+            ),
+          );
+          async.flushMicrotasks();
+          expect(events, isEmpty);
+
+          eSub.cancel();
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
       },
     );
   });

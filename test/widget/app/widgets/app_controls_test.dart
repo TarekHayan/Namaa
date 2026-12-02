@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_menu_design.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
+import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_action_tile.dart';
 import 'package:namma_project/app/widgets/app_back_link.dart';
+import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_filter_chip.dart';
 import 'package:namma_project/app/widgets/app_ink_surface.dart';
 import 'package:namma_project/app/widgets/app_key_cap.dart';
@@ -109,6 +111,45 @@ void main() {
       expect(node.flagsCollection.isEnabled, ui.Tristate.isFalse);
       semantics.dispose();
     });
+
+    for (final (name, direction) in kSharedMatrix) {
+      testWidgets('supports a custom face widget and borderColor ($name)', (
+        tester,
+      ) async {
+        final colors = AppColors.home;
+        var tapped = 0;
+        await pumpShared(
+          tester,
+          AppSurfaceIconButton(
+            key: const Key('face'),
+            face: const Text('+1'),
+            label: 'Add one',
+            circle: true,
+            size: 56,
+            borderColor: colors.borderStrong,
+            onTap: () => tapped++,
+          ),
+          direction: direction,
+        );
+        expect(find.text('+1'), findsOneWidget);
+        expect(
+          tester.getSize(find.byKey(const Key('face'))),
+          const Size(56, 56),
+        );
+        final material = tester.widget<Material>(
+          find.descendant(
+            of: find.byKey(const Key('face')),
+            matching: find.byType(Material),
+          ),
+        );
+        expect(
+          (material.shape! as CircleBorder).side.color,
+          colors.borderStrong,
+        );
+        await tester.tap(find.byKey(const Key('face')));
+        expect(tapped, 1);
+      });
+    }
   });
 
   group('AppInkSurface', () {
@@ -237,6 +278,109 @@ void main() {
       expect(node.flagsCollection.isSelected, ui.Tristate.isTrue);
       semantics.dispose();
     });
+
+    for (final (name, direction) in kSharedMatrix) {
+      testWidgets('vertical layout, disabled state, and radioGroup ($name)', (
+        tester,
+      ) async {
+        final colors = AppColors.home;
+        final semantics = tester.ensureSemantics();
+        try {
+          await pumpShared(
+            tester,
+            AppSegmentedControl(
+              key: const Key('seg'),
+              direction: Axis.vertical,
+              semanticLabel: 'Mode',
+              radioGroup: true,
+              selectedIndex: 0,
+              onChanged: null,
+              segments: const [
+                AppSegment(key: Key('a'), label: 'First'),
+                AppSegment(key: Key('b'), label: 'Second'),
+              ],
+            ),
+            direction: direction,
+          );
+          expect(
+            tester.getTopLeft(find.byKey(const Key('b'))).dy,
+            greaterThan(tester.getTopLeft(find.byKey(const Key('a'))).dy),
+          );
+          final textA = tester.widget<Text>(find.text('First'));
+          expect(textA.style!.color, colors.textMuted);
+          final groupNode = tester.getSemantics(find.byKey(const Key('seg')));
+          expect(groupNode.label, 'Mode');
+          expect(groupNode.role, ui.SemanticsRole.radioGroup);
+          final segNode = tester.getSemantics(find.byKey(const Key('a')));
+          expect(segNode.flagsCollection.isEnabled, ui.Tristate.isFalse);
+          expect(segNode.flagsCollection.isInMutuallyExclusiveGroup, isTrue);
+        } finally {
+          semantics.dispose();
+        }
+      });
+    }
+
+    for (final (name, direction) in kSharedMatrix) {
+      testWidgets(
+        'compact segments use 14 px weights 700/600, 1.3 height, accentText, and md corners ($name)',
+        (tester) async {
+          final colors = AppColors.home;
+          await pumpShared(
+            tester,
+            AppSegmentedControl(
+              compact: true,
+              selectedIndex: 0,
+              onChanged: (_) {},
+              segments: const [
+                AppSegment(key: Key('a'), label: 'Focus'),
+                AppSegment(key: Key('b'), label: 'Short break'),
+              ],
+            ),
+            direction: direction,
+          );
+          final selectedText = tester.widget<Text>(find.text('Focus'));
+          final unselectedText = tester.widget<Text>(find.text('Short break'));
+          expect(
+            selectedText.style!.fontSize,
+            AppTypography.fontSizeOf(AppTextRole.label),
+          );
+          expect(selectedText.style!.fontWeight, FontWeight.w700);
+          expect(selectedText.style!.height, AppTypography.compactLineHeight);
+          expect(selectedText.style!.color, colors.accentText);
+          expect(
+            unselectedText.style!.fontSize,
+            AppTypography.fontSizeOf(AppTextRole.label),
+          );
+          expect(unselectedText.style!.fontWeight, FontWeight.w600);
+          expect(unselectedText.style!.height, AppTypography.compactLineHeight);
+          expect(unselectedText.style!.color, colors.textSecondary);
+          final selectedMaterial = tester.widget<Material>(
+            find
+                .descendant(
+                  of: find.byKey(const Key('a')),
+                  matching: find.byType(Material),
+                )
+                .first,
+          );
+          expect(
+            (selectedMaterial.shape! as RoundedRectangleBorder).borderRadius,
+            AppRadii.mdAll,
+          );
+          final decorated = tester.widget<DecoratedBox>(
+            find
+                .descendant(
+                  of: find.byKey(const Key('a')),
+                  matching: find.byType(DecoratedBox),
+                )
+                .first,
+          );
+          expect(
+            (decorated.decoration as BoxDecoration).boxShadow,
+            colors.cardShadow,
+          );
+        },
+      );
+    }
   });
 
   group('AppActionTile, AppBackLink and AppKeyCap', () {
@@ -450,6 +594,47 @@ void main() {
         ),
       );
       expect(find.byTooltip('More options'), findsOneWidget);
+    });
+  });
+
+  group('AppButtonTuning', () {
+    testWidgets('refined tuning overrides fontSize and padding', (
+      tester,
+    ) async {
+      await pumpShared(
+        tester,
+        AppButton(
+          key: const Key('tuned'),
+          label: 'Skip',
+          variant: AppButtonVariant.text,
+          size: AppButtonSize.small,
+          look: AppButtonLook.refined,
+          tuning: const AppButtonTuning(
+            minHeight: AppSizes.touchTarget,
+            padding: EdgeInsets.symmetric(
+              horizontal: AppSizes.focusSecondaryButtonPaddingH,
+            ),
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+          onPressed: () {},
+        ),
+      );
+      final button = tester.widget<FilledButton>(
+        find.descendant(
+          of: find.byKey(const Key('tuned')),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      final style = button.style!.textStyle!.resolve({});
+      expect(style!.fontSize, 14);
+      expect(style.fontWeight, FontWeight.w600);
+      expect(
+        button.style!.padding!.resolve({}),
+        const EdgeInsets.symmetric(
+          horizontal: AppSizes.focusSecondaryButtonPaddingH,
+        ),
+      );
     });
   });
 }

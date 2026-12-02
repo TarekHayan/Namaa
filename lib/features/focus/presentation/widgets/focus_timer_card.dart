@@ -6,7 +6,6 @@ import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_layout.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
-import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_countdown_text.dart';
 import 'package:namma_project/app/widgets/app_pill.dart';
@@ -16,10 +15,25 @@ import '../../domain/focus_mode.dart';
 import '../../domain/focus_timer.dart';
 import '../focus_state.dart';
 import '../focus_strings.dart';
+import 'focus_controls.dart';
+import 'focus_mode_selector.dart';
+
+export 'focus_controls.dart'
+    show
+        kFocusChimeToggleKey,
+        kFocusMinusMinuteKey,
+        kFocusPlusMinuteKey,
+        kFocusResetKey,
+        kFocusSkipKey,
+        kFocusStartPauseKey;
+export 'focus_mode_selector.dart'
+    show
+        kFocusModeFocusKey,
+        kFocusModeLongBreakKey,
+        kFocusModeSelectorKey,
+        kFocusModeShortBreakKey;
 
 const Key kFocusCountdownKey = Key('focus_countdown');
-const Key kFocusStartPauseKey = Key('focus_start_pause');
-const Key kFocusChimeToggleKey = Key('focus_chime_toggle');
 
 /// Ring diameter and stroke width for a window and card inner width.
 ({double diameter, double strokeWidth}) focusRingGeometry(
@@ -49,8 +63,8 @@ bool focusUsesFullWidthPrimary(BuildContext context, double windowWidth) =>
     (MediaQuery.textScalerOf(context).scale(1) >= 2 &&
         windowWidth < AppLayout.focusScaledCompactWidth);
 
-/// The Focus page timer card: countdown ring, mode name, paused pill, primary
-/// start/pause/resume/retry action, and sound toggle.
+/// The Focus page timer card: mode selector, countdown ring, mode name,
+/// paused pill, nudge/primary/reset/skip controls, and sound toggle.
 class FocusTimerCard extends StatelessWidget {
   const FocusTimerCard({
     super.key,
@@ -61,6 +75,10 @@ class FocusTimerCard extends StatelessWidget {
     required this.onPause,
     required this.onResume,
     required this.onRetry,
+    required this.onSelectMode,
+    required this.onNudge,
+    required this.onReset,
+    required this.onSkip,
     required this.onToggleChime,
   });
 
@@ -71,6 +89,10 @@ class FocusTimerCard extends StatelessWidget {
   final VoidCallback onPause;
   final VoidCallback onResume;
   final VoidCallback onRetry;
+  final ValueChanged<FocusMode> onSelectMode;
+  final ValueChanged<int> onNudge;
+  final VoidCallback onReset;
+  final VoidCallback onSkip;
   final VoidCallback onToggleChime;
 
   @override
@@ -80,7 +102,6 @@ class FocusTimerCard extends StatelessWidget {
     final narrow = focusUsesFullWidthPrimary(context, windowWidth);
     final timer = state.timer;
     final paused = timer.status == FocusTimerStatus.paused;
-    final soundOn = !state.chimeMuted;
     final modeName = strings.modeName(timer.mode);
     final modeIcon = timer.mode == FocusMode.focus
         ? AppIcons.focusTimer
@@ -121,57 +142,16 @@ class FocusTimerCard extends StatelessWidget {
               color: digitColor,
             );
 
-            final (
-              String label,
-              IconData icon,
-              VoidCallback? action,
-            ) = state.saveFailed
-                ? (strings.retry, AppIcons.sync, onRetry)
-                : dueZero
-                ? (strings.pause, AppIcons.pause, null)
-                : switch (timer.status) {
-                    FocusTimerStatus.idle => (
-                      strings.start,
-                      AppIcons.play,
-                      onStart,
-                    ),
-                    FocusTimerStatus.running => (
-                      strings.pause,
-                      AppIcons.pause,
-                      onPause,
-                    ),
-                    FocusTimerStatus.paused => (
-                      strings.resume,
-                      AppIcons.play,
-                      onResume,
-                    ),
-                  };
-
-            final primaryButton = ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: AppSizes.focusPrimaryButtonMinWidth,
-              ),
-              child: AppButton(
-                key: kFocusStartPauseKey,
-                label: label,
-                icon: icon,
-                onPressed: action,
-                expanded: narrow,
-                look: AppButtonLook.refined,
-                tuning: const AppButtonTuning(
-                  minHeight: AppSizes.focusPrimaryButtonHeight,
-                  radius: AppRadii.lg,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s6,
-                    vertical: AppSpacing.s1,
-                  ),
-                ),
-              ),
-            );
-
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                FocusModeSelector(
+                  selectedMode: timer.mode,
+                  enabled: state.canSelectMode(effectiveNow),
+                  strings: strings,
+                  onSelectMode: onSelectMode,
+                ),
+                const SizedBox(height: AppSpacing.s4),
                 SizedBox.square(
                   dimension: ring.diameter,
                   child: Stack(
@@ -244,27 +224,25 @@ class FocusTimerCard extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.s4),
-                primaryButton,
-                const SizedBox(height: AppSpacing.s4),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minWidth: AppSizes.touchTarget,
-                  ),
-                  child: AppButton(
-                    key: kFocusChimeToggleKey,
-                    label: soundOn ? strings.chimeOn : strings.chimeOff,
-                    semanticLabel: strings.chimeLabel(muted: state.chimeMuted),
-                    selected: soundOn,
-                    variant: AppButtonVariant.text,
-                    size: AppButtonSize.small,
-                    look: AppButtonLook.refined,
-                    icon: soundOn ? AppIcons.soundOn : AppIcons.soundOff,
-                    color: colors.textPrimary,
-                    iconColor: soundOn
-                        ? colors.accentText
-                        : colors.textSecondary,
-                    onPressed: onToggleChime,
-                  ),
+                FocusControls(
+                  status: timer.status,
+                  saveFailed: state.saveFailed,
+                  isDueZero: dueZero,
+                  canNudgeDown: state.canNudgeDown(effectiveNow),
+                  canNudgeUp: state.canNudgeUp(effectiveNow),
+                  canReset: state.canReset(effectiveNow),
+                  canSkip: state.canSkip(effectiveNow),
+                  chimeMuted: state.chimeMuted,
+                  narrow: narrow,
+                  strings: strings,
+                  onStart: onStart,
+                  onPause: onPause,
+                  onResume: onResume,
+                  onRetry: onRetry,
+                  onNudge: onNudge,
+                  onReset: onReset,
+                  onSkip: onSkip,
+                  onToggleChime: onToggleChime,
                 ),
               ],
             );

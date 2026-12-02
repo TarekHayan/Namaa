@@ -61,6 +61,8 @@ abstract final class AppIcons {
   static const IconData redo = LucideIcons.redo2;
   static const IconData play = LucideIcons.play;
   static const IconData pause = LucideIcons.pause;
+  static const IconData reset = LucideIcons.rotateCcw;
+  static const IconData skip = LucideIcons.skipForwardDir;
   static const IconData soundOn = LucideIcons.volume2;
   static const IconData soundOff = LucideIcons.volumeX;
   static const IconData focusTimer = LucideIcons.timer;

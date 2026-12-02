@@ -1296,15 +1296,26 @@
   "focusModeFocus": "Focus",
   "focusModeShortBreak": "Short break",
   "focusModeLongBreak": "Long break",
+  "focusModeGroupLabel": "Timer mode",
   "focusTimerLabel": "Timer",
   "focusStart": "Start",
   "focusPause": "Pause",
   "focusResume": "Resume",
+  "focusReset": "Reset",
+  "focusSkip": "Skip",
+  "focusMinusMinute": "Subtract one minute",
+  "focusPlusMinute": "Add one minute",
+  "focusMinuteShort": "min",
   "focusPausedMark": "Paused",
   "focusChimeOn": "Sound",
   "focusChimeOff": "Muted",
   "focusChimeOnLabel": "End chime: on",
   "focusChimeOffLabel": "End chime: muted",
+  "focusPresetLabel": "Preset",
+  "focusPreset25": "25/5",
+  "focusPreset50": "50/10",
+  "focusPresetCustom": "Custom",
+  "focusSettingsLabel": "Session settings",
   "focusLoading": "Loading",
   "focusLoadError": "Could not load your sessions. Try again.",
   "focusRetry": "Try again",
@@ -1336,5 +1347,9 @@
   "focusAnnounceResumed": "Timer resumed, {remaining}",
   "@focusAnnounceResumed": {
     "placeholders": {"remaining": {"type": "String"}}
+  },
+  "focusAnnounceModeChanged": "{mode, select, focus{Focus} shortBreak{Short break} other{Long break}} selected, {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@focusAnnounceModeChanged": {
+    "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
   }
 }

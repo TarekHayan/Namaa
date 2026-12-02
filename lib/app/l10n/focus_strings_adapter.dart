@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
+import 'package:namma_project/features/focus/domain/focus_lengths.dart';
 import 'package:namma_project/features/focus/domain/focus_mode.dart';
 import 'package:namma_project/features/focus/presentation/focus_strings.dart';
 
@@ -11,12 +12,21 @@ final class _AppFocusStrings implements FocusStrings {
 
   final FoundationLocalizations _l10n;
 
+  String _modeCode(FocusMode mode) => switch (mode) {
+    FocusMode.focus => 'focus',
+    FocusMode.shortBreak => 'shortBreak',
+    FocusMode.longBreak => 'longBreak',
+  };
+
   @override
   String modeName(FocusMode mode) => switch (mode) {
     FocusMode.focus => _l10n.focusModeFocus,
     FocusMode.shortBreak => _l10n.focusModeShortBreak,
     FocusMode.longBreak => _l10n.focusModeLongBreak,
   };
+
+  @override
+  String get modeGroupLabel => _l10n.focusModeGroupLabel;
 
   @override
   String get timerLabel => _l10n.focusTimerLabel;
@@ -31,6 +41,21 @@ final class _AppFocusStrings implements FocusStrings {
   String get resume => _l10n.focusResume;
 
   @override
+  String get reset => _l10n.focusReset;
+
+  @override
+  String get skip => _l10n.focusSkip;
+
+  @override
+  String get minusMinute => _l10n.focusMinusMinute;
+
+  @override
+  String get plusMinute => _l10n.focusPlusMinute;
+
+  @override
+  String get minuteShort => _l10n.focusMinuteShort;
+
+  @override
   String get pausedMark => _l10n.focusPausedMark;
 
   @override
@@ -42,6 +67,19 @@ final class _AppFocusStrings implements FocusStrings {
   @override
   String chimeLabel({required bool muted}) =>
       muted ? _l10n.focusChimeOffLabel : _l10n.focusChimeOnLabel;
+
+  @override
+  String get presetLabel => _l10n.focusPresetLabel;
+
+  @override
+  String presetName(FocusPreset preset) => switch (preset) {
+    FocusPreset.p25x5 => _l10n.focusPreset25,
+    FocusPreset.p50x10 => _l10n.focusPreset50,
+    FocusPreset.custom => _l10n.focusPresetCustom,
+  };
+
+  @override
+  String get settingsLabel => _l10n.focusSettingsLabel;
 
   @override
   String get loading => _l10n.focusLoading;
@@ -82,11 +120,7 @@ final class _AppFocusStrings implements FocusStrings {
 
   @override
   String announceStarted(FocusMode mode, int minutes) =>
-      _l10n.focusAnnounceStarted(switch (mode) {
-        FocusMode.focus => 'focus',
-        FocusMode.shortBreak => 'shortBreak',
-        FocusMode.longBreak => 'longBreak',
-      }, minutes);
+      _l10n.focusAnnounceStarted(_modeCode(mode), minutes);
 
   @override
   String announcePaused(int wholeMinutes) =>
@@ -95,4 +129,8 @@ final class _AppFocusStrings implements FocusStrings {
   @override
   String announceResumed(int wholeMinutes) =>
       _l10n.focusAnnounceResumed(_inlineRemaining(wholeMinutes));
+
+  @override
+  String announceModeChanged(FocusMode mode, int minutes) =>
+      _l10n.focusAnnounceModeChanged(_modeCode(mode), minutes);
 }

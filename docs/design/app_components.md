@@ -60,7 +60,7 @@ legacy: older feature screens still use it and move to roles when redesigned.
   fill, quiet buttons on the secondary surface, 48/52/58 px heights, wrapping
   labels, an optional `trailingIcon`). `classic` is the default and is what
   the older screens use; it goes away with the last of them. `tuning: AppButtonTuning(...)` is
-  for a one-off radius, height, padding, weight or line height; every use is an
+  for a one-off radius, height, padding, font size, weight or line height; every use is an
   exception to the system.
 - `AppSelectField` is the shared form selector; popup menus inherit
   `AppMenuDesign` through the app theme.
@@ -82,17 +82,17 @@ legacy: older feature screens still use it and move to roles when redesigned.
 | `AppFilterChip` | One selectable choice in a multi-select group. |
 | `AppChipButton` | A filter pill (36 px in a 48 px tap area) for a row of filters: soft accent fill and outline when selected, an optional count badge, a `leading` mark (an icon or a priority dot), a caret for a chip that opens a menu or a × for a chip that holds a choice, `dropTarget` (soft fill and dashed outline while a dragged item hovers it), and the world's focus ring. Tasks' filters and the matrix's priority chips use it. |
 | `AppDashedBorder`, `AppDragGap` | A dashed rounded outline painted over its child (never resizes it or takes a tap), and the dashed gap a dragged row leaves behind. The drop-target looks of `AppCard` and `AppChipButton` use it. |
-| `AppChoiceChip` | One choice of a single-select group (a 56 x 48 px pill, the selected one soft accent with an accent outline); the rak'ah choices of Qiyam. |
+| `AppChoiceChip` | One choice of a single-select group (a 56 x 48 px pill, the selected one soft accent with an accent outline); `showCheckmark` draws a leading check when selected, `radioGroup` adds mutually exclusive radio semantics, `textDirection` overrides label direction, `compact` uses 14 px label typography (700/600 weight) with a 6 px check gap, `outlined` uses a transparent unselected fill with `borderStrong` and `accentText` selected text, and a null callback disables and dims it; the rak'ah choices of Qiyam and Focus presets. |
 | `AppSwitchTile` | A label with an on/off switch in the theme's colors, at least 48 px tall. |
 | `AppTimeField` | A 24-hour time the user never types: the whole field is a read-only tap target (a tap, Enter or Space) that opens the Material clock dial, dial only with no keyboard entry, and shows the choice as `HH:mm` in the active locale's digits (`DateFormat.Hm`, so Arabic shows Arabic-Indic digits like the rest of the app), always left to right. The caller passes the `value`, `onPicked`, the translated name, hint and placeholder, and an optional `validator`: a message refuses the pick, which is then not passed on and shows under the field. `AppTimeWindow` (start, end, may cross midnight) gives the caller `contains`, `offsetOf` and `shifted` to build that validator. |
-| `AppSegmentedControl` | The page-level tab switch (a tray of equal choices); sheets use it too for status, priority, size and line style. |
+| `AppSegmentedControl` | The page-level tab switch (a tray of equal choices, or vertical via `direction`); sheets use it too for status, priority, size and line style; nullable `onChanged` disables all segments, `semanticLabel` / `radioGroup` expose a labelled radio group, and `compact` switches to 14 px labels (700 selected / 600 unselected) at 1.3 line height, `accentText` when selected, `AppRadii.md` corners, and `cardShadow`. |
 | `AppNewButton` | The full-width «جديد» button pinned under a world's tabs (a plus tile and an accent label on a bordered surface). Habits' «عادة جديدة» and the maps' «خريطة جديدة» use it. |
 | `AppSearchField` | A search field pinned above a list: search icon, hint, a clear button once something is typed, the world's focus outline. |
 | `AppSwatchPicker`, `AppSwatch` | A wrapping row of round color choices with a 48 px tap area, a ring on the chosen one and a spoken name for each; the mind maps' idea and map colors. |
 | `AppInkSurface` | The base of a tappable rounded row, tab or tile. |
 | `AppActionTile` | A bordered tappable row with an icon, a label and a chevron. |
 | `AppBackLink` | The text link that goes back one level inside a page (there is no app-bar back arrow). |
-| `AppSurfaceIconButton` | A square or round icon button on a bordered surface; `raised` puts it on the page surface with elevation 1. |
+| `AppSurfaceIconButton` | A square or round icon button (or custom `face` widget, e.g. `±1`) on a bordered surface (`borderColor` overrides the hairline); `raised` puts it on the page surface with elevation 1. |
 | `AppMenuButton` | The three-dot overflow menu with the shared menu design; an `AppMenuEntry` can carry a `key`. |
 | `AppProgressRing`, `AppLinearProgress` | Circular and thin linear progress from the progress tokens; the ring takes an optional `fill` for a quieter arc (a counter that is not due). |
 | `AppCountdownText`, `AppCountdownBuilder` | Live (`.running`) or paused (`.still`) countdown builder and single-line `mm:ss` / `h:mm:ss` display in tabular Latin digits (`TextDirection.ltr`); schedules exact next-second ticks only while visible via `TickerMode` and exposes a single non-live semantic label. |

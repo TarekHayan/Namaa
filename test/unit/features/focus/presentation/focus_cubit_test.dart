@@ -14,6 +14,7 @@ import 'package:namma_project/features/focus/application/focus_identity_port.dar
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
 import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
+import 'package:namma_project/features/focus/domain/focus_lengths.dart';
 import 'package:namma_project/features/focus/domain/focus_mode.dart';
 import 'package:namma_project/features/focus/domain/focus_session.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
@@ -594,6 +595,463 @@ void main() {
 
           sub.cancel();
           lateCubit.close();
+          cubit.close();
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
+      },
+    );
+  });
+
+  group('T047: FocusState control checks, controls, and modeChanged notice', () {
+    test(
+      'FocusState control checks enforce loadStatus, saveFailed, due, idle, and nudge limits',
+      () {
+        final lengths = FocusLengths(
+          focusMinutes: 25,
+          shortBreakMinutes: 5,
+          longBreakMinutes: 15,
+        );
+        final runningFocus = FocusTimer(
+          mode: FocusMode.focus,
+          preset: FocusPreset.p25x5,
+          lengths: lengths,
+          status: FocusTimerStatus.running,
+          plannedEndUtc: t0.add(const Duration(minutes: 25)),
+          remaining: null,
+          sessionId: 's1',
+        );
+        final pausedNearMin = FocusTimer(
+          mode: FocusMode.focus,
+          preset: FocusPreset.custom,
+          lengths: FocusLengths(
+            focusMinutes: 2,
+            shortBreakMinutes: 5,
+            longBreakMinutes: 15,
+          ),
+          status: FocusTimerStatus.paused,
+          plannedEndUtc: null,
+          remaining: const Duration(minutes: 1, seconds: 30),
+          sessionId: 's2',
+        );
+        final idleAtMin = FocusTimer(
+          mode: FocusMode.shortBreak,
+          preset: FocusPreset.custom,
+          lengths: FocusLengths(
+            focusMinutes: 25,
+            shortBreakMinutes: 1,
+            longBreakMinutes: 15,
+          ),
+          status: FocusTimerStatus.idle,
+          plannedEndUtc: null,
+          remaining: const Duration(minutes: 1),
+          sessionId: null,
+        );
+        final idleAtMax = FocusTimer(
+          mode: FocusMode.focus,
+          preset: FocusPreset.custom,
+          lengths: FocusLengths(
+            focusMinutes: 180,
+            shortBreakMinutes: 5,
+            longBreakMinutes: 15,
+          ),
+          status: FocusTimerStatus.idle,
+          plannedEndUtc: null,
+          remaining: const Duration(minutes: 180),
+          sessionId: null,
+        );
+
+        void expectAllDisabled(FocusState state, DateTime now) {
+          expect(state.canNudgeUp(now), isFalse);
+          expect(state.canNudgeDown(now), isFalse);
+          expect(state.canReset(now), isFalse);
+          expect(state.canSkip(now), isFalse);
+          expect(state.canSelectMode(now), isFalse);
+          expect(state.canSelectPreset(now), isFalse);
+        }
+
+        // Loading -> all false.
+        expectAllDisabled(
+          FocusState(
+            loadStatus: FocusLoadStatus.loading,
+            timer: runningFocus,
+            chimeMuted: false,
+          ),
+          t0,
+        );
+
+        // Failed -> all false.
+        expectAllDisabled(
+          FocusState(
+            loadStatus: FocusLoadStatus.failed,
+            timer: runningFocus,
+            chimeMuted: false,
+          ),
+          t0,
+        );
+
+        // saveFailed -> all false (even before plannedEndUtc).
+        expectAllDisabled(
+          FocusState(
+            loadStatus: FocusLoadStatus.ready,
+            timer: runningFocus,
+            chimeMuted: false,
+            saveFailed: true,
+          ),
+          t0,
+        );
+
+        // Running timer due at now (at plannedEndUtc and after) -> all false.
+        final readyRunning = FocusState(
+          loadStatus: FocusLoadStatus.ready,
+          timer: runningFocus,
+          chimeMuted: false,
+        );
+        expectAllDisabled(readyRunning, t0.add(const Duration(minutes: 25)));
+        expectAllDisabled(
+          readyRunning,
+          t0.add(const Duration(minutes: 25, seconds: 1)),
+        );
+
+        // Running timer before due: all enabled while within nudge bounds;
+        // at 1:30 remaining, canNudgeDown is false while others stay true.
+        final midRun = t0.add(const Duration(minutes: 10));
+        expect(readyRunning.canNudgeUp(midRun), isTrue);
+        expect(readyRunning.canNudgeDown(midRun), isTrue);
+        expect(readyRunning.canReset(midRun), isTrue);
+        expect(readyRunning.canSkip(midRun), isTrue);
+        expect(readyRunning.canSelectMode(midRun), isTrue);
+        expect(readyRunning.canSelectPreset(midRun), isTrue);
+
+        final nearEnd = t0.add(const Duration(minutes: 23, seconds: 30));
+        expect(readyRunning.canNudgeUp(nearEnd), isTrue);
+        expect(readyRunning.canNudgeDown(nearEnd), isFalse);
+        expect(readyRunning.canReset(nearEnd), isTrue);
+        expect(readyRunning.canSkip(nearEnd), isTrue);
+        expect(readyRunning.canSelectMode(nearEnd), isTrue);
+        expect(readyRunning.canSelectPreset(nearEnd), isTrue);
+
+        // Idle: reset disabled, skip & mode/preset enabled; nudge respects bounds.
+        final idle25 = FocusState(
+          loadStatus: FocusLoadStatus.ready,
+          timer: FocusTimer.initial(),
+          chimeMuted: false,
+        );
+        expect(idle25.canReset(t0), isFalse);
+        expect(idle25.canSkip(t0), isTrue);
+        expect(idle25.canSelectMode(t0), isTrue);
+        expect(idle25.canSelectPreset(t0), isTrue);
+        expect(idle25.canNudgeUp(t0), isTrue);
+        expect(idle25.canNudgeDown(t0), isTrue);
+
+        final minIdle = FocusState(
+          loadStatus: FocusLoadStatus.ready,
+          timer: idleAtMin,
+          chimeMuted: false,
+        );
+        expect(minIdle.canNudgeDown(t0), isFalse);
+        expect(minIdle.canNudgeUp(t0), isTrue);
+
+        final maxIdle = FocusState(
+          loadStatus: FocusLoadStatus.ready,
+          timer: idleAtMax,
+          chimeMuted: false,
+        );
+        expect(maxIdle.canNudgeUp(t0), isFalse);
+        expect(maxIdle.canNudgeDown(t0), isTrue);
+
+        // Paused: reset & skip & mode/preset enabled; nudge respects remaining.
+        final pausedState = FocusState(
+          loadStatus: FocusLoadStatus.ready,
+          timer: pausedNearMin,
+          chimeMuted: false,
+        );
+        expect(pausedState.canReset(t0), isTrue);
+        expect(pausedState.canSkip(t0), isTrue);
+        expect(pausedState.canSelectMode(t0), isTrue);
+        expect(pausedState.canSelectPreset(t0), isTrue);
+        expect(pausedState.canNudgeUp(t0), isTrue);
+        expect(pausedState.canNudgeDown(t0), isFalse);
+      },
+    );
+
+    test(
+      'selectMode and skip emit modeChanged with full mode length; preset, nudge, reset, and no-ops do not',
+      () async {
+        final h = createService();
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        final cubit = FocusCubit(
+          ownerId: 'owner-a',
+          service: h.service,
+          clock: h.clock,
+        );
+        final notices = <FocusNotice>[];
+        final sub = cubit.notices.listen(notices.add);
+        addTearDown(() async {
+          await sub.cancel();
+          await cubit.close();
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        // selectPreset changes preset and lengths in same mode -> no modeChanged.
+        await cubit.selectPreset(FocusPreset.p50x10);
+        await flush();
+        expect(cubit.state.timer.preset, FocusPreset.p50x10);
+        expect(cubit.state.timer.lengths.focusMinutes, 50);
+        expect(notices, isEmpty);
+
+        // nudge(+1) changes length to 51 -> no modeChanged.
+        await cubit.nudge(1);
+        await flush();
+        expect(cubit.state.timer.preset, FocusPreset.custom);
+        expect(cubit.state.timer.lengths.focusMinutes, 51);
+        expect(notices, isEmpty);
+
+        // selectMode(shortBreak) from idle -> modeChanged(shortBreak, 10).
+        await cubit.selectMode(FocusMode.shortBreak);
+        await flush();
+        expect(cubit.state.timer.mode, FocusMode.shortBreak);
+        expect(notices, const [
+          FocusNotice.modeChanged(FocusMode.shortBreak, 10),
+        ]);
+        notices.clear();
+
+        // nudge(+1) in shortBreak makes shortBreak full length 11 -> no notice.
+        await cubit.nudge(1);
+        await flush();
+        expect(cubit.state.timer.lengths.shortBreakMinutes, 11);
+        expect(notices, isEmpty);
+
+        // skip() from shortBreak idle -> focus idle (51 min) -> modeChanged(focus, 51).
+        await cubit.skip();
+        await flush();
+        expect(cubit.state.timer.mode, FocusMode.focus);
+        expect(notices, const [FocusNotice.modeChanged(FocusMode.focus, 51)]);
+        notices.clear();
+
+        // No-op controls change nothing and emit no notice.
+        await cubit.selectMode(FocusMode.focus);
+        await cubit.selectPreset(FocusPreset.p50x10);
+        await cubit.selectPreset(FocusPreset.p50x10);
+        await cubit.reset();
+        await flush();
+        expect(notices, isEmpty);
+
+        // Start, pause, then reset() -> no modeChanged.
+        await cubit.start();
+        await flush();
+        h.clock.shift(const Duration(minutes: 5));
+        await cubit.pause();
+        await flush();
+        notices.clear();
+
+        await cubit.reset();
+        await flush();
+        expect(cubit.state.timer.mode, FocusMode.focus);
+        expect(cubit.state.timer.status, FocusTimerStatus.idle);
+        expect(notices, isEmpty);
+
+        // selectMode(focus) while focus is running stops to idle without changing
+        // mode -> must NOT emit modeChanged.
+        await cubit.start();
+        await flush();
+        notices.clear();
+        await cubit.selectMode(FocusMode.focus);
+        await flush();
+        expect(cubit.state.timer.mode, FocusMode.focus);
+        expect(cubit.state.timer.status, FocusTimerStatus.idle);
+        expect(notices, isEmpty);
+
+        // selectMode(longBreak) while running -> modeChanged(longBreak, 20).
+        await cubit.start();
+        await flush();
+        notices.clear();
+        await cubit.selectMode(FocusMode.longBreak);
+        await flush();
+        expect(cubit.state.timer.mode, FocusMode.longBreak);
+        expect(cubit.state.timer.status, FocusTimerStatus.idle);
+        expect(notices, const [
+          FocusNotice.modeChanged(FocusMode.longBreak, 20),
+        ]);
+        notices.clear();
+
+        // skip() while paused in longBreak -> focus idle (50 min).
+        await cubit.start();
+        await flush();
+        h.clock.shift(const Duration(minutes: 1));
+        await cubit.pause();
+        await flush();
+        notices.clear();
+        await cubit.skip();
+        await flush();
+        expect(cubit.state.timer.mode, FocusMode.focus);
+        expect(cubit.state.timer.status, FocusTimerStatus.idle);
+        expect(notices, const [FocusNotice.modeChanged(FocusMode.focus, 50)]);
+        notices.clear();
+
+        // skip() while running in focus (not due) -> shortBreak idle (10 min).
+        await cubit.start();
+        await flush();
+        notices.clear();
+        await cubit.skip();
+        await flush();
+        expect(cubit.state.timer.mode, FocusMode.shortBreak);
+        expect(cubit.state.timer.status, FocusTimerStatus.idle);
+        expect(notices, const [
+          FocusNotice.modeChanged(FocusMode.shortBreak, 10),
+        ]);
+      },
+    );
+
+    test(
+      'maps FocusModeChangedEvent to one notice and never emits modeChanged for completion, restore, owner change, or due control replacement',
+      () {
+        fakeAsync((async) {
+          final h = createService(async: async);
+          // Seed a stored shortBreak timer before signing in (restore check).
+          h.store.save(
+            FocusTimerSnapshot(
+              owner: 'owner-a',
+              timer: FocusTimer(
+                mode: FocusMode.shortBreak,
+                preset: FocusPreset.p25x5,
+                lengths: FocusPreset.p25x5.lengths!,
+                status: FocusTimerStatus.idle,
+                plannedEndUtc: null,
+                remaining: const Duration(minutes: 5),
+                sessionId: null,
+              ),
+            ),
+          );
+          async.flushMicrotasks();
+
+          final cubit = FocusCubit(
+            ownerId: 'owner-a',
+            service: h.service,
+            clock: h.clock,
+          );
+          final notices = <FocusNotice>[];
+          final sub = cubit.notices.listen(notices.add);
+
+          // Restore to shortBreak -> no modeChanged.
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+          expect(cubit.state.timer.mode, FocusMode.shortBreak);
+          expect(notices, isEmpty);
+
+          // FocusModeChangedEvent from service is mapped to exactly one notice.
+          h.service.selectMode(FocusMode.focus);
+          async.flushMicrotasks();
+          expect(cubit.state.timer.mode, FocusMode.focus);
+          expect(notices, const [FocusNotice.modeChanged(FocusMode.focus, 25)]);
+          notices.clear();
+
+          // 1) Live-eligible due run when cubit.selectMode(longBreak) is called:
+          // service completes focus -> shortBreak idle and emits completed(15),
+          // never modeChanged.
+          cubit.start();
+          async.flushMicrotasks();
+          notices.clear();
+          h.clock.shift(const Duration(minutes: 25, seconds: 2));
+          cubit.selectMode(FocusMode.longBreak);
+          async.flushMicrotasks();
+          expect(cubit.state.timer.mode, FocusMode.shortBreak);
+          expect(notices, const [FocusNotice.completed(15)]);
+          notices.clear();
+
+          // 2) Live-eligible due run when cubit.skip() is called on shortBreak:
+          // service completes shortBreak -> focus idle and emits breakFinished,
+          // never modeChanged.
+          cubit.start();
+          async.flushMicrotasks();
+          notices.clear();
+          h.clock.shift(const Duration(minutes: 5, seconds: 1));
+          cubit.skip();
+          async.flushMicrotasks();
+          expect(cubit.state.timer.mode, FocusMode.focus);
+          expect(notices, const [FocusNotice.breakFinished()]);
+          notices.clear();
+
+          // 3) Silent due run (> 5s late) when cubit.selectMode(shortBreak) is called:
+          // service replaces selectMode with silent completion -> shortBreak idle,
+          // emits NO completed and NO modeChanged.
+          cubit.start();
+          async.flushMicrotasks();
+          notices.clear();
+          h.clock.shift(const Duration(minutes: 25, seconds: 10));
+          cubit.selectMode(FocusMode.shortBreak);
+          async.flushMicrotasks();
+          expect(cubit.state.timer.mode, FocusMode.shortBreak);
+          expect(notices, isEmpty);
+
+          // 4) Silent due run (> 5s late) when cubit.skip() is called on focus:
+          // service replaces skip with silent completion -> shortBreak idle,
+          // emits NO completed and NO modeChanged.
+          cubit.selectMode(FocusMode.focus);
+          async.flushMicrotasks();
+          expect(notices, const [FocusNotice.modeChanged(FocusMode.focus, 25)]);
+          notices.clear();
+
+          cubit.start();
+          async.flushMicrotasks();
+          notices.clear();
+          h.clock.shift(const Duration(minutes: 25, seconds: 10));
+          cubit.skip();
+          async.flushMicrotasks();
+          expect(cubit.state.timer.mode, FocusMode.shortBreak);
+          expect(notices, isEmpty);
+
+          // 5) Failed save then cubit.skip() retries completion: no modeChanged.
+          cubit.selectMode(FocusMode.focus);
+          async.flushMicrotasks();
+          notices.clear();
+
+          h.commit.failCommit = true;
+          cubit.start();
+          async.flushMicrotasks();
+          async.elapse(const Duration(minutes: 25));
+          async.flushMicrotasks();
+          expect(cubit.state.saveFailed, isTrue);
+          expect(notices, const [
+            FocusNotice.started(mode: FocusMode.focus, minutes: 25),
+            FocusNotice.saveFailed(),
+          ]);
+          notices.clear();
+
+          h.commit.failCommit = false;
+          cubit.skip();
+          async.flushMicrotasks();
+          expect(cubit.state.saveFailed, isFalse);
+          expect(cubit.state.timer.mode, FocusMode.shortBreak);
+          expect(notices, const [FocusNotice.completed(15)]);
+          notices.clear();
+
+          // 6) Owner change closes cubit with no modeChanged.
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-b',
+            ),
+          );
+          async.flushMicrotasks();
+          expect(cubit.isClosed, isTrue);
+          expect(notices, isEmpty);
+
+          sub.cancel();
           cubit.close();
           h.service.dispose();
           h.session.close();

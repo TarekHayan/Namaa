@@ -101,5 +101,5 @@ The exact wording is confirmed with the canvas; plurals use ICU `plural` in both
 
 - **Screen readers** (FR-020): the countdown's value changes per minute and is not a live region; one announcement per state change (started, paused, resumed, mode changed, completed). Every control has a label; the ring is decorative.
 - **Keyboard:** every control is reachable in reading order; Space and Enter activate the focused control; the task picker closes with Escape.
-- **Digits:** Latin digits in both languages (owner decision 2026-11-18, `app_digits.dart`); the countdown stays left-to-right inside RTL text (`mm:ss` never mirrors).
+- **Digits:** Latin digits in both languages (owner decision 2026-11-18, `app_digits.dart`); the countdown stays left-to-right inside RTL text (`mm:ss` never mirrors). From 60 minutes the countdown shows `h:mm:ss` (`1:15:30`, `3:00:00`), not the canvas's `180:00` (owner decision 2026-12-02).
 - **Widths:** 320, 390, 768, 1024 and 1440 px; text scale 100–200%; nothing clipped (SC-005).

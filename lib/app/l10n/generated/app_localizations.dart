@@ -5560,6 +5560,12 @@ abstract class FoundationLocalizations {
   /// **'Long break'**
   String get focusModeLongBreak;
 
+  /// No description provided for @focusModeGroupLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer mode'**
+  String get focusModeGroupLabel;
+
   /// No description provided for @focusTimerLabel.
   ///
   /// In en, this message translates to:
@@ -5583,6 +5589,36 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Resume'**
   String get focusResume;
+
+  /// No description provided for @focusReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get focusReset;
+
+  /// No description provided for @focusSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get focusSkip;
+
+  /// No description provided for @focusMinusMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtract one minute'**
+  String get focusMinusMinute;
+
+  /// No description provided for @focusPlusMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one minute'**
+  String get focusPlusMinute;
+
+  /// No description provided for @focusMinuteShort.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get focusMinuteShort;
 
   /// No description provided for @focusPausedMark.
   ///
@@ -5613,6 +5649,36 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'End chime: muted'**
   String get focusChimeOffLabel;
+
+  /// No description provided for @focusPresetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset'**
+  String get focusPresetLabel;
+
+  /// No description provided for @focusPreset25.
+  ///
+  /// In en, this message translates to:
+  /// **'25/5'**
+  String get focusPreset25;
+
+  /// No description provided for @focusPreset50.
+  ///
+  /// In en, this message translates to:
+  /// **'50/10'**
+  String get focusPreset50;
+
+  /// No description provided for @focusPresetCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get focusPresetCustom;
+
+  /// No description provided for @focusSettingsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Session settings'**
+  String get focusSettingsLabel;
 
   /// No description provided for @focusLoading.
   ///
@@ -5697,6 +5763,12 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Timer resumed, {remaining}'**
   String focusAnnounceResumed(String remaining);
+
+  /// No description provided for @focusAnnounceModeChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode, select, focus{Focus} shortBreak{Short break} other{Long break}} selected, {minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String focusAnnounceModeChanged(String mode, int minutes);
 }
 
 class _FoundationLocalizationsDelegate

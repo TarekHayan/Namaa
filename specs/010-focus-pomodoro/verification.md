@@ -451,6 +451,99 @@ covered by `configure_dependencies_test.dart`), the owner's own checks, the
 chime on a device, other platforms, and adding the two Focus integration
 tests to the CI lists.
 
+## Phase 4: User Story 2, lengths, breaks and controls (2026-12-02)
+
+T043 to T051 are done. As in Phase 3, the owner asked for them to be
+implemented by the Antigravity CLI (`agy` 1.5.21) with its own
+`/speckit-implement` skill, with the same session-only command list and
+file rules (Phase 3, "How agy ran"). It ran in three batches: T043 to T046,
+T047 and T048, then T049 to T051. The reviewer read every diff and ran
+`flutter gen-l10n` after the ARB change. One run stopped before any edit when a
+helper agent of `agy` tried a command outside the list; it was run again
+without helper agents. No other command was refused.
+
+### Decisions
+
+- **Countdown from 60 minutes:** `h:mm:ss` (`1:15:30`, `3:00:00`), not the
+  canvas's `180:00`. The owner chose it on 2026-12-02 (contracts/focus-ui.md).
+- **Controls at 00:00 and after a failed save** (reviewer, from the canvas and
+  FR-008): −1, +1, reset, skip, the modes and the presets are disabled, and the
+  service never applies a control to a run that is already due: it records
+  the run first, as pause does. A finished focus is never discarded.
+- **Nudge checks take the current instant** (`canNudgeUp(now)`,
+  `canNudgeDown(now)`): a running timer's remaining time changes without a new
+  state, so the page asks again on each countdown tick (−1 turns off as the
+  time passes 2:00).
+- **«مخصص»** is selected only by a nudge. When it is not selected it is shown
+  disabled, because choosing another preset drops the custom lengths and
+  there is nothing to go back to.
+- **The mode-changed announcement** («تم اختيار الاستراحة القصيرة، 5 دقائق») is
+  a service event (`FocusEvent.modeChanged`), sent only when the user's
+  `selectMode` or `skip` changed the mode. The first version tracked this in
+  the Cubit with about 60 lines of bookkeeping; the reviewer had it replaced.
+- **Copy:** the approved copy board wins over the contract table where they
+  differ («تخطّي», "Subtract one minute", "Add one minute", the
+  mode-changed sentence). New keys from the canvas: `focusModeGroupLabel`,
+  `focusMinuteShort`, `focusPresetLabel`, `focusSettingsLabel`.
+- **Shared widgets** gained optional parameters whose defaults keep today's
+  look, each with a test and a line in docs/design/app_components.md:
+  `AppSegmentedControl` (disabled, vertical, radio-group label),
+  `AppChoiceChip` (check mark, radio group, text direction, disabled colors),
+  `AppSurfaceIconButton` (a text face, a border color) and `AppButtonTuning`
+  (`fontSize`). New icons `AppIcons.reset` and `AppIcons.skip` (mirrored in
+  RTL).
+- The page stays one column; the two desktop columns come with the history
+  (US4).
+
+### Review fixes
+
+- The reset / skip / sound row wrapped at 390 px; the canvas keeps it on one
+  line. The buttons now use the canvas measures (14 px side padding, 14 px
+  label), with a test at 390 px in Arabic and English.
+- The mode labels used 16 px bold, so «استراحة قصيرة» and «استراحة طويلة» broke
+  into two lines at 390 px; the canvas uses 14 px (700 selected, 600
+  otherwise). The preset chips had a filled background; the canvas leaves
+  unselected chips transparent with the stronger border. Both now follow the
+  canvas through optional `compact` and `outlined` options on the shared
+  widgets (other screens unchanged), with a test that each Arabic mode label
+  fits on one line at 390 px. After this fix the reviewer ran again:
+  `focus_localized_route_test.dart` and `focus_flow_test.dart` on Windows
+  (exit 0, 7 and 2 passed), the Focus unit and architecture tests (exit 0,
+  177 passed) and `dart format` (798 files, 0 changed); `agy` ran the widget
+  tests under `test/widget/features/focus` and `test/widget/app` (354 passed)
+  and `flutter analyze` (no issues).
+
+### Checks (run by the reviewer, 2026-12-02, Windows 10, Flutter 3.41.8)
+
+| Command | Result |
+|---|---|
+| `flutter gen-l10n` | exit 0; the three generated files gain the 12 new keys |
+| `dart format --output=none --set-exit-if-changed lib test integration_test` | exit 0, 798 files, 0 changed |
+| `flutter analyze` | exit 0, "No issues found!" |
+| `flutter test --reporter expanded` | exit 0, 2198 passed, 1 skipped (14 min 41 s) |
+| `flutter test integration_test/focus_flow_test.dart -d windows` | exit 0, 2 passed (US1 and US2) |
+| `flutter test integration_test/focus_localized_route_test.dart -d windows` | exit 0, 7 passed |
+| `flutter test integration_test/tasks_localized_route_test.dart -d windows` | exit 0, 1 passed |
+| `flutter test integration_test/habits_localized_route_test.dart -d windows` | exit 0, 1 passed |
+
+- **Not run here:** the Mind Maps, Prayer and Adhkar/Qiyam route tests on
+  Windows. The owner stopped the run on 2026-12-02 and asked for the full
+  check once, at the end of the feature (Phase 8). They use the changed shared
+  widgets, so they are part of that final check.
+- **Look:** the reviewer rendered the card and the presets to images (a
+  throwaway test, deleted) in Arabic and English: idle, running, paused, a
+  long break, a failed save and a 180-minute custom timer, at 390 px, at 320 px
+  with 200% text and at 1024 px. They match the canvas, with nothing clipped;
+  `3:00:00` fits the ring at 320 px with 200% text.
+
+### Checkpoint US2
+
+Quickstart scenarios 5, 6 and 7 pass on Windows (`focus_flow_test.dart`, US2
+flow): 50/10 then +1 at 40:00 gives 41:00, length 51 and «مخصص», and the
+completion records one session of 51 minutes with 31 XP in the database; −1 at
+1:30 and +1 at 180 change nothing; reset, skip and a finished break add no
+session and no award row.
+
 ## Success criteria
 
 ### SC-001 — Pending

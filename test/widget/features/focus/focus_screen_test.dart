@@ -1,7 +1,8 @@
 import 'dart:async';
-import 'dart:ui' show Tristate;
+import 'dart:ui' show SemanticsRole, Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/l10n/focus_strings_adapter.dart';
@@ -293,7 +294,16 @@ void main() {
 
           // Idle state.
           expect(find.text('25:00'), findsOneWidget);
-          expect(find.text('تركيز'), findsOneWidget);
+          final ringStack = find
+              .ancestor(
+                of: find.byKey(kFocusCountdownKey),
+                matching: find.byType(Stack),
+              )
+              .first;
+          expect(
+            find.descendant(of: ringStack, matching: find.text('تركيز')),
+            findsOneWidget,
+          );
           expect(find.byIcon(AppIcons.focusTimer), findsOneWidget);
           expect(find.byType(AppPill), findsNothing);
           final idleRing = tester.widget<AppProgressRing>(
@@ -311,7 +321,13 @@ void main() {
             countdownSem.getSemanticsData().flagsCollection.isLiveRegion,
             isFalse,
           );
-          expect(find.bySemanticsLabel('تركيز'), findsNothing);
+          expect(
+            find.descendant(
+              of: ringStack,
+              matching: find.bySemanticsLabel('تركيز'),
+            ),
+            findsNothing,
+          );
 
           // Chime toggle on -> muted -> on: primary text color, icon accentText/textSecondary.
           final toggle = find.byKey(kFocusChimeToggleKey);
@@ -786,9 +802,20 @@ void main() {
                 textScale: scale,
               );
               expect(find.text('1:05:00'), findsOneWidget);
+              final ringStack = find
+                  .ancestor(
+                    of: find.byKey(kFocusCountdownKey),
+                    matching: find.byType(Stack),
+                  )
+                  .first;
               expect(
-                find.text(
-                  locale.languageCode == 'ar' ? 'استراحة طويلة' : 'Long break',
+                find.descendant(
+                  of: ringStack,
+                  matching: find.text(
+                    locale.languageCode == 'ar'
+                        ? 'استراحة طويلة'
+                        : 'Long break',
+                  ),
                 ),
                 findsOneWidget,
               );
@@ -803,7 +830,7 @@ void main() {
     );
 
     testWidgets(
-      'keyboard Tab reaches primary button then sound toggle, Space/Enter activate, and primary button keeps focus across action change',
+      'keyboard Tab reaches controls in reading order, Space/Enter activate, and primary button keeps focus across action change',
       (tester) async {
         final h = _FocusHarness();
         await h.signIn(tester);
@@ -815,21 +842,32 @@ void main() {
 
         await h.pumpScreen(tester, cubit);
 
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pump();
+        Future<void> expectFocusedKey(Key key) async {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(
+            Focus.of(
+              tester.element(
+                find.descendant(
+                  of: find.byKey(key),
+                  matching: find.byType(Text),
+                ),
+              ),
+            ).hasPrimaryFocus,
+            isTrue,
+            reason: 'Expected focus on $key',
+          );
+        }
+
+        // Reading order when idle (Reset & Custom preset disabled, skipped by Tab):
+        // Modes -> -1 -> Primary -> +1 -> Skip -> Chime -> 25/5 -> 50/10.
+        await expectFocusedKey(kFocusModeFocusKey);
+        await expectFocusedKey(kFocusModeShortBreakKey);
+        await expectFocusedKey(kFocusModeLongBreakKey);
+        await expectFocusedKey(kFocusMinusMinuteKey);
+        await expectFocusedKey(kFocusStartPauseKey);
         final primaryButtonNode = FocusManager.instance.primaryFocus;
         expect(primaryButtonNode, isNotNull);
-        expect(
-          Focus.of(
-            tester.element(
-              find.descendant(
-                of: find.byKey(kFocusStartPauseKey),
-                matching: find.byType(Text),
-              ),
-            ),
-          ).hasPrimaryFocus,
-          isTrue,
-        );
 
         // Space activates Start, and button keeps focus while turning into Pause.
         await tester.sendKeyEvent(LogicalKeyboardKey.space);
@@ -849,30 +887,766 @@ void main() {
           isTrue,
         );
 
-        // Tab moves to sound toggle; Enter toggles sound.
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pump();
-        expect(
-          Focus.of(
-            tester.element(
-              find.descendant(
-                of: find.byKey(kFocusChimeToggleKey),
-                matching: find.byType(Text),
-              ),
-            ),
-          ).hasPrimaryFocus,
-          isTrue,
-        );
+        // Now running, Reset is enabled in Tab order before Skip and Chime.
+        await expectFocusedKey(kFocusPlusMinuteKey);
+        await expectFocusedKey(kFocusResetKey);
+        await expectFocusedKey(kFocusSkipKey);
+        await expectFocusedKey(kFocusChimeToggleKey);
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
         await tester.pump();
         await tester.pump();
         expect(cubit.state.chimeMuted, isTrue);
 
-        // Pause via cubit before ending test so no running end timer stays active.
-        await cubit.pause();
+        // Presets follow after Chime; Space activates 50/10 (stops timer).
+        await expectFocusedKey(kFocusPreset25Key);
+        await expectFocusedKey(kFocusPreset50Key);
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
         await tester.pump();
         await tester.pump();
+        expect(cubit.state.timer.preset, FocusPreset.p50x10);
+        expect(cubit.state.timer.status, FocusTimerStatus.idle);
+
+        // Verify Enter/Space also activate mode, -1/+1, reset, skip, and 25/5.
+        await tester.sendKeyEvent(
+          LogicalKeyboardKey.tab,
+        ); // wraps or moves if custom disabled
+        // Focus mode short break and activate with Space:
+        Focus.of(
+          tester.element(
+            find.descendant(
+              of: find.byKey(kFocusModeShortBreakKey),
+              matching: find.byType(Text),
+            ),
+          ),
+        ).requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+        await tester.pump();
+        expect(cubit.state.timer.mode, FocusMode.shortBreak);
+
+        // Activate +1 with Enter:
+        Focus.of(
+          tester.element(
+            find.descendant(
+              of: find.byKey(kFocusPlusMinuteKey),
+              matching: find.byType(Text),
+            ),
+          ),
+        ).requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        await tester.pump();
+        expect(cubit.state.timer.lengths.shortBreakMinutes, 11);
+
+        // Activate -1 with Space:
+        Focus.of(
+          tester.element(
+            find.descendant(
+              of: find.byKey(kFocusMinusMinuteKey),
+              matching: find.byType(Text),
+            ),
+          ),
+        ).requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+        await tester.pump();
+        expect(cubit.state.timer.lengths.shortBreakMinutes, 10);
+
+        // Start, then activate Reset with Enter:
+        await cubit.start();
+        await tester.pump();
+        await tester.pump();
+        Focus.of(
+          tester.element(
+            find.descendant(
+              of: find.byKey(kFocusResetKey),
+              matching: find.byType(Text),
+            ),
+          ),
+        ).requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        await tester.pump();
+        expect(cubit.state.timer.status, FocusTimerStatus.idle);
+
+        // Activate Skip with Space (shortBreak -> focus):
+        Focus.of(
+          tester.element(
+            find.descendant(
+              of: find.byKey(kFocusSkipKey),
+              matching: find.byType(Text),
+            ),
+          ),
+        ).requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+        await tester.pump();
+        expect(cubit.state.timer.mode, FocusMode.focus);
+
+        // Activate 25/5 with Enter:
+        Focus.of(
+          tester.element(
+            find.descendant(
+              of: find.byKey(kFocusPreset25Key),
+              matching: find.byType(Text),
+            ),
+          ),
+        ).requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        await tester.pump();
+        expect(cubit.state.timer.preset, FocusPreset.p25x5);
       },
     );
+  });
+
+  group('T049: FocusScreen mode selector, controls, and presets', () {
+    testWidgets(
+      'mode selector switches modes, announces change, and stops running timer without recording',
+      (tester) async {
+        final announcements = <String>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockDecodedMessageHandler(SystemChannels.accessibility, (
+              message,
+            ) async {
+              if (message is Map && message['type'] == 'announce') {
+                final data = message['data'] as Map?;
+                final text = data?['message'] as String?;
+                if (text != null) announcements.add(text);
+              }
+              return null;
+            });
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockDecodedMessageHandler(SystemChannels.accessibility, null);
+        });
+
+        final h = _FocusHarness();
+        await h.signIn(tester);
+        final cubit = h.createCubit();
+        addTearDown(() {
+          unawaited(cubit.close());
+          unawaited(h.dispose());
+        });
+
+        await h.pumpScreen(tester, cubit);
+        expect(find.byKey(kFocusModeSelectorKey), findsOneWidget);
+        expect(find.byKey(kFocusModeFocusKey), findsOneWidget);
+        expect(find.byKey(kFocusModeShortBreakKey), findsOneWidget);
+        expect(find.byKey(kFocusModeLongBreakKey), findsOneWidget);
+        expect(find.text('−1'), findsOneWidget);
+        expect(find.text('+1'), findsOneWidget);
+        expect(find.text('دقيقة'), findsNWidgets(2));
+        expect(find.bySemanticsLabel('دقيقة'), findsNothing);
+
+        // Switch to short break from idle -> 05:00 + 1 modeChanged announcement.
+        await tester.tap(find.byKey(kFocusModeShortBreakKey));
+        await tester.pump();
+        await tester.pump();
+        expect(cubit.state.timer.mode, FocusMode.shortBreak);
+        expect(find.text('05:00'), findsOneWidget);
+        expect(announcements, ['تم اختيار الاستراحة القصيرة، 5 دقائق']);
+        announcements.clear();
+
+        // Switch to long break -> 15:00 + 1 announcement.
+        await tester.tap(find.byKey(kFocusModeLongBreakKey));
+        await tester.pump();
+        await tester.pump();
+        expect(cubit.state.timer.mode, FocusMode.longBreak);
+        expect(find.text('15:00'), findsOneWidget);
+        expect(announcements, ['تم اختيار الاستراحة الطويلة، 15 دقيقة']);
+        announcements.clear();
+
+        // Switch back to focus, start, then switch mode while running -> stops idle, nothing recorded.
+        await tester.tap(find.byKey(kFocusModeFocusKey));
+        await tester.pump();
+        await tester.pump();
+        announcements.clear();
+
+        await tester.tap(find.byKey(kFocusStartPauseKey));
+        await tester.pump();
+        await tester.pump();
+        announcements.clear();
+
+        await tester.tap(find.byKey(kFocusModeShortBreakKey));
+        await tester.pump();
+        await tester.pump();
+        expect(cubit.state.timer.mode, FocusMode.shortBreak);
+        expect(cubit.state.timer.status, FocusTimerStatus.idle);
+        expect(h.commit.requests, isEmpty);
+        expect(announcements, ['تم اختيار الاستراحة القصيرة، 5 دقائق']);
+      },
+    );
+
+    testWidgets(
+      'presets show 25/5, 50/10, and custom (disabled when unselected, selected with check after nudge)',
+      (tester) async {
+        final h = _FocusHarness();
+        await h.signIn(tester);
+        final cubit = h.createCubit();
+        addTearDown(() {
+          unawaited(cubit.close());
+          unawaited(h.dispose());
+        });
+
+        final semantics = tester.ensureSemantics();
+        try {
+          await h.pumpScreen(tester, cubit);
+
+          expect(find.byKey(kFocusPreset25Key), findsOneWidget);
+          expect(find.byKey(kFocusPreset50Key), findsOneWidget);
+          expect(find.byKey(kFocusPresetCustomKey), findsOneWidget);
+
+          // Initially 25/5 selected with check icon; Custom unselected & disabled.
+          expect(
+            find.descendant(
+              of: find.byKey(kFocusPreset25Key),
+              matching: find.byIcon(AppIcons.check),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: find.byKey(kFocusPreset50Key),
+              matching: find.byIcon(AppIcons.check),
+            ),
+            findsNothing,
+          );
+          expect(
+            find.descendant(
+              of: find.byKey(kFocusPresetCustomKey),
+              matching: find.byIcon(AppIcons.check),
+            ),
+            findsNothing,
+          );
+
+          final customDisabledSem = tester.getSemantics(
+            find.byKey(kFocusPresetCustomKey),
+          );
+          expect(customDisabledSem.flagsCollection.isEnabled, Tristate.isFalse);
+          expect(
+            customDisabledSem.flagsCollection.isSelected,
+            Tristate.isFalse,
+          );
+
+          // Tapping unselected Custom does nothing.
+          await tester.tap(
+            find.byKey(kFocusPresetCustomKey),
+            warnIfMissed: false,
+          );
+          await tester.pump();
+          await tester.pump();
+          expect(cubit.state.timer.preset, FocusPreset.p25x5);
+
+          // Choose 50/10 -> 50:00, check moves to 50/10.
+          await tester.tap(find.byKey(kFocusPreset50Key));
+          await tester.pump();
+          await tester.pump();
+          expect(cubit.state.timer.preset, FocusPreset.p50x10);
+          expect(find.text('50:00'), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byKey(kFocusPreset50Key),
+              matching: find.byIcon(AppIcons.check),
+            ),
+            findsOneWidget,
+          );
+
+          // Nudge +1 -> 51:00 and Custom becomes selected with check icon.
+          await tester.tap(find.byKey(kFocusPlusMinuteKey));
+          await tester.pump();
+          await tester.pump();
+          expect(cubit.state.timer.preset, FocusPreset.custom);
+          expect(find.text('51:00'), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byKey(kFocusPresetCustomKey),
+              matching: find.byIcon(AppIcons.check),
+            ),
+            findsOneWidget,
+          );
+          final customSelectedSem = tester.getSemantics(
+            find.byKey(kFocusPresetCustomKey),
+          );
+          expect(customSelectedSem.flagsCollection.isSelected, Tristate.isTrue);
+
+          // Choosing 25/5 drops custom lengths and returns to 25:00; Custom disabled again.
+          await tester.tap(find.byKey(kFocusPreset25Key));
+          await tester.pump();
+          await tester.pump();
+          expect(cubit.state.timer.preset, FocusPreset.p25x5);
+          expect(find.text('25:00'), findsOneWidget);
+          expect(
+            tester
+                .getSemantics(find.byKey(kFocusPresetCustomKey))
+                .flagsCollection
+                .isEnabled,
+            Tristate.isFalse,
+          );
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+
+    testWidgets(
+      '±1 disabled at 1 min, 180 min, and dynamically at < 2 min remaining while running; reset/skip work and skip icon mirrors in RTL',
+      (tester) async {
+        final h = _FocusHarness();
+        await h.signIn(tester);
+        final cubit = h.createCubit();
+        addTearDown(() {
+          unawaited(cubit.close());
+          unawaited(h.dispose());
+        });
+
+        final semantics = tester.ensureSemantics();
+        try {
+          await h.pumpScreen(tester, cubit);
+
+          // Idle: reset is disabled, skip is enabled.
+          expect(
+            tester
+                .getSemantics(find.byKey(kFocusResetKey))
+                .flagsCollection
+                .isEnabled,
+            Tristate.isFalse,
+          );
+          expect(
+            tester
+                .getSemantics(find.byKey(kFocusSkipKey))
+                .flagsCollection
+                .isEnabled,
+            Tristate.isTrue,
+          );
+          expect(AppIcons.skip.matchTextDirection, isTrue);
+
+          // At 1 min idle -> -1 disabled, +1 enabled.
+          for (var i = 0; i < 24; i++) {
+            await h.service.nudge(-1);
+          }
+          await tester.pump();
+          await tester.pump();
+          expect(find.text('01:00'), findsOneWidget);
+          expect(
+            tester
+                .getSemantics(find.byKey(kFocusMinusMinuteKey))
+                .flagsCollection
+                .isEnabled,
+            Tristate.isFalse,
+          );
+          expect(
+            tester
+                .getSemantics(find.byKey(kFocusPlusMinuteKey))
+                .flagsCollection
+                .isEnabled,
+            Tristate.isTrue,
+          );
+
+          // Running 3-minute focus: -1 enabled at 2:05 left, becomes disabled at 1:55 left purely from tick.
+          await cubit.nudge(1); // 2 min
+          await cubit.nudge(1); // 3 min
+          await cubit.start();
+          await tester.pump();
+          await tester.pump();
+
+          expect(
+            tester
+                .getSemantics(find.byKey(kFocusResetKey))
+                .flagsCollection
+                .isEnabled,
+            Tristate.isTrue,
+          );
+
+          h.clock.advance(const Duration(seconds: 55)); // 2:05 left
+          await tester.pump(const Duration(seconds: 55));
+          expect(find.text('02:05'), findsOneWidget);
+          expect(
+            tester
+                .getSemantics(find.byKey(kFocusMinusMinuteKey))
+                .flagsCollection
+                .isEnabled,
+            Tristate.isTrue,
+          );
+
+          h.clock.advance(
+            const Duration(seconds: 10),
+          ); // 1:55 left (no new state!)
+          await tester.pump(const Duration(seconds: 10));
+          expect(find.text('01:55'), findsOneWidget);
+          expect(
+            tester
+                .getSemantics(find.byKey(kFocusMinusMinuteKey))
+                .flagsCollection
+                .isEnabled,
+            Tristate.isFalse,
+          );
+
+          // Reset returns to full length idle (03:00), reset disabled again.
+          await tester.tap(find.byKey(kFocusResetKey));
+          await tester.pump();
+          await tester.pump();
+          expect(cubit.state.timer.status, FocusTimerStatus.idle);
+          expect(find.text('03:00'), findsOneWidget);
+          expect(
+            tester
+                .getSemantics(find.byKey(kFocusResetKey))
+                .flagsCollection
+                .isEnabled,
+            Tristate.isFalse,
+          );
+
+          // Skip focus -> short break idle -> skip break -> focus idle.
+          await tester.tap(find.byKey(kFocusSkipKey));
+          await tester.pump();
+          await tester.pump();
+          expect(cubit.state.timer.mode, FocusMode.shortBreak);
+          expect(cubit.state.timer.status, FocusTimerStatus.idle);
+          expect(find.text('05:00'), findsOneWidget);
+
+          await tester.tap(find.byKey(kFocusSkipKey));
+          await tester.pump();
+          await tester.pump();
+          expect(cubit.state.timer.mode, FocusMode.focus);
+          expect(cubit.state.timer.status, FocusTimerStatus.idle);
+          expect(find.text('03:00'), findsOneWidget);
+
+          // At 180 min -> +1 disabled, -1 enabled.
+          await h.service.selectPreset(FocusPreset.p50x10);
+          for (var i = 0; i < 130; i++) {
+            await h.service.nudge(1);
+          }
+          await tester.pump();
+          await tester.pump();
+          expect(find.text('3:00:00'), findsOneWidget);
+          expect(
+            tester
+                .getSemantics(find.byKey(kFocusPlusMinuteKey))
+                .flagsCollection
+                .isEnabled,
+            Tristate.isFalse,
+          );
+          expect(
+            tester
+                .getSemantics(find.byKey(kFocusMinusMinuteKey))
+                .flagsCollection
+                .isEnabled,
+            Tristate.isTrue,
+          );
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+
+    testWidgets(
+      'at 00:00 due run and after failed save, -1, +1, reset, skip, modes, and presets are all disabled',
+      (tester) async {
+        final h = _FocusHarness();
+        await h.signIn(tester);
+        final cubit = h.createCubit();
+        addTearDown(() {
+          unawaited(cubit.close());
+          unawaited(h.dispose());
+        });
+
+        final semantics = tester.ensureSemantics();
+        try {
+          await h.pumpScreen(tester, cubit);
+          await tester.tap(find.byKey(kFocusStartPauseKey));
+          await tester.pump();
+          await tester.pump();
+
+          final blocked = Completer<AppResult<FocusCompletionOutcome>>();
+          h.commit.blockedCommit = blocked;
+          h.clock.advance(const Duration(minutes: 25));
+          await tester.pump(const Duration(minutes: 25));
+          expect(find.text('00:00'), findsOneWidget);
+
+          final allControlKeys = [
+            kFocusModeFocusKey,
+            kFocusModeShortBreakKey,
+            kFocusModeLongBreakKey,
+            kFocusMinusMinuteKey,
+            kFocusPlusMinuteKey,
+            kFocusResetKey,
+            kFocusSkipKey,
+            kFocusPreset25Key,
+            kFocusPreset50Key,
+            kFocusPresetCustomKey,
+          ];
+          for (final key in allControlKeys) {
+            expect(
+              tester.getSemantics(find.byKey(key)).flagsCollection.isEnabled,
+              Tristate.isFalse,
+              reason: '$key should be disabled at 00:00',
+            );
+          }
+
+          blocked.complete(
+            AppResult.failure(
+              AppFailure.recoverable(
+                category: AppFailureCategory.persistence,
+                messageKey: 'test.save.failed',
+                occurredAt: DateTime.utc(2026, 12),
+              ),
+            ),
+          );
+          await tester.pump();
+          await tester.pump();
+
+          for (final key in allControlKeys) {
+            expect(
+              tester.getSemantics(find.byKey(key)).flagsCollection.isEnabled,
+              Tristate.isFalse,
+              reason: '$key should be disabled after saveFailed',
+            );
+          }
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+
+    testWidgets('screen reader labels and labelled radio groups in AR & EN', (
+      tester,
+    ) async {
+      for (final (locale, expected) in [
+        (
+          const Locale('ar'),
+          (
+            modeGroup: 'نوع الجلسة',
+            presetGroup: 'الإعداد المسبق',
+            minus: 'إنقاص دقيقة',
+            plus: 'إضافة دقيقة',
+            reset: 'إعادة',
+            skip: 'تخطّي',
+          ),
+        ),
+        (
+          const Locale('en'),
+          (
+            modeGroup: 'Timer mode',
+            presetGroup: 'Preset',
+            minus: 'Subtract one minute',
+            plus: 'Add one minute',
+            reset: 'Reset',
+            skip: 'Skip',
+          ),
+        ),
+      ]) {
+        final h = _FocusHarness();
+        await h.signIn(tester);
+        final cubit = h.createCubit();
+        final semantics = tester.ensureSemantics();
+        try {
+          await h.pumpScreen(tester, cubit, locale: locale);
+
+          final modeGroupNode = tester.getSemantics(
+            find.byKey(kFocusModeSelectorKey),
+          );
+          expect(modeGroupNode.label, expected.modeGroup);
+          expect(modeGroupNode.role, SemanticsRole.radioGroup);
+
+          for (final key in [
+            kFocusModeFocusKey,
+            kFocusModeShortBreakKey,
+            kFocusModeLongBreakKey,
+          ]) {
+            final node = tester.getSemantics(find.byKey(key));
+            expect(node.flagsCollection.isInMutuallyExclusiveGroup, isTrue);
+          }
+
+          final presetGroupNode = tester.getSemantics(
+            find.bySemanticsLabel(expected.presetGroup),
+          );
+          expect(presetGroupNode.role, SemanticsRole.radioGroup);
+          for (final key in [
+            kFocusPreset25Key,
+            kFocusPreset50Key,
+            kFocusPresetCustomKey,
+          ]) {
+            final node = tester.getSemantics(find.byKey(key));
+            expect(node.flagsCollection.isInMutuallyExclusiveGroup, isTrue);
+          }
+
+          expect(
+            tester.getSemantics(find.byKey(kFocusMinusMinuteKey)).label,
+            expected.minus,
+          );
+          expect(
+            tester.getSemantics(find.byKey(kFocusPlusMinuteKey)).label,
+            expected.plus,
+          );
+          expect(
+            tester.getSemantics(find.byKey(kFocusResetKey)).label,
+            expected.reset,
+          );
+          expect(
+            tester.getSemantics(find.byKey(kFocusSkipKey)).label,
+            expected.skip,
+          );
+        } finally {
+          semantics.dispose();
+          unawaited(cubit.close());
+          unawaited(h.dispose());
+        }
+      }
+    });
+
+    testWidgets(
+      '180-minute focus shows 3:00:00 and all controls fit at 320 px with 200% text in AR & EN with vertical modes, full-width primary, and no overflow',
+      (tester) async {
+        final maxTimer = FocusTimer(
+          mode: FocusMode.focus,
+          preset: FocusPreset.custom,
+          lengths: FocusLengths(
+            focusMinutes: 180,
+            shortBreakMinutes: 5,
+            longBreakMinutes: 15,
+          ),
+          status: FocusTimerStatus.idle,
+          plannedEndUtc: null,
+          remaining: const Duration(minutes: 180),
+          sessionId: null,
+        );
+
+        for (final locale in const [Locale('ar'), Locale('en')]) {
+          final h = _FocusHarness();
+          await h.store.save(
+            FocusTimerSnapshot(owner: 'owner-a', timer: maxTimer),
+          );
+          await h.signIn(tester);
+          final cubit = h.createCubit();
+          await h.pumpScreen(
+            tester,
+            cubit,
+            locale: locale,
+            size: const Size(320, 900),
+            textScale: 2.0,
+          );
+
+          expect(find.text('3:00:00'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+
+          // Mode selector stacks vertically at 320 px 200% text.
+          final focusTop = tester.getTopLeft(find.byKey(kFocusModeFocusKey)).dy;
+          final shortTop = tester
+              .getTopLeft(find.byKey(kFocusModeShortBreakKey))
+              .dy;
+          final longTop = tester
+              .getTopLeft(find.byKey(kFocusModeLongBreakKey))
+              .dy;
+          expect(shortTop, greaterThan(focusTop));
+          expect(longTop, greaterThan(shortTop));
+
+          // Primary button takes full card inner width (246 px) above -1/+1.
+          final primaryRect = tester.getRect(find.byKey(kFocusStartPauseKey));
+          expect(primaryRect.width, 246.0);
+          expect(
+            tester.getTopLeft(find.byKey(kFocusMinusMinuteKey)).dy,
+            greaterThanOrEqualTo(primaryRect.bottom),
+          );
+          expect(
+            tester.getTopLeft(find.byKey(kFocusPlusMinuteKey)).dy,
+            greaterThanOrEqualTo(primaryRect.bottom),
+          );
+
+          unawaited(cubit.close());
+          unawaited(h.dispose());
+        }
+      },
+    );
+
+    Future<void> loadProjectFont(WidgetTester tester) async {
+      await tester.runAsync(() async {
+        final loader = FontLoader(kProjectFontFamily)
+          ..addFont(
+            rootBundle.load(
+              'assets/fonts/thmanyah_sans/thmanyahsans-Regular.otf',
+            ),
+          )
+          ..addFont(
+            rootBundle.load(
+              'assets/fonts/thmanyah_sans/thmanyahsans-Medium.otf',
+            ),
+          )
+          ..addFont(
+            rootBundle.load('assets/fonts/thmanyah_sans/thmanyahsans-Bold.otf'),
+          );
+        await loader.load();
+      });
+    }
+
+    testWidgets(
+      'reset, skip, and sound share one line at 390 px with 100% text in AR & EN',
+      (tester) async {
+        await loadProjectFont(tester);
+
+        for (final locale in const [Locale('ar'), Locale('en')]) {
+          final h = _FocusHarness();
+          await h.signIn(tester);
+          final cubit = h.createCubit();
+          await h.pumpScreen(tester, cubit, locale: locale);
+
+          final resetRect = tester.getRect(find.byKey(kFocusResetKey));
+          final skipRect = tester.getRect(find.byKey(kFocusSkipKey));
+          final chimeRect = tester.getRect(find.byKey(kFocusChimeToggleKey));
+
+          expect(resetRect.height, 48.0);
+          expect(skipRect.height, 48.0);
+          expect(chimeRect.height, 48.0);
+          expect(skipRect.top, resetRect.top);
+          expect(chimeRect.top, resetRect.top);
+          expect(tester.takeException(), isNull);
+
+          unawaited(cubit.close());
+          unawaited(h.dispose());
+        }
+      },
+    );
+
+    testWidgets('Arabic mode labels fit on one line at 390 px with 100% text', (
+      tester,
+    ) async {
+      await loadProjectFont(tester);
+
+      final h = _FocusHarness();
+      await h.signIn(tester);
+      final cubit = h.createCubit();
+      addTearDown(() {
+        unawaited(cubit.close());
+        unawaited(h.dispose());
+      });
+
+      await h.pumpScreen(tester, cubit);
+
+      for (final key in [
+        kFocusModeFocusKey,
+        kFocusModeShortBreakKey,
+        kFocusModeLongBreakKey,
+      ]) {
+        final textFinder = find.descendant(
+          of: find.byKey(key),
+          matching: find.byType(Text),
+        );
+        final textWidget = tester.widget<Text>(textFinder);
+        final style = textWidget.style!;
+        final paragraph = tester.renderObject<RenderParagraph>(textFinder);
+        final singleLineEstimate = style.fontSize! * (style.height ?? 1.3);
+        expect(
+          paragraph.size.height,
+          lessThan(singleLineEstimate * 1.5),
+          reason: 'Expected ${textWidget.data} ($key) to fit on one line',
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
   });
 }

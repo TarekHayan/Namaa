@@ -14,10 +14,24 @@ import 'package:namma_project/app/widgets/app_toast.dart';
 import 'focus_cubit.dart';
 import 'focus_state.dart';
 import 'focus_strings.dart';
+import 'widgets/focus_presets.dart';
 import 'widgets/focus_timer_card.dart';
 
+export 'widgets/focus_presets.dart'
+    show kFocusPreset25Key, kFocusPreset50Key, kFocusPresetCustomKey;
 export 'widgets/focus_timer_card.dart'
-    show kFocusCountdownKey, kFocusStartPauseKey, kFocusChimeToggleKey;
+    show
+        kFocusChimeToggleKey,
+        kFocusCountdownKey,
+        kFocusMinusMinuteKey,
+        kFocusModeFocusKey,
+        kFocusModeLongBreakKey,
+        kFocusModeSelectorKey,
+        kFocusModeShortBreakKey,
+        kFocusPlusMinuteKey,
+        kFocusResetKey,
+        kFocusSkipKey,
+        kFocusStartPauseKey;
 
 const Key kFocusScreenKey = Key('focus_screen');
 
@@ -80,6 +94,8 @@ class _FocusScreenState extends State<FocusScreen> {
         _announce(strings.announcePaused(minutes));
       case FocusResumedNotice(:final minutes):
         _announce(strings.announceResumed(minutes));
+      case FocusModeChangedNotice(:final mode, :final minutes):
+        _announce(strings.announceModeChanged(mode, minutes));
     }
   }
 
@@ -107,15 +123,40 @@ class _FocusScreenState extends State<FocusScreen> {
           ),
           FocusLoadStatus.ready => _pageBody(
             context,
-            FocusTimerCard(
-              state: state,
-              strings: strings,
-              nowUtc: widget.cubit.nowUtc,
-              onStart: () => unawaited(widget.cubit.start()),
-              onPause: () => unawaited(widget.cubit.pause()),
-              onResume: () => unawaited(widget.cubit.resume()),
-              onRetry: () => unawaited(widget.cubit.retry()),
-              onToggleChime: () => unawaited(widget.cubit.toggleChime()),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FocusTimerCard(
+                  state: state,
+                  strings: strings,
+                  nowUtc: widget.cubit.nowUtc,
+                  onStart: () => unawaited(widget.cubit.start()),
+                  onPause: () => unawaited(widget.cubit.pause()),
+                  onResume: () => unawaited(widget.cubit.resume()),
+                  onRetry: () => unawaited(widget.cubit.retry()),
+                  onSelectMode: (mode) =>
+                      unawaited(widget.cubit.selectMode(mode)),
+                  onNudge: (delta) => unawaited(widget.cubit.nudge(delta)),
+                  onReset: () => unawaited(widget.cubit.reset()),
+                  onSkip: () => unawaited(widget.cubit.skip()),
+                  onToggleChime: () => unawaited(widget.cubit.toggleChime()),
+                ),
+                SizedBox(
+                  height:
+                      MediaQuery.sizeOf(context).width >=
+                          AppLayout.railBreakpoint
+                      ? AppSpacing.s6
+                      : AppSpacing.s4,
+                ),
+                FocusPresets(
+                  state: state,
+                  strings: strings,
+                  nowUtc: widget.cubit.nowUtc,
+                  onSelectPreset: (preset) =>
+                      unawaited(widget.cubit.selectPreset(preset)),
+                ),
+              ],
             ),
           ),
         },

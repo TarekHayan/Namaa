@@ -3131,6 +3131,9 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get focusModeLongBreak => 'Long break';
 
   @override
+  String get focusModeGroupLabel => 'Timer mode';
+
+  @override
   String get focusTimerLabel => 'Timer';
 
   @override
@@ -3141,6 +3144,21 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get focusResume => 'Resume';
+
+  @override
+  String get focusReset => 'Reset';
+
+  @override
+  String get focusSkip => 'Skip';
+
+  @override
+  String get focusMinusMinute => 'Subtract one minute';
+
+  @override
+  String get focusPlusMinute => 'Add one minute';
+
+  @override
+  String get focusMinuteShort => 'min';
 
   @override
   String get focusPausedMark => 'Paused';
@@ -3156,6 +3174,21 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get focusChimeOffLabel => 'End chime: muted';
+
+  @override
+  String get focusPresetLabel => 'Preset';
+
+  @override
+  String get focusPreset25 => '25/5';
+
+  @override
+  String get focusPreset50 => '50/10';
+
+  @override
+  String get focusPresetCustom => 'Custom';
+
+  @override
+  String get focusSettingsLabel => 'Session settings';
 
   @override
   String get focusLoading => 'Loading';
@@ -3233,5 +3266,21 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   @override
   String focusAnnounceResumed(String remaining) {
     return 'Timer resumed, $remaining';
+  }
+
+  @override
+  String focusAnnounceModeChanged(String mode, int minutes) {
+    String _temp0 = intl.Intl.selectLogic(mode, {
+      'focus': 'Focus',
+      'shortBreak': 'Short break',
+      'other': 'Long break',
+    });
+    String _temp1 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0 selected, $_temp1';
   }
 }

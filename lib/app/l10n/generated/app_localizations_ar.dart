@@ -3143,6 +3143,9 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get focusModeLongBreak => 'استراحة طويلة';
 
   @override
+  String get focusModeGroupLabel => 'نوع الجلسة';
+
+  @override
   String get focusTimerLabel => 'المؤقت';
 
   @override
@@ -3153,6 +3156,21 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get focusResume => 'استئناف';
+
+  @override
+  String get focusReset => 'إعادة';
+
+  @override
+  String get focusSkip => 'تخطّي';
+
+  @override
+  String get focusMinusMinute => 'إنقاص دقيقة';
+
+  @override
+  String get focusPlusMinute => 'إضافة دقيقة';
+
+  @override
+  String get focusMinuteShort => 'دقيقة';
 
   @override
   String get focusPausedMark => 'متوقف مؤقتًا';
@@ -3168,6 +3186,21 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get focusChimeOffLabel => 'صوت التنبيه عند الانتهاء: صامت';
+
+  @override
+  String get focusPresetLabel => 'الإعداد المسبق';
+
+  @override
+  String get focusPreset25 => '25/5';
+
+  @override
+  String get focusPreset50 => '50/10';
+
+  @override
+  String get focusPresetCustom => 'مخصص';
+
+  @override
+  String get focusSettingsLabel => 'إعدادات الجلسة';
 
   @override
   String get focusLoading => 'جارٍ التحميل';
@@ -3257,5 +3290,25 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   @override
   String focusAnnounceResumed(String remaining) {
     return 'استؤنف المؤقت، $remaining';
+  }
+
+  @override
+  String focusAnnounceModeChanged(String mode, int minutes) {
+    String _temp0 = intl.Intl.selectLogic(mode, {
+      'focus': 'التركيز',
+      'shortBreak': 'الاستراحة القصيرة',
+      'other': 'الاستراحة الطويلة',
+    });
+    String _temp1 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      many: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+      zero: '$minutes دقيقة',
+    );
+    return 'تم اختيار $_temp0، $_temp1';
   }
 }

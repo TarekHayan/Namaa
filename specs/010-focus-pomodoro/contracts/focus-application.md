@@ -104,10 +104,12 @@ Future<void> nudge(int deltaMinutes)
 Future<void> selectMode(FocusMode) / selectPreset(FocusPreset)
 Future<void> linkTask(FocusTaskOption?)
 Future<void> setChimeMuted(bool) / setFloatingTimer(bool)
-Stream<FocusEvent> get events           // completed(xp, mode), permissionDenied, saveFailed
+Stream<FocusEvent> get events           // completed(xp, mode), modeChanged(mode, minutes), permissionDenied, saveFailed
 ```
 
-`FocusTimerView`: the `FocusTimer` value, the owner, `chimeMuted`, `floatingTimer`, `lengths` and `canNudgeUp` / `canNudgeDown`.
+`FocusTimerView`: the `FocusTimer` value, the owner, `chimeMuted`, `floatingTimer`, `lengths` and `canNudgeUp(now)` / `canNudgeDown(now)`. The nudge checks take the current instant: for a running timer the remaining time changes as time passes, and the view is emitted on transitions only, so the page asks again on each countdown tick.
+
+- **Controls** (`reset`, `skip`, `selectMode`, `selectPreset`, `nudge`). A control that changes nothing (the same value, or a refused nudge) saves and emits nothing. A control on a running timer that is already due is not applied: the run is completed first, as `pause()` does, because a focus that reached zero is always recorded (FR-008). The page disables these controls at 00:00 and after a failed save, as the canvas does. A nudge while running re-arms the end timer; the others cancel it. Only an applied `selectMode` or `skip` that changes the mode sends `modeChanged`, which the page announces («تم اختيار الاستراحة القصيرة، 5 دقائق»); completions, restores and the other controls never send it.
 
 Behavior:
 - **Owner scope.** It observes `CloudSessionPort.observeSession()` (or the preview owner). On an owner change it cancels the alert, clears the stored state, drops any running session without recording, and restores the new owner's stored state (normally none). Results from an earlier owner generation are discarded, as in the Qiyam Cubit.
