@@ -3283,4 +3283,29 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
     );
     return '$_temp0 selected, $_temp1';
   }
+
+  @override
+  String get focusTaskLabel => 'Linked task';
+
+  @override
+  String get focusNoTask => 'No task';
+
+  @override
+  String get focusNoOpenTasks => 'No open tasks';
+
+  @override
+  String get focusNoOpenTasksHint =>
+      'Add a task in Tasks and it will show up here to link to a focus session.';
+
+  @override
+  String get focusTaskPickerTitle => 'Choose a task';
+
+  @override
+  String get focusClose => 'Close';
+
+  @override
+  String get focusTaskToday => 'Today';
+
+  @override
+  String get focusTaskTomorrow => 'Tomorrow';
 }

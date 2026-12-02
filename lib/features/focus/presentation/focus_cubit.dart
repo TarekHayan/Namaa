@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:namma_project/app/widgets/app_countdown_text.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
+import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/domain/focus_lengths.dart';
 import 'package:namma_project/features/focus/domain/focus_mode.dart';
@@ -19,6 +20,7 @@ final class FocusCubit extends Cubit<FocusState> {
     required String ownerId,
     required FocusTimerService service,
     required FocusClockPort clock,
+    required FocusTasksPort tasks,
   }) : _ownerId = ownerId,
        _service = service,
        _clock = clock,
@@ -31,6 +33,9 @@ final class FocusCubit extends Cubit<FocusState> {
        super(_projectInitial(ownerId, service.current)) {
     _viewSub = _service.state.listen(_onView);
     _eventSub = _service.events.listen(_onEvent);
+    _tasksSub = tasks
+        .watchOpenTasks(ownerId)
+        .listen(_onTasks, onError: _onTasksError);
   }
 
   final String _ownerId;
@@ -42,7 +47,9 @@ final class FocusCubit extends Cubit<FocusState> {
 
   StreamSubscription<FocusTimerView>? _viewSub;
   StreamSubscription<FocusEvent>? _eventSub;
+  StreamSubscription<List<FocusTaskOption>>? _tasksSub;
 
+  List<FocusTaskOption> _openTasks = const [];
   bool _hasSeenOwner;
   FocusTimer? _previousReadyTimer;
   bool _closing = false;
@@ -52,6 +59,10 @@ final class FocusCubit extends Cubit<FocusState> {
 
   /// Current UTC instant from the Focus clock for [AppCountdownText.running].
   DateTime nowUtc() => _clock.nowUtc();
+
+  /// Current local calendar date from the Focus clock.
+  DateTime todayLocalDate() =>
+      DateTime.parse(_clock.localDateAt(_clock.nowUtc()));
 
   Future<void> start() => _service.start();
 
@@ -69,6 +80,8 @@ final class FocusCubit extends Cubit<FocusState> {
   Future<void> reset() => _service.reset();
 
   Future<void> skip() => _service.skip();
+
+  Future<void> linkTask(FocusTaskOption? task) => _service.linkTask(task);
 
   Future<void> toggleChime() => _service.setChimeMuted(!state.chimeMuted);
 
@@ -121,6 +134,7 @@ final class FocusCubit extends Cubit<FocusState> {
         timer: view.timer,
         chimeMuted: view.chimeMuted,
         saveFailed: view.saveFailed,
+        openTasks: _openTasks,
       ),
     );
 
@@ -175,6 +189,20 @@ final class FocusCubit extends Cubit<FocusState> {
     }
   }
 
+  void _onTasks(List<FocusTaskOption> tasks) {
+    if (_closing || isClosed) return;
+    _openTasks = List<FocusTaskOption>.unmodifiable(tasks);
+    emit(state.copyWith(openTasks: _openTasks));
+  }
+
+  void _onTasksError(Object error, StackTrace stackTrace) {
+    if (_closing || isClosed) return;
+    _openTasks = const [];
+    if (state.openTasks.isNotEmpty) {
+      emit(state.copyWith(openTasks: _openTasks));
+    }
+  }
+
   void _emitNotice(FocusNotice notice) {
     if (_closing || isClosed || _noticesController.isClosed) return;
     _noticesController.add(notice);
@@ -186,6 +214,7 @@ final class FocusCubit extends Cubit<FocusState> {
     await super.close();
     await _viewSub?.cancel();
     await _eventSub?.cancel();
+    await _tasksSub?.cancel();
     if (!_noticesController.isClosed) {
       await _noticesController.close();
     }

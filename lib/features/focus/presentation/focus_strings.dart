@@ -31,6 +31,18 @@ abstract interface class FocusStrings {
   String presetName(FocusPreset preset);
   String get settingsLabel;
 
+  String get taskLabel;
+  String get noTask;
+  String get noOpenTasks;
+  String get noOpenTasksHint;
+  String get taskPickerTitle;
+  String get close;
+  String get taskToday;
+  String get taskTomorrow;
+  String get taskDoFirst;
+  String formatTaskDay(DateTime day);
+  String formatTaskTime(DateTime time);
+
   String get loading;
   String get loadError;
   String get retry;

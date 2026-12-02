@@ -954,4 +954,114 @@ void main() {
       },
     );
   });
+
+  group('T054: linkTask and task-link persistence', () {
+    test(
+      'linkTask replaces or clears taskLink without touching timer fields and returns identical on same link',
+      () {
+        final otherTask = FocusTaskLink(
+          taskId: 'task-2',
+          titleSnapshot: 'Review design',
+        );
+        final idle = FocusTimer.initial();
+        expect(identical(idle.linkTask(null), idle), isTrue);
+
+        final idleLinked = idle.linkTask(task);
+        expect(idleLinked.taskLink, task);
+        expect(idleLinked.mode, FocusMode.focus);
+        expect(idleLinked.preset, FocusPreset.p25x5);
+        expect(idleLinked.lengths, FocusPreset.p25x5.lengths);
+        expect(idleLinked.status, FocusTimerStatus.idle);
+        expect(idleLinked.plannedEndUtc, isNull);
+        expect(idleLinked.remaining, const Duration(minutes: 25));
+        expect(idleLinked.sessionId, isNull);
+
+        expect(
+          identical(
+            idleLinked.linkTask(
+              FocusTaskLink(taskId: 'task-1', titleSnapshot: 'Write spec'),
+            ),
+            idleLinked,
+          ),
+          isTrue,
+        );
+
+        final running = idleLinked.start(t0, 'session-link');
+        final runningChanged = running.linkTask(otherTask);
+        expect(runningChanged.taskLink, otherTask);
+        expect(runningChanged.status, FocusTimerStatus.running);
+        expect(runningChanged.plannedEndUtc, running.plannedEndUtc);
+        expect(runningChanged.remaining, isNull);
+        expect(runningChanged.sessionId, 'session-link');
+        expect(runningChanged.mode, running.mode);
+        expect(runningChanged.preset, running.preset);
+        expect(runningChanged.lengths, running.lengths);
+
+        final paused = runningChanged.pause(t0.add(const Duration(minutes: 7)));
+        final pausedCleared = paused.linkTask(null);
+        expect(pausedCleared.taskLink, isNull);
+        expect(pausedCleared.status, FocusTimerStatus.paused);
+        expect(pausedCleared.remaining, paused.remaining);
+        expect(pausedCleared.plannedEndUtc, isNull);
+        expect(pausedCleared.sessionId, 'session-link');
+        expect(pausedCleared.mode, paused.mode);
+      },
+    );
+
+    test(
+      'taskLink survives selectMode, selectPreset, reset, skip, start, pause, resume, nudge and completeAt',
+      () {
+        final timer = FocusTimer.initial()
+            .linkTask(task)
+            .selectMode(FocusMode.longBreak)
+            .selectPreset(FocusPreset.p50x10)
+            .nudge(1, t0)!
+            .skip() // longBreak -> focus idle
+            .start(t0, 'session-chain')
+            .pause(t0.add(const Duration(minutes: 10)))
+            .resume(t0.add(const Duration(minutes: 13)))
+            .nudge(-1, t0.add(const Duration(minutes: 13)))!;
+        expect(timer.taskLink, task);
+
+        final reset = timer.reset();
+        expect(reset.taskLink, task);
+
+        final restarted = reset.start(t0, 'session-2');
+        final (afterComplete, completion) = restarted.completeAt(
+          restarted.plannedEndUtc!,
+        );
+        expect(completion?.taskLink, task);
+        expect(afterComplete.taskLink, task);
+      },
+    );
+
+    test(
+      'running and paused timers with a 2000-code-point snapshot round-trip through PreferenceFocusTimerStore',
+      () async {
+        const wide = '\u{1D400}';
+        final longTitle = '  ${wide * 2050}  ';
+        final cappedLink = FocusTaskLink.snapshot(
+          taskId: 'task-wide',
+          title: longTitle,
+        );
+        expect(cappedLink.titleSnapshot.runes.length, 2000);
+
+        final store = PreferenceFocusTimerStore(_InMemoryLocalStore());
+        final running = FocusTimer.initial()
+            .linkTask(cappedLink)
+            .start(t0, 'session-wide');
+        final runningSnap = FocusTimerSnapshot(
+          owner: 'owner-a',
+          timer: running,
+        );
+        expect((await store.save(runningSnap)).failureOrNull, isNull);
+        expect((await store.read()).valueOrNull, runningSnap);
+
+        final paused = running.pause(t0.add(const Duration(minutes: 5)));
+        final pausedSnap = FocusTimerSnapshot(owner: 'owner-a', timer: paused);
+        expect((await store.save(pausedSnap)).failureOrNull, isNull);
+        expect((await store.read()).valueOrNull, pausedSnap);
+      },
+    );
+  });
 }

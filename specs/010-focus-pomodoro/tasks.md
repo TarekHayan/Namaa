@@ -365,25 +365,25 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 
 **Independent test**: Link an open task, complete a session, and verify the recorded session carries the title; complete one with no task; delete the task and the title is kept (quickstart scenarios 8–9; the history row is shown in US4).
 
-- [ ] T052 [P] [US3] Write tests in test/unit/features/focus/data/tasks_focus_adapter_test.dart.
+- [x] T052 [P] [US3] Write tests in test/unit/features/focus/data/tasks_focus_adapter_test.dart.
   - **Depends**: T008.
   - **Done**: They fail before T053 and cover: `watchOpenTasks(owner)` lists only tasks that are not completed and not deleted, in the Tasks order; `readTask` returns `null` for a deleted or missing task; owner isolation; the adapter reads `TaskRepository.watchTasks` only (Tasks application) and exposes no write method.
-- [ ] T053 [US3] Implement lib/features/focus/application/focus_tasks_port.dart (`FocusTasksPort`, `FocusTaskOption`) and lib/features/focus/data/tasks_focus_adapter.dart (`TasksFocusAdapter`), and register it in configure_dependencies.dart.
+- [x] T053 [US3] Implement lib/features/focus/application/focus_tasks_port.dart (`FocusTasksPort`, `FocusTaskOption`) and lib/features/focus/data/tasks_focus_adapter.dart (`TasksFocusAdapter`), and register it in configure_dependencies.dart.
   - **Depends**: T052.
   - **Done**: T052 passes.
-- [ ] T054 [P] [US3] Extend focus_timer_test.dart, focus_timer_service_test.dart and complete_focus_session_test.dart with the link.
+- [x] T054 [P] [US3] Extend focus_timer_test.dart, focus_timer_service_test.dart and complete_focus_session_test.dart with the link.
   - **Depends**: T028, T046, T053.
   - **Done**: They fail before T055 and cover: `linkTask` never touches the timer; the link is kept across modes until changed and is saved in the snapshot (title snapshot ≤ 2000 code points); it can change or be cleared any time before completion; at completion the command reads the task's current title once and keeps the snapshot when the task is gone; the task is never written and no `task_done` award is created (FR-014).
-- [ ] T055 [US3] Implement `linkTask` in focus_timer.dart and focus_timer_service.dart, and the title refresh through `FocusTasksPort.readTask` in complete_focus_session.dart.
+- [x] T055 [US3] Implement `linkTask` in focus_timer.dart and focus_timer_service.dart, and the title refresh through `FocusTasksPort.readTask` in complete_focus_session.dart.
   - **Depends**: T054.
   - **Done**: T054 passes.
-- [ ] T056 [P] [US3] Write widget tests in test/widget/features/focus/focus_task_picker_test.dart and extend focus_cubit_test.dart.
+- [x] T056 [P] [US3] Write widget tests in test/widget/features/focus/focus_task_picker_test.dart and extend focus_cubit_test.dart.
   - **Depends**: T055.
   - **Done**: They fail before T057 and cover: the task field (`kFocusTaskFieldKey`) shows the linked title or «بدون مهمة»; the picker (`kFocusTaskPickerKey`) is a bottom sheet on phone and a dialog on desktop, lists «بدون مهمة» (`kFocusNoTaskOptionKey`) and the open tasks only, and shows «لا مهام مفتوحة» when there are none; Escape and device back close the picker first; the linked title under the timer is one line, ellipsized, with direction from the text; changing the link never changes the timer; AR/EN, 320 px at 200%.
-- [ ] T057 [US3] Add `focusTaskLabel`, `focusNoTask` and `focusNoOpenTasks` to both ARB files (line by line) and the adapter, extend `FocusCubit` with `watchOpenTasks`, and implement lib/features/focus/presentation/widgets/focus_task_field.dart and focus_task_picker.dart with the shared sheet components (`AppSheets`, `AppSheetFrame`).
+- [x] T057 [US3] Add `focusTaskLabel`, `focusNoTask` and `focusNoOpenTasks` to both ARB files (line by line) and the adapter, extend `FocusCubit` with `watchOpenTasks`, and implement lib/features/focus/presentation/widgets/focus_task_field.dart and focus_task_picker.dart with the shared sheet components (`AppSheets`, `AppSheetFrame`).
   - **Depends**: T056.
   - **Done**: T056 passes.
-- [ ] T058 [US3] Extend integration_test/focus_flow_test.dart with quickstart scenarios 8 and 9 (the recorded session read through the repository).
+- [x] T058 [US3] Extend integration_test/focus_flow_test.dart with quickstart scenarios 8 and 9 (the recorded session read through the repository).
   - **Depends**: T057, T051.
   - **Done**: It passes on Windows locally; the task's row and the XP ledger show no change from Focus.
 

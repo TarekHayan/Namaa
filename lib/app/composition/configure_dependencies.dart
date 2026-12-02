@@ -101,12 +101,14 @@ import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
 import 'package:namma_project/features/focus/application/focus_session_repository.dart';
+import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
 import 'package:namma_project/features/focus/data/asset_focus_chime.dart';
 import 'package:namma_project/features/focus/data/drift_focus_session_repository.dart';
 import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
 import 'package:namma_project/features/focus/data/system_focus_clock.dart';
+import 'package:namma_project/features/focus/data/tasks_focus_adapter.dart';
 import 'package:namma_project/features/focus/data/uuid_focus_identity.dart';
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/foundation/application/foundation_use_cases.dart';
@@ -709,11 +711,21 @@ Future<void> configureDependencies({
     getIt.registerLazySingleton<FocusSessionRepository>(
       () => DriftFocusSessionRepository(database),
     );
+    getIt.registerLazySingleton<FocusTasksPort>(() {
+      final tasksAdapter = TasksFocusAdapter(
+        repository: getIt<TaskRepository>(),
+        session: preview
+            ? const TasksPreviewSession()
+            : getIt<CloudSessionPort>(),
+      );
+      return preview ? FocusPreviewTasks(tasksAdapter) : tasksAdapter;
+    });
     getIt.registerLazySingleton<CompleteFocusSession>(
       () => CompleteFocusSession(
         clock: getIt<FocusClockPort>(),
         identity: getIt<FocusIdentityPort>(),
         commit: getIt<FocusCompletionCommitPort>(),
+        tasks: getIt<FocusTasksPort>(),
       ),
     );
     getIt.registerLazySingleton<FocusChimePort>(AssetFocusChime.new);
@@ -735,6 +747,7 @@ Future<void> configureDependencies({
         ownerId: ownerId,
         service: getIt<FocusTimerService>(),
         clock: getIt<FocusClockPort>(),
+        tasks: getIt<FocusTasksPort>(),
       ),
     );
     getIt.registerLazySingleton<TodayTasksPort>(

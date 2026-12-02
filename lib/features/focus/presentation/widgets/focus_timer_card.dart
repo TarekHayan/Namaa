@@ -223,6 +223,44 @@ class FocusTimerCard extends StatelessWidget {
                     minHeight: AppSizes.focusPausedPillMinHeight,
                   ),
                 ],
+                if (timer.taskLink != null &&
+                    timer.mode == FocusMode.focus &&
+                    (timer.status == FocusTimerStatus.running ||
+                        timer.status == FocusTimerStatus.paused)) ...[
+                  const SizedBox(height: AppSpacing.s3),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s1,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          AppIcons.tasks,
+                          size: AppSizes.iconSm,
+                          color: colors.textSecondary,
+                        ),
+                        const SizedBox(width: AppSizes.focusTaskLineGap),
+                        Flexible(
+                          child: Text(
+                            timer.taskLink!.titleSnapshot,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textDirection: AppTypography.directionFor(
+                              timer.taskLink!.titleSnapshot,
+                              Directionality.of(context),
+                            ),
+                            style: AppTypography.role(
+                              AppTextRole.label,
+                              colors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.s4),
                 FocusControls(
                   status: timer.status,

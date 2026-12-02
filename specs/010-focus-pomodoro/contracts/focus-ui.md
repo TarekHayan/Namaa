@@ -28,6 +28,7 @@ Sections, in the prototype's order (final arrangement from the canvas):
    - **Chime toggle** (sound on / muted), remembered on the device.
 2. **Presets.** «25/5» and «50/10» chips; «مخصص» shows as selected after a nudge. Choosing a preset while a timer runs or is paused stops it like reset.
 3. **Task link.** A field showing the linked task or «بدون مهمة»; it opens a picker (bottom sheet on phone, dialog on desktop) listing «بدون مهمة» and the open tasks only (AS3.1). An empty state in the picker when there are no open tasks. Changing the link never changes the timer.
+   - **Picker rows** (canvas, owner decision 2026-12-02): the title and, under it, a meta line in caption size. The meta is the time («10:00») for a task scheduled today with a time, «اليوم» for today without a time, «غدًا» for tomorrow, and the Tasks day format for any other day; « · افعل أولاً» is added for a task in that quadrant. «بدون مهمة» has no meta line. In the picker, titles wrap (at 200% text too); only the line under the timer stays one line.
 4. **Floating timer option.** A switch «عرض المؤقت فوق الصفحات» (default off), remembered on the device (FR-023).
 5. **Statistics.** Three totals over all sessions: sessions, focus minutes, Focus XP (FR-018). Latin digits, as everywhere in the app.
 6. **History.** Completed sessions, newest first (FR-017): each row shows the length («25 دقيقة»), the linked task's stored title (or nothing), the local completion date and time, and «+15 نقطة» (or «+0 نقطة» when the day's cap was reached). More rows load as the list scrolls (pages of 50). No edit or delete (FR-012).
@@ -79,7 +80,10 @@ Replaces the «قريبًا» card (FR-022):
 | focusMinusMinute / focusPlusMinute | إنقاص دقيقة / إضافة دقيقة | One minute less / One minute more |
 | focusChimeOn / focusChimeOff | الصوت مفعّل / الصوت مكتوم | Sound on / Sound muted |
 | focusPreset25 / focusPreset50 / focusPresetCustom | 25/5 / 50/10 / مخصص | 25/5 / 50/10 / Custom |
-| focusTaskLabel / focusNoTask / focusNoOpenTasks | المهمة / بدون مهمة / لا مهام مفتوحة | Task / No task / No open tasks |
+| focusTaskLabel / focusNoTask / focusNoOpenTasks | المهمة المرتبطة / بدون مهمة / لا مهام مفتوحة | Linked task / No task / No open tasks |
+| focusNoOpenTasksHint | أضف مهمة من «المهام» وستظهر هنا لتربطها بجلسة التركيز. | Add a task in Tasks and it will show up here to link to a focus session. |
+| focusTaskPickerTitle / focusClose | اختيار مهمة / إغلاق | Choose a task / Close |
+| focusTaskToday / focusTaskTomorrow | اليوم / غدًا | Today / Tomorrow |
 | focusFloatingTimer | عرض المؤقت فوق الصفحات | Show the timer over other pages |
 | focusStatsSessions / focusStatsMinutes / focusStatsXp | الجلسات / دقائق التركيز / نقاط التركيز | Sessions / Focus minutes / Focus points |
 | focusHistoryTitle | الجلسات المكتملة | Completed sessions |

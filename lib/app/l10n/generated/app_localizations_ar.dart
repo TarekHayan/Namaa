@@ -3311,4 +3311,29 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
     );
     return 'تم اختيار $_temp0، $_temp1';
   }
+
+  @override
+  String get focusTaskLabel => 'المهمة المرتبطة';
+
+  @override
+  String get focusNoTask => 'بدون مهمة';
+
+  @override
+  String get focusNoOpenTasks => 'لا مهام مفتوحة';
+
+  @override
+  String get focusNoOpenTasksHint =>
+      'أضف مهمة من «المهام» وستظهر هنا لتربطها بجلسة التركيز.';
+
+  @override
+  String get focusTaskPickerTitle => 'اختيار مهمة';
+
+  @override
+  String get focusClose => 'إغلاق';
+
+  @override
+  String get focusTaskToday => 'اليوم';
+
+  @override
+  String get focusTaskTomorrow => 'غدًا';
 }

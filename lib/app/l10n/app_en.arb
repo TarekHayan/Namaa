@@ -1351,5 +1351,13 @@
   "focusAnnounceModeChanged": "{mode, select, focus{Focus} shortBreak{Short break} other{Long break}} selected, {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
   "@focusAnnounceModeChanged": {
     "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
-  }
+  },
+  "focusTaskLabel": "Linked task",
+  "focusNoTask": "No task",
+  "focusNoOpenTasks": "No open tasks",
+  "focusNoOpenTasksHint": "Add a task in Tasks and it will show up here to link to a focus session.",
+  "focusTaskPickerTitle": "Choose a task",
+  "focusClose": "Close",
+  "focusTaskToday": "Today",
+  "focusTaskTomorrow": "Tomorrow"
 }

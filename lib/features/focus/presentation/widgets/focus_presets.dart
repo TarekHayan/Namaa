@@ -26,12 +26,14 @@ class FocusPresets extends StatelessWidget {
     required this.strings,
     required this.nowUtc,
     required this.onSelectPreset,
+    this.embedded = false,
   });
 
   final FocusState state;
   final FocusStrings strings;
   final DateTime Function() nowUtc;
   final ValueChanged<FocusPreset> onSelectPreset;
+  final bool embedded;
 
   Widget _buildWithNow(BuildContext context, DateTime now) {
     final colors = AppColors.of(context);
@@ -57,48 +59,48 @@ class FocusPresets extends StatelessWidget {
       );
     }
 
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.s4),
-      child: Semantics(
-        container: true,
-        explicitChildNodes: true,
-        role: SemanticsRole.radioGroup,
-        label: strings.presetLabel,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ExcludeSemantics(
-              child: Text(
-                strings.presetLabel,
-                style: AppTypography.role(
-                  AppTextRole.labelStrong,
-                  colors.textSecondary,
-                ),
+    final content = Semantics(
+      container: true,
+      explicitChildNodes: true,
+      role: SemanticsRole.radioGroup,
+      label: strings.presetLabel,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ExcludeSemantics(
+            child: Text(
+              strings.presetLabel,
+              style: AppTypography.role(
+                AppTextRole.labelStrong,
+                colors.textSecondary,
               ),
             ),
-            const SizedBox(height: AppSpacing.s2),
-            Wrap(
-              spacing: AppSpacing.s2,
-              runSpacing: AppSpacing.s2,
-              children: [
-                chip(
-                  key: kFocusPreset25Key,
-                  preset: FocusPreset.p25x5,
-                  textDirection: TextDirection.ltr,
-                ),
-                chip(
-                  key: kFocusPreset50Key,
-                  preset: FocusPreset.p50x10,
-                  textDirection: TextDirection.ltr,
-                ),
-                chip(key: kFocusPresetCustomKey, preset: FocusPreset.custom),
-              ],
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: AppSpacing.s2),
+          Wrap(
+            spacing: AppSpacing.s2,
+            runSpacing: AppSpacing.s2,
+            children: [
+              chip(
+                key: kFocusPreset25Key,
+                preset: FocusPreset.p25x5,
+                textDirection: TextDirection.ltr,
+              ),
+              chip(
+                key: kFocusPreset50Key,
+                preset: FocusPreset.p50x10,
+                textDirection: TextDirection.ltr,
+              ),
+              chip(key: kFocusPresetCustomKey, preset: FocusPreset.custom),
+            ],
+          ),
+        ],
       ),
     );
+    return embedded
+        ? content
+        : AppCard(padding: const EdgeInsets.all(AppSpacing.s4), child: content);
   }
 
   @override

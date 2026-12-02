@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/core/data/local/drift_local_store.dart';
 import 'package:namma_project/core/data/local/focus_unit_of_work.dart';
@@ -8,6 +10,7 @@ import 'package:namma_project/features/focus/application/complete_focus_session.
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
 import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
 import 'package:namma_project/features/focus/domain/focus_lengths.dart';
@@ -15,7 +18,11 @@ import 'package:namma_project/features/focus/domain/focus_mode.dart';
 import 'package:namma_project/features/focus/domain/focus_session.dart';
 import 'package:namma_project/features/focus/domain/focus_task_link.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
+import 'package:namma_project/features/tasks/data/drift_task_repository.dart';
+import 'package:namma_project/features/tasks/data/task_payload_codec.dart';
+import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/xp/data/drift_award_ledger.dart';
+import 'package:namma_project/features/xp/domain/xp_award.dart';
 
 import '../../../../support/foundation_test_support.dart';
 
@@ -61,6 +68,38 @@ class _SpyCommit implements FocusCompletionCommitPort {
   }
 }
 
+class _FakeFocusTasks implements FocusTasksPort {
+  _FakeFocusTasks({this.taskResult});
+
+  AppResult<FocusTaskOption?>? taskResult;
+  bool throwsOnRead = false;
+  Completer<AppResult<FocusTaskOption?>>? blockedRead;
+  int readCalls = 0;
+  final List<(String owner, String taskId)> readArgs = [];
+
+  @override
+  Stream<List<FocusTaskOption>> watchOpenTasks(String owner) =>
+      Stream<List<FocusTaskOption>>.value(const []);
+
+  @override
+  Future<AppResult<FocusTaskOption?>> readTask(
+    String owner,
+    String taskId,
+  ) async {
+    readCalls++;
+    readArgs.add((owner, taskId));
+    final blocked = blockedRead;
+    if (blocked != null) {
+      blockedRead = null;
+      return blocked.future;
+    }
+    if (throwsOnRead) {
+      throw StateError('tasks read exploded');
+    }
+    return taskResult ?? const AppResult.success(null);
+  }
+}
+
 /// T027: `CompleteFocusSession` command.
 void main() {
   group('CompleteFocusSession guards and session mapping', () {
@@ -72,6 +111,7 @@ void main() {
         clock: clock,
         identity: _SequentialIdentity(),
         commit: spyCommit,
+        tasks: _FakeFocusTasks(),
       );
 
       final runningFocus = FocusTimer.initial().start(start, 'session-1');
@@ -120,6 +160,7 @@ void main() {
           clock: clock,
           identity: _SequentialIdentity(),
           commit: spyCommit,
+          tasks: _FakeFocusTasks(),
         );
 
         final result = await command.execute(
@@ -143,10 +184,21 @@ void main() {
         final start = DateTime.utc(2026, 11, 24, 21, 40);
         final clock = _FakeClock(DateTime.utc(2026, 11, 24, 22, 10));
         final spyCommit = _SpyCommit();
+        final tasks = _FakeFocusTasks(
+          taskResult: AppResult.success(
+            FocusTaskOption(
+              id: 'task-1',
+              title: 'Night review',
+              scheduledDate: DateTime(2026, 11, 24),
+              doFirst: false,
+            ),
+          ),
+        );
         final command = CompleteFocusSession(
           clock: clock,
           identity: _SequentialIdentity(),
           commit: spyCommit,
+          tasks: tasks,
         );
         final task = FocusTaskLink(
           taskId: 'task-1',
@@ -229,6 +281,7 @@ void main() {
           clock: clock,
           identity: _SequentialIdentity(),
           commit: unitOfWork,
+          tasks: _FakeFocusTasks(),
         );
         final dueTimer = FocusTimer.initial().start(start, 'session-100');
 
@@ -278,6 +331,7 @@ void main() {
           clock: clock,
           identity: _SequentialIdentity(),
           commit: unitOfWork,
+          tasks: _FakeFocusTasks(),
         );
         final runningTimer = FocusTimer.initial().start(start, 'session-retry');
         final runningSnapshot = FocusTimerSnapshot(
@@ -309,6 +363,244 @@ void main() {
         final restored = (await timerStore.read()).valueOrNull;
         expect(restored!.timer.mode, FocusMode.shortBreak);
         expect(restored.timer.status, FocusTimerStatus.idle);
+      },
+    );
+
+    test(
+      'FR-014: linked completion reads task once, writes no task or task_done award',
+      () async {
+        final start = DateTime.utc(2026, 11, 24, 10);
+        final clock = _FakeClock(start.add(const Duration(minutes: 25)));
+        const codec = TaskPayloadCodec();
+        final taskRepository = DriftTaskRepository(database: db, codec: codec);
+        final task = Task.create(
+          id: 'task-1',
+          accountId: 'owner-a',
+          title: 'Original title',
+          scheduledDate: DateTime(2026, 11, 24),
+          createdAt: DateTime.utc(2026, 11, 24, 8),
+        );
+        expect(
+          (await taskRepository.applyInboundTask(task)).failureOrNull,
+          isNull,
+        );
+
+        final fakeTasks = _FakeFocusTasks(
+          taskResult: AppResult.success(
+            FocusTaskOption(
+              id: 'task-1',
+              title: 'Refreshed task title',
+              scheduledDate: DateTime(2026, 11, 24),
+              doFirst: true,
+            ),
+          ),
+        );
+        final command = CompleteFocusSession(
+          clock: clock,
+          identity: _SequentialIdentity(),
+          commit: unitOfWork,
+          tasks: fakeTasks,
+        );
+        final timer = FocusTimer.initial()
+            .linkTask(
+              FocusTaskLink.snapshot(taskId: 'task-1', title: 'Original title'),
+            )
+            .start(start, 'session-fr014');
+
+        final result = await command.execute(
+          owner: 'owner-a',
+          timer: timer,
+          isCurrentOwner: (_) => true,
+        );
+        expect(result.valueOrNull, const FocusCompletionOutcome.recorded(15));
+        expect(fakeTasks.readCalls, 1);
+
+        final sessions = await db.select(db.focusSessions).get();
+        expect(sessions.single.taskId, 'task-1');
+        expect(sessions.single.taskTitle, 'Refreshed task title');
+
+        final awards = await db.select(db.xpAwards).get();
+        expect(awards, hasLength(1));
+        expect(awards.single.source, kFocusDoneAwardSource);
+        expect(awards.where((a) => a.source != kFocusDoneAwardSource), isEmpty);
+
+        final storedTask = (await db.select(db.taskRecords).get()).single;
+        expect(storedTask.completedAt, isNull);
+        expect(storedTask.title, 'Original title');
+        expect(storedTask.updatedAt, task.updatedAt);
+      },
+    );
+  });
+
+  group('T054: CompleteFocusSession task-title refresh', () {
+    test('no task link makes zero readTask calls', () async {
+      final start = DateTime.utc(2026, 11, 24, 10);
+      final clock = _FakeClock(start.add(const Duration(minutes: 25)));
+      final spyCommit = _SpyCommit();
+      final tasks = _FakeFocusTasks();
+      final command = CompleteFocusSession(
+        clock: clock,
+        identity: _SequentialIdentity(),
+        commit: spyCommit,
+        tasks: tasks,
+      );
+
+      final timer = FocusTimer.initial().start(start, 'session-no-task');
+      final res = await command.execute(
+        owner: 'owner-a',
+        timer: timer,
+        isCurrentOwner: (_) => true,
+      );
+      expect(res.valueOrNull, const FocusCompletionOutcome.recorded(15));
+      expect(tasks.readCalls, 0);
+      expect(spyCommit.requests.single.session.taskId, isNull);
+      expect(spyCommit.requests.single.session.taskTitle, isNull);
+    });
+
+    test(
+      'refreshes title once through FocusTaskLink.snapshot when readTask returns a task',
+      () async {
+        final start = DateTime.utc(2026, 11, 24, 10);
+        final clock = _FakeClock(start.add(const Duration(minutes: 25)));
+        final spyCommit = _SpyCommit();
+        final longTitle = '  ${'b' * 2050}  ';
+        final tasks = _FakeFocusTasks(
+          taskResult: AppResult.success(
+            FocusTaskOption(
+              id: 'task-1',
+              title: longTitle,
+              scheduledDate: DateTime(2026, 11, 24),
+              doFirst: false,
+            ),
+          ),
+        );
+        final command = CompleteFocusSession(
+          clock: clock,
+          identity: _SequentialIdentity(),
+          commit: spyCommit,
+          tasks: tasks,
+        );
+
+        final timer = FocusTimer.initial()
+            .linkTask(FocusTaskLink.snapshot(taskId: 'task-1', title: 'Old'))
+            .start(start, 'session-refresh');
+        final res = await command.execute(
+          owner: 'owner-a',
+          timer: timer,
+          isCurrentOwner: (_) => true,
+        );
+        expect(res.valueOrNull, const FocusCompletionOutcome.recorded(15));
+        expect(tasks.readCalls, 1);
+        expect(tasks.readArgs.single, ('owner-a', 'task-1'));
+        expect(spyCommit.requests.single.session.taskId, 'task-1');
+        expect(spyCommit.requests.single.session.taskTitle, 'b' * 2000);
+      },
+    );
+
+    test(
+      'keeps stored snapshot when task is gone, read fails, or read throws',
+      () async {
+        final start = DateTime.utc(2026, 11, 24, 10);
+        final clock = _FakeClock(start.add(const Duration(minutes: 25)));
+        final spyCommit = _SpyCommit();
+        final tasks = _FakeFocusTasks();
+        final command = CompleteFocusSession(
+          clock: clock,
+          identity: _SequentialIdentity(),
+          commit: spyCommit,
+          tasks: tasks,
+        );
+
+        final link = FocusTaskLink.snapshot(
+          taskId: 'task-1',
+          title: 'Kept snapshot',
+        );
+        final timer = FocusTimer.initial()
+            .linkTask(link)
+            .start(start, 'session-gone');
+
+        // 1. Null (task deleted/missing).
+        tasks.taskResult = const AppResult.success(null);
+        await command.execute(
+          owner: 'owner-a',
+          timer: timer,
+          isCurrentOwner: (_) => true,
+        );
+        expect(spyCommit.requests.last.session.taskTitle, 'Kept snapshot');
+
+        // 2. AppFailure from readTask.
+        tasks.taskResult = AppResult.failure(
+          AppFailure.recoverable(
+            category: AppFailureCategory.persistence,
+            messageKey: 'tasks.read.failed',
+            occurredAt: start,
+          ),
+        );
+        await command.execute(
+          owner: 'owner-a',
+          timer: timer,
+          isCurrentOwner: (_) => true,
+        );
+        expect(spyCommit.requests.last.session.taskTitle, 'Kept snapshot');
+
+        // 3. Exception thrown by readTask.
+        tasks.throwsOnRead = true;
+        await command.execute(
+          owner: 'owner-a',
+          timer: timer,
+          isCurrentOwner: (_) => true,
+        );
+        expect(spyCommit.requests.last.session.taskTitle, 'Kept snapshot');
+        expect(tasks.readCalls, 3);
+      },
+    );
+
+    test(
+      're-checks owner after readTask and aborts with staleOwner if owner changed',
+      () async {
+        final start = DateTime.utc(2026, 11, 24, 10);
+        final clock = _FakeClock(start.add(const Duration(minutes: 25)));
+        final spyCommit = _SpyCommit();
+        final tasks = _FakeFocusTasks();
+        final completer = Completer<AppResult<FocusTaskOption?>>();
+        tasks.blockedRead = completer;
+
+        var currentOwner = 'owner-a';
+        final command = CompleteFocusSession(
+          clock: clock,
+          identity: _SequentialIdentity(),
+          commit: spyCommit,
+          tasks: tasks,
+        );
+
+        final timer = FocusTimer.initial()
+            .linkTask(FocusTaskLink.snapshot(taskId: 'task-1', title: 'Old'))
+            .start(start, 'session-race');
+        final pending = command.execute(
+          owner: 'owner-a',
+          timer: timer,
+          isCurrentOwner: (id) => id == currentOwner,
+        );
+
+        currentOwner = 'owner-b';
+        completer.complete(
+          AppResult.success(
+            FocusTaskOption(
+              id: 'task-1',
+              title: 'Updated',
+              scheduledDate: DateTime(2026, 11, 24),
+              doFirst: false,
+            ),
+          ),
+        );
+
+        final result = await pending;
+        expect(
+          result.failureOrNull?.category,
+          AppFailureCategory.authorization,
+        );
+        expect(result.failureOrNull?.messageKey, 'focus.complete.stale_owner');
+        expect(spyCommit.requests, isEmpty);
       },
     );
   });

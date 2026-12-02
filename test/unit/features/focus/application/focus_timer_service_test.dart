@@ -10,12 +10,14 @@ import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
 import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
 import 'package:namma_project/features/focus/domain/focus_lengths.dart';
 import 'package:namma_project/features/focus/domain/focus_mode.dart';
 import 'package:namma_project/features/focus/domain/focus_session.dart';
+import 'package:namma_project/features/focus/domain/focus_task_link.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
 
 class _FakeSessionPort implements CloudSessionPort {
@@ -210,6 +212,24 @@ class _FakeChime implements FocusChimePort {
   }
 }
 
+class _FakeTasksPort implements FocusTasksPort {
+  final Map<String, FocusTaskOption> byId = {};
+  int readCalls = 0;
+
+  @override
+  Stream<List<FocusTaskOption>> watchOpenTasks(String owner) =>
+      Stream<List<FocusTaskOption>>.value(const []);
+
+  @override
+  Future<AppResult<FocusTaskOption?>> readTask(
+    String owner,
+    String taskId,
+  ) async {
+    readCalls++;
+    return AppResult.success(byId[taskId]);
+  }
+}
+
 /// T029: FocusTimerService orchestration, owner scope, restore, queue,
 /// end timer, live vs silent completions, and chime.
 void main() {
@@ -222,6 +242,7 @@ void main() {
     PreferenceFocusTimerStore store,
     _FakeCommitPort commit,
     _FakeChime chime,
+    _FakeTasksPort tasks,
     FocusTimerService service,
   })
   createHarness({FakeAsync? async}) {
@@ -231,6 +252,7 @@ void main() {
     final store = PreferenceFocusTimerStore(prefs);
     final commit = _FakeCommitPort(store);
     final chime = _FakeChime();
+    final tasks = _FakeTasksPort();
     final service = FocusTimerService(
       session: session,
       stateStore: store,
@@ -238,6 +260,7 @@ void main() {
         clock: clock,
         identity: _FakeIdentity(),
         commit: commit,
+        tasks: tasks,
       ),
       clock: clock,
       identity: _FakeIdentity(),
@@ -250,6 +273,7 @@ void main() {
       store: store,
       commit: commit,
       chime: chime,
+      tasks: tasks,
       service: service,
     );
   }
@@ -1065,6 +1089,7 @@ void main() {
             clock: clock,
             identity: _FakeIdentity(),
             commit: commit,
+            tasks: _FakeTasksPort(),
           ),
           clock: clock,
           identity: _FakeIdentity(),
@@ -2025,6 +2050,250 @@ void main() {
           );
           async.flushMicrotasks();
           expect(events, isEmpty);
+
+          eSub.cancel();
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
+      },
+    );
+  });
+
+  group('T054: linkTask', () {
+    FocusTaskOption option(String id, String title) => FocusTaskOption(
+      id: id,
+      title: title,
+      scheduledDate: DateTime(2026, 11, 24),
+      doFirst: false,
+    );
+
+    test(
+      'ignores loading, failed, disposed and stale-generation calls; equal link saves and emits nothing',
+      () async {
+        final h = createHarness();
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        final taskA = option('task-a', 'Write docs');
+
+        // Loading before sign-in -> ignored.
+        await h.service.linkTask(taskA);
+        expect(h.prefs.timerSaves, 0);
+        expect(h.service.current.timer.taskLink, isNull);
+
+        // Failed load -> ignored.
+        h.prefs.failReads = true;
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+        await h.service.linkTask(taskA);
+        expect(h.prefs.timerSaves, 0);
+
+        // Retry succeeds -> ready.
+        h.prefs.failReads = false;
+        await h.service.retry();
+        await flush();
+
+        final views = <FocusTimerView>[];
+        final events = <FocusEvent>[];
+        final vSub = h.service.state.listen(views.add);
+        final eSub = h.service.events.listen(events.add);
+        addTearDown(() async {
+          await vSub.cancel();
+          await eSub.cancel();
+        });
+
+        // Equal null link -> saves and emits nothing.
+        await h.service.linkTask(null);
+        expect(h.prefs.timerSaves, 0);
+        expect(views, isEmpty);
+
+        // Link task A -> saves once, emits once, no events, no chime.
+        await h.service.linkTask(taskA);
+        await flush();
+        expect(h.prefs.timerSaves, 1);
+        expect(views, hasLength(1));
+        expect(
+          views.single.timer.taskLink,
+          FocusTaskLink.snapshot(taskId: 'task-a', title: 'Write docs'),
+        );
+        expect(events, isEmpty);
+        expect(h.chime.plays, 0);
+
+        // Linking same task (even with surrounding whitespace) -> no save, no emit.
+        views.clear();
+        await h.service.linkTask(option('task-a', '  Write docs  '));
+        expect(h.prefs.timerSaves, 1);
+        expect(views, isEmpty);
+
+        // Generation change before queued linkTask finishes -> dropped.
+        final blockedSave = Completer<AppResult<void>>();
+        h.prefs.blockedSave = blockedSave;
+        final pendingLink = h.service.linkTask(option('task-b', 'Other'));
+        await flush();
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-b',
+          ),
+        );
+        blockedSave.complete(const AppResult.success(null));
+        await pendingLink;
+        await flush();
+        expect(h.service.current.owner, 'owner-b');
+        expect(h.service.current.timer.taskLink, isNull);
+
+        // Dispose -> ignored.
+        await h.service.dispose();
+        await h.service.linkTask(taskA);
+      },
+    );
+
+    test(
+      'linkTask never resets or re-arms running timer, survives mode changes, can change/clear before end, and records final link',
+      () {
+        fakeAsync((async) {
+          final h = createHarness(async: async);
+          final events = <FocusEvent>[];
+          final eSub = h.service.events.listen(events.add);
+
+          final taskA = option('task-a', 'First task');
+          final taskB = option('task-b', 'Second task');
+          h.tasks.byId['task-a'] = taskA;
+          h.tasks.byId['task-b'] = option('task-b', 'Second task renamed');
+
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+
+          // Link while idle, switch modes, start running.
+          h.service.linkTask(taskA);
+          h.service.selectMode(FocusMode.shortBreak);
+          h.service.selectMode(FocusMode.focus);
+          h.service.start();
+          async.flushMicrotasks();
+          final plannedEnd = h.service.current.timer.plannedEndUtc!;
+          final sessionId = h.service.current.timer.sessionId!;
+          expect(h.service.current.timer.taskLink?.taskId, 'task-a');
+
+          // Advance 10 min, change link to task B while running -> timer untouched.
+          events.clear();
+          async.elapse(const Duration(minutes: 10));
+          h.service.linkTask(taskB);
+          async.flushMicrotasks();
+          expect(h.service.current.timer.status, FocusTimerStatus.running);
+          expect(h.service.current.timer.plannedEndUtc, plannedEnd);
+          expect(h.service.current.timer.sessionId, sessionId);
+          expect(h.service.current.timer.taskLink?.taskId, 'task-b');
+          expect(events, isEmpty);
+          expect(h.chime.plays, 0);
+
+          // Advance remaining 15 min -> completes on schedule with task B refreshed title.
+          async.elapse(const Duration(minutes: 15));
+          expect(h.commit.requests, hasLength(1));
+          expect(h.commit.requests.single.session.taskId, 'task-b');
+          expect(
+            h.commit.requests.single.session.taskTitle,
+            'Second task renamed',
+          );
+          expect(events, const [FocusEvent.completed(15, FocusMode.focus)]);
+          expect(h.chime.plays, 1);
+
+          // Start another run with link, then clear before completion -> recorded with null task.
+          events.clear();
+          h.service.selectMode(FocusMode.focus);
+          h.service.start();
+          async.flushMicrotasks();
+          async.elapse(const Duration(minutes: 5));
+          h.service.linkTask(null);
+          async.flushMicrotasks();
+          expect(h.service.current.timer.taskLink, isNull);
+
+          async.elapse(const Duration(minutes: 20));
+          expect(h.commit.requests, hasLength(2));
+          expect(h.commit.requests.last.session.taskId, isNull);
+          expect(h.commit.requests.last.session.taskTitle, isNull);
+
+          eSub.cancel();
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
+      },
+    );
+
+    test(
+      'linkTask on an already-due running timer completes first with OLD link, then applies NEW link to next state',
+      () {
+        fakeAsync((async) {
+          final h = createHarness(async: async);
+          final events = <FocusEvent>[];
+          final eSub = h.service.events.listen(events.add);
+
+          final taskA = option('task-a', 'Old linked task');
+          final taskB = option('task-b', 'Next linked task');
+          h.tasks.byId['task-a'] = taskA;
+          h.tasks.byId['task-b'] = taskB;
+
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+
+          h.service.linkTask(taskA);
+          h.service.start();
+          async.flushMicrotasks();
+
+          // Jump past plannedEndUtc (within 5s live window) without letting timer fire yet.
+          h.clock.shift(const Duration(minutes: 25, seconds: 2));
+          h.service.linkTask(taskB);
+          async.flushMicrotasks();
+
+          expect(h.commit.requests, hasLength(1));
+          expect(h.commit.requests.single.session.taskId, 'task-a');
+          expect(h.commit.requests.single.session.taskTitle, 'Old linked task');
+          expect(events, const [FocusEvent.completed(15, FocusMode.focus)]);
+          expect(h.chime.plays, 1);
+
+          expect(h.service.current.timer.mode, FocusMode.shortBreak);
+          expect(h.service.current.timer.status, FocusTimerStatus.idle);
+          expect(
+            h.service.current.timer.taskLink,
+            FocusTaskLink.snapshot(taskId: 'task-b', title: 'Next linked task'),
+          );
+          final storedSnap = PreferenceFocusTimerStore.decodeSnapshot(
+            h.prefs.saved[PreferenceFocusTimerStore.timerKey]!,
+          );
+          expect(storedSnap?.timer.taskLink?.taskId, 'task-b');
+
+          // Failed completion on a due timer keeps saveFailed=true and old link for retry.
+          events.clear();
+          h.chime.plays = 0;
+          h.service.selectMode(FocusMode.focus);
+          h.commit.failCommit = true;
+          h.service.start();
+          async.flushMicrotasks();
+          h.clock.shift(const Duration(minutes: 25, seconds: 2));
+          h.service.linkTask(null);
+          async.flushMicrotasks();
+
+          expect(h.service.current.saveFailed, isTrue);
+          expect(h.service.current.timer.status, FocusTimerStatus.running);
+          expect(h.service.current.timer.taskLink?.taskId, 'task-b');
 
           eSub.cancel();
           h.service.dispose();

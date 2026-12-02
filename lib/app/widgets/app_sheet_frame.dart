@@ -12,12 +12,16 @@ import 'app_notice.dart';
 import 'app_sheet_host.dart';
 import 'app_sheets.dart';
 
-/// The chrome every form sheet shares: the title and a × button on top (with a
-/// drag handle you can pull down when it is a bottom sheet), the scrolling
-/// [body], and the [footer] under a hairline. Esc, the × button, the back
-/// gesture and a pull down all call [onRequestClose]; the sheet decides
-/// whether to close at once or ask first. [canPop] says whether the route may
-/// close without asking.
+/// The chrome every form or picker sheet shares: the title and a × button on
+/// top (with a drag handle you can pull down when it is a bottom sheet), the
+/// scrolling [body], and an optional [footer] under a hairline. Esc, the ×
+/// button, the back gesture and a pull down all call [onRequestClose]; the
+/// sheet decides whether to close at once or ask first. [canPop] says whether
+/// the route may close without asking.
+///
+/// Set [sizeToContent] to hug the height of [body] up to the ambient bounds
+/// instead of filling all available height. Pass [bodyPadding] to override the
+/// default scroll padding.
 class AppSheetFrame extends StatefulWidget {
   const AppSheetFrame({
     super.key,
@@ -27,7 +31,9 @@ class AppSheetFrame extends StatefulWidget {
     required this.onRequestClose,
     required this.canPop,
     required this.body,
-    required this.footer,
+    this.footer,
+    this.bodyPadding,
+    this.sizeToContent = false,
     this.closeKey,
     this.sheetKey,
   });
@@ -38,7 +44,9 @@ class AppSheetFrame extends StatefulWidget {
   final VoidCallback onRequestClose;
   final bool canPop;
   final Widget body;
-  final Widget footer;
+  final Widget? footer;
+  final EdgeInsetsGeometry? bodyPadding;
+  final bool sizeToContent;
   final Key? closeKey;
 
   /// The key of the sheet's semantics container (the one tests look for).
@@ -69,27 +77,35 @@ class _AppSheetFrameState extends State<AppSheetFrame> {
           explicitChildNodes: true,
           label: widget.title,
           child: Column(
+            mainAxisSize: widget.sizeToContent
+                ? MainAxisSize.min
+                : MainAxisSize.max,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _header(context),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.s5,
-                    AppSpacing.s2,
-                    AppSpacing.s5,
-                    AppSpacing.s4,
-                  ),
+              _bodyWrapper(
+                SingleChildScrollView(
+                  padding:
+                      widget.bodyPadding ??
+                      const EdgeInsets.fromLTRB(
+                        AppSpacing.s5,
+                        AppSpacing.s2,
+                        AppSpacing.s5,
+                        AppSpacing.s4,
+                      ),
                   child: widget.body,
                 ),
               ),
-              widget.footer,
+              if (widget.footer != null) widget.footer!,
             ],
           ),
         ),
       ),
     );
   }
+
+  Widget _bodyWrapper(Widget child) =>
+      widget.sizeToContent ? Flexible(child: child) : Expanded(child: child);
 
   Widget _header(BuildContext context) {
     final colors = AppColors.of(context);
@@ -141,6 +157,7 @@ class _AppSheetFrameState extends State<AppSheetFrame> {
         }
       },
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           const Padding(
             padding: EdgeInsets.only(top: AppSpacing.s2),

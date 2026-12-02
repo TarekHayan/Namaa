@@ -62,12 +62,13 @@ Future<T?> showAppDialog<T>({
 /// needs explicitly. Build its content with [AppFormSheet].
 Future<T?> showAppAdaptiveSheet<T>(
   BuildContext context,
-  WidgetBuilder builder,
-) => AppLayout.isWide(context)
+  WidgetBuilder builder, {
+  double dialogMaxWidth = AppLayout.dialogMaxWidth,
+}) => AppLayout.isWide(context)
     ? showAppDialog<T>(
         context: context,
         builder: builder,
-        maxWidth: AppLayout.dialogMaxWidth,
+        maxWidth: dialogMaxWidth,
         inset: AppLayout.dialogInset,
       )
     : showAppBottomSheet<T>(

@@ -12,6 +12,9 @@ abstract final class AppRadii {
   /// Navigation items, buttons, inputs, chips' inner tray.
   static const double md = 12;
 
+  /// Picker rows, select fields, and empty-state tiles.
+  static const double mdLg = 14;
+
   /// Cards and rows.
   static const double lg = 16;
 
@@ -23,6 +26,7 @@ abstract final class AppRadii {
 
   static const BorderRadius smAll = BorderRadius.all(Radius.circular(sm));
   static const BorderRadius mdAll = BorderRadius.all(Radius.circular(md));
+  static const BorderRadius mdLgAll = BorderRadius.all(Radius.circular(mdLg));
   static const BorderRadius lgAll = BorderRadius.all(Radius.circular(lg));
   static const BorderRadius xlAll = BorderRadius.all(Radius.circular(xl));
   static const BorderRadius fullAll = BorderRadius.all(Radius.circular(full));
@@ -253,4 +257,25 @@ abstract final class AppSizes {
   static const double focusNudgeButtonSize = 56;
   static const double focusSecondaryButtonPaddingH = 14;
   static const double focusPausedPillMinHeight = 32;
+  static const double focusTaskLineGap = 6;
+
+  /// Read-only select field dimensions (the Focus task selector).
+  static const double selectFieldMinHeight = 56;
+  static const double selectFieldPaddingH = 14;
+  static const double selectFieldIconGap = 10;
+  static const double selectFieldChevron = 18;
+
+  /// Single-choice radio row dimensions (the Focus task picker rows).
+  static const double radioRowMinHeight = 60;
+  static const double radioRowPaddingV = 6;
+  static const double radioRowPaddingH = 12;
+  static const double radioRowMetaGap = 2;
+  static const double radioRing = 24;
+  static const double radioRingStroke = 2;
+  static const double radioCheck = 14;
+
+  /// Picker sheet list top padding and empty-state tile dimensions.
+  static const double pickerListTop = 4;
+  static const double pickerEmptyTile = 44;
+  static const double pickerEmptyIcon = 22;
 }

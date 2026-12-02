@@ -1,8 +1,10 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_menu_design.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
@@ -13,6 +15,7 @@ import 'package:namma_project/app/widgets/app_filter_chip.dart';
 import 'package:namma_project/app/widgets/app_ink_surface.dart';
 import 'package:namma_project/app/widgets/app_key_cap.dart';
 import 'package:namma_project/app/widgets/app_menu_button.dart';
+import 'package:namma_project/app/widgets/app_radio_row.dart';
 import 'package:namma_project/app/widgets/app_segmented_control.dart';
 import 'package:namma_project/app/widgets/app_surface_icon_button.dart';
 
@@ -635,6 +638,183 @@ void main() {
           horizontal: AppSizes.focusSecondaryButtonPaddingH,
         ),
       );
+    });
+  });
+
+  group('AppRadioRow', () {
+    for (final (name, direction) in kSharedMatrix) {
+      testWidgets('selected, unselected, muted, meta, and semantics ($name)', (
+        tester,
+      ) async {
+        final colors = AppColors.home;
+        var tapped = '';
+        final semantics = tester.ensureSemantics();
+        try {
+          await pumpShared(
+            tester,
+            Column(
+              children: [
+                AppRadioRow(
+                  key: const Key('muted_row'),
+                  title: 'No task',
+                  selected: false,
+                  muted: true,
+                  onTap: () => tapped = 'muted',
+                ),
+                AppRadioRow(
+                  key: const Key('selected_row'),
+                  title: 'Review Focus spec',
+                  meta: '10:00 · Do first',
+                  selected: true,
+                  onTap: () => tapped = 'selected',
+                ),
+                AppRadioRow(
+                  key: const Key('unselected_row'),
+                  title: 'Call friend',
+                  meta: 'Tomorrow',
+                  selected: false,
+                  onTap: () => tapped = 'unselected',
+                ),
+              ],
+            ),
+            direction: direction,
+          );
+
+          expect(
+            tester.getSize(find.byKey(const Key('muted_row'))).height,
+            greaterThanOrEqualTo(60),
+          );
+          expect(
+            tester.getSize(find.byKey(const Key('selected_row'))).height,
+            greaterThanOrEqualTo(60),
+          );
+
+          final selectedBox =
+              tester
+                      .widget<DecoratedBox>(
+                        find
+                            .descendant(
+                              of: find.byKey(const Key('selected_row')),
+                              matching: find.byType(DecoratedBox),
+                            )
+                            .first,
+                      )
+                      .decoration
+                  as BoxDecoration;
+          expect(selectedBox.color, colors.accentSoft);
+          expect(selectedBox.borderRadius, BorderRadius.circular(14));
+
+          final selectedTitle = tester.widget<Text>(
+            find.text('Review Focus spec'),
+          );
+          expect(selectedTitle.style!.fontWeight, FontWeight.w700);
+          expect(selectedTitle.style!.color, colors.textPrimary);
+          expect(selectedTitle.maxLines, isNull);
+          expect(selectedTitle.overflow, isNull);
+
+          final selectedMeta = tester.widget<Text>(
+            find.text('10:00 · Do first'),
+          );
+          expect(selectedMeta.style!.color, colors.textSecondary);
+          expect(
+            tester.getTopLeft(find.text('10:00 · Do first')).dy -
+                tester.getBottomLeft(find.text('Review Focus spec')).dy,
+            closeTo(2, 0.5),
+          );
+
+          final mutedTitle = tester.widget<Text>(find.text('No task'));
+          expect(mutedTitle.style!.fontWeight, FontWeight.w500);
+          expect(mutedTitle.style!.color, colors.textSecondary);
+
+          final unselectedTitle = tester.widget<Text>(find.text('Call friend'));
+          expect(unselectedTitle.style!.fontWeight, FontWeight.w500);
+          expect(unselectedTitle.style!.color, colors.textPrimary);
+
+          // Checkmark icon present only in selected row.
+          expect(
+            find.descendant(
+              of: find.byKey(const Key('selected_row')),
+              matching: find.byIcon(AppIcons.check),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: find.byKey(const Key('unselected_row')),
+              matching: find.byIcon(AppIcons.check),
+            ),
+            findsNothing,
+          );
+
+          final selectedSem = tester.getSemantics(
+            find.byKey(const Key('selected_row')),
+          );
+          expect(
+            selectedSem.flagsCollection.isInMutuallyExclusiveGroup,
+            isTrue,
+          );
+          expect(selectedSem.flagsCollection.isChecked, ui.CheckedState.isTrue);
+          expect(selectedSem.label, contains('Review Focus spec'));
+          expect(selectedSem.label, contains('10:00 · Do first'));
+
+          final unselectedSem = tester.getSemantics(
+            find.byKey(const Key('unselected_row')),
+          );
+          expect(
+            unselectedSem.flagsCollection.isInMutuallyExclusiveGroup,
+            isTrue,
+          );
+          expect(
+            unselectedSem.flagsCollection.isChecked,
+            ui.CheckedState.isFalse,
+          );
+
+          await tester.tap(find.byKey(const Key('unselected_row')));
+          expect(tapped, 'unselected');
+
+          // Keyboard focus ring.
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          final focusedBox =
+              tester
+                      .widget<DecoratedBox>(
+                        find
+                            .descendant(
+                              of: find.byKey(const Key('muted_row')),
+                              matching: find.byType(DecoratedBox),
+                            )
+                            .first,
+                      )
+                      .decoration
+                  as BoxDecoration;
+          expect(focusedBox.boxShadow, colors.focusRing);
+        } finally {
+          semantics.dispose();
+        }
+      });
+    }
+
+    testWidgets('wraps long titles cleanly at 200% text on narrow widths', (
+      tester,
+    ) async {
+      await pumpShared(
+        tester,
+        SizedBox(
+          width: 296,
+          child: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: AppRadioRow(
+              title:
+                  'A very long task title that must wrap onto multiple lines cleanly without clipping',
+              meta: 'Tomorrow · Do first',
+              selected: true,
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
     });
   });
 }

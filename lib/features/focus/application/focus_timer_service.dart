@@ -5,9 +5,11 @@ import 'package:namma_project/features/focus/application/complete_focus_session.
 import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
 import 'package:namma_project/features/focus/domain/focus_lengths.dart';
 import 'package:namma_project/features/focus/domain/focus_mode.dart';
+import 'package:namma_project/features/focus/domain/focus_task_link.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
 
 /// Load state of the device timer snapshot for the active owner.
@@ -286,6 +288,46 @@ final class FocusTimerService {
 
   Future<void> skip() =>
       _applyControl((timer, _) => timer.skip(), announceModeChange: true);
+
+  /// Sets or clears the linked task without touching the running countdown,
+  /// end timer, chime, or event stream. If a running timer is already due,
+  /// completes that run with its existing link first, then links the next state.
+  Future<void> linkTask(FocusTaskOption? task) {
+    final nextLink = task == null
+        ? null
+        : FocusTaskLink.snapshot(taskId: task.id, title: task.title);
+    final gen = _generation;
+    return _enqueue(() async {
+      final owner = _owner;
+      if (_disposed ||
+          gen != _generation ||
+          owner == null ||
+          _current.loadStatus != FocusTimerLoadStatus.ready) {
+        return;
+      }
+      final timer = _current.timer;
+      final now = _clock.nowUtc();
+      if (timer.isDue(now)) {
+        await _completeDueRunning(
+          gen: gen,
+          owner: owner,
+          timer: timer,
+          chimeMuted: _current.chimeMuted,
+          now: now,
+          liveEligible: true,
+        );
+        if (_disposed || gen != _generation || _current.saveFailed) return;
+      }
+      final currentTimer = _current.timer;
+      final linked = currentTimer.linkTask(nextLink);
+      if (identical(linked, currentTimer) || linked == currentTimer) {
+        return;
+      }
+      await _stateStore.save(FocusTimerSnapshot(owner: owner, timer: linked));
+      if (_disposed || gen != _generation) return;
+      _publishView(_current.copyWith(timer: linked, saveFailed: false));
+    });
+  }
 
   Future<void> _applyControl(
     FocusTimer? Function(FocusTimer timer, DateTime now) transition, {

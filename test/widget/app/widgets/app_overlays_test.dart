@@ -6,6 +6,8 @@ import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_confirmation.dart';
+import 'package:namma_project/app/widgets/app_sheet_frame.dart';
+import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/app/widgets/app_sheets.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
 
@@ -515,5 +517,81 @@ void main() {
       toast.show('ignored');
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group('AppSheetFrame optional footer, bodyPadding, and sizeToContent', () {
+    testWidgets(
+      'omits footer when null and sizes to content when sizeToContent is true',
+      (tester) async {
+        var closed = 0;
+        await pumpShared(
+          tester,
+          SizedBox(
+            width: 400,
+            height: 700,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: AppSheetPanel(
+                key: const Key('content_panel'),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 600),
+                  child: AppSheetFrame(
+                    sheetKey: const Key('content_sheet'),
+                    closeKey: const Key('content_close'),
+                    title: 'Picker',
+                    closeLabel: 'Close',
+                    placement: AppSheetPlacement.bottomSheet,
+                    onRequestClose: () => closed++,
+                    canPop: true,
+                    sizeToContent: true,
+                    bodyPadding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                    body: const SizedBox(
+                      height: 120,
+                      child: Text('short list'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final panelSize = tester.getSize(
+          find.byKey(const Key('content_panel')),
+        );
+        expect(panelSize.height, lessThan(300));
+        expect(find.text('short list'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('content_close')));
+        expect(closed, 1);
+      },
+    );
+
+    testWidgets(
+      'default AppSheetFrame still fills available height and renders footer',
+      (tester) async {
+        await pumpShared(
+          tester,
+          SizedBox(
+            width: 400,
+            height: 500,
+            child: AppSheetPanel(
+              key: const Key('full_panel'),
+              child: AppSheetFrame(
+                title: 'Full',
+                closeLabel: 'Close',
+                placement: AppSheetPlacement.dialog,
+                onRequestClose: () {},
+                canPop: true,
+                body: const SizedBox(height: 80, child: Text('body')),
+                footer: const Text('footer'),
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.getSize(find.byKey(const Key('full_panel'))).height, 500);
+        expect(find.text('footer'), findsOneWidget);
+      },
+    );
   });
 }

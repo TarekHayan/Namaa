@@ -1333,5 +1333,13 @@
   "focusAnnounceModeChanged": "تم اختيار {mode, select, focus{التركيز} shortBreak{الاستراحة القصيرة} other{الاستراحة الطويلة}}، {minutes, plural, zero{{minutes} دقيقة} one{دقيقة واحدة} two{دقيقتان} few{{minutes} دقائق} many{{minutes} دقيقة} other{{minutes} دقيقة}}",
   "@focusAnnounceModeChanged": {
     "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
-  }
+  },
+  "focusTaskLabel": "المهمة المرتبطة",
+  "focusNoTask": "بدون مهمة",
+  "focusNoOpenTasks": "لا مهام مفتوحة",
+  "focusNoOpenTasksHint": "أضف مهمة من «المهام» وستظهر هنا لتربطها بجلسة التركيز.",
+  "focusTaskPickerTitle": "اختيار مهمة",
+  "focusClose": "إغلاق",
+  "focusTaskToday": "اليوم",
+  "focusTaskTomorrow": "غدًا"
 }

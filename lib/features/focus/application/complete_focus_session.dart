@@ -3,9 +3,11 @@ import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
 import 'package:namma_project/features/focus/domain/focus_mode.dart';
 import 'package:namma_project/features/focus/domain/focus_session.dart';
+import 'package:namma_project/features/focus/domain/focus_task_link.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
 
 /// Records one due focus run at its own planned end instant and advances the
@@ -15,13 +17,16 @@ final class CompleteFocusSession {
     required FocusClockPort clock,
     required FocusIdentityPort identity,
     required FocusCompletionCommitPort commit,
+    required FocusTasksPort tasks,
   }) : _clock = clock,
        _identity = identity,
-       _commit = commit;
+       _commit = commit,
+       _tasks = tasks;
 
   final FocusClockPort _clock;
   final FocusIdentityPort _identity;
   final FocusCompletionCommitPort _commit;
+  final FocusTasksPort _tasks;
 
   /// Completes [timer] for [owner] if [owner] is still current and [timer] is
   /// a due focus run at `clock.nowUtc()`. Returns `null` when nothing is due.
@@ -29,31 +34,51 @@ final class CompleteFocusSession {
     required String owner,
     required FocusTimer timer,
     required bool Function(String owner) isCurrentOwner,
-  }) {
+  }) async {
     final now = _clock.nowUtc();
     if (owner.trim().isEmpty || !isCurrentOwner(owner)) {
-      return Future<AppResult<FocusCompletionOutcome?>>.value(
-        AppResult.failure(
-          AppFailure.blocking(
-            category: AppFailureCategory.authorization,
-            messageKey: 'focus.complete.stale_owner',
-            occurredAt: now,
-          ),
+      return AppResult.failure(
+        AppFailure.blocking(
+          category: AppFailureCategory.authorization,
+          messageKey: 'focus.complete.stale_owner',
+          occurredAt: now,
         ),
       );
     }
 
     if (timer.mode != FocusMode.focus) {
-      return Future<AppResult<FocusCompletionOutcome?>>.value(
-        const AppResult.success(null),
-      );
+      return const AppResult.success(null);
     }
 
     final (nextTimer, completion) = timer.completeAt(now);
     if (completion == null) {
-      return Future<AppResult<FocusCompletionOutcome?>>.value(
-        const AppResult.success(null),
-      );
+      return const AppResult.success(null);
+    }
+
+    final taskLink = completion.taskLink;
+    String? resolvedTitle = taskLink?.titleSnapshot;
+    if (taskLink != null) {
+      try {
+        final taskResult = await _tasks.readTask(owner, taskLink.taskId);
+        final freshTask = taskResult.valueOrNull;
+        if (freshTask != null) {
+          resolvedTitle = FocusTaskLink.snapshot(
+            taskId: taskLink.taskId,
+            title: freshTask.title,
+          ).titleSnapshot;
+        }
+      } catch (_) {
+        // A Tasks read never blocks or fails session recording (FR-014).
+      }
+      if (!isCurrentOwner(owner)) {
+        return AppResult.failure(
+          AppFailure.blocking(
+            category: AppFailureCategory.authorization,
+            messageKey: 'focus.complete.stale_owner',
+            occurredAt: _clock.nowUtc(),
+          ),
+        );
+      }
     }
 
     final completedAt = completion.completedAtUtc;
@@ -61,8 +86,8 @@ final class CompleteFocusSession {
       accountId: owner,
       sessionId: completion.sessionId,
       durationMinutes: completion.durationMinutes,
-      taskId: completion.taskLink?.taskId,
-      taskTitle: completion.taskLink?.titleSnapshot,
+      taskId: taskLink?.taskId,
+      taskTitle: resolvedTitle,
       completedAtUtc: completedAt,
       localDate: _clock.localDateAt(completedAt),
       localOffsetMinutes: _clock.localOffsetMinutesAt(completedAt),

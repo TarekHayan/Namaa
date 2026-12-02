@@ -388,6 +388,23 @@ final class FocusTimer {
     );
   }
 
+  /// Replaces [taskLink] with [link] (or clears it when `null`) without
+  /// changing status, mode, lengths, preset, remaining, planned end, or
+  /// session ID. Returns `this` when [link] equals [taskLink].
+  FocusTimer linkTask(FocusTaskLink? link) {
+    if (link == taskLink) return this;
+    return FocusTimer(
+      mode: mode,
+      preset: preset,
+      lengths: lengths,
+      status: status,
+      plannedEndUtc: plannedEndUtc,
+      remaining: remaining,
+      sessionId: sessionId,
+      taskLink: link,
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       other is FocusTimer &&

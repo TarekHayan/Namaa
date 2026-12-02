@@ -60,7 +60,9 @@ Stream<List<FocusTaskOption>> watchOpenTasks(owner)   // not completed, not dele
 Future<AppResult<FocusTaskOption?>> readTask(owner, taskId)   // null when deleted or missing
 ```
 
-Implemented by `TasksFocusAdapter` over `TaskRepository` (Tasks application). It has no write method (FR-014).
+`FocusTaskOption`: `id`, `title`, `scheduledDate` (the local day), `scheduledTime` (or null) and `doFirst` (the «افعل أولاً» quadrant). The extra fields feed the picker's meta line (owner decision 2026-12-02, see focus-ui.md).
+
+Implemented by `TasksFocusAdapter` over `TaskRepository` (Tasks application). It has no write method (FR-014). In a debug preview run, `FocusPreviewTasks` (composition) reads the Tasks preview owner's tasks for the Focus preview owner.
 
 ### `FocusAlertPort` (device notification, FR-021)
 
@@ -109,6 +111,7 @@ Stream<FocusEvent> get events           // completed(xp, mode), modeChanged(mode
 
 `FocusTimerView`: the `FocusTimer` value, the owner, `chimeMuted`, `floatingTimer`, `lengths` and `canNudgeUp(now)` / `canNudgeDown(now)`. The nudge checks take the current instant: for a running timer the remaining time changes as time passes, and the view is emitted on transitions only, so the page asks again on each countdown tick.
 
+- **Task link** (`linkTask`). It never changes the timer. Linking the task that is already linked (same ID and title) saves and emits nothing. On a running timer that is already due it completes the run first, as the controls do, then links on the next state. The page disables the field at 00:00 and after a failed save.
 - **Controls** (`reset`, `skip`, `selectMode`, `selectPreset`, `nudge`). A control that changes nothing (the same value, or a refused nudge) saves and emits nothing. A control on a running timer that is already due is not applied: the run is completed first, as `pause()` does, because a focus that reached zero is always recorded (FR-008). The page disables these controls at 00:00 and after a failed save, as the canvas does. A nudge while running re-arms the end timer; the others cancel it. Only an applied `selectMode` or `skip` that changes the mode sends `modeChanged`, which the page announces («تم اختيار الاستراحة القصيرة، 5 دقائق»); completions, restores and the other controls never send it.
 
 Behavior:
@@ -126,7 +129,7 @@ Behavior:
 ### `CompleteFocusSession(owner, timer, completedAt)`
 
 1. Check the owner is current and the run is a due focus run with a session ID.
-2. Resolve the task title: `FocusTasksPort.readTask`; keep the snapshot when the task is gone.
+2. Resolve the task title: `FocusTasksPort.readTask`; keep the snapshot when the task is gone or the read fails (a Tasks read never blocks recording).
 3. Build the `FocusSession` (length = the focus length; `localDate` and `localOffsetMinutes` from `FocusClockPort` at `completedAt`).
 4. `FocusCompletionCommitPort.commit` with the next timer state (short break, idle).
 5. Return `recorded(xp)` or `alreadyRecorded(xp)`, or a typed failure (`staleOwner`, `persistence`). On failure the timer state is not advanced, so the next restore retries.

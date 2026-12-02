@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../application/focus_tasks_port.dart';
 import '../domain/focus_lengths.dart';
 import '../domain/focus_mode.dart';
 import '../domain/focus_timer.dart';
@@ -15,12 +16,14 @@ final class FocusState {
     required this.timer,
     required this.chimeMuted,
     this.saveFailed = false,
+    this.openTasks = const [],
   });
 
   final FocusLoadStatus loadStatus;
   final FocusTimer timer;
   final bool chimeMuted;
   final bool saveFailed;
+  final List<FocusTaskOption> openTasks;
 
   bool _controlsEnabled(DateTime now) =>
       loadStatus == FocusLoadStatus.ready && !saveFailed && !timer.isDue(now);
@@ -54,16 +57,21 @@ final class FocusState {
       canSelectPreset(now) &&
       (preset.lengths != null || timer.preset == preset);
 
+  /// Whether opening the task picker / linking a task is enabled at [now].
+  bool canLinkTask(DateTime now) => _controlsEnabled(now);
+
   FocusState copyWith({
     FocusLoadStatus? loadStatus,
     FocusTimer? timer,
     bool? chimeMuted,
     bool? saveFailed,
+    List<FocusTaskOption>? openTasks,
   }) => FocusState(
     loadStatus: loadStatus ?? this.loadStatus,
     timer: timer ?? this.timer,
     chimeMuted: chimeMuted ?? this.chimeMuted,
     saveFailed: saveFailed ?? this.saveFailed,
+    openTasks: openTasks ?? this.openTasks,
   );
 
   @override
@@ -73,10 +81,17 @@ final class FocusState {
           other.loadStatus == loadStatus &&
           other.timer == timer &&
           other.chimeMuted == chimeMuted &&
-          other.saveFailed == saveFailed;
+          other.saveFailed == saveFailed &&
+          listEquals(other.openTasks, openTasks);
 
   @override
-  int get hashCode => Object.hash(loadStatus, timer, chimeMuted, saveFailed);
+  int get hashCode => Object.hash(
+    loadStatus,
+    timer,
+    chimeMuted,
+    saveFailed,
+    Object.hashAll(openTasks),
+  );
 }
 
 /// One-shot UI feedback and accessibility announcements emitted by [FocusCubit].

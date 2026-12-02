@@ -5769,6 +5769,54 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'{mode, select, focus{Focus} shortBreak{Short break} other{Long break}} selected, {minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
   String focusAnnounceModeChanged(String mode, int minutes);
+
+  /// No description provided for @focusTaskLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked task'**
+  String get focusTaskLabel;
+
+  /// No description provided for @focusNoTask.
+  ///
+  /// In en, this message translates to:
+  /// **'No task'**
+  String get focusNoTask;
+
+  /// No description provided for @focusNoOpenTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'No open tasks'**
+  String get focusNoOpenTasks;
+
+  /// No description provided for @focusNoOpenTasksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a task in Tasks and it will show up here to link to a focus session.'**
+  String get focusNoOpenTasksHint;
+
+  /// No description provided for @focusTaskPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a task'**
+  String get focusTaskPickerTitle;
+
+  /// No description provided for @focusClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get focusClose;
+
+  /// No description provided for @focusTaskToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get focusTaskToday;
+
+  /// No description provided for @focusTaskTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get focusTaskTomorrow;
 }
 
 class _FoundationLocalizationsDelegate

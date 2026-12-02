@@ -181,7 +181,7 @@ Each item records the decision, the rationale and the alternatives considered. T
 ## R14. The task link (FR-013, FR-014)
 
 - **Decision.**
-  - `FocusTasksPort` (Focus application) with `watchOpenTasks(owner)`, returning `FocusTaskOption(id, title)` for tasks that are not completed and not deleted, in the Tasks order, and `readTask(owner, taskId)`.
+  - `FocusTasksPort` (Focus application) with `watchOpenTasks(owner)`, returning `FocusTaskOption(id, title, scheduledDate, scheduledTime, doFirst)` for tasks that are not completed and not deleted, in the Tasks order, and `readTask(owner, taskId)`.
   - Its adapter, `lib/features/focus/data/tasks_focus_adapter.dart`, reads `TaskRepository.watchTasks` (Tasks application), as `TasksMapLinkAdapter` and `TasksOverviewAdapter` do. It exposes no write method, so Focus cannot complete or change a task (FR-014).
   - The link is stored in the device timer state as the task ID plus a title snapshot taken when it is linked. At completion the command reads the task's current title once; if the task is gone, it keeps the snapshot. The session stores both, and the history shows the stored title forever (AS3.3).
   - The link can change or be cleared at any time before completion (FR-013).

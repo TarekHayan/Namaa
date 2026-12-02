@@ -15,10 +15,15 @@ import 'focus_cubit.dart';
 import 'focus_state.dart';
 import 'focus_strings.dart';
 import 'widgets/focus_presets.dart';
+import 'widgets/focus_task_field.dart';
+import 'widgets/focus_task_picker.dart';
 import 'widgets/focus_timer_card.dart';
 
 export 'widgets/focus_presets.dart'
     show kFocusPreset25Key, kFocusPreset50Key, kFocusPresetCustomKey;
+export 'widgets/focus_task_field.dart' show kFocusTaskFieldKey;
+export 'widgets/focus_task_picker.dart'
+    show kFocusNoTaskOptionKey, kFocusTaskPickerKey;
 export 'widgets/focus_timer_card.dart'
     show
         kFocusChimeToggleKey,
@@ -149,12 +154,35 @@ class _FocusScreenState extends State<FocusScreen> {
                       ? AppSpacing.s6
                       : AppSpacing.s4,
                 ),
-                FocusPresets(
-                  state: state,
-                  strings: strings,
-                  nowUtc: widget.cubit.nowUtc,
-                  onSelectPreset: (preset) =>
-                      unawaited(widget.cubit.selectPreset(preset)),
+                AppCard(
+                  padding: const EdgeInsets.all(AppSpacing.s4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FocusPresets(
+                        embedded: true,
+                        state: state,
+                        strings: strings,
+                        nowUtc: widget.cubit.nowUtc,
+                        onSelectPreset: (preset) =>
+                            unawaited(widget.cubit.selectPreset(preset)),
+                      ),
+                      const SizedBox(height: AppSpacing.s4),
+                      FocusTaskField(
+                        state: state,
+                        strings: strings,
+                        nowUtc: widget.cubit.nowUtc,
+                        onOpenPicker: () => showFocusTaskPicker(
+                          context,
+                          cubit: widget.cubit,
+                          strings: strings,
+                          onSelect: (task) =>
+                              unawaited(widget.cubit.linkTask(task)),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

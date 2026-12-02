@@ -83,6 +83,11 @@ abstract final class AppLayout {
   static const double sheetDialogMaxHeight = 860;
   static const double tallSheetHeightFactor = 0.92;
 
+  /// Content-sized picker sheet geometry on phones and dialogs.
+  static const double pickerDialogWidth = 480;
+  static const double pickerPhoneMaxHeightFactor = 0.9;
+  static const double pickerDialogMaxHeightFactor = 0.8;
+
   /// Page padding: phone, middle, wide.
   static const double pagePaddingPhone = 20;
   static const double pagePaddingMiddle = 24;

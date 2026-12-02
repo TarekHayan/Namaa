@@ -21,6 +21,8 @@ import 'package:namma_project/features/focus/application/focus_timer_state_port.
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
 
+import '../../support/focus_test_support.dart';
+
 final class _SignedIn implements CloudSessionPort {
   const _SignedIn(this.accountId);
 
@@ -184,12 +186,18 @@ void main() {
         clock: clock,
         identity: _FakeIdentity(),
         commit: _FakeCommit(),
+        tasks: const EmptyFocusTasksPort(),
       ),
       clock: clock,
       identity: _FakeIdentity(),
       chime: _FakeChime(),
     );
-    cubit = FocusCubit(ownerId: owner, service: service, clock: clock);
+    cubit = FocusCubit(
+      ownerId: owner,
+      service: service,
+      clock: clock,
+      tasks: const EmptyFocusTasksPort(),
+    );
   });
 
   tearDown(() async {

@@ -1,14 +1,16 @@
 import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/features/focus/domain/focus_lengths.dart';
 import 'package:namma_project/features/focus/domain/focus_mode.dart';
 import 'package:namma_project/features/focus/presentation/focus_strings.dart';
 
 FocusStrings resolveFocusStrings(BuildContext context) =>
-    _AppFocusStrings(FoundationLocalizations.of(context));
+    FocusStringsAdapter(FoundationLocalizations.of(context));
 
-final class _AppFocusStrings implements FocusStrings {
-  const _AppFocusStrings(this._l10n);
+/// Adapts [FoundationLocalizations] to [FocusStrings].
+final class FocusStringsAdapter implements FocusStrings {
+  const FocusStringsAdapter(this._l10n);
 
   final FoundationLocalizations _l10n;
 
@@ -80,6 +82,41 @@ final class _AppFocusStrings implements FocusStrings {
 
   @override
   String get settingsLabel => _l10n.focusSettingsLabel;
+
+  @override
+  String get taskLabel => _l10n.focusTaskLabel;
+
+  @override
+  String get noTask => _l10n.focusNoTask;
+
+  @override
+  String get noOpenTasks => _l10n.focusNoOpenTasks;
+
+  @override
+  String get noOpenTasksHint => _l10n.focusNoOpenTasksHint;
+
+  @override
+  String get taskPickerTitle => _l10n.focusTaskPickerTitle;
+
+  @override
+  String get close => _l10n.focusClose;
+
+  @override
+  String get taskToday => _l10n.focusTaskToday;
+
+  @override
+  String get taskTomorrow => _l10n.focusTaskTomorrow;
+
+  @override
+  String get taskDoFirst => _l10n.quadrantDo;
+
+  @override
+  String formatTaskDay(DateTime day) =>
+      DateFormat(_l10n.tasksDayPattern, _l10n.localeName).format(day);
+
+  @override
+  String formatTaskTime(DateTime time) =>
+      DateFormat.Hm(_l10n.localeName).format(time);
 
   @override
   String get loading => _l10n.focusLoading;

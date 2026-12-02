@@ -11,6 +11,7 @@ import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
 import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
@@ -20,6 +21,8 @@ import 'package:namma_project/features/focus/domain/focus_session.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/focus/presentation/focus_state.dart';
+
+import '../../../../support/focus_test_support.dart';
 
 class _FakeSessionPort implements CloudSessionPort {
   final StreamController<CloudSessionSnapshot> _controller =
@@ -128,6 +131,36 @@ class _FakeChime implements FocusChimePort {
   Future<void> play() async {}
 }
 
+class _FakeTasksPort implements FocusTasksPort {
+  _FakeTasksPort({void Function()? onCancel}) : _onCancel = onCancel {
+    _controller = StreamController<List<FocusTaskOption>>.broadcast(
+      onCancel: () => _onCancel?.call(),
+    );
+  }
+
+  final void Function()? _onCancel;
+  late final StreamController<List<FocusTaskOption>> _controller;
+  final List<String> watchedOwners = [];
+
+  void emit(List<FocusTaskOption> tasks) => _controller.add(tasks);
+
+  void emitError(Object error) => _controller.addError(error);
+
+  @override
+  Stream<List<FocusTaskOption>> watchOpenTasks(String owner) {
+    watchedOwners.add(owner);
+    return _controller.stream;
+  }
+
+  @override
+  Future<AppResult<FocusTaskOption?>> readTask(
+    String owner,
+    String taskId,
+  ) async => const AppResult.success(null);
+
+  Future<void> close() => _controller.close();
+}
+
 /// T034: FocusCubit state projection, owner scoping, commands, and notices.
 void main() {
   final t0 = DateTime.utc(2026, 12, 1, 9);
@@ -153,6 +186,7 @@ void main() {
         clock: clock,
         identity: _FakeIdentity(),
         commit: commit,
+        tasks: const EmptyFocusTasksPort(),
       ),
       clock: clock,
       identity: _FakeIdentity(),
@@ -198,6 +232,7 @@ void main() {
           ownerId: 'owner-a',
           service: h.service,
           clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
         );
         final notices = <FocusNotice>[];
         final sub = cubit.notices.listen(notices.add);
@@ -234,6 +269,7 @@ void main() {
           ownerId: 'owner-a',
           service: h.service,
           clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
         );
         final states = <FocusState>[];
         final notices = <FocusNotice>[];
@@ -288,6 +324,7 @@ void main() {
           ownerId: 'owner-a',
           service: h.service,
           clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
         );
         final states = <FocusState>[];
         final sub = cubit.stream.listen(states.add);
@@ -337,6 +374,7 @@ void main() {
           ownerId: 'owner-a',
           service: h.service,
           clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
         );
         final statesAfterClose = <FocusState>[];
         final sub = cubit.stream.listen((s) {
@@ -384,6 +422,7 @@ void main() {
           ownerId: 'owner-a',
           service: h.service,
           clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
         );
         final notices = <FocusNotice>[];
         final sub = cubit.notices.listen(notices.add);
@@ -443,6 +482,7 @@ void main() {
         ownerId: 'owner-a',
         service: h.service,
         clock: h.clock,
+        tasks: const EmptyFocusTasksPort(),
       );
       final notices = <FocusNotice>[];
       final sub = cubit.notices.listen(notices.add);
@@ -481,6 +521,7 @@ void main() {
             ownerId: 'owner-a',
             service: h.service,
             clock: h.clock,
+            tasks: const EmptyFocusTasksPort(),
           );
           final notices = <FocusNotice>[];
           final sub = cubit.notices.listen(notices.add);
@@ -551,6 +592,7 @@ void main() {
             ownerId: 'owner-a',
             service: h.service,
             clock: h.clock,
+            tasks: const EmptyFocusTasksPort(),
           );
           final notices = <FocusNotice>[];
           final sub = cubit.notices.listen(notices.add);
@@ -573,6 +615,7 @@ void main() {
             ownerId: 'owner-a',
             service: h.service,
             clock: h.clock,
+            tasks: const EmptyFocusTasksPort(),
           );
           expect(lateCubit.state.saveFailed, isTrue);
 
@@ -792,6 +835,7 @@ void main() {
           ownerId: 'owner-a',
           service: h.service,
           clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
         );
         final notices = <FocusNotice>[];
         final sub = cubit.notices.listen(notices.add);
@@ -938,6 +982,7 @@ void main() {
             ownerId: 'owner-a',
             service: h.service,
             clock: h.clock,
+            tasks: const EmptyFocusTasksPort(),
           );
           final notices = <FocusNotice>[];
           final sub = cubit.notices.listen(notices.add);
@@ -1057,6 +1102,154 @@ void main() {
           h.session.close();
           async.flushMicrotasks();
         });
+      },
+    );
+  });
+
+  group('T056: FocusCubit openTasks subscription, canLinkTask, and linkTask', () {
+    final optionA = FocusTaskOption(
+      id: 'task-a',
+      title: 'Write unit tests',
+      scheduledDate: DateTime(2026, 12),
+      doFirst: true,
+    );
+    final optionB = FocusTaskOption(
+      id: 'task-b',
+      title: 'مراجعة الخطة',
+      scheduledDate: DateTime(2026, 12, 2),
+      doFirst: false,
+    );
+
+    test(
+      'subscribes to watchOpenTasks for owner, exposes openTasks, preserves across timer updates, and cancels on close',
+      () async {
+        final h = createService();
+        var cancelled = false;
+        final tasks = _FakeTasksPort(onCancel: () => cancelled = true);
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        final cubit = FocusCubit(
+          ownerId: 'owner-a',
+          service: h.service,
+          clock: h.clock,
+          tasks: tasks,
+        );
+        addTearDown(() async {
+          await cubit.close();
+          await tasks.close();
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        expect(tasks.watchedOwners, ['owner-a']);
+        expect(cubit.state.openTasks, isEmpty);
+        expect(cubit.todayLocalDate(), DateTime(2026, 12));
+
+        tasks.emit([optionA, optionB]);
+        await flush();
+        expect(cubit.state.openTasks, [optionA, optionB]);
+
+        await cubit.linkTask(optionA);
+        await flush();
+        expect(cubit.state.timer.taskLink?.taskId, 'task-a');
+        expect(cubit.state.timer.taskLink?.titleSnapshot, 'Write unit tests');
+        expect(cubit.state.openTasks, [optionA, optionB]);
+
+        await cubit.start();
+        await flush();
+        expect(cubit.state.timer.status, FocusTimerStatus.running);
+        expect(cubit.state.openTasks, [optionA, optionB]);
+
+        await cubit.linkTask(null);
+        await flush();
+        expect(cubit.state.timer.taskLink, isNull);
+
+        expect(cancelled, isFalse);
+        await cubit.close();
+        expect(cancelled, isTrue);
+      },
+    );
+
+    test(
+      'watchOpenTasks error keeps openTasks empty without stopping the timer',
+      () async {
+        final h = createService();
+        final tasks = _FakeTasksPort();
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        final cubit = FocusCubit(
+          ownerId: 'owner-a',
+          service: h.service,
+          clock: h.clock,
+          tasks: tasks,
+        );
+        addTearDown(() async {
+          await cubit.close();
+          await tasks.close();
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        tasks.emitError(StateError('tasks stream failed'));
+        await flush();
+
+        expect(cubit.isClosed, isFalse);
+        expect(cubit.state.openTasks, isEmpty);
+        await cubit.start();
+        await flush();
+        expect(cubit.state.timer.status, FocusTimerStatus.running);
+      },
+    );
+
+    test(
+      'FocusState includes openTasks in equality and canLinkTask matches control rules',
+      () {
+        final base = FocusState(
+          loadStatus: FocusLoadStatus.ready,
+          timer: FocusTimer.initial(),
+          chimeMuted: false,
+        );
+        final withTasks = base.copyWith(openTasks: [optionA]);
+        final withSameTasks = FocusState(
+          loadStatus: FocusLoadStatus.ready,
+          timer: FocusTimer.initial(),
+          chimeMuted: false,
+          openTasks: [optionA],
+        );
+        expect(withTasks, equals(withSameTasks));
+        expect(withTasks.hashCode, equals(withSameTasks.hashCode));
+        expect(withTasks, isNot(equals(base)));
+
+        expect(base.canLinkTask(t0), isTrue);
+        expect(
+          base.copyWith(loadStatus: FocusLoadStatus.loading).canLinkTask(t0),
+          isFalse,
+        );
+        expect(
+          base.copyWith(loadStatus: FocusLoadStatus.failed).canLinkTask(t0),
+          isFalse,
+        );
+        expect(base.copyWith(saveFailed: true).canLinkTask(t0), isFalse);
+
+        final running = FocusTimer.initial().start(t0, 's1');
+        final runningState = base.copyWith(timer: running);
+        expect(runningState.canLinkTask(t0), isTrue);
+        expect(
+          runningState.canLinkTask(t0.add(const Duration(minutes: 25))),
+          isFalse,
+        );
       },
     );
   });

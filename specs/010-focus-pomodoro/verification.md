@@ -544,6 +544,82 @@ completion records one session of 51 minutes with 31 XP in the database; −1 at
 1:30 and +1 at 180 change nothing; reset, skip and a finished break add no
 session and no award row.
 
+## Phase 5: User Story 3, link a session to a task (2026-12-02)
+
+T052 to T058 are done. As in Phases 3 and 4, the owner asked for them to be
+implemented by the Antigravity CLI (`agy` 1.5.21) with its own
+`/speckit-implement` skill, under the same session-only command list and file
+rules, now with helper agents forbidden. It ran in three batches: T052 to
+T055, T056 and T057, then T058. No command was refused. The reviewer read every
+diff, added the eight new ARB keys line by line and ran `flutter gen-l10n`
+between the batches.
+
+### Decisions
+
+- **Picker rows show a meta line** under the title, as the canvas does (owner
+  decision, 2026-12-02): the time for a task scheduled today with a time,
+  «اليوم» today without one, «غدًا» tomorrow, the Tasks day format otherwise,
+  plus « · افعل أولاً» for that quadrant. `FocusTaskOption` therefore carries
+  `scheduledDate`, `scheduledTime` and `doFirst` besides `id` and `title`
+  (contracts/focus-application.md, contracts/focus-ui.md, research.md R14).
+- **Title at completion** (reviewer): the current title when the task exists
+  (completed or not), the stored snapshot when it is gone **or the read
+  fails**: a Tasks read never blocks recording a session.
+- **Linking on a due run** (reviewer): the run is recorded first with its old
+  link, as the Phase 4 controls do; the new link applies to the next state. The
+  field is disabled at 00:00 and after a failed save, like the other controls.
+- **Copy:** the approved copy board wins over the contract table: the field
+  label is «المهمة المرتبطة» / "Linked task". New keys from the canvas:
+  `focusNoOpenTasksHint`, `focusTaskPickerTitle`, `focusClose`,
+  `focusTaskToday`, `focusTaskTomorrow`; the quadrant name reuses `quadrantDo`.
+- **Debug preview:** `FocusPreviewTasks` lets the Focus preview owner list the
+  Tasks preview owner's tasks, because the two previews use separate owners.
+- **Layout:** the presets and the task field share the canvas's «إعدادات
+  الجلسة» card (`FocusPresets(embedded: true)`).
+- **Shared widgets** (each with tests and a line in docs/design/app_components.md):
+  `AppSheetFrame` gains an optional footer, body padding and a content-sized
+  mode; `showAppAdaptiveSheet` gains the dialog width; new `AppRadioRow` (the
+  picker row) and `AppSelectField` (the task field). Today's callers render as
+  before.
+- **Known difference:** the desktop dialog is centered in the window, like
+  every other dialog in the app, not over the page area beside the side bar as
+  the canvas draws it.
+
+### Review fixes
+
+- The picker row's screen-reader text joined the title and the meta with an
+  Arabic comma in both languages; it now uses a line break.
+
+### Checks (run by the reviewer, 2026-12-02, Windows 10, Flutter 3.41.8)
+
+| Command | Result |
+|---|---|
+| `flutter gen-l10n` | exit 0; the three generated files gain the 8 new keys |
+| `dart format --output=none --set-exit-if-changed lib test integration_test` | exit 0, 809 files, 0 changed |
+| `flutter analyze` | exit 0, "No issues found!" |
+| `flutter test test/unit/features/focus test/widget/features/focus test/widget/app test/architecture test/unit/core/data/local/focus_unit_of_work_test.dart test/unit/app/composition/configure_dependencies_test.dart` | exit 0, 595 passed |
+| `flutter test integration_test/focus_flow_test.dart -d windows` | exit 0, 3 passed (US1, US2 and US3) |
+| `flutter test integration_test/focus_localized_route_test.dart -d windows` | exit 0, 7 passed |
+
+- **Not run here:** the full `flutter test` and the other worlds' Windows route
+  tests. As the owner asked on 2026-12-02, they run once at the end of the
+  feature (Phase 8); the changed shared sheet widgets are part of that check.
+- **Look:** the reviewer rendered the page and the picker to images (a
+  throwaway test, deleted) in Arabic and English at 390 px, at 320 px with 200%
+  text and at 1024 px: the field with and without a task, the running timer
+  with a long linked title, the picker with five tasks and the empty picker.
+  They match the canvas: one ellipsized line under the timer and in the field,
+  wrapped titles in the picker, nothing clipped.
+
+### Checkpoint US3
+
+Quickstart scenarios 8 and 9 pass on Windows (`focus_flow_test.dart`, US3
+flow, real Drift database and real Tasks commands): a linked session records
+the task ID and title, an unlinked one records none, and the task is unchanged
+with no award besides the Focus ones; a rename during the run is recorded; a
+task completed and deleted during the run keeps its snapshot title, and
+`watchOpenTasks` never lists a completed or deleted task.
+
 ## Success criteria
 
 ### SC-001 — Pending
