@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:ui' show SemanticsRole, Tristate;
+import 'dart:ui' show SemanticsAction, SemanticsRole, Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
@@ -8,14 +8,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/l10n/focus_strings_adapter.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_digits.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/app/theme/app_world.dart';
 import 'package:namma_project/app/theme/app_world_theme.dart';
 import 'package:namma_project/app/widgets/app_countdown_text.dart';
+import 'package:namma_project/app/widgets/app_empty_state.dart';
 import 'package:namma_project/app/widgets/app_pill.dart';
 import 'package:namma_project/app/widgets/app_progress_ring.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
+import 'package:namma_project/app/widgets/app_world_scene.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
@@ -24,6 +27,7 @@ import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_session_repository.dart';
 import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
@@ -34,6 +38,9 @@ import 'package:namma_project/features/focus/domain/focus_session.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
+import 'package:namma_project/features/focus/presentation/focus_state.dart';
+import 'package:namma_project/features/focus/presentation/widgets/focus_history_row.dart';
+import 'package:namma_project/features/focus/presentation/widgets/focus_timer_card.dart';
 
 import '../../../support/focus_test_support.dart';
 
@@ -147,6 +154,64 @@ class _FakeChime implements FocusChimePort {
   Future<void> play() async {}
 }
 
+class _FakeSessionRepository implements FocusSessionRepository {
+  final StreamController<List<FocusHistoryEntry>> _historyController =
+      StreamController<List<FocusHistoryEntry>>.broadcast();
+  final StreamController<FocusTotals> _totalsController =
+      StreamController<FocusTotals>.broadcast();
+
+  final List<FocusHistoryCursor> pageRequests = [];
+  Future<AppResult<List<FocusHistoryEntry>>> Function(
+    String accountId,
+    FocusHistoryCursor before,
+    int limit,
+  )?
+  onHistoryPage;
+
+  void emitHistory(List<FocusHistoryEntry> entries) =>
+      _historyController.add(entries);
+
+  void emitHistoryError(Object error) => _historyController.addError(error);
+
+  void emitTotals(FocusTotals totals) => _totalsController.add(totals);
+
+  void emitTotalsError(Object error) => _totalsController.addError(error);
+
+  @override
+  Stream<List<FocusHistoryEntry>> watchHistory(
+    String accountId, {
+    int limit = 50,
+  }) => _historyController.stream;
+
+  @override
+  Future<AppResult<List<FocusHistoryEntry>>> historyPage(
+    String accountId, {
+    required FocusHistoryCursor before,
+    int limit = 50,
+  }) async {
+    pageRequests.add(before);
+    final handler = onHistoryPage;
+    if (handler != null) {
+      return handler(accountId, before, limit);
+    }
+    return const AppResult.success([]);
+  }
+
+  @override
+  Stream<FocusTotals> watchTotals(String accountId) => _totalsController.stream;
+
+  @override
+  Future<AppResult<FocusHistoryEntry?>> read(
+    String accountId,
+    String sessionId,
+  ) async => const AppResult.success(null);
+
+  Future<void> close() async {
+    await _historyController.close();
+    await _totalsController.close();
+  }
+}
+
 final class _FocusHarness {
   _FocusHarness({DateTime? t0})
     : clock = _FakeClock(t0 ?? DateTime.utc(2026, 12, 1, 9)) {
@@ -178,11 +243,13 @@ final class _FocusHarness {
   FocusCubit createCubit({
     String ownerId = 'owner-a',
     FocusTasksPort tasks = const EmptyFocusTasksPort(),
+    FocusSessionRepository sessions = const EmptyFocusSessionRepository(),
   }) => FocusCubit(
     ownerId: ownerId,
     service: service,
     clock: clock,
     tasks: tasks,
+    sessions: sessions,
   );
 
   Future<void> signIn(WidgetTester tester, {String ownerId = 'owner-a'}) async {
@@ -241,6 +308,7 @@ final class _FocusHarness {
 
 /// T037: FocusScreen & FocusTimerCard widget, accessibility, layout & keyboard tests.
 void main() {
+  setUpAll(useLatinDigits);
   group('FocusScreen loading, error, and timer card', () {
     testWidgets(
       'loading shows skeleton with accessible label, error retries to ready',
@@ -1659,5 +1727,803 @@ void main() {
       }
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group('T063: FocusScreen statistics, history, empty state, and layout', () {
+    FocusHistoryEntry makeEntry({
+      required String id,
+      required DateTime completedAtUtc,
+      required int offsetMinutes,
+      int minutes = 25,
+      int xp = 15,
+      String? taskId,
+      String? taskTitle,
+    }) {
+      return FocusHistoryEntry(
+        session: FocusSession(
+          accountId: 'owner-a',
+          sessionId: id,
+          durationMinutes: minutes,
+          taskId: taskId,
+          taskTitle: taskTitle,
+          completedAtUtc: completedAtUtc,
+          localDate: FocusSession.localDateFor(completedAtUtc, offsetMinutes),
+          localOffsetMinutes: offsetMinutes,
+        ),
+        xp: xp,
+      );
+    }
+
+    testWidgets(
+      'shows three totals in Latin digits and stacks into value/label rows below 520 px at 200% text',
+      (tester) async {
+        final h = _FocusHarness();
+        final repo = _FakeSessionRepository();
+        await h.signIn(tester);
+        final cubit = h.createCubit(sessions: repo);
+        addTearDown(() {
+          unawaited(cubit.close());
+          unawaited(repo.close());
+          unawaited(h.dispose());
+        });
+
+        await h.pumpScreen(tester, cubit, size: const Size(600, 900));
+        repo.emitTotals(const FocusTotals(sessions: 24, minutes: 960, xp: 540));
+        repo.emitHistory([
+          makeEntry(
+            id: 's1',
+            completedAtUtc: DateTime.utc(2026, 12, 1, 15, 50),
+            offsetMinutes: 120,
+          ),
+        ]);
+        await tester.pump();
+        await tester.pump();
+
+        final semantics = tester.ensureSemantics();
+        try {
+          final statsFinder = find.byKey(kFocusStatsKey);
+          expect(statsFinder, findsOneWidget);
+          expect(tester.getSemantics(statsFinder).label, 'الإجمالي');
+
+          expect(
+            find.descendant(of: statsFinder, matching: find.text('24')),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: statsFinder, matching: find.text('جلسة')),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: statsFinder, matching: find.text('960')),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: statsFinder,
+              matching: find.text('دقيقة تركيز'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: statsFinder, matching: find.text('540')),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: statsFinder, matching: find.text('نقطة تركيز')),
+            findsOneWidget,
+          );
+
+          final colors = AppColors.forWorld(AppWorld.achieve);
+          final valueText = tester.widget<Text>(
+            find.descendant(of: statsFinder, matching: find.text('24')),
+          );
+          expect(valueText.style!.fontSize, 24.0);
+          expect(valueText.style!.fontWeight, FontWeight.w700);
+          expect(valueText.style!.color, colors.accentText);
+
+          // At 600 px 100%, the 3 tiles sit side by side.
+          final sRect = tester.getRect(find.text('جلسة'));
+          final mRect = tester.getRect(find.text('دقيقة تركيز'));
+          final xRect = tester.getRect(find.text('نقطة تركيز'));
+          expect(mRect.top, sRect.top);
+          expect(xRect.top, sRect.top);
+        } finally {
+          semantics.dispose();
+        }
+
+        // At 390 px 200% text (< 520 px), the 3 tiles stack vertically with
+        // value and label on one row.
+        await h.pumpScreen(
+          tester,
+          cubit,
+          size: const Size(390, 900),
+          textScale: 2.0,
+        );
+        await tester.pump();
+
+        final val24 = tester.getRect(find.text('24'));
+        final lblSessions = tester.getRect(find.text('جلسة'));
+        final val960 = tester.getRect(find.text('960'));
+        final val540 = tester.getRect(find.text('540'));
+        expect(val960.top, greaterThan(val24.bottom));
+        expect(val540.top, greaterThan(val960.bottom));
+        expect((val24.top - lblSessions.top).abs(), lessThan(20.0));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'history renders rows newest first with duration, task or placeholder, stored local date/offset time, XP colors, single semantics node, and no edit/delete',
+      (tester) async {
+        // Clock is 2026-12-01 09:00 UTC (+120 -> today is 2026-12-01).
+        final h = _FocusHarness(t0: DateTime.utc(2026, 12, 1, 9));
+        final repo = _FakeSessionRepository();
+        await h.signIn(tester);
+        final cubit = h.createCubit(sessions: repo);
+        addTearDown(() {
+          unawaited(cubit.close());
+          unawaited(repo.close());
+          unawaited(h.dispose());
+        });
+
+        final entries = [
+          // Today with task and +15 XP (15:50 UTC +120 -> 17:50).
+          makeEntry(
+            id: 's-today',
+            completedAtUtc: DateTime.utc(2026, 12, 1, 15, 50),
+            offsetMinutes: 120,
+            taskId: 't-1',
+            taskTitle: 'مراجعة عرض المشروع قبل الاجتماع',
+          ),
+          // Yesterday with negative offset (-300: 2026-12-01 02:40 UTC -> 2026-11-30 21:40) and 0 XP.
+          makeEntry(
+            id: 's-yday',
+            completedAtUtc: DateTime.utc(2026, 12, 1, 2, 40),
+            offsetMinutes: -300,
+            minutes: 50,
+            xp: 0,
+          ),
+          // Same year date (2026-11-17 18:10 at +120).
+          makeEntry(
+            id: 's-nov',
+            completedAtUtc: DateTime.utc(2026, 11, 17, 16, 10),
+            offsetMinutes: 120,
+          ),
+          // Different year date (2025-11-17 18:10 at +120).
+          makeEntry(
+            id: 's-2025',
+            completedAtUtc: DateTime.utc(2025, 11, 17, 16, 10),
+            offsetMinutes: 120,
+          ),
+        ];
+
+        await h.pumpScreen(tester, cubit, size: const Size(450, 900));
+        repo.emitTotals(const FocusTotals(sessions: 4, minutes: 125, xp: 45));
+        repo.emitHistory(entries);
+        await tester.pump();
+        await tester.pump();
+
+        final semantics = tester.ensureSemantics();
+        try {
+          final historyFinder = find.byKey(kFocusHistoryListKey);
+          expect(historyFinder, findsOneWidget);
+          expect(
+            find.descendant(
+              of: historyFinder,
+              matching: find.text('الجلسات المكتملة'),
+            ),
+            findsOneWidget,
+          );
+
+          final rowFinders = find.descendant(
+            of: historyFinder,
+            matching: find.byType(FocusHistoryRow),
+          );
+          expect(rowFinders, findsNWidgets(4));
+
+          // Ordered newest first top to bottom.
+          final tops = [
+            for (var i = 0; i < 4; i++) tester.getTopLeft(rowFinders.at(i)).dy,
+          ];
+          expect(tops[0], lessThan(tops[1]));
+          expect(tops[1], lessThan(tops[2]));
+          expect(tops[2], lessThan(tops[3]));
+
+          // Row contents.
+          expect(find.text('25 دقيقة'), findsNWidgets(3));
+          expect(find.text('50 دقيقة'), findsOneWidget);
+          expect(find.text('مراجعة عرض المشروع قبل الاجتماع'), findsOneWidget);
+          expect(
+            find.descendant(
+              of: historyFinder,
+              matching: find.text('بدون مهمة'),
+            ),
+            findsNWidgets(3),
+          );
+          expect(find.text('اليوم · 17:50'), findsOneWidget);
+          expect(find.text('أمس · 21:40'), findsOneWidget);
+          expect(find.text('17 نوفمبر · 18:10'), findsOneWidget);
+          expect(find.text('17 نوفمبر 2025 · 18:10'), findsOneWidget);
+          expect(find.text('\u2066+15\u2069 نقطة'), findsNWidgets(3));
+          expect(find.text('\u2066+0\u2069 نقطة'), findsOneWidget);
+
+          // Colors: task secondary vs muted, XP accentText vs textSecondary.
+          final colors = AppColors.forWorld(AppWorld.achieve);
+          expect(
+            tester
+                .widget<Text>(find.text('مراجعة عرض المشروع قبل الاجتماع'))
+                .maxLines,
+            1,
+          );
+          expect(
+            tester
+                .widget<Text>(find.text('مراجعة عرض المشروع قبل الاجتماع'))
+                .overflow,
+            TextOverflow.ellipsis,
+          );
+          expect(
+            tester
+                .widget<Text>(find.text('مراجعة عرض المشروع قبل الاجتماع'))
+                .style!
+                .color,
+            colors.textSecondary,
+          );
+          expect(
+            tester
+                .widget<Text>(
+                  find
+                      .descendant(
+                        of: historyFinder,
+                        matching: find.text('بدون مهمة'),
+                      )
+                      .first,
+                )
+                .style!
+                .color,
+            colors.textMuted,
+          );
+          expect(
+            tester
+                .widget<Text>(find.text('\u2066+15\u2069 نقطة').first)
+                .style!
+                .color,
+            colors.accentText,
+          );
+          expect(
+            tester.widget<Text>(find.text('\u2066+0\u2069 نقطة')).style!.color,
+            colors.textSecondary,
+          );
+
+          // Single screen-reader node per row with no tap action.
+          final firstRowSem = tester.getSemantics(rowFinders.first);
+          expect(firstRowSem.label, contains('25 دقيقة'));
+          expect(
+            firstRowSem.label,
+            contains('مراجعة عرض المشروع قبل الاجتماع'),
+          );
+          expect(firstRowSem.label, contains('اليوم · 17:50'));
+          expect(firstRowSem.label, contains('15'));
+          expect(
+            firstRowSem.getSemanticsData().hasAction(SemanticsAction.tap),
+            isFalse,
+          );
+
+          // No edit or delete actions anywhere in history (FR-012).
+          expect(
+            find.descendant(
+              of: historyFinder,
+              matching: find.byIcon(AppIcons.edit),
+            ),
+            findsNothing,
+          );
+          expect(
+            find.descendant(
+              of: historyFinder,
+              matching: find.byIcon(AppIcons.delete),
+            ),
+            findsNothing,
+          );
+          expect(
+            find.descendant(
+              of: historyFinder,
+              matching: find.byIcon(AppIcons.menu),
+            ),
+            findsNothing,
+          );
+        } finally {
+          semantics.dispose();
+        }
+
+        // At 390 px 200% text (< 400 px), row hides icon tile and moves points under "when".
+        await h.pumpScreen(
+          tester,
+          cubit,
+          size: const Size(390, 900),
+          textScale: 2.0,
+        );
+        await tester.pump();
+
+        final firstRow = find
+            .descendant(
+              of: find.byKey(kFocusHistoryListKey),
+              matching: find.byType(FocusHistoryRow),
+            )
+            .first;
+        expect(
+          find.descendant(
+            of: firstRow,
+            matching: find.byIcon(AppIcons.focusTimer),
+          ),
+          findsNothing,
+        );
+        final whenRect = tester.getRect(find.text('اليوم · 17:50'));
+        final ptsRect = tester.getRect(
+          find.descendant(
+            of: firstRow,
+            matching: find.text('\u2066+15\u2069 نقطة'),
+          ),
+        );
+        expect(ptsRect.top, greaterThanOrEqualTo(whenRect.bottom));
+        final wrappedTask = tester.widget<Text>(
+          find.text('مراجعة عرض المشروع قبل الاجتماع'),
+        );
+        expect(wrappedTask.maxLines, isNull);
+        expect(wrappedTask.overflow, TextOverflow.visible);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'English locale renders stats, history rows, loading-more, error, and empty strings cleanly',
+      (tester) async {
+        final h = _FocusHarness(t0: DateTime.utc(2026, 12, 1, 9));
+        final repo = _FakeSessionRepository();
+        await h.signIn(tester);
+        final cubit = h.createCubit(sessions: repo);
+        addTearDown(() {
+          unawaited(cubit.close());
+          unawaited(repo.close());
+          unawaited(h.dispose());
+        });
+
+        final entries = [
+          makeEntry(
+            id: 's-1',
+            completedAtUtc: DateTime.utc(2026, 12, 1, 15, 50),
+            offsetMinutes: 120,
+            taskId: 't-1',
+            taskTitle: 'Review deck',
+          ),
+          makeEntry(
+            id: 's-2',
+            completedAtUtc: DateTime.utc(2026, 11, 30, 19, 40),
+            offsetMinutes: 120,
+            minutes: 50,
+            xp: 0,
+          ),
+          makeEntry(
+            id: 's-3',
+            completedAtUtc: DateTime.utc(2026, 11, 17, 16, 10),
+            offsetMinutes: 120,
+          ),
+          makeEntry(
+            id: 's-4',
+            completedAtUtc: DateTime.utc(2025, 11, 17, 16, 10),
+            offsetMinutes: 120,
+          ),
+        ];
+
+        await h.pumpScreen(
+          tester,
+          cubit,
+          locale: const Locale('en'),
+          size: const Size(450, 900),
+        );
+        repo.emitTotals(const FocusTotals(sessions: 4, minutes: 125, xp: 45));
+        repo.emitHistory(entries);
+        await tester.pump();
+        await tester.pump();
+
+        final semantics = tester.ensureSemantics();
+        try {
+          expect(
+            tester.getSemantics(find.byKey(kFocusStatsKey)).label,
+            'All time',
+          );
+        } finally {
+          semantics.dispose();
+        }
+        expect(find.text('sessions'), findsOneWidget);
+        expect(find.text('focus minutes'), findsOneWidget);
+        expect(find.text('Focus points'), findsOneWidget);
+        expect(find.text('Completed sessions'), findsOneWidget);
+        expect(find.text('25 min'), findsNWidgets(3));
+        expect(find.text('50 min'), findsOneWidget);
+        expect(find.text('Review deck'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(kFocusHistoryListKey),
+            matching: find.text('No task'),
+          ),
+          findsNWidgets(3),
+        );
+        expect(find.text('Today · 17:50'), findsOneWidget);
+        expect(find.text('Yesterday · 21:40'), findsOneWidget);
+        expect(find.text('17 November · 18:10'), findsOneWidget);
+        expect(find.text('17 November 2025 · 18:10'), findsOneWidget);
+        expect(find.text('+15 points'), findsNWidgets(3));
+        expect(find.text('+0 points'), findsOneWidget);
+
+        // Error strings in EN.
+        repo.emitHistoryError(StateError('fail'));
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('Could not load your sessions'), findsOneWidget);
+        expect(
+          find.text(
+            'The timer still works. Check your connection and try again.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Try again'), findsOneWidget);
+
+        // Retry -> empty state strings in EN.
+        await tester.ensureVisible(find.text('Try again'));
+        await tester.tap(find.text('Try again'));
+        await tester.pump();
+        repo.emitTotals(FocusTotals.zero);
+        repo.emitHistory(const []);
+        await tester.pump();
+        await tester.pump();
+
+        expect(
+          find.text('The focus sessions you finish will show up here.'),
+          findsOneWidget,
+        );
+        expect(find.text('Start a focus session'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'scrolling near end loads next history page and shows loading-more row while pending',
+      (tester) async {
+        final h = _FocusHarness();
+        final repo = _FakeSessionRepository();
+        await h.signIn(tester);
+        final cubit = h.createCubit(sessions: repo);
+        addTearDown(() {
+          unawaited(cubit.close());
+          unawaited(repo.close());
+          unawaited(h.dispose());
+        });
+
+        final firstPage = [
+          for (var i = 50; i >= 1; i--)
+            makeEntry(
+              id: 's-${i.toString().padLeft(3, '0')}',
+              completedAtUtc: DateTime.utc(2026, 12, 1, 1, i),
+              offsetMinutes: 120,
+              taskId: 't-$i',
+              taskTitle: 'Task $i',
+            ),
+        ];
+
+        final pageCompleter = Completer<AppResult<List<FocusHistoryEntry>>>();
+        repo.onHistoryPage = (_, _, _) => pageCompleter.future;
+
+        await h.pumpScreen(tester, cubit);
+        repo.emitTotals(
+          const FocusTotals(sessions: 55, minutes: 1375, xp: 825),
+        );
+        repo.emitHistory(firstPage);
+        await tester.pump();
+        await tester.pump();
+
+        expect(cubit.state.hasMoreHistory, isTrue);
+        expect(repo.pageRequests, isEmpty);
+
+        // Scroll to the bottom of the page.
+        final scrollable = tester.state<ScrollableState>(
+          find.byType(Scrollable).first,
+        );
+        scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+        await tester.pump();
+
+        expect(repo.pageRequests, hasLength(1));
+        expect(find.text('جارٍ تحميل المزيد'), findsOneWidget);
+
+        // Complete the page -> new entries appear, loading row disappears.
+        pageCompleter.complete(
+          AppResult.success([
+            makeEntry(
+              id: 's-000',
+              completedAtUtc: DateTime.utc(2026, 11, 30, 20),
+              offsetMinutes: 120,
+              taskId: 't-older',
+              taskTitle: 'Older session task',
+            ),
+          ]),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('جارٍ تحميل المزيد'), findsNothing);
+        expect(find.text('Older session task'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'empty state replaces stats and history and its CTA starts focus',
+      (tester) async {
+        final h = _FocusHarness();
+        final repo = _FakeSessionRepository();
+        await h.signIn(tester);
+        final cubit = h.createCubit(sessions: repo);
+        addTearDown(() {
+          unawaited(cubit.close());
+          unawaited(repo.close());
+          unawaited(h.dispose());
+        });
+
+        await h.pumpScreen(tester, cubit);
+        repo.emitTotals(FocusTotals.zero);
+        repo.emitHistory(const []);
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.byKey(kFocusEmptyStateKey), findsOneWidget);
+        expect(find.byKey(kFocusStatsKey), findsNothing);
+        expect(find.byKey(kFocusHistoryListKey), findsNothing);
+        expect(find.byType(AppEmptyState), findsOneWidget);
+        expect(find.byType(AppWorldScene), findsOneWidget);
+        expect(
+          tester.getSize(find.byType(AppWorldScene)),
+          const Size(240, 160),
+        );
+        expect(
+          find.text('ستظهر هنا جلسات التركيز التي تكملها.'),
+          findsOneWidget,
+        );
+        expect(find.byKey(kFocusEmptyStartKey), findsOneWidget);
+        expect(find.text('ابدأ جلسة تركيز'), findsOneWidget);
+        expect(
+          tester.getSize(find.byKey(kFocusEmptyStartKey)).height,
+          greaterThanOrEqualTo(52.0),
+        );
+
+        // Switch to short break first, then tap empty CTA -> switches to focus & starts.
+        await cubit.selectMode(FocusMode.shortBreak);
+        await tester.pump();
+        await tester.pump();
+
+        await tester.ensureVisible(find.byKey(kFocusEmptyStartKey));
+        await tester.tap(find.byKey(kFocusEmptyStartKey));
+        await tester.pump();
+        await tester.pump();
+
+        expect(cubit.state.timer.mode, FocusMode.focus);
+        expect(cubit.state.timer.status, FocusTimerStatus.running);
+
+        await cubit.pause();
+        await tester.pump();
+      },
+    );
+
+    testWidgets(
+      'history loading shows skeleton without empty flash, error card retries, and timer stays usable in both',
+      (tester) async {
+        final h = _FocusHarness();
+        final repo = _FakeSessionRepository();
+        await h.signIn(tester);
+        final cubit = h.createCubit(sessions: repo);
+        addTearDown(() {
+          unawaited(cubit.close());
+          unawaited(repo.close());
+          unawaited(h.dispose());
+        });
+
+        await h.pumpScreen(tester, cubit);
+
+        // Loading state: no empty state, no stats, no history card, timer works.
+        expect(cubit.state.historyStatus, FocusLoadStatus.loading);
+        expect(find.byKey(kFocusEmptyStateKey), findsNothing);
+        expect(find.byKey(kFocusStatsKey), findsNothing);
+        expect(find.byKey(kFocusHistoryListKey), findsNothing);
+        expect(find.byKey(kFocusStartPauseKey), findsOneWidget);
+
+        // Timer card stays usable while history is loading.
+        await tester.tap(find.byKey(kFocusStartPauseKey));
+        await tester.pump();
+        await tester.pump();
+        expect(cubit.state.timer.status, FocusTimerStatus.running);
+        await tester.tap(find.byKey(kFocusStartPauseKey));
+        await tester.pump();
+        await tester.pump();
+        expect(cubit.state.timer.status, FocusTimerStatus.paused);
+
+        // History stream fails -> shows error card with cloud-off & retry, timer still usable.
+        repo.emitHistoryError(StateError('db read failed'));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('تعذّر تحميل جلساتك'), findsOneWidget);
+        expect(
+          find.text('المؤقت يعمل كالمعتاد. تحقق من الاتصال ثم حاول مرة أخرى.'),
+          findsOneWidget,
+        );
+        expect(find.byIcon(AppIcons.offline), findsOneWidget);
+        expect(find.text('حاول مرة أخرى'), findsOneWidget);
+        expect(find.byKey(kFocusEmptyStateKey), findsNothing);
+
+        // Timer still usable during history error.
+        await tester.tap(find.byKey(kFocusStartPauseKey));
+        await tester.pump();
+        await tester.pump();
+        expect(cubit.state.timer.status, FocusTimerStatus.running);
+
+        // Retry history -> returns to loading skeleton, then resolves to empty state.
+        await tester.ensureVisible(find.text('حاول مرة أخرى'));
+        await tester.tap(find.text('حاول مرة أخرى'));
+        await tester.pump();
+        expect(cubit.state.historyStatus, FocusLoadStatus.loading);
+        expect(find.text('تعذّر تحميل جلساتك'), findsNothing);
+
+        repo.emitTotals(FocusTotals.zero);
+        repo.emitHistory(const []);
+        await tester.pump();
+        await tester.pump();
+        expect(find.byKey(kFocusEmptyStateKey), findsOneWidget);
+
+        await cubit.pause();
+        await tester.pump();
+      },
+    );
+
+    testWidgets(
+      'uses one column at 390 px and two columns (460 px start column) at 1024 px in AR & EN',
+      (tester) async {
+        final h = _FocusHarness();
+        final repo = _FakeSessionRepository();
+        await h.signIn(tester);
+        final cubit = h.createCubit(sessions: repo);
+        addTearDown(() {
+          unawaited(cubit.close());
+          unawaited(repo.close());
+          unawaited(h.dispose());
+        });
+
+        final entry = makeEntry(
+          id: 's-1',
+          completedAtUtc: DateTime.utc(2026, 12, 1, 15, 50),
+          offsetMinutes: 120,
+          taskId: 't-1',
+          taskTitle: 'Task',
+        );
+
+        // 1) Phone 390 px: single column, 16 px apart.
+        await h.pumpScreen(tester, cubit, size: const Size(390, 900));
+        repo.emitTotals(const FocusTotals(sessions: 1, minutes: 25, xp: 15));
+        repo.emitHistory([entry]);
+        await tester.pump();
+        await tester.pump();
+
+        final timerPhone = tester.getRect(find.byType(FocusTimerCard));
+        final statsPhone = tester.getRect(find.byKey(kFocusStatsKey));
+        final historyPhone = tester.getRect(find.byKey(kFocusHistoryListKey));
+        expect(statsPhone.top, greaterThan(timerPhone.bottom));
+        expect(historyPhone.top - statsPhone.bottom, closeTo(16.0, 0.5));
+
+        // 2) Desktop 1024 px AR (RTL): timer column (460 px) on the RIGHT, stats/history on the LEFT, 24 px gap.
+        await h.pumpScreen(tester, cubit, size: const Size(1024, 900));
+        await tester.pump();
+
+        final timerRtl = tester.getRect(find.byType(FocusTimerCard));
+        final statsRtl = tester.getRect(find.byKey(kFocusStatsKey));
+        final historyRtl = tester.getRect(find.byKey(kFocusHistoryListKey));
+        expect(timerRtl.width, closeTo(460.0, 0.5));
+        expect(timerRtl.top, closeTo(statsRtl.top, 0.5));
+        expect(timerRtl.left - statsRtl.right, closeTo(24.0, 0.5));
+        expect(historyRtl.top - statsRtl.bottom, closeTo(24.0, 0.5));
+
+        // 3) Desktop 1024 px EN (LTR): timer column (460 px) on the LEFT, stats/history on the RIGHT, 24 px gap.
+        await h.pumpScreen(
+          tester,
+          cubit,
+          locale: const Locale('en'),
+          size: const Size(1024, 900),
+        );
+        await tester.pump();
+
+        final timerLtr = tester.getRect(find.byType(FocusTimerCard));
+        final statsLtr = tester.getRect(find.byKey(kFocusStatsKey));
+        expect(timerLtr.width, closeTo(460.0, 0.5));
+        expect(timerLtr.top, closeTo(statsLtr.top, 0.5));
+        expect(statsLtr.left - timerLtr.right, closeTo(24.0, 0.5));
+      },
+    );
+
+    testWidgets(
+      'AR & EN at 320 px wide with 200% text have no overflow in ready history, loading-more, error, and empty states',
+      (tester) async {
+        final entries = [
+          makeEntry(
+            id: 's-1',
+            completedAtUtc: DateTime.utc(2026, 12, 1, 15, 50),
+            offsetMinutes: 120,
+            minutes: 50,
+            xp: 30,
+            taskId: 't-1',
+            taskTitle:
+                'A very long linked task title that wraps cleanly at 320 px and 200% text scaling',
+          ),
+          makeEntry(
+            id: 's-2',
+            completedAtUtc: DateTime.utc(2026, 11, 17, 16, 10),
+            offsetMinutes: 120,
+            xp: 0,
+          ),
+        ];
+
+        for (final locale in const [Locale('ar'), Locale('en')]) {
+          // 1) Populated history + totals + loadingMoreHistory.
+          final h = _FocusHarness();
+          final repo = _FakeSessionRepository();
+          final moreCompleter = Completer<AppResult<List<FocusHistoryEntry>>>();
+          repo.onHistoryPage = (_, _, _) => moreCompleter.future;
+          await h.signIn(tester);
+          final cubit = h.createCubit(sessions: repo);
+          await h.pumpScreen(
+            tester,
+            cubit,
+            locale: locale,
+            size: const Size(320, 900),
+            textScale: 2.0,
+          );
+          repo.emitTotals(
+            const FocusTotals(sessions: 50, minutes: 1250, xp: 750),
+          );
+          repo.emitHistory([
+            ...entries,
+            for (var i = 3; i <= 50; i++)
+              makeEntry(
+                id: 's-$i',
+                completedAtUtc: DateTime.utc(2026, 11, 1, 10, i),
+                offsetMinutes: 120,
+              ),
+          ]);
+          await tester.pump();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+
+          unawaited(cubit.loadMoreHistory());
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          moreCompleter.complete(const AppResult.success([]));
+          await tester.pump();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+
+          // 2) Error state.
+          repo.emitHistoryError(StateError('fail'));
+          await tester.pump();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+
+          // 3) Empty state.
+          unawaited(cubit.retryHistory());
+          await tester.pump();
+          await tester.pump();
+          repo.emitTotals(FocusTotals.zero);
+          repo.emitHistory(const []);
+          await tester.pump();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+
+          unawaited(cubit.close());
+          unawaited(repo.close());
+          unawaited(h.dispose());
+        }
+      },
+    );
   });
 }

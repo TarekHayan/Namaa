@@ -140,7 +140,7 @@ Behavior:
 
 ## Sync service
 
-`FocusSyncService` (`lib/features/focus/application/focus_sync_service.dart`), the same shape as `QiyamSyncService`: on sign-in and on reconnect it runs the shared outbound engine and then `FocusInboundSyncPort.receive(accountId, isCurrentScope)`, which returns `FocusInboundSummary(importedSessions, importedAwards)`. A failure is isolated to Focus.
+`FocusSyncService` (`lib/features/focus/application/focus_sync_service.dart`), the same shape as `QiyamSyncService`: on sign-in and on reconnect it runs the shared outbound engine and then `FocusInboundSyncPort.receive(accountId, isCurrentScope)`, which returns `FocusInboundSummary(importedSessions, importedAwards, integrityWarnings)`. A failure is isolated to Focus. The Focus route scope builds and starts it when the page opens (as the Qiyam route does); from then on it also runs on sign-in and on reconnect.
 
 ## Cubits and lifecycle
 

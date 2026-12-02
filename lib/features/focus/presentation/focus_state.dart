@@ -1,14 +1,16 @@
 import 'package:flutter/foundation.dart';
 
+import '../application/focus_session_repository.dart';
 import '../application/focus_tasks_port.dart';
 import '../domain/focus_lengths.dart';
 import '../domain/focus_mode.dart';
 import '../domain/focus_timer.dart';
 
-/// UI load readiness for the Focus timer card.
+/// UI load readiness for the Focus timer card and history/totals section.
 enum FocusLoadStatus { loading, ready, failed }
 
-/// Screen state projected from the active owner's [FocusTimerView].
+/// Screen state projected from the active owner's [FocusTimerView], open tasks,
+/// completed session history, and Focus totals.
 @immutable
 final class FocusState {
   const FocusState({
@@ -17,6 +19,11 @@ final class FocusState {
     required this.chimeMuted,
     this.saveFailed = false,
     this.openTasks = const [],
+    this.totals = FocusTotals.zero,
+    this.history = const [],
+    this.historyStatus = FocusLoadStatus.loading,
+    this.hasMoreHistory = false,
+    this.loadingMoreHistory = false,
   });
 
   final FocusLoadStatus loadStatus;
@@ -24,6 +31,11 @@ final class FocusState {
   final bool chimeMuted;
   final bool saveFailed;
   final List<FocusTaskOption> openTasks;
+  final FocusTotals totals;
+  final List<FocusHistoryEntry> history;
+  final FocusLoadStatus historyStatus;
+  final bool hasMoreHistory;
+  final bool loadingMoreHistory;
 
   bool _controlsEnabled(DateTime now) =>
       loadStatus == FocusLoadStatus.ready && !saveFailed && !timer.isDue(now);
@@ -66,12 +78,22 @@ final class FocusState {
     bool? chimeMuted,
     bool? saveFailed,
     List<FocusTaskOption>? openTasks,
+    FocusTotals? totals,
+    List<FocusHistoryEntry>? history,
+    FocusLoadStatus? historyStatus,
+    bool? hasMoreHistory,
+    bool? loadingMoreHistory,
   }) => FocusState(
     loadStatus: loadStatus ?? this.loadStatus,
     timer: timer ?? this.timer,
     chimeMuted: chimeMuted ?? this.chimeMuted,
     saveFailed: saveFailed ?? this.saveFailed,
     openTasks: openTasks ?? this.openTasks,
+    totals: totals ?? this.totals,
+    history: history ?? this.history,
+    historyStatus: historyStatus ?? this.historyStatus,
+    hasMoreHistory: hasMoreHistory ?? this.hasMoreHistory,
+    loadingMoreHistory: loadingMoreHistory ?? this.loadingMoreHistory,
   );
 
   @override
@@ -82,7 +104,12 @@ final class FocusState {
           other.timer == timer &&
           other.chimeMuted == chimeMuted &&
           other.saveFailed == saveFailed &&
-          listEquals(other.openTasks, openTasks);
+          listEquals(other.openTasks, openTasks) &&
+          other.totals == totals &&
+          listEquals(other.history, history) &&
+          other.historyStatus == historyStatus &&
+          other.hasMoreHistory == hasMoreHistory &&
+          other.loadingMoreHistory == loadingMoreHistory;
 
   @override
   int get hashCode => Object.hash(
@@ -91,6 +118,11 @@ final class FocusState {
     chimeMuted,
     saveFailed,
     Object.hashAll(openTasks),
+    totals,
+    Object.hashAll(history),
+    historyStatus,
+    hasMoreHistory,
+    loadingMoreHistory,
   );
 }
 

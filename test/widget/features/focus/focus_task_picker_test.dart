@@ -23,6 +23,7 @@ import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_session_repository.dart';
 import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
@@ -33,6 +34,8 @@ import 'package:namma_project/features/focus/domain/focus_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
 import 'package:namma_project/features/focus/presentation/widgets/focus_timer_card.dart';
+
+import '../../../support/focus_test_support.dart';
 
 class _FakeSessionPort implements CloudSessionPort {
   final StreamController<CloudSessionSnapshot> _controller =
@@ -181,11 +184,15 @@ final class _FocusPickerHarness {
   late final _FakeCommitPort commit;
   late final FocusTimerService service;
 
-  FocusCubit createCubit({String ownerId = 'owner-a'}) => FocusCubit(
+  FocusCubit createCubit({
+    String ownerId = 'owner-a',
+    FocusSessionRepository sessions = const EmptyFocusSessionRepository(),
+  }) => FocusCubit(
     ownerId: ownerId,
     service: service,
     clock: clock,
     tasks: tasks,
+    sessions: sessions,
   );
 
   Future<void> signIn(WidgetTester tester, {String ownerId = 'owner-a'}) async {

@@ -59,4 +59,20 @@ abstract interface class FocusStrings {
   String announcePaused(int wholeMinutes);
   String announceResumed(int wholeMinutes);
   String announceModeChanged(FocusMode mode, int minutes);
+
+  String get statsLabel;
+  String get statsSessions;
+  String get statsMinutes;
+  String get statsXp;
+  String get historyTitle;
+  String sessionMinutes(int minutes);
+  String xpAwarded(int xp);
+  String get historyYesterday;
+  String formatHistoryDay(DateTime day, {required bool includeYear});
+  String formatHistoryTime(DateTime time);
+  String get loadingMore;
+  String get emptyTitle;
+  String get emptyStart;
+  String get historyErrorTitle;
+  String get historyErrorBody;
 }

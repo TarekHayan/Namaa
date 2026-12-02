@@ -37,6 +37,12 @@ abstract final class AppLayout {
   /// Window width below which 200% scaled text expands the Focus primary button.
   static const double focusScaledCompactWidth = 520;
 
+  /// Window width below which 200% scaled text stacks Focus history rows.
+  static const double focusHistoryStackWidth = 400;
+
+  /// Start-column width of the two-column desktop Focus layout.
+  static const double focusDesktopLeftWidth = 460;
+
   /// The bottom bar's height (five equal slots).
   static const double bottomBarHeight = 72;
 

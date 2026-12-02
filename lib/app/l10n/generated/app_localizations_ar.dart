@@ -3336,4 +3336,74 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get focusTaskTomorrow => 'غدًا';
+
+  @override
+  String get focusStatsLabel => 'الإجمالي';
+
+  @override
+  String get focusStatsSessions => 'جلسة';
+
+  @override
+  String get focusStatsMinutes => 'دقيقة تركيز';
+
+  @override
+  String get focusStatsXp => 'نقطة تركيز';
+
+  @override
+  String get focusHistoryTitle => 'الجلسات المكتملة';
+
+  @override
+  String focusMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      many: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: '$minutes دقيقة',
+      one: '$minutes دقيقة',
+      zero: '$minutes دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String focusXpAwarded(int xp) {
+    String _temp0 = intl.Intl.pluralLogic(
+      xp,
+      locale: localeName,
+      other: '⁦+$xp⁩ نقطة',
+      many: '⁦+$xp⁩ نقطة',
+      few: '⁦+$xp⁩ نقاط',
+      two: '⁦+$xp⁩ نقطة',
+      one: '⁦+$xp⁩ نقطة',
+      zero: '⁦+$xp⁩ نقطة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get focusHistoryYesterday => 'أمس';
+
+  @override
+  String get focusHistoryDayPattern => 'd MMMM';
+
+  @override
+  String get focusHistoryDayYearPattern => 'd MMMM y';
+
+  @override
+  String get focusLoadingMore => 'جارٍ تحميل المزيد';
+
+  @override
+  String get focusEmptyTitle => 'ستظهر هنا جلسات التركيز التي تكملها.';
+
+  @override
+  String get focusEmptyStart => 'ابدأ جلسة تركيز';
+
+  @override
+  String get focusHistoryErrorTitle => 'تعذّر تحميل جلساتك';
+
+  @override
+  String get focusHistoryErrorBody =>
+      'المؤقت يعمل كالمعتاد. تحقق من الاتصال ثم حاول مرة أخرى.';
 }

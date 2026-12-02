@@ -30,12 +30,15 @@ import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_inbound_sync_port.dart';
 import 'package:namma_project/features/focus/application/focus_session_repository.dart';
+import 'package:namma_project/features/focus/application/focus_sync_service.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
 import 'package:namma_project/features/focus/data/asset_focus_chime.dart';
 import 'package:namma_project/features/focus/data/drift_focus_session_repository.dart';
 import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
+import 'package:namma_project/features/focus/data/supabase_focus_reader.dart';
 import 'package:namma_project/features/focus/data/system_focus_clock.dart';
 import 'package:namma_project/features/focus/data/uuid_focus_identity.dart';
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
@@ -428,6 +431,9 @@ void main() {
           kFocusPreviewAccountId,
         );
         expect(getIt.isRegistered<FocusTimerService>(), isTrue);
+        expect(getIt.isRegistered<FocusRemoteReader>(), isFalse);
+        expect(getIt.isRegistered<FocusInboundSyncPort>(), isFalse);
+        expect(getIt.isRegistered<FocusSyncService>(), isFalse);
         final service = getIt<FocusTimerService>();
         if (service.current.loadStatus != FocusTimerLoadStatus.ready) {
           await service.state.firstWhere(
@@ -486,6 +492,9 @@ void main() {
       expect(getIt<CompleteFocusSession>(), isA<CompleteFocusSession>());
       expect(getIt<FocusChimePort>(), isA<AssetFocusChime>());
       expect(getIt.isRegistered<FocusTimerService>(), isTrue);
+      expect(getIt.isRegistered<FocusRemoteReader>(), isTrue);
+      expect(getIt.isRegistered<FocusInboundSyncPort>(), isTrue);
+      expect(getIt.isRegistered<FocusSyncService>(), isTrue);
       expect(getIt.isRegistered<TasksCubit>(), isTrue);
       expect(getIt<CredentialVaultPort>(), isA<SecureCredentialVault>());
       expect(

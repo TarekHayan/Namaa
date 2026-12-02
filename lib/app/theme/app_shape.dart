@@ -18,6 +18,9 @@ abstract final class AppRadii {
   /// Cards and rows.
   static const double lg = 16;
 
+  /// Focus cards (timer, settings, history, empty, error).
+  static const double lgXl = 20;
+
   /// Sheets, dialogs, large covers.
   static const double xl = 24;
 
@@ -28,6 +31,7 @@ abstract final class AppRadii {
   static const BorderRadius mdAll = BorderRadius.all(Radius.circular(md));
   static const BorderRadius mdLgAll = BorderRadius.all(Radius.circular(mdLg));
   static const BorderRadius lgAll = BorderRadius.all(Radius.circular(lg));
+  static const BorderRadius lgXlAll = BorderRadius.all(Radius.circular(lgXl));
   static const BorderRadius xlAll = BorderRadius.all(Radius.circular(xl));
   static const BorderRadius fullAll = BorderRadius.all(Radius.circular(full));
 
@@ -278,4 +282,24 @@ abstract final class AppSizes {
   static const double pickerListTop = 4;
   static const double pickerEmptyTile = 44;
   static const double pickerEmptyIcon = 22;
+
+  /// Focus statistics, history rows, loading skeleton, empty and error cards.
+  static const double focusStatPaddingH = 14;
+  static const double focusStatLineGap = 2;
+  static const double focusHistoryHeadTop = 14;
+  static const double focusHistoryHeadBottom = 10;
+  static const double focusHistoryRowMinHeight = 76;
+  static const double focusHistoryTile = 40;
+  static const double focusHistoryLineGap = 2;
+  static const double focusHistoryLoadMoreMinHeight = 56;
+  static const double focusHistorySpinner = 18;
+  static const double focusHistorySpinnerStroke = 2;
+  static const double focusHistorySpinnerGap = 10;
+  static const double focusHistoryLoadMoreThreshold = 240;
+  static const double focusSkeletonStatHeight = 76;
+  static const double focusSkeletonTitleHeight = 13;
+  static const double focusSkeletonSubHeight = 10;
+  static const double focusSkeletonPointsWidth = 56;
+  static const double focusEmptyBodyMaxWidth = 320;
+  static const double focusErrorBadge = 48;
 }

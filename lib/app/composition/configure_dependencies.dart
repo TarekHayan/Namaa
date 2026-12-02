@@ -100,13 +100,19 @@ import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_inbound_sync_port.dart';
 import 'package:namma_project/features/focus/application/focus_session_repository.dart';
+import 'package:namma_project/features/focus/application/focus_sync_service.dart';
 import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
 import 'package:namma_project/features/focus/data/asset_focus_chime.dart';
 import 'package:namma_project/features/focus/data/drift_focus_session_repository.dart';
+import 'package:namma_project/features/focus/data/focus_inbound_synchronizer.dart';
 import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
+import 'package:namma_project/features/focus/data/supabase_focus_gateway.dart';
+import 'package:namma_project/features/focus/data/supabase_focus_reader.dart';
+import 'package:namma_project/features/focus/data/supabase_focus_sync_adapter.dart';
 import 'package:namma_project/features/focus/data/system_focus_clock.dart';
 import 'package:namma_project/features/focus/data/tasks_focus_adapter.dart';
 import 'package:namma_project/features/focus/data/uuid_focus_identity.dart';
@@ -413,6 +419,7 @@ Future<void> configureDependencies({
         gateway: myAdhkarGateway,
         repository: myAdhkarRepository,
       );
+      final focusGateway = SupabaseFocusGatewayImpl(cloud.client);
       getIt.registerLazySingleton<MyAdhkarInboundSyncPort>(
         () => MyAdhkarInboundSynchronizer(
           reader: SupabaseMyAdhkarReader(
@@ -439,6 +446,10 @@ Future<void> configureDependencies({
           adhkarAdapter: adhkarAdapter,
           qiyamAdapter: qiyamAdapter,
           myAdhkarAdapter: myAdhkarAdapter,
+          focusAdapter: SupabaseFocusSyncAdapter(
+            gateway: focusGateway,
+            repository: getIt<DriftFocusSessionRepository>(),
+          ),
         ),
       );
       final taskReader = SupabaseTaskReader(
@@ -461,6 +472,9 @@ Future<void> configureDependencies({
       );
       getIt.registerLazySingleton<QiyamRemoteReader>(
         () => SupabaseQiyamReader(cloud.client),
+      );
+      getIt.registerLazySingleton<FocusRemoteReader>(
+        () => SupabaseFocusReader(cloud.client),
       );
     }
 
@@ -708,8 +722,14 @@ Future<void> configureDependencies({
         awards: getIt<SharedAwardLedgerPort>(),
       ),
     );
+    getIt.registerLazySingleton<DriftFocusSessionRepository>(
+      () => DriftFocusSessionRepository(
+        database,
+        awards: getIt<SharedAwardLedgerPort>(),
+      ),
+    );
     getIt.registerLazySingleton<FocusSessionRepository>(
-      () => DriftFocusSessionRepository(database),
+      () => getIt<DriftFocusSessionRepository>(),
     );
     getIt.registerLazySingleton<FocusTasksPort>(() {
       final tasksAdapter = TasksFocusAdapter(
@@ -748,6 +768,7 @@ Future<void> configureDependencies({
         service: getIt<FocusTimerService>(),
         clock: getIt<FocusClockPort>(),
         tasks: getIt<FocusTasksPort>(),
+        sessions: getIt<FocusSessionRepository>(),
       ),
     );
     getIt.registerLazySingleton<TodayTasksPort>(
@@ -920,6 +941,22 @@ Future<void> configureDependencies({
           connectivity: getIt<ConnectivityPort>(),
           outbound: getIt<PendingSynchronizationEngine>(),
           inbound: getIt<QiyamInboundSyncPort>(),
+        ),
+        dispose: (service) => service.dispose(),
+      );
+      getIt.registerLazySingleton<FocusInboundSyncPort>(
+        () => FocusInboundSynchronizer(
+          reader: getIt<FocusRemoteReader>(),
+          database: database,
+          awards: getIt<SharedAwardLedgerPort>(),
+        ),
+      );
+      getIt.registerLazySingleton<FocusSyncService>(
+        () => FocusSyncService(
+          session: session,
+          connectivity: getIt<ConnectivityPort>(),
+          outbound: getIt<PendingSynchronizationEngine>(),
+          inbound: getIt<FocusInboundSyncPort>(),
         ),
         dispose: (service) => service.dispose(),
       );

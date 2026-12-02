@@ -5817,6 +5817,96 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Tomorrow'**
   String get focusTaskTomorrow;
+
+  /// No description provided for @focusStatsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get focusStatsLabel;
+
+  /// No description provided for @focusStatsSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'sessions'**
+  String get focusStatsSessions;
+
+  /// No description provided for @focusStatsMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'focus minutes'**
+  String get focusStatsMinutes;
+
+  /// No description provided for @focusStatsXp.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus points'**
+  String get focusStatsXp;
+
+  /// No description provided for @focusHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed sessions'**
+  String get focusHistoryTitle;
+
+  /// No description provided for @focusMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, one{{minutes} min} other{{minutes} min}}'**
+  String focusMinutes(int minutes);
+
+  /// No description provided for @focusXpAwarded.
+  ///
+  /// In en, this message translates to:
+  /// **'{xp, plural, one{+{xp} point} other{+{xp} points}}'**
+  String focusXpAwarded(int xp);
+
+  /// No description provided for @focusHistoryYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get focusHistoryYesterday;
+
+  /// No description provided for @focusHistoryDayPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'d MMMM'**
+  String get focusHistoryDayPattern;
+
+  /// No description provided for @focusHistoryDayYearPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'d MMMM y'**
+  String get focusHistoryDayYearPattern;
+
+  /// No description provided for @focusLoadingMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more'**
+  String get focusLoadingMore;
+
+  /// No description provided for @focusEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The focus sessions you finish will show up here.'**
+  String get focusEmptyTitle;
+
+  /// No description provided for @focusEmptyStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a focus session'**
+  String get focusEmptyStart;
+
+  /// No description provided for @focusHistoryErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your sessions'**
+  String get focusHistoryErrorTitle;
+
+  /// No description provided for @focusHistoryErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The timer still works. Check your connection and try again.'**
+  String get focusHistoryErrorBody;
 }
 
 class _FoundationLocalizationsDelegate

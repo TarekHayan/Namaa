@@ -22,11 +22,19 @@ class AppEmptyState extends StatelessWidget {
     this.iconSize = defaultIconSize,
     this.tone = AppBadgeTone.accent,
     this.illustration,
+    this.padding = defaultPadding,
+    this.spacing = defaultSpacing,
+    this.bodyMaxWidth,
   });
 
   /// The badge and icon sizes when the caller does not choose.
   static const double defaultBadgeSize = 88;
   static const double defaultIconSize = 40;
+  static const EdgeInsetsGeometry defaultPadding = EdgeInsets.symmetric(
+    horizontal: 8,
+    vertical: 24,
+  );
+  static const double defaultSpacing = 14;
 
   final IconData icon;
   final String? title;
@@ -40,15 +48,34 @@ class AppEmptyState extends StatelessWidget {
   /// sized by [AppSizes.emptyScene].
   final Widget? illustration;
 
+  /// Outer padding around the empty-state column.
+  final EdgeInsetsGeometry padding;
+
+  /// Vertical gap between elements.
+  final double spacing;
+
+  /// Optional maximum width applied to [body].
+  final double? bodyMaxWidth;
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final bodyText = body == null
+        ? null
+        : Text(
+            body!,
+            textAlign: TextAlign.center,
+            style: AppTypography.role(AppTextRole.body, colors.textSecondary),
+          );
     final parts = <Widget>[
       if (illustration != null)
-        SizedBox(
-          width: AppSizes.emptySceneWidth,
-          height: AppSizes.emptySceneHeight,
-          child: illustration,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: AppSizes.emptySceneWidth,
+            height: AppSizes.emptySceneHeight,
+            child: illustration,
+          ),
         )
       else
         AppIconBadge(
@@ -63,20 +90,22 @@ class AppEmptyState extends StatelessWidget {
           textAlign: TextAlign.center,
           style: AppTypography.role(AppTextRole.heading, colors.textPrimary),
         ),
-      if (body != null)
-        Text(
-          body!,
-          textAlign: TextAlign.center,
-          style: AppTypography.role(AppTextRole.body, colors.textSecondary),
-        ),
+      if (bodyText != null)
+        bodyMaxWidth == null
+            ? bodyText
+            : ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: bodyMaxWidth!),
+                child: bodyText,
+              ),
       ?action,
     ];
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 24),
+      padding: padding,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < parts.length; i++) ...[
-            if (i > 0) const SizedBox(height: 14),
+            if (i > 0) SizedBox(height: spacing),
             parts[i],
           ],
         ],

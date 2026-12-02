@@ -197,6 +197,7 @@ void main() {
       service: service,
       clock: clock,
       tasks: const EmptyFocusTasksPort(),
+      sessions: const EmptyFocusSessionRepository(),
     );
   });
 

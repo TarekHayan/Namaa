@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:namma_project/app/widgets/app_countdown_text.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
+import 'package:namma_project/features/focus/application/focus_session_repository.dart';
 import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/domain/focus_lengths.dart';
@@ -10,8 +11,9 @@ import 'package:namma_project/features/focus/domain/focus_mode.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_state.dart';
 
-/// Screen-scoped state holder for the Focus timer card, bound to one [ownerId]
-/// and backed by the app-scoped [FocusTimerService].
+/// Screen-scoped state holder for the Focus page, bound to one [ownerId]
+/// and backed by the app-scoped [FocusTimerService] and read-only session
+/// repository.
 ///
 /// Closing this Cubit (including on account switch) leaves [FocusTimerService]
 /// untouched.
@@ -21,9 +23,11 @@ final class FocusCubit extends Cubit<FocusState> {
     required FocusTimerService service,
     required FocusClockPort clock,
     required FocusTasksPort tasks,
+    required FocusSessionRepository sessions,
   }) : _ownerId = ownerId,
        _service = service,
        _clock = clock,
+       _sessions = sessions,
        _hasSeenOwner = service.current.owner == ownerId,
        _previousReadyTimer =
            service.current.owner == ownerId &&
@@ -36,11 +40,17 @@ final class FocusCubit extends Cubit<FocusState> {
     _tasksSub = tasks
         .watchOpenTasks(ownerId)
         .listen(_onTasks, onError: _onTasksError);
+    _subscribeHistory();
   }
+
+  /// Number of history entries watched in the live first page and fetched per
+  /// older keyset page.
+  static const int historyPageSize = 50;
 
   final String _ownerId;
   final FocusTimerService _service;
   final FocusClockPort _clock;
+  final FocusSessionRepository _sessions;
 
   final StreamController<FocusNotice> _noticesController =
       StreamController<FocusNotice>.broadcast();
@@ -48,8 +58,17 @@ final class FocusCubit extends Cubit<FocusState> {
   StreamSubscription<FocusTimerView>? _viewSub;
   StreamSubscription<FocusEvent>? _eventSub;
   StreamSubscription<List<FocusTaskOption>>? _tasksSub;
+  StreamSubscription<List<FocusHistoryEntry>>? _historySub;
+  StreamSubscription<FocusTotals>? _totalsSub;
 
   List<FocusTaskOption> _openTasks = const [];
+  final Map<String, FocusHistoryEntry> _liveEntriesById = {};
+  final Map<String, FocusHistoryEntry> _olderEntriesById = {};
+  bool _hasHistory = false;
+  bool _hasTotals = false;
+  bool _historyFailed = false;
+  bool _hasLoadedOlderPage = false;
+  int _historyGeneration = 0;
   bool _hasSeenOwner;
   FocusTimer? _previousReadyTimer;
   bool _closing = false;
@@ -87,6 +106,108 @@ final class FocusCubit extends Cubit<FocusState> {
 
   Future<void> retry() =>
       state.saveFailed ? _service.recheck() : _service.retry();
+
+  /// Empty-state CTA: when idle and controls are enabled, switches to focus
+  /// mode if needed and starts a focus session through the normal controls.
+  Future<void> startFromEmpty() async {
+    if (_closing || isClosed) return;
+    final now = _clock.nowUtc();
+    if (state.timer.status != FocusTimerStatus.idle ||
+        !state.canSelectMode(now)) {
+      return;
+    }
+    if (state.timer.mode != FocusMode.focus) {
+      await selectMode(FocusMode.focus);
+      if (_closing || isClosed) return;
+    }
+    await start();
+  }
+
+  /// Loads the next older page of completed sessions after the last shown row.
+  Future<void> loadMoreHistory() async {
+    if (_closing || isClosed) return;
+    if (state.historyStatus != FocusLoadStatus.ready ||
+        state.loadingMoreHistory ||
+        !state.hasMoreHistory ||
+        state.history.isEmpty) {
+      return;
+    }
+    final gen = _historyGeneration;
+    final cursor = FocusHistoryCursor.fromEntry(state.history.last);
+    emit(state.copyWith(loadingMoreHistory: true));
+    try {
+      final result = await _sessions.historyPage(_ownerId, before: cursor);
+      if (_closing || isClosed || gen != _historyGeneration || _historyFailed) {
+        return;
+      }
+      final page = result.valueOrNull;
+      if (page == null) {
+        emit(state.copyWith(loadingMoreHistory: false));
+        return;
+      }
+      _hasLoadedOlderPage = true;
+      for (final entry in page) {
+        _olderEntriesById[entry.session.sessionId] = entry;
+      }
+      emit(
+        state.copyWith(
+          history: _mergedHistory(),
+          hasMoreHistory: page.length >= historyPageSize,
+          loadingMoreHistory: false,
+        ),
+      );
+    } catch (_) {
+      if (_closing || isClosed || gen != _historyGeneration || _historyFailed) {
+        return;
+      }
+      emit(state.copyWith(loadingMoreHistory: false));
+    }
+  }
+
+  /// Re-subscribes to the history and totals streams after a stream failure.
+  Future<void> retryHistory() async {
+    if (_closing || isClosed) return;
+    if (state.historyStatus != FocusLoadStatus.failed) return;
+    _liveEntriesById.clear();
+    _olderEntriesById.clear();
+    _hasLoadedOlderPage = false;
+    await _historySub?.cancel();
+    await _totalsSub?.cancel();
+    _historySub = null;
+    _totalsSub = null;
+    if (_closing || isClosed) return;
+    emit(
+      state.copyWith(
+        totals: FocusTotals.zero,
+        history: const [],
+        historyStatus: FocusLoadStatus.loading,
+        hasMoreHistory: false,
+        loadingMoreHistory: false,
+      ),
+    );
+    _subscribeHistory();
+  }
+
+  void _subscribeHistory() {
+    final gen = ++_historyGeneration;
+    _hasHistory = false;
+    _hasTotals = false;
+    _historyFailed = false;
+    _historySub = _sessions
+        .watchHistory(_ownerId)
+        .listen(
+          (entries) => _onHistory(entries, gen),
+          onError: (Object error, StackTrace stackTrace) =>
+              _onHistoryStreamError(error, stackTrace, gen),
+        );
+    _totalsSub = _sessions
+        .watchTotals(_ownerId)
+        .listen(
+          (totals) => _onTotals(totals, gen),
+          onError: (Object error, StackTrace stackTrace) =>
+              _onHistoryStreamError(error, stackTrace, gen),
+        );
+  }
 
   static FocusState _projectInitial(String ownerId, FocusTimerView view) {
     if (view.owner != ownerId) {
@@ -129,7 +250,7 @@ final class FocusCubit extends Cubit<FocusState> {
         : null;
 
     emit(
-      FocusState(
+      state.copyWith(
         loadStatus: nextStatus,
         timer: view.timer,
         chimeMuted: view.chimeMuted,
@@ -203,6 +324,78 @@ final class FocusCubit extends Cubit<FocusState> {
     }
   }
 
+  void _onHistory(List<FocusHistoryEntry> entries, int gen) {
+    if (_closing || isClosed || gen != _historyGeneration || _historyFailed) {
+      return;
+    }
+    _hasHistory = true;
+    // Live emissions overwrite older entries of the same session ID so
+    // sync-settled XP updates reflect immediately while keeping entries that
+    // were pushed out of the live top 50.
+    for (final entry in entries) {
+      _liveEntriesById[entry.session.sessionId] = entry;
+    }
+    final nextStatus = _hasTotals
+        ? FocusLoadStatus.ready
+        : FocusLoadStatus.loading;
+    final hasMore = _hasLoadedOlderPage
+        ? state.hasMoreHistory
+        : entries.length >= historyPageSize;
+    emit(
+      state.copyWith(
+        history: _mergedHistory(),
+        historyStatus: nextStatus,
+        hasMoreHistory: hasMore,
+      ),
+    );
+  }
+
+  void _onTotals(FocusTotals totals, int gen) {
+    if (_closing || isClosed || gen != _historyGeneration || _historyFailed) {
+      return;
+    }
+    _hasTotals = true;
+    final nextStatus = _hasHistory
+        ? FocusLoadStatus.ready
+        : FocusLoadStatus.loading;
+    emit(state.copyWith(totals: totals, historyStatus: nextStatus));
+  }
+
+  void _onHistoryStreamError(Object error, StackTrace stackTrace, int gen) {
+    if (_closing || isClosed || gen != _historyGeneration || _historyFailed) {
+      return;
+    }
+    _historyFailed = true;
+    _historyGeneration++;
+    unawaited(_historySub?.cancel());
+    unawaited(_totalsSub?.cancel());
+    _historySub = null;
+    _totalsSub = null;
+    emit(
+      state.copyWith(
+        historyStatus: FocusLoadStatus.failed,
+        loadingMoreHistory: false,
+      ),
+    );
+  }
+
+  List<FocusHistoryEntry> _mergedHistory() {
+    final merged = <String, FocusHistoryEntry>{
+      ..._olderEntriesById,
+      ..._liveEntriesById,
+    }.values.toList()..sort(_compareEntriesNewestFirst);
+    return List<FocusHistoryEntry>.unmodifiable(merged);
+  }
+
+  static int _compareEntriesNewestFirst(
+    FocusHistoryEntry a,
+    FocusHistoryEntry b,
+  ) {
+    final byTime = b.session.completedAtUtc.compareTo(a.session.completedAtUtc);
+    if (byTime != 0) return byTime;
+    return b.session.sessionId.compareTo(a.session.sessionId);
+  }
+
   void _emitNotice(FocusNotice notice) {
     if (_closing || isClosed || _noticesController.isClosed) return;
     _noticesController.add(notice);
@@ -211,10 +404,13 @@ final class FocusCubit extends Cubit<FocusState> {
   @override
   Future<void> close() async {
     _closing = true;
+    _historyGeneration++;
     await super.close();
     await _viewSub?.cancel();
     await _eventSub?.cancel();
     await _tasksSub?.cancel();
+    await _historySub?.cancel();
+    await _totalsSub?.cancel();
     if (!_noticesController.isClosed) {
       await _noticesController.close();
     }

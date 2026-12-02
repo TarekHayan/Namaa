@@ -620,6 +620,106 @@ with no award besides the Focus ones; a rename during the run is recorded; a
 task completed and deleted during the run keeps its snapshot title, and
 `watchOpenTasks` never lists a completed or deleted task.
 
+## Phase 6: User Story 4, history, statistics and sync (2026-12-03)
+
+T059 to T069 are done. As in Phases 3 to 5, the owner asked for them to be
+implemented by the Antigravity CLI (`agy` 1.5.21) with its own
+`/speckit-implement` skill, under the same session-only command list and file
+rules, with helper agents forbidden. It ran in five batches: T059 to T061,
+T062 to T064, T065 and T066, T067 and T068, then T069. No command was refused.
+The reviewer read every diff, added the fifteen new ARB keys line by line and
+ran `flutter gen-l10n` before the page batch. For T069 alone, the command list
+also allowed the one `flutter test integration_test/focus_offline_sync_test.dart
+-d windows` command with the local stack's publishable demo key (not recorded
+here); the reviewer started Docker Desktop and the local Supabase stack, which
+already had migration 0018.
+
+### Decisions
+
+- **Copy:** the approved copy board wins over the contract table (owner rule):
+  «الإجمالي», «جلسة», «دقيقة تركيز», «نقطة تركيز», the empty sentence
+  «ستظهر هنا جلسات التركيز التي تكملها.», «أمس», «جارٍ تحميل المزيد» and the
+  history error card «تعذّر تحميل جلساتك» from the canvas. A row without a task
+  shows «بدون مهمة» in the muted color, as the canvas draws it. «+15 نقطة» keeps
+  "+15" left-to-right with an isolate, as the canvas does. contracts/focus-ui.md
+  is updated.
+- **Row time** (reviewer): the day and time come from the stored `local_date`
+  and `local_offset_minutes`, never the device's zone: «اليوم · 17:50»,
+  «أمس · 21:40», «17 نوفمبر · 18:10», and «17 نوفمبر 2025 · 18:10» for another
+  year (the canvas shows no other year).
+- **History states:** a skeleton until the first history and totals arrive
+  (no empty-state flash); a failure of either stream shows the canvas error
+  card with its own retry, and the timer keeps working. The statistics are
+  hidden while loading or failed, because the totals are unknown then (the
+  canvas draws sample numbers above the error card).
+- **Paging:** the Cubit keeps the live first page (50) and adds older keyset
+  pages on scroll; the list is the union by session ID, newest live emission
+  first, so a new session never opens a gap.
+- **Layout:** one column below 1024 px; from 1024 px two columns, the timer and
+  settings in a 460 px start column, within the 1040 px width of the other
+  «إنجاز» overview pages.
+- **Shared widget:** `AppEmptyState` gains `padding`, `spacing` and
+  `bodyMaxWidth`, and its illustration scales down in a narrow box; today's
+  callers render as before (docs/design/app_components.md, a new test).
+- **Sync:** settlement (`finalizeReceipt`) lives on `DriftFocusSessionRepository`
+  like the Qiyam one; `FocusInboundSummary` also counts integrity warnings
+  (contracts/focus-application.md updated); `SupabaseFocusReader` fails a pass
+  that exceeds its page bound instead of applying a partial snapshot.
+
+### Review fixes
+
+- `DriftFocusSessionRepository` built a default `DriftAwardLedger` itself,
+  importing the XP feature's data layer; the shared award ledger is now a
+  required dependency passed by the composition root and the tests.
+- `FocusRemoteModels.applyParamsFromPayload` was used only by tests; it is
+  removed and the tests check the path the adapter uses (`session` then
+  `applyParams`).
+- `FocusSyncService` was registered but never started, so no inbound Focus sync
+  would ever run. The Focus route scope in `lib/app/app.dart` now starts it when
+  the page opens, as the Prayer and Qiyam routes do for theirs; it then also
+  runs on sign-in and on reconnect.
+
+### Checks (run by the reviewer, 2026-12-03, Windows 10, Flutter 3.41.8)
+
+| Command | Result |
+|---|---|
+| `flutter gen-l10n` | exit 0; the three generated files gain the 15 new keys |
+| `dart format --output=none --set-exit-if-changed lib test integration_test` | exit 0, 825 files, 0 changed |
+| `flutter analyze` | exit 0, "No issues found!" |
+| `flutter test test/unit/features/focus test/widget/features/focus test/widget/app test/architecture test/unit/core/data/sync test/unit/core/data/local/focus_unit_of_work_test.dart test/unit/app/composition` | exit 0, 714 passed |
+| History timing (inside `drift_focus_session_repository_test.dart`, 3,000 sessions of one owner plus another owner's) | a history page 8 ms, the totals 8 ms (limit 100 ms) |
+| `flutter test integration_test/focus_offline_sync_test.dart -d windows --dart-define=NAMAA_LOCAL_SUPABASE_PUBLISHABLE_KEY=<local stack key>`, twice in a row without a reset | exit 0 both times, 1 test passed, 13 s each |
+| `flutter test integration_test/focus_flow_test.dart -d windows` | exit 0, 3 passed |
+| `flutter test integration_test/focus_localized_route_test.dart -d windows` | exit 0, 7 passed |
+
+- **Not run here:** the full `flutter test` and the other worlds' Windows route
+  tests (owner rule of 2026-12-02: once at the end of the feature, Phase 8);
+  `supabase test db` (no SQL changed in this phase).
+- **Hosted runs:** staging does not have migration 0018 yet, so the hosted
+  path of `focus_offline_sync_test.dart` cannot pass there until the owner
+  approves pushing it (Phase 8 CI tasks).
+- **Look:** the reviewer rendered the page (a throwaway test, deleted) in
+  Arabic and English at 390 px, at 320 px with 200% text and at 1024 px: the
+  statistics, the history with eight canvas rows, the empty state, the error
+  card and «جارٍ تحميل المزيد». They match the canvas, apart from the hidden
+  statistics on error noted above.
+
+### Checkpoint US4
+
+- Scenario 10: the empty state with its start button and the list newest first
+  with totals equal to the count, the minutes and the XP
+  (`focus_screen_test.dart`, `focus_cubit_test.dart`,
+  `drift_focus_session_repository_test.dart`).
+- Scenario 11: the daily cap and the next day's restart are proven by the
+  domain XP tests, the unit of work's cap test and the pgTAP XP vectors of
+  Phase 2; a capped session is still listed with «+0 نقطة» (widget tests).
+- Scenarios 15 and 16, plus scenario 4 (100 replays), a lost acknowledgement
+  with a restart and owner B's isolation, pass on Windows against the local
+  stack (`focus_offline_sync_test.dart`): device B shows A's two offline
+  sessions after one sync; with 90 XP earned offline on each device on one
+  day, both stores show the same 12 sessions, the server's per-session amounts
+  (B's later ones 0) and 120 for the day.
+
 ## Success criteria
 
 ### SC-001 — Pending

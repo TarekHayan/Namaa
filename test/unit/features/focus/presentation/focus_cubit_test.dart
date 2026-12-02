@@ -11,6 +11,7 @@ import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_session_repository.dart';
 import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
@@ -161,6 +162,85 @@ class _FakeTasksPort implements FocusTasksPort {
   Future<void> close() => _controller.close();
 }
 
+class _FakeSessionRepository implements FocusSessionRepository {
+  final List<({String accountId, int limit})> historyWatches = [];
+  final List<String> totalsWatches = [];
+  final List<({String accountId, FocusHistoryCursor before, int limit})>
+  pageRequests = [];
+
+  int historyCancelCount = 0;
+  int totalsCancelCount = 0;
+
+  StreamController<List<FocusHistoryEntry>>? _historyController;
+  StreamController<FocusTotals>? _totalsController;
+
+  Future<AppResult<List<FocusHistoryEntry>>> Function(
+    String accountId,
+    FocusHistoryCursor before,
+    int limit,
+  )?
+  onHistoryPage;
+
+  void emitHistory(List<FocusHistoryEntry> entries) =>
+      _historyController?.add(entries);
+
+  void emitHistoryError(Object error) => _historyController?.addError(error);
+
+  void emitTotals(FocusTotals totals) => _totalsController?.add(totals);
+
+  void emitTotalsError(Object error) => _totalsController?.addError(error);
+
+  @override
+  Stream<List<FocusHistoryEntry>> watchHistory(
+    String accountId, {
+    int limit = 50,
+  }) {
+    historyWatches.add((accountId: accountId, limit: limit));
+    unawaited(_historyController?.close());
+    final controller = StreamController<List<FocusHistoryEntry>>(
+      onCancel: () => historyCancelCount++,
+    );
+    _historyController = controller;
+    return controller.stream;
+  }
+
+  @override
+  Future<AppResult<List<FocusHistoryEntry>>> historyPage(
+    String accountId, {
+    required FocusHistoryCursor before,
+    int limit = 50,
+  }) async {
+    pageRequests.add((accountId: accountId, before: before, limit: limit));
+    final handler = onHistoryPage;
+    if (handler != null) {
+      return handler(accountId, before, limit);
+    }
+    return const AppResult.success([]);
+  }
+
+  @override
+  Stream<FocusTotals> watchTotals(String accountId) {
+    totalsWatches.add(accountId);
+    unawaited(_totalsController?.close());
+    final controller = StreamController<FocusTotals>(
+      onCancel: () => totalsCancelCount++,
+    );
+    _totalsController = controller;
+    return controller.stream;
+  }
+
+  @override
+  Future<AppResult<FocusHistoryEntry?>> read(
+    String accountId,
+    String sessionId,
+  ) async => const AppResult.success(null);
+
+  Future<void> close() async {
+    await _historyController?.close();
+    await _totalsController?.close();
+  }
+}
+
 /// T034: FocusCubit state projection, owner scoping, commands, and notices.
 void main() {
   final t0 = DateTime.utc(2026, 12, 1, 9);
@@ -233,6 +313,7 @@ void main() {
           service: h.service,
           clock: h.clock,
           tasks: const EmptyFocusTasksPort(),
+          sessions: const EmptyFocusSessionRepository(),
         );
         final notices = <FocusNotice>[];
         final sub = cubit.notices.listen(notices.add);
@@ -270,6 +351,7 @@ void main() {
           service: h.service,
           clock: h.clock,
           tasks: const EmptyFocusTasksPort(),
+          sessions: const EmptyFocusSessionRepository(),
         );
         final states = <FocusState>[];
         final notices = <FocusNotice>[];
@@ -325,6 +407,7 @@ void main() {
           service: h.service,
           clock: h.clock,
           tasks: const EmptyFocusTasksPort(),
+          sessions: const EmptyFocusSessionRepository(),
         );
         final states = <FocusState>[];
         final sub = cubit.stream.listen(states.add);
@@ -375,6 +458,7 @@ void main() {
           service: h.service,
           clock: h.clock,
           tasks: const EmptyFocusTasksPort(),
+          sessions: const EmptyFocusSessionRepository(),
         );
         final statesAfterClose = <FocusState>[];
         final sub = cubit.stream.listen((s) {
@@ -423,6 +507,7 @@ void main() {
           service: h.service,
           clock: h.clock,
           tasks: const EmptyFocusTasksPort(),
+          sessions: const EmptyFocusSessionRepository(),
         );
         final notices = <FocusNotice>[];
         final sub = cubit.notices.listen(notices.add);
@@ -483,6 +568,7 @@ void main() {
         service: h.service,
         clock: h.clock,
         tasks: const EmptyFocusTasksPort(),
+        sessions: const EmptyFocusSessionRepository(),
       );
       final notices = <FocusNotice>[];
       final sub = cubit.notices.listen(notices.add);
@@ -522,6 +608,7 @@ void main() {
             service: h.service,
             clock: h.clock,
             tasks: const EmptyFocusTasksPort(),
+            sessions: const EmptyFocusSessionRepository(),
           );
           final notices = <FocusNotice>[];
           final sub = cubit.notices.listen(notices.add);
@@ -593,6 +680,7 @@ void main() {
             service: h.service,
             clock: h.clock,
             tasks: const EmptyFocusTasksPort(),
+            sessions: const EmptyFocusSessionRepository(),
           );
           final notices = <FocusNotice>[];
           final sub = cubit.notices.listen(notices.add);
@@ -616,6 +704,7 @@ void main() {
             service: h.service,
             clock: h.clock,
             tasks: const EmptyFocusTasksPort(),
+            sessions: const EmptyFocusSessionRepository(),
           );
           expect(lateCubit.state.saveFailed, isTrue);
 
@@ -836,6 +925,7 @@ void main() {
           service: h.service,
           clock: h.clock,
           tasks: const EmptyFocusTasksPort(),
+          sessions: const EmptyFocusSessionRepository(),
         );
         final notices = <FocusNotice>[];
         final sub = cubit.notices.listen(notices.add);
@@ -983,6 +1073,7 @@ void main() {
             service: h.service,
             clock: h.clock,
             tasks: const EmptyFocusTasksPort(),
+            sessions: const EmptyFocusSessionRepository(),
           );
           final notices = <FocusNotice>[];
           final sub = cubit.notices.listen(notices.add);
@@ -1139,6 +1230,7 @@ void main() {
           service: h.service,
           clock: h.clock,
           tasks: tasks,
+          sessions: const EmptyFocusSessionRepository(),
         );
         addTearDown(() async {
           await cubit.close();
@@ -1194,6 +1286,7 @@ void main() {
           service: h.service,
           clock: h.clock,
           tasks: tasks,
+          sessions: const EmptyFocusSessionRepository(),
         );
         addTearDown(() async {
           await cubit.close();
@@ -1250,6 +1343,603 @@ void main() {
           runningState.canLinkTask(t0.add(const Duration(minutes: 25))),
           isFalse,
         );
+      },
+    );
+  });
+
+  group('T061: history, totals, pagination, retryHistory, and startFromEmpty', () {
+    FocusHistoryEntry makeEntry(
+      int index, {
+      int xp = 15,
+      int minutes = 25,
+      DateTime? at,
+      String? sessionId,
+    }) {
+      final completedAt = at ?? t0.add(Duration(minutes: index));
+      return FocusHistoryEntry(
+        session: FocusSession(
+          accountId: 'owner-a',
+          sessionId: sessionId ?? 's-${index.toString().padLeft(3, '0')}',
+          durationMinutes: minutes,
+          taskId: null,
+          taskTitle: null,
+          completedAtUtc: completedAt,
+          localDate: FocusSession.localDateFor(completedAt, 120),
+          localOffsetMinutes: 120,
+        ),
+        xp: xp,
+      );
+    }
+
+    test(
+      'subscribes to watchTotals and watchHistory(limit: 50), waits for both before ready, and cancels both on close',
+      () async {
+        final h = createService();
+        final repo = _FakeSessionRepository();
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        final cubit = FocusCubit(
+          ownerId: 'owner-a',
+          service: h.service,
+          clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
+          sessions: repo,
+        );
+        addTearDown(() async {
+          await cubit.close();
+          await repo.close();
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        expect(repo.historyWatches, [(accountId: 'owner-a', limit: 50)]);
+        expect(repo.totalsWatches, ['owner-a']);
+        expect(cubit.state.historyStatus, FocusLoadStatus.loading);
+        expect(cubit.state.totals, FocusTotals.zero);
+        expect(cubit.state.history, isEmpty);
+        expect(cubit.state.hasMoreHistory, isFalse);
+        expect(cubit.state.loadingMoreHistory, isFalse);
+
+        // History arrives first: still loading until totals arrive.
+        final e1 = makeEntry(1);
+        repo.emitHistory([e1]);
+        await flush();
+        expect(cubit.state.historyStatus, FocusLoadStatus.loading);
+        expect(cubit.state.history, [e1]);
+
+        // Totals arrive: now ready.
+        repo.emitTotals(const FocusTotals(sessions: 1, minutes: 25, xp: 15));
+        await flush();
+        expect(cubit.state.historyStatus, FocusLoadStatus.ready);
+        expect(
+          cubit.state.totals,
+          const FocusTotals(sessions: 1, minutes: 25, xp: 15),
+        );
+
+        expect(repo.historyCancelCount, 0);
+        expect(repo.totalsCancelCount, 0);
+        await cubit.close();
+        expect(repo.historyCancelCount, 1);
+        expect(repo.totalsCancelCount, 1);
+      },
+    );
+
+    test(
+      'remains loading if totals arrive before history, then becomes ready',
+      () async {
+        final h = createService();
+        final repo = _FakeSessionRepository();
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        final cubit = FocusCubit(
+          ownerId: 'owner-a',
+          service: h.service,
+          clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
+          sessions: repo,
+        );
+        addTearDown(() async {
+          await cubit.close();
+          await repo.close();
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        repo.emitTotals(const FocusTotals(sessions: 2, minutes: 50, xp: 30));
+        await flush();
+        expect(cubit.state.historyStatus, FocusLoadStatus.loading);
+
+        repo.emitHistory([makeEntry(2), makeEntry(1)]);
+        await flush();
+        expect(cubit.state.historyStatus, FocusLoadStatus.ready);
+        expect(cubit.state.history, hasLength(2));
+      },
+    );
+
+    test('FocusState includes all history and totals fields in equality', () {
+      final base = FocusState(
+        loadStatus: FocusLoadStatus.ready,
+        timer: FocusTimer.initial(),
+        chimeMuted: false,
+      );
+      final entry = makeEntry(1);
+      final withTotals = base.copyWith(
+        totals: const FocusTotals(sessions: 1, minutes: 25, xp: 15),
+      );
+      final withHistory = base.copyWith(history: [entry]);
+      final withStatus = base.copyWith(historyStatus: FocusLoadStatus.ready);
+      final withHasMore = base.copyWith(hasMoreHistory: true);
+      final withLoadingMore = base.copyWith(loadingMoreHistory: true);
+
+      expect(withTotals, isNot(equals(base)));
+      expect(withHistory, isNot(equals(base)));
+      expect(withStatus, isNot(equals(base)));
+      expect(withHasMore, isNot(equals(base)));
+      expect(withLoadingMore, isNot(equals(base)));
+
+      final identicalCopy = FocusState(
+        loadStatus: FocusLoadStatus.ready,
+        timer: FocusTimer.initial(),
+        chimeMuted: false,
+        totals: const FocusTotals(sessions: 1, minutes: 25, xp: 15),
+        history: [entry],
+        historyStatus: FocusLoadStatus.ready,
+        hasMoreHistory: true,
+        loadingMoreHistory: true,
+      );
+      final copied = base.copyWith(
+        totals: const FocusTotals(sessions: 1, minutes: 25, xp: 15),
+        history: [entry],
+        historyStatus: FocusLoadStatus.ready,
+        hasMoreHistory: true,
+        loadingMoreHistory: true,
+      );
+      expect(copied, equals(identicalCopy));
+      expect(copied.hashCode, equals(identicalCopy.hashCode));
+    });
+
+    test(
+      'loadMoreHistory paginates, guards concurrent calls, and keeps state on failed page for retry',
+      () async {
+        final h = createService();
+        final repo = _FakeSessionRepository();
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        final cubit = FocusCubit(
+          ownerId: 'owner-a',
+          service: h.service,
+          clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
+          sessions: repo,
+        );
+        addTearDown(() async {
+          await cubit.close();
+          await repo.close();
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        // Calling while loading does nothing.
+        await cubit.loadMoreHistory();
+        expect(repo.pageRequests, isEmpty);
+
+        // Emit 49 entries (< 50) on a fresh cubit -> hasMoreHistory is false,
+        // loadMoreHistory is a no-op.
+        final partialRepo = _FakeSessionRepository();
+        final partialCubit = FocusCubit(
+          ownerId: 'owner-a',
+          service: h.service,
+          clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
+          sessions: partialRepo,
+        );
+        addTearDown(() async {
+          await partialCubit.close();
+          await partialRepo.close();
+        });
+        partialRepo.emitHistory([for (var i = 49; i >= 1; i--) makeEntry(i)]);
+        partialRepo.emitTotals(
+          const FocusTotals(sessions: 49, minutes: 1225, xp: 735),
+        );
+        await flush();
+        expect(partialCubit.state.hasMoreHistory, isFalse);
+        await partialCubit.loadMoreHistory();
+        expect(partialRepo.pageRequests, isEmpty);
+
+        // On the 120-session cubit: first live page is entries 120..71 (50 items).
+        final live120to71 = [for (var i = 120; i >= 71; i--) makeEntry(i)];
+        repo.emitHistory(live120to71);
+        repo.emitTotals(
+          const FocusTotals(sessions: 120, minutes: 3000, xp: 1800),
+        );
+        await flush();
+        expect(cubit.state.hasMoreHistory, isTrue);
+        expect(cubit.state.history.last.session.sessionId, 's-071');
+
+        // 1) A failed page preserves list and hasMoreHistory, clearing loadingMoreHistory.
+        final failedCompleter = Completer<AppResult<List<FocusHistoryEntry>>>();
+        repo.onHistoryPage = (_, _, _) => failedCompleter.future;
+
+        final pendingFailed = cubit.loadMoreHistory();
+        expect(cubit.state.loadingMoreHistory, isTrue);
+        // Concurrent call while loading is ignored.
+        await cubit.loadMoreHistory();
+        expect(repo.pageRequests, hasLength(1));
+        expect(
+          repo.pageRequests.single.before,
+          FocusHistoryCursor(
+            completedAtUtc: live120to71.last.session.completedAtUtc,
+            sessionId: 's-071',
+          ),
+        );
+
+        failedCompleter.complete(
+          AppResult.failure(
+            AppFailure.recoverable(
+              category: AppFailureCategory.persistence,
+              messageKey: 'test.db.failed',
+              occurredAt: t0,
+            ),
+          ),
+        );
+        await pendingFailed;
+
+        expect(cubit.state.loadingMoreHistory, isFalse);
+        expect(cubit.state.hasMoreHistory, isTrue);
+        expect(cubit.state.historyStatus, FocusLoadStatus.ready);
+        expect(cubit.state.history, hasLength(50));
+
+        // 2) Later scroll retries and gets full page (70..21, 50 items) -> hasMoreHistory stays true.
+        repo.onHistoryPage = (_, _, _) async =>
+            AppResult.success([for (var i = 70; i >= 21; i--) makeEntry(i)]);
+        await cubit.loadMoreHistory();
+        expect(cubit.state.loadingMoreHistory, isFalse);
+        expect(cubit.state.hasMoreHistory, isTrue);
+        expect(cubit.state.history, hasLength(100));
+        expect(cubit.state.history.last.session.sessionId, 's-021');
+
+        // 3) Next scroll gets partial page (20..1, 20 items) -> hasMoreHistory becomes false.
+        repo.onHistoryPage = (_, _, _) async =>
+            AppResult.success([for (var i = 20; i >= 1; i--) makeEntry(i)]);
+        await cubit.loadMoreHistory();
+        expect(cubit.state.hasMoreHistory, isFalse);
+        expect(cubit.state.history, hasLength(120));
+        expect(cubit.state.history.last.session.sessionId, 's-001');
+
+        // 4) Subsequent live emission of 50 items when a new session completes does
+        // not re-enable hasMoreHistory since older pages reached the end.
+        repo.emitHistory([for (var i = 121; i >= 72; i--) makeEntry(i)]);
+        await flush();
+        expect(cubit.state.hasMoreHistory, isFalse);
+        expect(cubit.state.history, hasLength(121));
+      },
+    );
+
+    test(
+      'merges every live emission and older page without gaps, newest live emission wins on XP update, and sorts newest first',
+      () async {
+        final h = createService();
+        final repo = _FakeSessionRepository();
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        final cubit = FocusCubit(
+          ownerId: 'owner-a',
+          service: h.service,
+          clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
+          sessions: repo,
+        );
+        addTearDown(() async {
+          await cubit.close();
+          await repo.close();
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        // Live top 50: 100..51.
+        repo.emitHistory([for (var i = 100; i >= 51; i--) makeEntry(i)]);
+        repo.emitTotals(
+          const FocusTotals(sessions: 100, minutes: 2500, xp: 1500),
+        );
+        await flush();
+
+        // Older page: 50..1.
+        repo.onHistoryPage = (_, _, _) async =>
+            AppResult.success([for (var i = 50; i >= 1; i--) makeEntry(i)]);
+        await cubit.loadMoreHistory();
+        expect(cubit.state.history, hasLength(100));
+
+        // New session 101 pushes s-051 out of live top 50 (now 101..52), AND
+        // sync updates s-100's XP from 15 to 0. s-051 must stay with no gap!
+        repo.emitHistory([
+          makeEntry(101),
+          makeEntry(100, xp: 0),
+          for (var i = 99; i >= 52; i--) makeEntry(i),
+        ]);
+        await flush();
+
+        expect(cubit.state.history, hasLength(101));
+        expect(cubit.state.history[0].session.sessionId, 's-101');
+        expect(cubit.state.history[1].session.sessionId, 's-100');
+        expect(cubit.state.history[1].xp, 0);
+        // s-051 (index 50) is still present between s-052 (index 49) and s-050 (index 51).
+        expect(cubit.state.history[49].session.sessionId, 's-052');
+        expect(cubit.state.history[50].session.sessionId, 's-051');
+        expect(cubit.state.history[51].session.sessionId, 's-050');
+        expect(cubit.state.history.last.session.sessionId, 's-001');
+      },
+    );
+
+    test(
+      'stream error fails historyStatus without touching timer/controls/openTasks, retry() does not retry history, and retryHistory() recovers',
+      () async {
+        final h = createService();
+        final repo = _FakeSessionRepository();
+        final tasks = _FakeTasksPort();
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        final cubit = FocusCubit(
+          ownerId: 'owner-a',
+          service: h.service,
+          clock: h.clock,
+          tasks: tasks,
+          sessions: repo,
+        );
+        addTearDown(() async {
+          await cubit.close();
+          await tasks.close();
+          await repo.close();
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        final task = FocusTaskOption(
+          id: 't-1',
+          title: 'Stay intact',
+          scheduledDate: DateTime(2026, 12),
+          doFirst: false,
+        );
+        tasks.emit([task]);
+        await flush();
+        await cubit.start();
+        await flush();
+
+        // Totals stream errors -> historyStatus failed, timer & openTasks unaffected.
+        repo.emitTotalsError(StateError('totals db error'));
+        await flush();
+
+        expect(cubit.state.historyStatus, FocusLoadStatus.failed);
+        expect(cubit.state.loadStatus, FocusLoadStatus.ready);
+        expect(cubit.state.timer.status, FocusTimerStatus.running);
+        expect(cubit.state.openTasks, [task]);
+        expect(cubit.state.canSkip(t0), isTrue);
+
+        // Page-level retry() is not reused for history.
+        await cubit.retry();
+        await flush();
+        expect(repo.historyWatches, hasLength(1));
+        expect(repo.totalsWatches, hasLength(1));
+        expect(cubit.state.historyStatus, FocusLoadStatus.failed);
+
+        // retryHistory() sets loading and resubscribes to both streams.
+        await cubit.retryHistory();
+        expect(cubit.state.historyStatus, FocusLoadStatus.loading);
+        expect(repo.historyWatches, hasLength(2));
+        expect(repo.totalsWatches, hasLength(2));
+
+        // Now history stream errors after totals emit -> fails again.
+        repo.emitTotals(const FocusTotals(sessions: 1, minutes: 25, xp: 15));
+        repo.emitHistoryError(StateError('history db error'));
+        await flush();
+        expect(cubit.state.historyStatus, FocusLoadStatus.failed);
+
+        // Second retryHistory() succeeds.
+        await cubit.retryHistory();
+        expect(cubit.state.historyStatus, FocusLoadStatus.loading);
+        repo.emitHistory([makeEntry(1)]);
+        repo.emitTotals(const FocusTotals(sessions: 1, minutes: 25, xp: 15));
+        await flush();
+
+        expect(cubit.state.historyStatus, FocusLoadStatus.ready);
+        expect(cubit.state.history, hasLength(1));
+        expect(
+          cubit.state.totals,
+          const FocusTotals(sessions: 1, minutes: 25, xp: 15),
+        );
+
+        // Calling retryHistory() when ready is a no-op.
+        await cubit.retryHistory();
+        expect(repo.historyWatches, hasLength(3));
+        expect(repo.totalsWatches, hasLength(3));
+      },
+    );
+
+    test(
+      'startFromEmpty starts focus when idle and enabled, switches from break to focus first, and ignores non-idle or disabled states',
+      () async {
+        final h = createService();
+        final repo = _FakeSessionRepository();
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        final cubit = FocusCubit(
+          ownerId: 'owner-a',
+          service: h.service,
+          clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
+          sessions: repo,
+        );
+        final notices = <FocusNotice>[];
+        final sub = cubit.notices.listen(notices.add);
+        addTearDown(() async {
+          await sub.cancel();
+          await cubit.close();
+          await repo.close();
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        // 1) Idle in focus -> starts focus.
+        await cubit.startFromEmpty();
+        await flush();
+        expect(cubit.state.timer.mode, FocusMode.focus);
+        expect(cubit.state.timer.status, FocusTimerStatus.running);
+        expect(notices, const [
+          FocusNotice.started(mode: FocusMode.focus, minutes: 25),
+        ]);
+        notices.clear();
+
+        // 2) While running -> does nothing.
+        final runningSessionId = cubit.state.timer.sessionId;
+        await cubit.startFromEmpty();
+        await flush();
+        expect(cubit.state.timer.status, FocusTimerStatus.running);
+        expect(cubit.state.timer.sessionId, runningSessionId);
+        expect(notices, isEmpty);
+
+        // 3) While paused -> does nothing.
+        await cubit.pause();
+        await flush();
+        notices.clear();
+        await cubit.startFromEmpty();
+        await flush();
+        expect(cubit.state.timer.status, FocusTimerStatus.paused);
+        expect(notices, isEmpty);
+
+        // 4) Idle in shortBreak -> selects focus then starts focus.
+        await cubit.selectMode(FocusMode.shortBreak);
+        await flush();
+        notices.clear();
+        await cubit.startFromEmpty();
+        await flush();
+        expect(cubit.state.timer.mode, FocusMode.focus);
+        expect(cubit.state.timer.status, FocusTimerStatus.running);
+        expect(notices, const [
+          FocusNotice.modeChanged(FocusMode.focus, 25),
+          FocusNotice.started(mode: FocusMode.focus, minutes: 25),
+        ]);
+        notices.clear();
+
+        // 5) Idle in longBreak -> selects focus then starts focus.
+        await cubit.selectMode(FocusMode.longBreak);
+        await flush();
+        notices.clear();
+        await cubit.startFromEmpty();
+        await flush();
+        expect(cubit.state.timer.mode, FocusMode.focus);
+        expect(cubit.state.timer.status, FocusTimerStatus.running);
+        expect(notices, const [
+          FocusNotice.modeChanged(FocusMode.focus, 25),
+          FocusNotice.started(mode: FocusMode.focus, minutes: 25),
+        ]);
+      },
+    );
+
+    test(
+      'startFromEmpty does nothing when timer loadStatus is not ready or saveFailed',
+      () async {
+        final h = createService();
+        final repo = _FakeSessionRepository();
+        // Not signed in yet -> loadStatus is loading.
+        final cubit = FocusCubit(
+          ownerId: 'owner-a',
+          service: h.service,
+          clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
+          sessions: repo,
+        );
+        addTearDown(() async {
+          await cubit.close();
+          await repo.close();
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        await cubit.startFromEmpty();
+        await flush();
+        expect(cubit.state.loadStatus, FocusLoadStatus.loading);
+        expect(cubit.state.timer.status, FocusTimerStatus.idle);
+      },
+    );
+
+    test(
+      'account switch closes cubit and cancels history and totals subscriptions',
+      () async {
+        final h = createService();
+        final repo = _FakeSessionRepository();
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        final cubit = FocusCubit(
+          ownerId: 'owner-a',
+          service: h.service,
+          clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
+          sessions: repo,
+        );
+        addTearDown(() async {
+          await cubit.close();
+          await repo.close();
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        repo.emitHistory([makeEntry(1)]);
+        repo.emitTotals(const FocusTotals(sessions: 1, minutes: 25, xp: 15));
+        await flush();
+        expect(cubit.state.history, hasLength(1));
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-b',
+          ),
+        );
+        await flush();
+
+        expect(cubit.isClosed, isTrue);
+        expect(repo.historyCancelCount, 1);
+        expect(repo.totalsCancelCount, 1);
       },
     );
   });

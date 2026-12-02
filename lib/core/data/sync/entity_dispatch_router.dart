@@ -38,6 +38,7 @@ final class EntityDispatchRouter implements CloudSyncPort {
     CloudSyncPort? adhkarAdapter,
     CloudSyncPort? qiyamAdapter,
     CloudSyncPort? myAdhkarAdapter,
+    CloudSyncPort? focusAdapter,
   }) : _adapters = {
          kFoundationRecordEntityType: foundationAdapter,
          kTaskEntityType: taskAdapter,
@@ -52,6 +53,7 @@ final class EntityDispatchRouter implements CloudSyncPort {
          kQiyamNightEntityType: ?qiyamAdapter,
          kMyAdhkarGroupEntityType: ?myAdhkarAdapter,
          kMyAdhkarItemEntityType: ?myAdhkarAdapter,
+         kFocusSessionEntityType: ?focusAdapter,
        };
 
   final Map<String, CloudSyncPort> _adapters;

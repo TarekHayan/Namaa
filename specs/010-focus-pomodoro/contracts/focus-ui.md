@@ -30,9 +30,10 @@ Sections, in the prototype's order (final arrangement from the canvas):
 3. **Task link.** A field showing the linked task or «بدون مهمة»; it opens a picker (bottom sheet on phone, dialog on desktop) listing «بدون مهمة» and the open tasks only (AS3.1). An empty state in the picker when there are no open tasks. Changing the link never changes the timer.
    - **Picker rows** (canvas, owner decision 2026-12-02): the title and, under it, a meta line in caption size. The meta is the time («10:00») for a task scheduled today with a time, «اليوم» for today without a time, «غدًا» for tomorrow, and the Tasks day format for any other day; « · افعل أولاً» is added for a task in that quadrant. «بدون مهمة» has no meta line. In the picker, titles wrap (at 200% text too); only the line under the timer stays one line.
 4. **Floating timer option.** A switch «عرض المؤقت فوق الصفحات» (default off), remembered on the device (FR-023).
-5. **Statistics.** Three totals over all sessions: sessions, focus minutes, Focus XP (FR-018). Latin digits, as everywhere in the app.
-6. **History.** Completed sessions, newest first (FR-017): each row shows the length («25 دقيقة»), the linked task's stored title (or nothing), the local completion date and time, and «+15 نقطة» (or «+0 نقطة» when the day's cap was reached). More rows load as the list scrolls (pages of 50). No edit or delete (FR-012).
-7. **Empty state** (no sessions): one sentence and a «ابدأ جلسة تركيز» button that starts focus (FR-017, AS4.1).
+5. **Statistics.** Three totals over all sessions: sessions, focus minutes, Focus XP (FR-018). Latin digits, as everywhere in the app. Hidden while the history loads or has failed (the totals are unknown then).
+6. **History.** Completed sessions, newest first (FR-017): each row shows the length («25 دقيقة»), the linked task's stored title (or «بدون مهمة» in the muted color, as the canvas draws it), the local completion day and time from the stored `local_date` and offset («اليوم · 17:50», «أمس · 21:40», «17 نوفمبر · 18:10», with the year for another year), and «+15 نقطة» (or «+0 نقطة» when the day's cap was reached). More rows load as the list scrolls (pages of 50). No edit or delete (FR-012).
+7. **Empty state** (no sessions): the Achieve «empty» scene, one sentence and a «ابدأ جلسة تركيز» button that starts focus (FR-017, AS4.1).
+8. **History error**: the canvas card «تعذّر تحميل جلساتك» with «حاول مرة أخرى»; the timer keeps working.
 
 States:
 - **Loading** (skeleton), **error** (retry), **ready**.
@@ -85,11 +86,15 @@ Replaces the «قريبًا» card (FR-022):
 | focusTaskPickerTitle / focusClose | اختيار مهمة / إغلاق | Choose a task / Close |
 | focusTaskToday / focusTaskTomorrow | اليوم / غدًا | Today / Tomorrow |
 | focusFloatingTimer | عرض المؤقت فوق الصفحات | Show the timer over other pages |
-| focusStatsSessions / focusStatsMinutes / focusStatsXp | الجلسات / دقائق التركيز / نقاط التركيز | Sessions / Focus minutes / Focus points |
+| focusStatsLabel | الإجمالي | All time |
+| focusStatsSessions / focusStatsMinutes / focusStatsXp | جلسة / دقيقة تركيز / نقطة تركيز | sessions / focus minutes / Focus points |
 | focusHistoryTitle | الجلسات المكتملة | Completed sessions |
 | focusMinutes (plural) | {n} دقيقة | {n} min |
 | focusXpAwarded | +{n} نقطة | +{n} points |
-| focusEmptyTitle / focusEmptyStart | لا جلسات بعد. ابدأ جلسة تركيز الآن. / ابدأ جلسة تركيز | No sessions yet. Start a focus session now. / Start a focus session |
+| focusHistoryYesterday, focusHistoryDayPattern, focusHistoryDayYearPattern | أمس, `d MMMM`, `d MMMM y` | Yesterday, `d MMMM`, `d MMMM y` |
+| focusLoadingMore | جارٍ تحميل المزيد | Loading more |
+| focusEmptyTitle / focusEmptyStart | ستظهر هنا جلسات التركيز التي تكملها. / ابدأ جلسة تركيز | The focus sessions you finish will show up here. / Start a focus session |
+| focusHistoryErrorTitle / focusHistoryErrorBody | تعذّر تحميل جلساتك / المؤقت يعمل كالمعتاد. تحقق من الاتصال ثم حاول مرة أخرى. | Could not load your sessions / The timer still works. Check your connection and try again. |
 | focusCompleted / focusCompletedCapped | اكتملت جلسة التركيز · +{n} نقطة / اكتملت جلسة التركيز · بلغت حد نقاط التركيز اليوم | Focus session complete · +{n} points / Focus session complete · today's Focus points limit reached |
 | focusNotifyFocusEnded / focusNotifyBreakEnded | انتهت جلسة التركيز / انتهت الاستراحة | Focus session finished / Break finished |
 | focusSemanticsRemaining (plural) | متبقٍ {n} دقيقة | {n} minutes left |

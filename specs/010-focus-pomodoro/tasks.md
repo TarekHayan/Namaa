@@ -399,28 +399,28 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 
 ### History and statistics
 
-- [ ] T059 [P] [US4] Extend test/unit/features/focus/data/drift_focus_session_repository_test.dart with the history and the totals.
+- [x] T059 [P] [US4] Extend test/unit/features/focus/data/drift_focus_session_repository_test.dart with the history and the totals.
   - **Depends**: T026.
   - **Done**: They fail before T060 and cover: `watchHistory(owner, limit: 50)` newest first by `completed_at` then `session_id`; `historyPage(before: cursor)` keyset pages with no gap and no duplicate; each entry carries its award amount through a left join (0 when no award row); `watchTotals` = count, sum of `duration_minutes` and sum of the owner's `focus_done` awards in one aggregate query; owner isolation; history page and totals in ≤ 100 ms for 3,000 sessions (measured on Windows and recorded).
-- [ ] T060 [US4] Add `watchHistory`, `historyPage` and `watchTotals` (`FocusHistoryEntry`, `FocusHistoryCursor`, `FocusTotals`) to focus_session_repository.dart and drift_focus_session_repository.dart.
+- [x] T060 [US4] Add `watchHistory`, `historyPage` and `watchTotals` (`FocusHistoryEntry`, `FocusHistoryCursor`, `FocusTotals`) to focus_session_repository.dart and drift_focus_session_repository.dart.
   - **Depends**: T059.
   - **Done**: T059 passes.
-- [ ] T061 [US4] Extend focus_cubit_test.dart first, then `FocusCubit`, with the totals, the history (next page on scroll) and the empty-state start action.
+- [x] T061 [US4] Extend focus_cubit_test.dart first, then `FocusCubit`, with the totals, the history (next page on scroll) and the empty-state start action.
   - **Depends**: T060, T047.
   - **Done**: The new cases fail first, then pass.
-- [ ] T062 [US4] Add the US4 strings to both ARB files (line by line) and the adapter: `focusStatsSessions`, `focusStatsMinutes`, `focusStatsXp`, `focusHistoryTitle`, `focusMinutes` (ICU plural), `focusXpAwarded`, `focusEmptyTitle`, `focusEmptyStart`.
+- [x] T062 [US4] Add the US4 strings to both ARB files (line by line) and the adapter: `focusStatsSessions`, `focusStatsMinutes`, `focusStatsXp`, `focusHistoryTitle`, `focusMinutes` (ICU plural), `focusXpAwarded`, `focusEmptyTitle`, `focusEmptyStart`.
   - **Depends**: T061.
   - **Done**: `flutter gen-l10n` succeeds; the wording follows the canvas.
-- [ ] T063 [P] [US4] Extend test/widget/features/focus/focus_screen_test.dart with statistics, history and the empty state.
+- [x] T063 [P] [US4] Extend test/widget/features/focus/focus_screen_test.dart with statistics, history and the empty state.
   - **Depends**: T062.
   - **Done**: They fail before T064 and cover: the three totals (`kFocusStatsKey`) in Latin digits; history rows (`kFocusHistoryListKey`) with «25 دقيقة», the stored task title or nothing, the local completion date and time (from the stored `local_date` and `local_offset_minutes`), and «+15 نقطة» or «+0 نقطة»; newest first; more rows on scroll; no edit or delete action; the empty state (`kFocusEmptyStateKey`) whose «ابدأ جلسة تركيز» (`kFocusEmptyStartKey`) starts focus; two columns at ≥ 1024 px; AR/EN at 320 px and 200% text.
-- [ ] T064 [US4] Implement lib/features/focus/presentation/widgets/focus_stats.dart and focus_history_row.dart, and the history list and empty state in focus_screen.dart, with `AppEmptyState` and the canvas layout.
+- [x] T064 [US4] Implement lib/features/focus/presentation/widgets/focus_stats.dart and focus_history_row.dart, and the history list and empty state in focus_screen.dart, with `AppEmptyState` and the canvas layout.
   - **Depends**: T063.
   - **Done**: T063, T049 and T056 pass.
 
 ### Sync
 
-- [ ] T065 [P] [US4] Write tests in test/unit/features/focus/data/supabase_focus_sync_adapter_test.dart.
+- [x] T065 [P] [US4] Write tests in test/unit/features/focus/data/supabase_focus_sync_adapter_test.dart.
   - **Depends**: T017, T024.
   - **Done**: They fail before T066 and cover:
     - the outbox payload mapped onto `apply_focus_session_v1` arguments (no owner, no XP);
@@ -429,16 +429,16 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
     - a failure of the local step leaves the operation pending;
     - any RPC error (network, timeout, 5xx, `42501`, `22023`) is a recoverable `focus.sync.failed` and is never acknowledged;
     - `obtainRemoteVersion(focus_session, id)` returns the row with `versionTimestamp = completed_at`.
-- [ ] T066 [US4] Implement lib/features/focus/data/focus_remote_models.dart, supabase_focus_gateway.dart and supabase_focus_sync_adapter.dart, add the optional `focusAdapter` to lib/core/data/sync/entity_dispatch_router.dart, register it through composition, and extend test/unit/core/data/sync/entity_dispatch_router_test.dart.
+- [x] T066 [US4] Implement lib/features/focus/data/focus_remote_models.dart, supabase_focus_gateway.dart and supabase_focus_sync_adapter.dart, add the optional `focusAdapter` to lib/core/data/sync/entity_dispatch_router.dart, register it through composition, and extend test/unit/core/data/sync/entity_dispatch_router_test.dart.
   - **Depends**: T065.
   - **Done**: T065 passes; the existing router cases are unchanged; the outbox keeps its chronological order.
-- [ ] T067 [P] [US4] Write tests in test/unit/features/focus/data/focus_inbound_synchronizer_test.dart and test/unit/features/focus/application/focus_sync_service_test.dart.
+- [x] T067 [P] [US4] Write tests in test/unit/features/focus/data/focus_inbound_synchronizer_test.dart and test/unit/features/focus/application/focus_sync_service_test.dart.
   - **Depends**: T066.
   - **Done**: They fail before T068 and cover: owner-scoped keyset pages of `focus_sessions` by `session_id` and of `focus_done` awards by `source_id`, bounded per pass, restarting the pass from the start of the range; a failed page retried without advancing; duplicate pages; a session that arrives before its award; a local row with the same ID and different content left unchanged and counted as an integrity warning; `isCurrentScope` respected; the service runs outbound then inbound on sign-in and reconnect, and a Focus failure does not stop other features' sync.
-- [ ] T068 [US4] Implement lib/features/focus/application/focus_inbound_sync_port.dart, focus_sync_service.dart (`FocusSyncService`, `FocusInboundSummary`), lib/features/focus/data/supabase_focus_reader.dart and focus_inbound_synchronizer.dart, and wire them into the existing synchronization runner through configure_dependencies.dart.
+- [x] T068 [US4] Implement lib/features/focus/application/focus_inbound_sync_port.dart, focus_sync_service.dart (`FocusSyncService`, `FocusInboundSummary`), lib/features/focus/data/supabase_focus_reader.dart and focus_inbound_synchronizer.dart, and wire them into the existing synchronization runner through configure_dependencies.dart.
   - **Depends**: T067.
   - **Done**: T067 passes; debug preview never dispatches or pulls.
-- [ ] T069 [US4] Write integration_test/focus_offline_sync_test.dart: two encrypted stores of one owner against the local Supabase stack (staging when hosted), run-tagged session and operation IDs, random past days.
+- [x] T069 [US4] Write integration_test/focus_offline_sync_test.dart: two encrypted stores of one owner against the local Supabase stack (staging when hosted), run-tagged session and operation IDs, random past days.
   - **Depends**: T068, T064.
   - **Done**: It passes on Windows against the local stack, run twice without a reset, and covers quickstart scenarios 4 (100 replays: one session, XP once), 15 (A offline completes 2, B shows the same 2 after one sync), 16 (A and B each earn 90 offline on one day: both show a day total of 120 and the same per-session XP after sync), a lost acknowledgement with restart, and owner B isolated.
 

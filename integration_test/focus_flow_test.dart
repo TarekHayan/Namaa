@@ -794,7 +794,10 @@ final class _FocusFlowHarness {
   Future<void> openApp({required String initialOwner}) async {
     db = await FoundationDatabase.openEncrypted(path: path, key: _key);
     store = PreferenceFocusTimerStore(DriftLocalStore(db!));
-    repository = DriftFocusSessionRepository(db!);
+    repository = DriftFocusSessionRepository(
+      db!,
+      awards: DriftAwardLedger(db!),
+    );
     taskRepository = DriftTaskRepository(
       database: db!,
       codec: const TaskPayloadCodec(),

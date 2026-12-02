@@ -44,6 +44,7 @@ import 'package:namma_project/features/adhkar/presentation/adhkar_conflicts_view
 import 'package:namma_project/features/adhkar/presentation/adhkar_cubit.dart';
 import 'package:namma_project/features/adhkar/presentation/adhkar_screen.dart';
 import 'package:namma_project/features/adhkar/presentation/my_adhkar_cubit.dart';
+import 'package:namma_project/features/focus/application/focus_sync_service.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
@@ -1065,6 +1066,16 @@ class _FocusRouteScopeState extends State<_FocusRouteScope> {
   late final FocusCubit _cubit = GetIt.instance<FocusCubit>(
     param1: widget.accountId,
   );
+
+  @override
+  void initState() {
+    super.initState();
+    // Building the service starts its sign-in and reconnect passes; a Focus
+    // sync failure never blocks the page, which reads the local store.
+    if (GetIt.instance.isRegistered<FocusSyncService>()) {
+      unawaited(GetIt.instance<FocusSyncService>().synchronize());
+    }
+  }
 
   @override
   void dispose() {

@@ -3308,4 +3308,67 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get focusTaskTomorrow => 'Tomorrow';
+
+  @override
+  String get focusStatsLabel => 'All time';
+
+  @override
+  String get focusStatsSessions => 'sessions';
+
+  @override
+  String get focusStatsMinutes => 'focus minutes';
+
+  @override
+  String get focusStatsXp => 'Focus points';
+
+  @override
+  String get focusHistoryTitle => 'Completed sessions';
+
+  @override
+  String focusMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes min',
+      one: '$minutes min',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String focusXpAwarded(int xp) {
+    String _temp0 = intl.Intl.pluralLogic(
+      xp,
+      locale: localeName,
+      other: '+$xp points',
+      one: '+$xp point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get focusHistoryYesterday => 'Yesterday';
+
+  @override
+  String get focusHistoryDayPattern => 'd MMMM';
+
+  @override
+  String get focusHistoryDayYearPattern => 'd MMMM y';
+
+  @override
+  String get focusLoadingMore => 'Loading more';
+
+  @override
+  String get focusEmptyTitle =>
+      'The focus sessions you finish will show up here.';
+
+  @override
+  String get focusEmptyStart => 'Start a focus session';
+
+  @override
+  String get focusHistoryErrorTitle => 'Could not load your sessions';
+
+  @override
+  String get focusHistoryErrorBody =>
+      'The timer still works. Check your connection and try again.';
 }

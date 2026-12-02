@@ -170,4 +170,56 @@ final class FocusStringsAdapter implements FocusStrings {
   @override
   String announceModeChanged(FocusMode mode, int minutes) =>
       _l10n.focusAnnounceModeChanged(_modeCode(mode), minutes);
+
+  @override
+  String get statsLabel => _l10n.focusStatsLabel;
+
+  @override
+  String get statsSessions => _l10n.focusStatsSessions;
+
+  @override
+  String get statsMinutes => _l10n.focusStatsMinutes;
+
+  @override
+  String get statsXp => _l10n.focusStatsXp;
+
+  @override
+  String get historyTitle => _l10n.focusHistoryTitle;
+
+  @override
+  String sessionMinutes(int minutes) => _l10n.focusMinutes(minutes);
+
+  @override
+  String xpAwarded(int xp) => _l10n.focusXpAwarded(xp);
+
+  @override
+  String get historyYesterday => _l10n.focusHistoryYesterday;
+
+  @override
+  String formatHistoryDay(DateTime day, {required bool includeYear}) =>
+      DateFormat(
+        includeYear
+            ? _l10n.focusHistoryDayYearPattern
+            : _l10n.focusHistoryDayPattern,
+        _l10n.localeName,
+      ).format(day);
+
+  @override
+  String formatHistoryTime(DateTime time) =>
+      DateFormat.Hm(_l10n.localeName).format(time);
+
+  @override
+  String get loadingMore => _l10n.focusLoadingMore;
+
+  @override
+  String get emptyTitle => _l10n.focusEmptyTitle;
+
+  @override
+  String get emptyStart => _l10n.focusEmptyStart;
+
+  @override
+  String get historyErrorTitle => _l10n.focusHistoryErrorTitle;
+
+  @override
+  String get historyErrorBody => _l10n.focusHistoryErrorBody;
 }

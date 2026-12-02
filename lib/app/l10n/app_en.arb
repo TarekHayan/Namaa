@@ -1359,5 +1359,26 @@
   "focusTaskPickerTitle": "Choose a task",
   "focusClose": "Close",
   "focusTaskToday": "Today",
-  "focusTaskTomorrow": "Tomorrow"
+  "focusTaskTomorrow": "Tomorrow",
+  "focusStatsLabel": "All time",
+  "focusStatsSessions": "sessions",
+  "focusStatsMinutes": "focus minutes",
+  "focusStatsXp": "Focus points",
+  "focusHistoryTitle": "Completed sessions",
+  "focusMinutes": "{minutes, plural, one{{minutes} min} other{{minutes} min}}",
+  "@focusMinutes": {
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "focusXpAwarded": "{xp, plural, one{+{xp} point} other{+{xp} points}}",
+  "@focusXpAwarded": {
+    "placeholders": {"xp": {"type": "int"}}
+  },
+  "focusHistoryYesterday": "Yesterday",
+  "focusHistoryDayPattern": "d MMMM",
+  "focusHistoryDayYearPattern": "d MMMM y",
+  "focusLoadingMore": "Loading more",
+  "focusEmptyTitle": "The focus sessions you finish will show up here.",
+  "focusEmptyStart": "Start a focus session",
+  "focusHistoryErrorTitle": "Could not load your sessions",
+  "focusHistoryErrorBody": "The timer still works. Check your connection and try again."
 }

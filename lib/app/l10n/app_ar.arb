@@ -1341,5 +1341,26 @@
   "focusTaskPickerTitle": "اختيار مهمة",
   "focusClose": "إغلاق",
   "focusTaskToday": "اليوم",
-  "focusTaskTomorrow": "غدًا"
+  "focusTaskTomorrow": "غدًا",
+  "focusStatsLabel": "الإجمالي",
+  "focusStatsSessions": "جلسة",
+  "focusStatsMinutes": "دقيقة تركيز",
+  "focusStatsXp": "نقطة تركيز",
+  "focusHistoryTitle": "الجلسات المكتملة",
+  "focusMinutes": "{minutes, plural, zero{{minutes} دقيقة} one{{minutes} دقيقة} two{{minutes} دقيقة} few{{minutes} دقائق} many{{minutes} دقيقة} other{{minutes} دقيقة}}",
+  "@focusMinutes": {
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "focusXpAwarded": "{xp, plural, zero{\u2066+{xp}\u2069 نقطة} one{\u2066+{xp}\u2069 نقطة} two{\u2066+{xp}\u2069 نقطة} few{\u2066+{xp}\u2069 نقاط} many{\u2066+{xp}\u2069 نقطة} other{\u2066+{xp}\u2069 نقطة}}",
+  "@focusXpAwarded": {
+    "placeholders": {"xp": {"type": "int"}}
+  },
+  "focusHistoryYesterday": "أمس",
+  "focusHistoryDayPattern": "d MMMM",
+  "focusHistoryDayYearPattern": "d MMMM y",
+  "focusLoadingMore": "جارٍ تحميل المزيد",
+  "focusEmptyTitle": "ستظهر هنا جلسات التركيز التي تكملها.",
+  "focusEmptyStart": "ابدأ جلسة تركيز",
+  "focusHistoryErrorTitle": "تعذّر تحميل جلساتك",
+  "focusHistoryErrorBody": "المؤقت يعمل كالمعتاد. تحقق من الاتصال ثم حاول مرة أخرى."
 }
