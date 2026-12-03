@@ -16,6 +16,7 @@ void main() {
     h.tasks.source.close();
     h.habits.source.close();
     h.maps.source.close();
+    h.focus.source.close();
   });
 
   Future<OverviewReady> ready() async {
@@ -36,6 +37,9 @@ void main() {
     await pumpEventQueue();
     expect(h.cubit.state, isA<OverviewLoading>());
     h.maps.emit(null);
+    await pumpEventQueue();
+    expect(h.cubit.state, isA<OverviewLoading>());
+    h.focus.emit(OverviewFocus.empty);
     await pumpEventQueue();
     expect(h.cubit.state, isA<OverviewReady>());
   });
@@ -159,16 +163,139 @@ void main() {
     expect(h.habits.incremented, ['h']);
   });
 
-  test('the preview keeps its own owner for habits', () async {
+  test('the preview keeps its own owner for habits and focus', () async {
     const scope = OverviewScope(
       taskOwnerId: 'tasks',
       habitOwnerId: 'habits',
       mapOwnerId: 'tasks',
+      focusOwnerId: 'focus',
     );
     expect(scope.habitOwnerId, isNot(scope.taskOwnerId));
+    expect(scope.focusOwnerId, isNot(scope.taskOwnerId));
     expect(
       const OverviewScope.account('x'),
-      const OverviewScope(taskOwnerId: 'x', habitOwnerId: 'x', mapOwnerId: 'x'),
+      const OverviewScope(
+        taskOwnerId: 'x',
+        habitOwnerId: 'x',
+        mapOwnerId: 'x',
+        focusOwnerId: 'x',
+      ),
+    );
+  });
+
+  test('subscribes to focusOwnerId for today and updates live', () async {
+    const scope = OverviewScope(
+      taskOwnerId: 'tasks',
+      habitOwnerId: 'habits',
+      mapOwnerId: 'maps',
+      focusOwnerId: 'focus-owner',
+    );
+    h.seed(focus: const OverviewFocus(todaySessions: 2, todayMinutes: 50));
+    await h.cubit.load(scope);
+    await pumpEventQueue();
+    expect(h.focus.watched, [
+      (ownerId: 'focus-owner', localDate: '2026-11-19'),
+    ]);
+    expect(
+      (h.cubit.state as OverviewReady).focus,
+      const OverviewFocus(todaySessions: 2, todayMinutes: 50),
+    );
+
+    final endsAt = DateTime.utc(2026, 11, 19, 20, 25);
+    h.focus.emit(
+      OverviewFocus(
+        todaySessions: 2,
+        todayMinutes: 50,
+        live: OverviewFocusTimer.running(
+          mode: OverviewFocusMode.focus,
+          plannedEndUtc: endsAt,
+        ),
+      ),
+    );
+    await pumpEventQueue();
+    expect(
+      (h.cubit.state as OverviewReady).focus.live,
+      OverviewFocusTimer.running(
+        mode: OverviewFocusMode.focus,
+        plannedEndUtc: endsAt,
+      ),
+    );
+  });
+
+  test(
+    'a failed Focus source before first emit does not block the other cards',
+    () async {
+      h.tasks.emit([overviewTask('a')]);
+      h.habits.emit(const []);
+      h.maps.emit(null);
+      await h.cubit.load(kOverviewTestScope);
+      await pumpEventQueue();
+      expect(h.cubit.state, isA<OverviewLoading>());
+
+      h.focus.source.addError(StateError('focus failed'));
+      await pumpEventQueue();
+
+      final s = h.cubit.state;
+      expect(s, isA<OverviewReady>());
+      expect((s as OverviewReady).todayTasks.single.id, 'a');
+      expect(s.focus, OverviewFocus.empty);
+    },
+  );
+
+  test(
+    'a failed Focus source after ready falls back to empty and retry recovers it',
+    () async {
+      h.seed(
+        tasks: [overviewTask('a')],
+        focus: const OverviewFocus(todaySessions: 3, todayMinutes: 75),
+      );
+      final initial = await ready();
+      expect(
+        initial.focus,
+        const OverviewFocus(todaySessions: 3, todayMinutes: 75),
+      );
+
+      h.focus.source.addError(StateError('focus boom'));
+      await pumpEventQueue();
+      final degraded = h.cubit.state as OverviewReady;
+      expect(degraded.focus, OverviewFocus.empty);
+      expect(degraded.todayTasks.single.id, 'a');
+
+      h.tasks.emit([overviewTask('a'), overviewTask('b')]);
+      await pumpEventQueue();
+      expect((h.cubit.state as OverviewReady).todayTasks, hasLength(2));
+      expect((h.cubit.state as OverviewReady).focus, OverviewFocus.empty);
+
+      h.focus.emit(const OverviewFocus(todaySessions: 4, todayMinutes: 100));
+      await h.cubit.retry();
+      await pumpEventQueue();
+      expect(
+        (h.cubit.state as OverviewReady).focus,
+        const OverviewFocus(todaySessions: 4, todayMinutes: 100),
+      );
+    },
+  );
+
+  test('OverviewFocus and OverviewFocusTimer value equality', () {
+    final t = DateTime.utc(2026, 11, 19, 21);
+    final runningA = OverviewFocusTimer.running(
+      mode: OverviewFocusMode.focus,
+      plannedEndUtc: t,
+    );
+    final runningB = OverviewFocusTimer.running(
+      mode: OverviewFocusMode.focus,
+      plannedEndUtc: t,
+    );
+    const paused = OverviewFocusTimer.paused(
+      mode: OverviewFocusMode.shortBreak,
+      remaining: Duration(minutes: 4),
+    );
+    expect(runningA, equals(runningB));
+    expect(runningA.hashCode, equals(runningB.hashCode));
+    expect(runningA, isNot(equals(paused)));
+    expect(
+      OverviewFocus(todaySessions: 1, todayMinutes: 25, live: runningA),
+      equals(OverviewFocus(todaySessions: 1, todayMinutes: 25, live: runningB)),
     );
   });
 
@@ -179,6 +306,7 @@ void main() {
         tasks: h.tasks,
         habits: h.habits,
         maps: h.maps,
+        focus: h.focus,
         now: () => now,
       );
       h.tasks.emit([
@@ -187,17 +315,34 @@ void main() {
       ]);
       h.habits.emit(const []);
       h.maps.emit(null);
+      h.focus.byDay['2026-11-19'] = const OverviewFocus(
+        todaySessions: 2,
+        todayMinutes: 50,
+      );
+      h.focus.byDay['2026-11-20'] = const OverviewFocus(
+        todaySessions: 1,
+        todayMinutes: 25,
+      );
       cubit.load(kOverviewTestScope);
       async.flushMicrotasks();
       expect(
         [for (final t in (cubit.state as OverviewReady).todayTasks) t.id],
         ['today'],
       );
+      expect(
+        (cubit.state as OverviewReady).focus,
+        const OverviewFocus(todaySessions: 2, todayMinutes: 50),
+      );
       now = DateTime(2026, 11, 20, 0, 0, 40);
       async.elapse(const Duration(minutes: 1));
       expect(
         [for (final t in (cubit.state as OverviewReady).todayTasks) t.id],
         ['tomorrow'],
+      );
+      expect(h.focus.watched.last.localDate, '2026-11-20');
+      expect(
+        (cubit.state as OverviewReady).focus,
+        const OverviewFocus(todaySessions: 1, todayMinutes: 25),
       );
       cubit.close();
       async.flushMicrotasks();

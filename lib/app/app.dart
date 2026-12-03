@@ -44,9 +44,12 @@ import 'package:namma_project/features/adhkar/presentation/adhkar_conflicts_view
 import 'package:namma_project/features/adhkar/presentation/adhkar_cubit.dart';
 import 'package:namma_project/features/adhkar/presentation/adhkar_screen.dart';
 import 'package:namma_project/features/adhkar/presentation/my_adhkar_cubit.dart';
+import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_sync_service.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
+import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
+import 'package:namma_project/features/focus/presentation/focus_floating_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_state.dart';
@@ -131,10 +134,16 @@ class _FoundationAppState extends State<FoundationApp> {
   /// Set when the composition root itself cannot provide a Cubit; the shell
   /// then renders a safe blocking failure instead of crashing.
   bool _bootFailed = false;
+  bool _openFocusOnLaunch = false;
 
   @override
   void initState() {
     super.initState();
+    final getIt = GetIt.instance;
+    if (getIt.isRegistered<LocalNotificationFocusAlerts>()) {
+      _openFocusOnLaunch = getIt<LocalNotificationFocusAlerts>()
+          .consumePendingTap();
+    }
     unawaited(_boot());
   }
 
@@ -242,8 +251,11 @@ class _FoundationAppState extends State<FoundationApp> {
         ? const _StartupShell()
         : BlocProvider.value(value: _cubit!, child: const _FoundationShell());
     final localeCubit = _localeCubit;
-    Widget appFor(Locale locale) =>
-        _LocalizedFoundationApp(locale: locale, home: home);
+    Widget appFor(Locale locale) => _LocalizedFoundationApp(
+      locale: locale,
+      home: home,
+      openFocusOnLaunch: _openFocusOnLaunch,
+    );
 
     if (localeCubit == null) return appFor(const Locale('en'));
     return BlocProvider.value(
@@ -259,10 +271,15 @@ class _FoundationAppState extends State<FoundationApp> {
 /// languages. Flutter's localization delegates provide RTL/LTR directionality
 /// for the whole tree; individual widgets never force direction manually.
 class _LocalizedFoundationApp extends StatefulWidget {
-  const _LocalizedFoundationApp({required this.locale, required this.home});
+  const _LocalizedFoundationApp({
+    required this.locale,
+    required this.home,
+    this.openFocusOnLaunch = false,
+  });
 
   final Locale locale;
   final Widget home;
+  final bool openFocusOnLaunch;
 
   @override
   State<_LocalizedFoundationApp> createState() =>
@@ -272,10 +289,13 @@ class _LocalizedFoundationApp extends StatefulWidget {
 class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
   late final FoundationAppRouter _router;
   AppLifecycleListener? _lifecycle;
+  StreamSubscription<void>? _focusAlertTapSub;
+  FocusFloatingTimerCubit? _focusFloatingCubit;
 
   @override
   void initState() {
     super.initState();
+    _syncFocusAlertLocale();
     final getIt = GetIt.instance;
     final overviewAvailable =
         getIt.isRegistered<CloudSessionPort>() &&
@@ -308,6 +328,12 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
       _lifecycle = AppLifecycleListener(
         onResume: () => unawaited(focusService.recheck()),
       );
+      if (getIt.isRegistered<FocusClockPort>()) {
+        _focusFloatingCubit = FocusFloatingTimerCubit(
+          service: focusService,
+          clock: getIt<FocusClockPort>(),
+        );
+      }
     }
     _router = FoundationAppRouter(
       rootBuilder: (_) => widget.home,
@@ -315,6 +341,13 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
         onPreferences: (context) =>
             showAppPreferencesSheet(context, introStore: _introStore()),
         introStore: _introStore(),
+        focusOverlay: _focusFloatingCubit == null
+            ? null
+            : (context) => FocusFloatingTimer(
+                cubit: _focusFloatingCubit!,
+                stringsResolver: resolveFocusStrings,
+                onOpenFocus: () => GoRouter.of(context).go(kFocusRoute),
+              ),
         sideBarStore: getIt.isRegistered<LocalStorePort>()
             ? _LocalSideBarStore(getIt<LocalStorePort>())
             : null,
@@ -400,10 +433,37 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
                 _FocusRouteScope(key: ValueKey(accountId), accountId: accountId)
           : null,
     );
+    if (widget.openFocusOnLaunch) {
+      _router.go(kFocusRoute);
+    }
+    if (getIt.isRegistered<LocalNotificationFocusAlerts>()) {
+      _focusAlertTapSub = getIt<LocalNotificationFocusAlerts>().taps.listen(
+        (_) => _router.go(kFocusRoute),
+      );
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _LocalizedFoundationApp oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.locale != widget.locale) {
+      _syncFocusAlertLocale();
+    }
+  }
+
+  void _syncFocusAlertLocale() {
+    final getIt = GetIt.instance;
+    if (getIt.isRegistered<LocalizedFocusAlertTitles>()) {
+      getIt<LocalizedFocusAlertTitles>().setLocale(widget.locale);
+    }
   }
 
   @override
   void dispose() {
+    unawaited(_focusFloatingCubit?.close());
+    _focusFloatingCubit = null;
+    unawaited(_focusAlertTapSub?.cancel());
+    _focusAlertTapSub = null;
     _lifecycle?.dispose();
     _router.dispose();
     super.dispose();
@@ -778,6 +838,9 @@ class _OverviewRouteScopeState extends State<_OverviewRouteScope> {
             ? kHabitsPreviewAccountId
             : widget.accountId,
         mapOwnerId: widget.accountId,
+        focusOwnerId: GetIt.instance.isRegistered<FocusPreviewSession>()
+            ? kFocusPreviewAccountId
+            : widget.accountId,
       ),
       stringsResolver: resolveOverviewStrings,
       habitsStringsResolver: resolveHabitsStrings,
@@ -785,6 +848,7 @@ class _OverviewRouteScopeState extends State<_OverviewRouteScope> {
       onOpenHabits: () => router.go(kHabitsRoute),
       onOpenLatestMap: () =>
           router.go(kMindMapsRoute, extra: OpenLatestMapRequest()),
+      onOpenFocus: () => router.go(kFocusRoute),
       onAddFirstTask: () =>
           router.go(kTasksRoute, extra: OwnerEntryIntent.newTask),
     );

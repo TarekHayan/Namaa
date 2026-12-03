@@ -1218,7 +1218,7 @@
   "@overviewMapLabel": {
     "placeholders": {"title": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}}
   },
-  "overviewFocus": "تركيز",
+  "overviewFocus": "التركيز",
   "overviewNewTitle": "خطوتك الأولى",
   "overviewNewBody": "مكان هادئ لمهامك وعاداتك. ابدأ بخطوة واحدة.",
   "overviewFirstTask": "أضف مهمتك الأولى",
@@ -1362,5 +1362,38 @@
   "focusEmptyTitle": "ستظهر هنا جلسات التركيز التي تكملها.",
   "focusEmptyStart": "ابدأ جلسة تركيز",
   "focusHistoryErrorTitle": "تعذّر تحميل جلساتك",
-  "focusHistoryErrorBody": "المؤقت يعمل كالمعتاد. تحقق من الاتصال ثم حاول مرة أخرى."
+  "focusHistoryErrorBody": "المؤقت يعمل كالمعتاد. تحقق من الاتصال ثم حاول مرة أخرى.",
+  "focusNotifyFocusEnded": "انتهت جلسة التركيز",
+  "focusNotifyBreakEnded": "انتهت الاستراحة",
+  "focusFloatingTimer": "عرض المؤقت فوق الصفحات",
+  "focusFloatingTimerHint": "يبقى مؤقت صغير ظاهرًا في زاوية الصفحة أثناء الجلسة.",
+  "focusFloatingSemantics": "{mode} · {time} متبقية. افتح التركيز",
+  "@focusFloatingSemantics": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "focusFloatingSemanticsPaused": "{mode} · متوقف مؤقتًا، {time} متبقية. افتح التركيز",
+  "@focusFloatingSemanticsPaused": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "overviewFocusNone": "لا جلسات تركيز اليوم",
+  "overviewFocusToday": "{sessions, plural, zero{{sessions} جلسة} one{{sessions} جلسة} two{{sessions} جلسات} few{{sessions} جلسات} many{{sessions} جلسة} other{{sessions} جلسة}} · {minutes, plural, zero{{minutes} دقيقة} one{{minutes} دقيقة} two{{minutes} دقائق} few{{minutes} دقائق} many{{minutes} دقيقة} other{{minutes} دقيقة}} اليوم",
+  "@overviewFocusToday": {
+    "placeholders": {"sessions": {"type": "int"}, "minutes": {"type": "int"}}
+  },
+  "overviewFocusLive": "{mode} · {time} متبقية",
+  "@overviewFocusLive": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "overviewFocusPaused": "{mode} · متوقف مؤقتًا · {time}",
+  "@overviewFocusPaused": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "overviewFocusSemantics": "التركيز: {summary}. فتح التركيز",
+  "@overviewFocusSemantics": {
+    "placeholders": {"summary": {"type": "String"}}
+  },
+  "overviewFocusSemanticsLive": "التركيز: {live}، {summary}. فتح التركيز",
+  "@overviewFocusSemanticsLive": {
+    "placeholders": {"live": {"type": "String"}, "summary": {"type": "String"}}
+  }
 }

@@ -454,10 +454,10 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 
 ### Completion notification (FR-021)
 
-- [ ] T070 [P] [US1] Extend test/unit/features/focus/application/focus_timer_service_test.dart with a fake `FocusAlertPort`.
+- [x] T070 [P] [US1] Extend test/unit/features/focus/application/focus_timer_service_test.dart with a fake `FocusAlertPort`.
   - **Depends**: T046.
   - **Done**: They fail before T071 and cover: `requestPermissionOnce()` called on the first start on the device only (`focus.notifications.asked`); `scheduleEnd` with the mode's localized title at start, resume, a nudge while running and a restore that finds a running timer; `cancel` on pause, reset, skip, mode or preset change, sign-out and owner switch; `dismissShown` after a live completion; denied or unsupported permission changes nothing else and shows no in-app message.
-- [ ] T071 [US1] Implement lib/features/focus/application/focus_alert_port.dart (`FocusAlertPort`, `FocusAlertPermission`) and the alert calls in focus_timer_service.dart; add `focusNotifyFocusEnded` and `focusNotifyBreakEnded` to both ARB files (line by line) and the strings adapter.
+- [x] T071 [US1] Implement lib/features/focus/application/focus_alert_port.dart (`FocusAlertPort`, `FocusAlertPermission`) and the alert calls in focus_timer_service.dart; add `focusNotifyFocusEnded` and `focusNotifyBreakEnded` to both ARB files (line by line) and the strings adapter.
   - **Depends**: T070.
   - **Done**: T070 passes; the domain has no notification import.
 - [ ] T072 [US1] Implement lib/features/focus/data/local_notification_focus_alerts.dart (`LocalNotificationFocusAlerts`) with tests in test/unit/features/focus/data/local_notification_focus_alerts_test.dart through a plugin seam, and wire its initialization and the tap handling in configure_dependencies.dart and lib/app/app.dart.
@@ -472,7 +472,7 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 
 ### Floating timer (FR-023)
 
-- [ ] T073 [P] [US1] Write tests in test/unit/features/focus/presentation/focus_floating_timer_cubit_test.dart, test/widget/features/focus/focus_floating_timer_test.dart and test/widget/app/frame/app_frame_focus_overlay_test.dart.
+- [x] T073 [P] [US1] Write tests in test/unit/features/focus/presentation/focus_floating_timer_cubit_test.dart, test/widget/features/focus/focus_floating_timer_test.dart and test/widget/app/frame/app_frame_focus_overlay_test.dart.
   - **Depends**: T046, T033.
   - **Done**: They fail before T074 and cover:
     - visible only when `focus.floating_timer` is on and a focus or break timer is running or paused; hidden on `kFocusRoute`, while any `AppFullScreen` is active (the Adhkar reader, the map editor), when off and when idle;
@@ -481,13 +481,13 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
     - the mode icon, `AppCountdownText`, the paused mark; at least 48 px tall; clamped text scale; one button with «مؤقت التركيز، متبقٍ 12 دقيقة، افتح التركيز» at minute granularity, not a live region;
     - a tap calls `go(kFocusRoute)`;
     - the Focus page switch (`kFocusFloatingSwitchKey`, «عرض المؤقت فوق الصفحات», default off) saves the choice and survives a restart.
-- [ ] T074 [US1] Implement lib/features/focus/presentation/focus_floating_timer.dart (`FocusFloatingTimer`, `FocusFloatingTimerCubit`, `kFocusFloatingTimerKey`), add `WidgetBuilder? focusOverlay` to `AppFrameServices` in lib/app/routing/app_router.dart, place it in `_PageArea`'s stack with the hide rules and the bottom padding in lib/app/frame/app_frame.dart, wire it in lib/app/app.dart, add the switch to focus_screen.dart, and add `focusFloatingTimer` and `focusFloatingSemantics` to both ARB files (line by line).
+- [x] T074 [US1] Implement lib/features/focus/presentation/focus_floating_timer.dart (`FocusFloatingTimer`, `FocusFloatingTimerCubit`, `kFocusFloatingTimerKey`), add `WidgetBuilder? focusOverlay` to `AppFrameServices` in lib/app/routing/app_router.dart, place it in `_PageArea`'s stack with the hide rules and the bottom padding in lib/app/frame/app_frame.dart, wire it in lib/app/app.dart, add the switch to focus_screen.dart, and add `focusFloatingTimer` and `focusFloatingSemantics` to both ARB files (line by line).
   - **Depends**: T073.
   - **Done**: T073 passes, and test/widget/app/frame/app_frame_test.dart and the router tests pass unchanged.
 
 ### Overview Focus card (FR-022)
 
-- [ ] T075 [P] [US1] Write tests: extend drift_focus_session_repository_test.dart with `watchDay(owner, localDate)`; add test/unit/features/achieve_overview/focus_overview_adapter_test.dart; extend test/unit/features/achieve_overview/overview_cubit_test.dart, test/widget/features/achieve_overview/overview_screen_test.dart and test/architecture/achieve_overview_boundaries_test.dart.
+- [x] T075 [P] [US1] Write tests: extend drift_focus_session_repository_test.dart with `watchDay(owner, localDate)`; add test/unit/features/achieve_overview/focus_overview_adapter_test.dart; extend test/unit/features/achieve_overview/overview_cubit_test.dart, test/widget/features/achieve_overview/overview_screen_test.dart and test/architecture/achieve_overview_boundaries_test.dart.
   - **Depends**: T060, T046.
   - **Done**: They fail before T076 and cover:
     - `watchDay` = today's sessions and minutes for the given local date, owner-scoped;
@@ -495,10 +495,10 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
     - `OverviewScope.focusOwnerId`; the Cubit subscribes like the other sources, recomputes "today" at its midnight timer, and a failed Focus source does not block the other cards;
     - the card (`kOverviewFocusCardKey`): «لا جلسات تركيز اليوم»; «3 جلسات · 75 دقيقة اليوم» (Latin digits, Arabic plural forms); with a running or paused timer, the mode and the live remaining time above today's totals, with the paused mark; no «قريبًا»; a tap opens `kFocusRoute` with `go`;
     - the architecture rule allows the overview's data adapters to read `focus` application and domain only, forbids `focusSessions` storage names, and has a negative control.
-- [ ] T076 [US1] Implement `watchDay` (`FocusDay`) in the Focus repository; `OverviewFocusPort` in lib/features/achieve_overview/application/overview_ports.dart; `OverviewFocus` and `OverviewFocusTimer` in lib/features/achieve_overview/domain/overview_models.dart; lib/features/achieve_overview/data/focus_overview_adapter.dart; `OverviewScope.focusOwnerId`, the Cubit and the live `OverviewFocusCard` (with `AppCountdownText`) in lib/features/achieve_overview/presentation/; the strings `overviewFocusNone`, `overviewFocusToday` and `overviewFocusLive` (ICU plural) in both ARB files (line by line) and lib/app/l10n/overview_strings_adapter.dart; remove the `soon` getter from overview_strings.dart and the adapter (the `dashboardComingSoon` key stays); register the adapter in configure_dependencies.dart.
+- [x] T076 [US1] Implement `watchDay` (`FocusDay`) in the Focus repository; `OverviewFocusPort` in lib/features/achieve_overview/application/overview_ports.dart; `OverviewFocus` and `OverviewFocusTimer` in lib/features/achieve_overview/domain/overview_models.dart; lib/features/achieve_overview/data/focus_overview_adapter.dart; `OverviewScope.focusOwnerId`, the Cubit and the live `OverviewFocusCard` (with `AppCountdownText`) in lib/features/achieve_overview/presentation/; the strings `overviewFocusNone`, `overviewFocusToday` and `overviewFocusLive` (ICU plural) in both ARB files (line by line) and lib/app/l10n/overview_strings_adapter.dart; remove the `soon` getter from overview_strings.dart and the adapter (the `dashboardComingSoon` key stays); register the adapter in configure_dependencies.dart.
   - **Depends**: T075.
   - **Done**: T075 passes and the existing overview tests pass.
-- [ ] T077 [US1] Extend integration_test/focus_flow_test.dart with quickstart scenarios 17 and 18, and integration_test/focus_localized_route_test.dart with overview card → Focus → Start in 2 taps.
+- [x] T077 [US1] Extend integration_test/focus_flow_test.dart with quickstart scenarios 17 and 18, and integration_test/focus_localized_route_test.dart with overview card → Focus → Start in 2 taps.
   - **Depends**: T072, T074, T076.
   - **Done**: Both pass on Windows locally.
 

@@ -17,6 +17,7 @@ final class FocusState {
     required this.loadStatus,
     required this.timer,
     required this.chimeMuted,
+    this.floatingTimer = false,
     this.saveFailed = false,
     this.openTasks = const [],
     this.totals = FocusTotals.zero,
@@ -29,6 +30,7 @@ final class FocusState {
   final FocusLoadStatus loadStatus;
   final FocusTimer timer;
   final bool chimeMuted;
+  final bool floatingTimer;
   final bool saveFailed;
   final List<FocusTaskOption> openTasks;
   final FocusTotals totals;
@@ -76,6 +78,7 @@ final class FocusState {
     FocusLoadStatus? loadStatus,
     FocusTimer? timer,
     bool? chimeMuted,
+    bool? floatingTimer,
     bool? saveFailed,
     List<FocusTaskOption>? openTasks,
     FocusTotals? totals,
@@ -87,6 +90,7 @@ final class FocusState {
     loadStatus: loadStatus ?? this.loadStatus,
     timer: timer ?? this.timer,
     chimeMuted: chimeMuted ?? this.chimeMuted,
+    floatingTimer: floatingTimer ?? this.floatingTimer,
     saveFailed: saveFailed ?? this.saveFailed,
     openTasks: openTasks ?? this.openTasks,
     totals: totals ?? this.totals,
@@ -103,6 +107,7 @@ final class FocusState {
           other.loadStatus == loadStatus &&
           other.timer == timer &&
           other.chimeMuted == chimeMuted &&
+          other.floatingTimer == floatingTimer &&
           other.saveFailed == saveFailed &&
           listEquals(other.openTasks, openTasks) &&
           other.totals == totals &&
@@ -116,6 +121,7 @@ final class FocusState {
     loadStatus,
     timer,
     chimeMuted,
+    floatingTimer,
     saveFailed,
     Object.hashAll(openTasks),
     totals,

@@ -332,6 +332,7 @@ final class AppFrameServices {
     this.watchPoints,
     this.serenityOverview,
     this.introStore,
+    this.focusOverlay,
   });
 
   final void Function(BuildContext context)? onPreferences;
@@ -348,6 +349,9 @@ final class AppFrameServices {
   /// Where the dismissed intros are remembered. Without it no intro shows
   /// (a build with no local store has nowhere to keep «لا تعرض هذا مرة أخرى»).
   final IntroStorePort? introStore;
+
+  /// Optional floating overlay placed in [_PageArea] outside the Focus page.
+  final WidgetBuilder? focusOverlay;
 }
 
 class _MemorySideBarStore implements AppFrameSideBarStore {
@@ -413,6 +417,7 @@ class _FrameHostState extends State<_FrameHost> {
       onPreferences: () => widget.frame.onPreferences?.call(context),
       sideBarStore: _store,
       introStore: widget.frame.introStore,
+      focusOverlay: widget.frame.focusOverlay,
       points: points,
       child: widget.child,
     );

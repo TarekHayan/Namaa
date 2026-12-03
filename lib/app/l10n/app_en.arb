@@ -1380,5 +1380,38 @@
   "focusEmptyTitle": "The focus sessions you finish will show up here.",
   "focusEmptyStart": "Start a focus session",
   "focusHistoryErrorTitle": "Could not load your sessions",
-  "focusHistoryErrorBody": "The timer still works. Check your connection and try again."
+  "focusHistoryErrorBody": "The timer still works. Check your connection and try again.",
+  "focusNotifyFocusEnded": "Focus session finished",
+  "focusNotifyBreakEnded": "Break finished",
+  "focusFloatingTimer": "Show the timer over pages",
+  "focusFloatingTimerHint": "A small timer stays in the page corner during a session.",
+  "focusFloatingSemantics": "{mode} · {time} left. Open Focus",
+  "@focusFloatingSemantics": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "focusFloatingSemanticsPaused": "{mode} · paused, {time} left. Open Focus",
+  "@focusFloatingSemanticsPaused": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "overviewFocusNone": "No focus sessions today",
+  "overviewFocusToday": "{sessions, plural, =1{1 session} other{{sessions} sessions}} · {minutes, plural, =1{1 minute} other{{minutes} minutes}} today",
+  "@overviewFocusToday": {
+    "placeholders": {"sessions": {"type": "int"}, "minutes": {"type": "int"}}
+  },
+  "overviewFocusLive": "{mode} · {time} left",
+  "@overviewFocusLive": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "overviewFocusPaused": "{mode} · paused · {time}",
+  "@overviewFocusPaused": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "overviewFocusSemantics": "Focus: {summary}. Open Focus",
+  "@overviewFocusSemantics": {
+    "placeholders": {"summary": {"type": "String"}}
+  },
+  "overviewFocusSemanticsLive": "Focus: {live}, {summary}. Open Focus",
+  "@overviewFocusSemanticsLive": {
+    "placeholders": {"live": {"type": "String"}, "summary": {"type": "String"}}
+  }
 }

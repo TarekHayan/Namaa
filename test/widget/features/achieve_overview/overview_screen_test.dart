@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:namma_project/app/l10n/generated/app_localizations.dart';
+import 'package:namma_project/app/l10n/overview_strings_adapter.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
+import 'package:namma_project/app/theme/app_shape.dart';
+import 'package:namma_project/app/theme/app_theme.dart';
+import 'package:namma_project/app/theme/app_typography.dart';
+import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_world_scene.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/features/achieve_overview/domain/overview_models.dart';
@@ -206,21 +212,325 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('no map: the card is not shown; focus is quiet «قريبًا»', (
+    testWidgets(
+      'no map: the card is not shown; focus shows empty summary and no «قريبًا»',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        final harness = OverviewHarness();
+        harness.seed(tasks: _week());
+        await harness.pump(tester);
+        expect(find.byKey(kOverviewMapCardKey), findsNothing);
+        expect(find.byKey(kOverviewFocusCardKey), findsOneWidget);
+        expect(find.text('التركيز'), findsOneWidget);
+        expect(find.text('لا جلسات تركيز اليوم'), findsOneWidget);
+        expect(find.textContaining('قريبًا'), findsNothing);
+        expect(
+          find.bySemanticsLabel('التركيز: لا جلسات تركيز اليوم. فتح التركيز'),
+          findsOneWidget,
+        );
+        handle.dispose();
+      },
+    );
+
+    testWidgets('focus card: Arabic plural forms and Latin digits', (
       tester,
     ) async {
       final harness = OverviewHarness();
-      harness.seed(tasks: _week());
+      harness.seed(
+        tasks: _week(),
+        focus: const OverviewFocus(todaySessions: 1, todayMinutes: 25),
+      );
       await harness.pump(tester);
-      expect(find.byKey(kOverviewMapCardKey), findsNothing);
-      expect(find.byKey(kOverviewFocusCardKey), findsOneWidget);
-      expect(find.text('تركيز'), findsOneWidget);
-      expect(find.text('قريبًا'), findsOneWidget);
+      expect(find.text('1 جلسة · 25 دقيقة اليوم'), findsOneWidget);
+
+      harness.focus.emit(
+        const OverviewFocus(todaySessions: 2, todayMinutes: 50),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2 جلسات · 50 دقيقة اليوم'), findsOneWidget);
+
+      harness.focus.emit(
+        const OverviewFocus(todaySessions: 3, todayMinutes: 75),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('3 جلسات · 75 دقيقة اليوم'), findsOneWidget);
+
+      final context = tester.element(find.byKey(kOverviewFocusCardKey));
+      final colors = AppColors.of(context);
+      final card = tester.widget<AppCard>(find.byKey(kOverviewFocusCardKey));
+      expect(card.radius, AppRadii.lgXl);
+      expect(card.tone, AppCardTone.surface);
+      expect(card.elevated, isTrue);
+
+      final summaryText = tester.widget<Text>(
+        find.text('3 جلسات · 75 دقيقة اليوم'),
+      );
+      expect(summaryText.style?.color, colors.textPrimary);
+      expect(
+        summaryText.style?.fontWeight,
+        AppTypography.role(
+          AppTextRole.bodyStrong,
+          colors.textPrimary,
+        ).fontWeight,
+      );
+
+      final chevron = tester.widget<Icon>(
+        find.descendant(
+          of: find.byKey(kOverviewFocusCardKey),
+          matching: find.byIcon(AppIcons.chevronForward),
+        ),
+      );
+      expect(chevron.size, AppSizes.selectFieldChevron);
+      expect(chevron.color, colors.textSecondary);
     });
 
-    testWidgets('English: the same page in LTR', (tester) async {
+    testWidgets('focus card: running timer ticks and shows above today totals', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final currentNow = DateTime(2026, 11, 19, 20);
+      final harness = OverviewHarness(now: currentNow);
+      final endsAt = currentNow.toUtc().add(
+        const Duration(minutes: 12, seconds: 34),
+      );
+      harness.seed(
+        tasks: _week(),
+        focus: OverviewFocus(
+          todaySessions: 3,
+          todayMinutes: 75,
+          live: OverviewFocusTimer.running(
+            mode: OverviewFocusMode.focus,
+            plannedEndUtc: endsAt,
+          ),
+        ),
+      );
+      // Use a mutable clock via OverviewScreen directly? Wait: OverviewHarness passes () => this.now.
+      // Let's pump with the harness and verify initial 12:34, then verify ticking with live clock below.
+      await harness.pump(tester);
+      expect(find.text('التركيز'), findsOneWidget);
+      expect(find.text('تركيز · 12:34 متبقية'), findsOneWidget);
+      expect(find.text('3 جلسات · 75 دقيقة اليوم'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          'التركيز: تركيز · 12:34 متبقية، 3 جلسات · 75 دقيقة اليوم. فتح التركيز',
+        ),
+        findsOneWidget,
+      );
+
+      final context = tester.element(find.byKey(kOverviewFocusCardKey));
+      final colors = AppColors.of(context);
+      final summaryText = tester.widget<Text>(
+        find.text('3 جلسات · 75 دقيقة اليوم'),
+      );
+      expect(summaryText.style?.color, colors.textSecondary);
+      expect(
+        summaryText.style?.fontWeight,
+        AppTypography.role(AppTextRole.label, colors.textSecondary).fontWeight,
+      );
+      final liveText = tester.widget<Text>(find.text('تركيز · 12:34 متبقية'));
+      expect(liveText.style?.color, colors.accentText);
+      expect(
+        liveText.style?.fontWeight,
+        AppTypography.role(
+          AppTextRole.bodyStrong,
+          colors.accentText,
+        ).fontWeight,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(kOverviewFocusCardKey),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Icon &&
+                w.icon == AppIcons.focusTimer &&
+                w.size == AppSizes.iconSm &&
+                w.color == colors.accentText,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getTopLeft(find.text('تركيز · 12:34 متبقية')).dy,
+        lessThan(tester.getTopLeft(find.text('3 جلسات · 75 دقيقة اليوم')).dy),
+      );
+
+      // Break mode names map through the overview strings adapter.
+      harness.focus.emit(
+        OverviewFocus(
+          todaySessions: 3,
+          todayMinutes: 75,
+          live: OverviewFocusTimer.running(
+            mode: OverviewFocusMode.shortBreak,
+            plannedEndUtc: endsAt,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('استراحة قصيرة · 12:34 متبقية'), findsOneWidget);
+
+      harness.focus.emit(
+        OverviewFocus(
+          todaySessions: 3,
+          todayMinutes: 75,
+          live: OverviewFocusTimer.running(
+            mode: OverviewFocusMode.longBreak,
+            plannedEndUtc: endsAt,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('استراحة طويلة · 12:34 متبقية'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('focus card: running countdown ticks per second', (
+      tester,
+    ) async {
+      var currentNow = DateTime(2026, 11, 19, 20);
+      final harness = OverviewHarness(now: currentNow);
+      final endsAt = currentNow.toUtc().add(
+        const Duration(minutes: 12, seconds: 34),
+      );
+      harness.seed(
+        tasks: _week(),
+        focus: OverviewFocus(
+          todaySessions: 1,
+          todayMinutes: 25,
+          live: OverviewFocusTimer.running(
+            mode: OverviewFocusMode.focus,
+            plannedEndUtc: endsAt,
+          ),
+        ),
+      );
+      await harness.pump(tester, settle: false);
+      await tester.pump();
+      expect(find.text('تركيز · 12:34 متبقية'), findsOneWidget);
+
+      // Pump an isolated OverviewFocusCard with a dynamic clock to verify ticking.
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          theme: AppTheme.namaa,
+          supportedLocales: FoundationLocalizations.supportedLocales,
+          localizationsDelegates:
+              FoundationLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: OverviewFocusCard(
+              strings: resolveOverviewStrings(
+                tester.element(find.byType(Scaffold)),
+              ),
+              focus: OverviewFocus(
+                todaySessions: 1,
+                todayMinutes: 25,
+                live: OverviewFocusTimer.running(
+                  mode: OverviewFocusMode.focus,
+                  plannedEndUtc: endsAt,
+                ),
+              ),
+              nowUtc: () => currentNow.toUtc(),
+              onOpen: () {},
+            ),
+          ),
+        ),
+      );
+      expect(find.text('تركيز · 12:34 متبقية'), findsOneWidget);
+      currentNow = currentNow.add(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('تركيز · 12:33 متبقية'), findsOneWidget);
+    });
+
+    testWidgets('focus card: paused timer shows pause icon in warningText', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
       final harness = OverviewHarness();
-      harness.seed(tasks: _week(), map: _map);
+      harness.seed(
+        tasks: _week(),
+        focus: const OverviewFocus(
+          todaySessions: 3,
+          todayMinutes: 75,
+          live: OverviewFocusTimer.paused(
+            mode: OverviewFocusMode.focus,
+            remaining: Duration(minutes: 12, seconds: 34),
+          ),
+        ),
+      );
+      await harness.pump(tester);
+      expect(find.text('تركيز · متوقف مؤقتًا · 12:34'), findsOneWidget);
+      expect(find.text('3 جلسات · 75 دقيقة اليوم'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          'التركيز: تركيز · متوقف مؤقتًا · 12:34، 3 جلسات · 75 دقيقة اليوم. فتح التركيز',
+        ),
+        findsOneWidget,
+      );
+
+      final context = tester.element(find.byKey(kOverviewFocusCardKey));
+      final colors = AppColors.of(context);
+      final pausedText = tester.widget<Text>(
+        find.text('تركيز · متوقف مؤقتًا · 12:34'),
+      );
+      expect(pausedText.style?.color, colors.warningText);
+      expect(
+        find.descendant(
+          of: find.byKey(kOverviewFocusCardKey),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Icon &&
+                w.icon == AppIcons.pause &&
+                w.size == AppSizes.iconSm &&
+                w.color == colors.warningText,
+          ),
+        ),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets(
+      'a failed Focus source keeps other cards visible and Focus card tappable',
+      (tester) async {
+        final harness = OverviewHarness();
+        await harness.pump(tester, settle: false);
+        harness.tasks.emit(_week());
+        harness.habits.emit(const []);
+        harness.maps.emit(_map);
+        harness.focus.source.addError(StateError('focus failed'));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(kOverviewTasksCardKey), findsOneWidget);
+        expect(find.byKey(kOverviewHabitsCardKey), findsOneWidget);
+        expect(find.byKey(kOverviewMapCardKey), findsOneWidget);
+        expect(find.byKey(kOverviewFocusCardKey), findsOneWidget);
+        expect(find.text('لا جلسات تركيز اليوم'), findsOneWidget);
+
+        await tester.ensureVisible(find.byKey(kOverviewFocusCardKey));
+        await tester.tap(find.byKey(kOverviewFocusCardKey));
+        await tester.pump();
+        expect(harness.opened, ['focus']);
+      },
+    );
+
+    testWidgets('English: the same page in LTR with Focus states', (
+      tester,
+    ) async {
+      final harness = OverviewHarness();
+      harness.seed(
+        tasks: _week(),
+        map: _map,
+        focus: OverviewFocus(
+          todaySessions: 3,
+          todayMinutes: 75,
+          live: OverviewFocusTimer.running(
+            mode: OverviewFocusMode.focus,
+            plannedEndUtc: harness.now.toUtc().add(
+              const Duration(minutes: 12, seconds: 34),
+            ),
+          ),
+        ),
+      );
       await harness.pump(tester, locale: const Locale('en'));
       expect(find.text('Good evening'), findsOneWidget);
       expect(find.text('Thursday, 19 November'), findsOneWidget);
@@ -229,6 +539,22 @@ void main() {
       expect(find.text('All tasks'), findsOneWidget);
       expect(find.text('Latest map'), findsOneWidget);
       expect(find.text('Focus'), findsOneWidget);
+      expect(find.text('Focus · 12:34 left'), findsOneWidget);
+      expect(find.text('3 sessions · 75 minutes today'), findsOneWidget);
+
+      harness.focus.emit(
+        const OverviewFocus(
+          todaySessions: 1,
+          todayMinutes: 25,
+          live: OverviewFocusTimer.paused(
+            mode: OverviewFocusMode.focus,
+            remaining: Duration(minutes: 12, seconds: 34),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Focus · paused · 12:34'), findsOneWidget);
+      expect(find.text('1 session · 25 minutes today'), findsOneWidget);
     });
   });
 
@@ -417,7 +743,7 @@ void main() {
   });
 
   group('navigation', () {
-    testWidgets('«كل المهام», «فتح العادات» and the latest map', (
+    testWidgets('«كل المهام», «فتح العادات», the latest map and Focus', (
       tester,
     ) async {
       final harness = OverviewHarness();
@@ -431,8 +757,10 @@ void main() {
       await tester.tap(find.byKey(kOverviewOpenHabitsKey));
       await tester.tap(find.byKey(kOverviewMapCardKey));
       await tester.tap(find.text('قراءة'));
+      await tester.ensureVisible(find.byKey(kOverviewFocusCardKey));
+      await tester.tap(find.byKey(kOverviewFocusCardKey));
       await tester.pump();
-      expect(harness.opened, ['tasks', 'habits', 'map', 'habits']);
+      expect(harness.opened, ['tasks', 'habits', 'map', 'habits', 'focus']);
     });
   });
 
@@ -485,6 +813,14 @@ void main() {
               overviewHabit('water', target: 8, count: 2),
             ],
             map: _map,
+            focus: const OverviewFocus(
+              todaySessions: 3,
+              todayMinutes: 75,
+              live: OverviewFocusTimer.paused(
+                mode: OverviewFocusMode.shortBreak,
+                remaining: Duration(minutes: 4, seconds: 59),
+              ),
+            ),
           );
           await harness.pump(tester, locale: locale, size: size, textScale: 2);
           expect(tester.takeException(), isNull);

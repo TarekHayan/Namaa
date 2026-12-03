@@ -104,6 +104,10 @@ final class FocusCubit extends Cubit<FocusState> {
 
   Future<void> toggleChime() => _service.setChimeMuted(!state.chimeMuted);
 
+  /// Updates whether the floating timer shows over other pages.
+  Future<void> setFloatingTimer(bool enabled) =>
+      _service.setFloatingTimer(enabled);
+
   Future<void> retry() =>
       state.saveFailed ? _service.recheck() : _service.retry();
 
@@ -215,12 +219,14 @@ final class FocusCubit extends Cubit<FocusState> {
         loadStatus: FocusLoadStatus.loading,
         timer: FocusTimer.initial(),
         chimeMuted: view.chimeMuted,
+        floatingTimer: view.floatingTimer,
       );
     }
     return FocusState(
       loadStatus: _mapStatus(view.loadStatus),
       timer: view.timer,
       chimeMuted: view.chimeMuted,
+      floatingTimer: view.floatingTimer,
       saveFailed: view.saveFailed,
     );
   }
@@ -254,6 +260,7 @@ final class FocusCubit extends Cubit<FocusState> {
         loadStatus: nextStatus,
         timer: view.timer,
         chimeMuted: view.chimeMuted,
+        floatingTimer: view.floatingTimer,
         saveFailed: view.saveFailed,
         openTasks: _openTasks,
       ),

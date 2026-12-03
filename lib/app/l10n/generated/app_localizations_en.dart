@@ -3371,4 +3371,67 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   @override
   String get focusHistoryErrorBody =>
       'The timer still works. Check your connection and try again.';
+
+  @override
+  String get focusNotifyFocusEnded => 'Focus session finished';
+
+  @override
+  String get focusNotifyBreakEnded => 'Break finished';
+
+  @override
+  String get focusFloatingTimer => 'Show the timer over pages';
+
+  @override
+  String get focusFloatingTimerHint =>
+      'A small timer stays in the page corner during a session.';
+
+  @override
+  String focusFloatingSemantics(String mode, String time) {
+    return '$mode · $time left. Open Focus';
+  }
+
+  @override
+  String focusFloatingSemanticsPaused(String mode, String time) {
+    return '$mode · paused, $time left. Open Focus';
+  }
+
+  @override
+  String get overviewFocusNone => 'No focus sessions today';
+
+  @override
+  String overviewFocusToday(int sessions, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions sessions',
+      one: '1 session',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0 · $_temp1 today';
+  }
+
+  @override
+  String overviewFocusLive(String mode, String time) {
+    return '$mode · $time left';
+  }
+
+  @override
+  String overviewFocusPaused(String mode, String time) {
+    return '$mode · paused · $time';
+  }
+
+  @override
+  String overviewFocusSemantics(String summary) {
+    return 'Focus: $summary. Open Focus';
+  }
+
+  @override
+  String overviewFocusSemanticsLive(String live, String summary) {
+    return 'Focus: $live, $summary. Open Focus';
+  }
 }

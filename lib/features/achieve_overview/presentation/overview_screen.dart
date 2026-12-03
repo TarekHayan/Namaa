@@ -25,7 +25,7 @@ const Key kOverviewFailureKey = Key('overview_failure');
 const Key kOverviewUndoKey = Key('overview_undo');
 
 /// The «نظرة عامة» tab of «إنجاز»: a cover with the day's progress, today's
-/// next tasks, today's habits, the latest map and the quiet «تركيز». On the
+/// next tasks, today's habits, the latest map and today's Focus card. On the
 /// first visit it welcomes the user instead. It works offline and reads only
 /// through its cubit's ports.
 class OverviewScreen extends StatefulWidget {
@@ -38,6 +38,7 @@ class OverviewScreen extends StatefulWidget {
     required this.onOpenTasks,
     required this.onOpenHabits,
     required this.onOpenLatestMap,
+    required this.onOpenFocus,
     required this.onAddFirstTask,
     this.clock,
   });
@@ -55,6 +56,9 @@ class OverviewScreen extends StatefulWidget {
 
   /// Opens the latest map in the editor.
   final VoidCallback onOpenLatestMap;
+
+  /// Opens the Focus tab.
+  final VoidCallback onOpenFocus;
 
   /// «أضف مهمتك الأولى»: opens the Tasks tab on a new task.
   final VoidCallback onAddFirstTask;
@@ -224,7 +228,12 @@ class _OverviewScreenState extends State<OverviewScreen> {
             map: s.latestMap!,
             onOpen: widget.onOpenLatestMap,
           );
-    final focus = OverviewFocusCard(strings: strings);
+    final focus = OverviewFocusCard(
+      strings: strings,
+      focus: s.focus,
+      nowUtc: widget.clock == null ? null : () => widget.clock!().toUtc(),
+      onOpen: widget.onOpenFocus,
+    );
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= AppLayout.railBreakpoint;

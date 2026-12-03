@@ -1,5 +1,5 @@
 /// What the «إنجاز» overview shows, as plain values. They carry no storage
-/// type of Tasks, Habits or Mind Maps: the data adapters translate.
+/// type of Tasks, Habits, Mind Maps or Focus: the data adapters translate.
 library;
 
 /// One task as the overview needs it.
@@ -85,6 +85,72 @@ final class OverviewCompletion {
   /// The points this completion earned; zero when the task had already
   /// earned them.
   final int xp;
+}
+
+/// The active mode of a Focus timer projected for the overview card.
+enum OverviewFocusMode { focus, shortBreak, longBreak }
+
+/// A running or paused Focus timer projected for the overview card.
+final class OverviewFocusTimer {
+  const OverviewFocusTimer.running({
+    required this.mode,
+    required DateTime this.plannedEndUtc,
+  }) : isPaused = false,
+       remaining = null;
+
+  const OverviewFocusTimer.paused({
+    required this.mode,
+    required Duration this.remaining,
+  }) : isPaused = true,
+       plannedEndUtc = null;
+
+  final OverviewFocusMode mode;
+  final bool isPaused;
+  final DateTime? plannedEndUtc;
+  final Duration? remaining;
+
+  bool get isRunning => !isPaused;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OverviewFocusTimer &&
+          other.mode == mode &&
+          other.isPaused == isPaused &&
+          other.plannedEndUtc == plannedEndUtc &&
+          other.remaining == remaining;
+
+  @override
+  int get hashCode => Object.hash(mode, isPaused, plannedEndUtc, remaining);
+}
+
+/// Today's Focus summary and optional live timer for the overview card.
+final class OverviewFocus {
+  const OverviewFocus({
+    required this.todaySessions,
+    required this.todayMinutes,
+    this.live,
+  });
+
+  static const OverviewFocus empty = OverviewFocus(
+    todaySessions: 0,
+    todayMinutes: 0,
+  );
+
+  final int todaySessions;
+  final int todayMinutes;
+  final OverviewFocusTimer? live;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OverviewFocus &&
+          other.todaySessions == todaySessions &&
+          other.todayMinutes == todayMinutes &&
+          other.live == live;
+
+  @override
+  int get hashCode => Object.hash(todaySessions, todayMinutes, live);
 }
 
 /// A day as the Habits records key it: `yyyy-MM-dd`.

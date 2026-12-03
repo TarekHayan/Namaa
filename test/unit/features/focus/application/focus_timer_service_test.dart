@@ -6,6 +6,7 @@ import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/focus/application/complete_focus_session.dart';
+import 'package:namma_project/features/focus/application/focus_alert_port.dart';
 import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
@@ -212,6 +213,93 @@ class _FakeChime implements FocusChimePort {
   }
 }
 
+class _FakeAlertTitles implements FocusAlertTitles {
+  String focusTitle = 'Focus session finished';
+  String breakTitle = 'Break finished';
+
+  @override
+  String titleFor(FocusMode mode) =>
+      mode == FocusMode.focus ? focusTitle : breakTitle;
+}
+
+class _FakeAlertPort implements FocusAlertPort {
+  @override
+  bool schedulesWhenClosed = true;
+
+  FocusAlertPermission permissionResult = FocusAlertPermission.granted;
+  Completer<FocusAlertPermission>? blockedPermission;
+  bool throwSyncOnPermission = false;
+  bool failAsyncOnPermission = false;
+  bool throwSyncOnSchedule = false;
+  bool failAsyncOnSchedule = false;
+  bool throwSyncOnCancel = false;
+  bool failAsyncOnCancel = false;
+  bool throwSyncOnDismiss = false;
+  bool failAsyncOnDismiss = false;
+
+  int permissionRequests = 0;
+  final List<({DateTime endsAtUtc, FocusMode mode, String title})> scheduled =
+      [];
+  int cancellations = 0;
+  int dismissals = 0;
+  final List<String> callOrder = [];
+
+  @override
+  Future<FocusAlertPermission> requestPermissionOnce() {
+    permissionRequests++;
+    callOrder.add('requestPermissionOnce');
+    if (throwSyncOnPermission) throw StateError('permission sync error');
+    if (failAsyncOnPermission) {
+      return Future<FocusAlertPermission>.error(
+        StateError('permission async error'),
+      );
+    }
+    final blocked = blockedPermission;
+    if (blocked != null) {
+      blockedPermission = null;
+      return blocked.future;
+    }
+    return Future<FocusAlertPermission>.value(permissionResult);
+  }
+
+  @override
+  Future<void> scheduleEnd({
+    required DateTime endsAtUtc,
+    required FocusMode mode,
+    required String title,
+  }) {
+    scheduled.add((endsAtUtc: endsAtUtc, mode: mode, title: title));
+    callOrder.add('scheduleEnd:${mode.code}:$title');
+    if (throwSyncOnSchedule) throw StateError('schedule sync error');
+    if (failAsyncOnSchedule) {
+      return Future<void>.error(StateError('schedule async error'));
+    }
+    return Future<void>.value();
+  }
+
+  @override
+  Future<void> cancel() {
+    cancellations++;
+    callOrder.add('cancel');
+    if (throwSyncOnCancel) throw StateError('cancel sync error');
+    if (failAsyncOnCancel) {
+      return Future<void>.error(StateError('cancel async error'));
+    }
+    return Future<void>.value();
+  }
+
+  @override
+  Future<void> dismissShown() {
+    dismissals++;
+    callOrder.add('dismissShown');
+    if (throwSyncOnDismiss) throw StateError('dismiss sync error');
+    if (failAsyncOnDismiss) {
+      return Future<void>.error(StateError('dismiss async error'));
+    }
+    return Future<void>.value();
+  }
+}
+
 class _FakeTasksPort implements FocusTasksPort {
   final Map<String, FocusTaskOption> byId = {};
   int readCalls = 0;
@@ -243,9 +331,11 @@ void main() {
     _FakeCommitPort commit,
     _FakeChime chime,
     _FakeTasksPort tasks,
+    _FakeAlertPort alerts,
+    _FakeAlertTitles alertTitles,
     FocusTimerService service,
   })
-  createHarness({FakeAsync? async}) {
+  createHarness({FakeAsync? async, bool wireAlerts = false}) {
     final session = _FakeSessionPort();
     final clock = _FakeClock(t0, async: async);
     final prefs = _MemoryPreferences();
@@ -253,6 +343,8 @@ void main() {
     final commit = _FakeCommitPort(store);
     final chime = _FakeChime();
     final tasks = _FakeTasksPort();
+    final alerts = _FakeAlertPort();
+    final alertTitles = _FakeAlertTitles();
     final service = FocusTimerService(
       session: session,
       stateStore: store,
@@ -265,6 +357,8 @@ void main() {
       clock: clock,
       identity: _FakeIdentity(),
       chime: chime,
+      alerts: wireAlerts ? alerts : null,
+      alertTitles: wireAlerts ? alertTitles : null,
     );
     return (
       session: session,
@@ -274,6 +368,8 @@ void main() {
       commit: commit,
       chime: chime,
       tasks: tasks,
+      alerts: alerts,
+      alertTitles: alertTitles,
       service: service,
     );
   }
@@ -2302,5 +2398,558 @@ void main() {
         });
       },
     );
+  });
+
+  group('T070: completion alerts (FocusAlertPort)', () {
+    test(
+      'requestPermissionOnce runs on first start on device only and denied/unsupported change nothing',
+      () async {
+        for (final permission in FocusAlertPermission.values) {
+          final h = createHarness(wireAlerts: true);
+          h.alerts.permissionResult = permission;
+          final events = <FocusEvent>[];
+          final eSub = h.service.events.listen(events.add);
+
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          await flush();
+
+          expect(h.alerts.permissionRequests, 0);
+          expect(await h.store.readNotificationsAsked(), isFalse);
+
+          // First start on device asks once, marks preference, and schedules.
+          await h.service.start();
+          expect(h.alerts.permissionRequests, 1);
+          expect(await h.store.readNotificationsAsked(), isTrue);
+          expect(
+            h.prefs.saved[PreferenceFocusTimerStore.notificationsAskedKey],
+            'true',
+          );
+          expect(h.alerts.callOrder.take(2), [
+            'requestPermissionOnce',
+            'scheduleEnd:focus:Focus session finished',
+          ]);
+          expect(h.service.current.timer.status, FocusTimerStatus.running);
+          expect(events, isEmpty);
+
+          // Pause, resume, reset, second start, and owner switch never ask again.
+          await h.service.pause();
+          await h.service.resume();
+          await h.service.reset();
+          await h.service.selectMode(FocusMode.shortBreak);
+          await h.service.start();
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-b',
+            ),
+          );
+          await flush();
+          await h.service.start();
+          expect(h.alerts.permissionRequests, 1);
+          expect(events.where((e) => e is! FocusModeChangedEvent), isEmpty);
+
+          // A fresh service instance reading the same preferences does not ask.
+          final session2 = _FakeSessionPort();
+          final store2 = PreferenceFocusTimerStore(h.prefs);
+          final alerts2 = _FakeAlertPort();
+          final service2 = FocusTimerService(
+            session: session2,
+            stateStore: store2,
+            completeSession: CompleteFocusSession(
+              clock: h.clock,
+              identity: _FakeIdentity(),
+              commit: _FakeCommitPort(store2),
+              tasks: h.tasks,
+            ),
+            clock: h.clock,
+            identity: _FakeIdentity(),
+            chime: _FakeChime(),
+            alerts: alerts2,
+            alertTitles: h.alertTitles,
+          );
+          session2.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-c',
+            ),
+          );
+          await flush();
+          await service2.start();
+          expect(alerts2.permissionRequests, 0);
+          expect(alerts2.scheduled, hasLength(1));
+
+          await service2.dispose();
+          await session2.close();
+          await eSub.cancel();
+          await h.service.dispose();
+          await h.session.close();
+        }
+      },
+    );
+
+    test(
+      'scheduleEnd fires with mode title and planned end on start, resume, running nudge, and running restore/retry/recheck',
+      () async {
+        final h = createHarness(wireAlerts: true);
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        // Start focus -> focus title.
+        await h.service.start();
+        expect(h.alerts.scheduled.last, (
+          endsAtUtc: t0.add(const Duration(minutes: 25)),
+          mode: FocusMode.focus,
+          title: 'Focus session finished',
+        ));
+
+        // Nudge +1 while running -> rescheduled to +26m.
+        await h.service.nudge(1);
+        expect(h.alerts.scheduled.last, (
+          endsAtUtc: t0.add(const Duration(minutes: 26)),
+          mode: FocusMode.focus,
+          title: 'Focus session finished',
+        ));
+
+        // Pause 5 min in, wait 3 min, change title language, then resume ->
+        // rescheduled to new planned end with updated localized title.
+        h.clock.shift(const Duration(minutes: 5));
+        await h.service.pause();
+        final scheduledCountAtPause = h.alerts.scheduled.length;
+        // Nudge while paused neither schedules nor cancels.
+        final cancelsAtPause = h.alerts.cancellations;
+        await h.service.nudge(-1);
+        expect(h.alerts.scheduled, hasLength(scheduledCountAtPause));
+        expect(h.alerts.cancellations, cancelsAtPause);
+
+        h.clock.shift(const Duration(minutes: 3));
+        h.alertTitles.focusTitle = 'انتهت جلسة التركيز';
+        await h.service.resume();
+        expect(h.alerts.scheduled.last, (
+          endsAtUtc: t0.add(const Duration(minutes: 28)),
+          mode: FocusMode.focus,
+          title: 'انتهت جلسة التركيز',
+        ));
+        expect(h.alerts.permissionRequests, 1);
+
+        // Recheck while running and not due -> reschedules.
+        h.alertTitles.focusTitle = 'Focus session finished';
+        await h.service.recheck();
+        expect(h.alerts.scheduled.last, (
+          endsAtUtc: t0.add(const Duration(minutes: 28)),
+          mode: FocusMode.focus,
+          title: 'Focus session finished',
+        ));
+
+        // Short break and long break use break title.
+        await h.service.selectMode(FocusMode.shortBreak);
+        await h.service.start();
+        expect(h.alerts.scheduled.last, (
+          endsAtUtc: t0.add(const Duration(minutes: 13)),
+          mode: FocusMode.shortBreak,
+          title: 'Break finished',
+        ));
+
+        await h.service.selectMode(FocusMode.longBreak);
+        await h.service.start();
+        expect(h.alerts.scheduled.last, (
+          endsAtUtc: t0.add(const Duration(minutes: 23)),
+          mode: FocusMode.longBreak,
+          title: 'Break finished',
+        ));
+
+        // Idle nudge neither schedules nor cancels.
+        await h.service.reset();
+        final scheduledBeforeIdleNudge = h.alerts.scheduled.length;
+        final cancelsBeforeIdleNudge = h.alerts.cancellations;
+        await h.service.nudge(1);
+        expect(h.alerts.scheduled, hasLength(scheduledBeforeIdleNudge));
+        expect(h.alerts.cancellations, cancelsBeforeIdleNudge);
+
+        // Restore running timer at owner load (and retry after failed read).
+        final hRestore = createHarness(wireAlerts: true);
+        addTearDown(() async {
+          await hRestore.service.dispose();
+          await hRestore.session.close();
+        });
+        final runningSnap = FocusTimerSnapshot(
+          owner: 'owner-a',
+          timer: FocusTimer.initial().start(t0, 'restore-run'),
+        );
+        await hRestore.store.save(runningSnap);
+        hRestore.prefs.failReads = true;
+        hRestore.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+        expect(hRestore.alerts.scheduled, isEmpty);
+
+        hRestore.prefs.failReads = false;
+        await hRestore.service.retry();
+        expect(hRestore.alerts.permissionRequests, 0);
+        expect(hRestore.alerts.scheduled, [
+          (
+            endsAtUtc: t0.add(const Duration(minutes: 25)),
+            mode: FocusMode.focus,
+            title: 'Focus session finished',
+          ),
+        ]);
+      },
+    );
+
+    test(
+      'cancel fires on pause, reset, skip, mode change, preset change, sign-out and owner switch',
+      () async {
+        final h = createHarness(wireAlerts: true);
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        // Pause
+        await h.service.start();
+        await h.service.pause();
+        expect(h.alerts.cancellations, 1);
+
+        // Reset
+        await h.service.resume();
+        await h.service.reset();
+        expect(h.alerts.cancellations, 2);
+
+        // Skip
+        await h.service.start();
+        await h.service.skip();
+        expect(h.alerts.cancellations, 3);
+
+        // Mode change
+        await h.service.start();
+        await h.service.selectMode(FocusMode.longBreak);
+        expect(h.alerts.cancellations, 4);
+
+        // Preset change
+        await h.service.start();
+        await h.service.selectPreset(FocusPreset.p50x10);
+        expect(h.alerts.cancellations, 5);
+
+        // Owner switch
+        await h.service.start();
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-b',
+          ),
+        );
+        await flush();
+        expect(h.alerts.cancellations, 6);
+        expect(h.commit.requests, isEmpty);
+
+        // Sign-out
+        await h.service.start();
+        h.session.emit(
+          const CloudSessionSnapshot(status: CloudSessionStatus.signedOut),
+        );
+        await flush();
+        expect(h.alerts.cancellations, 7);
+        expect(h.commit.requests, isEmpty);
+      },
+    );
+
+    test(
+      'dismissShown runs after live focus and break completions only, never on silent or failed completions',
+      () {
+        fakeAsync((async) {
+          final h = createHarness(async: async, wireAlerts: true);
+
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+
+          // Live focus completion -> dismissShown called once, cancel not called.
+          h.service.start();
+          async.elapse(const Duration(minutes: 25));
+          expect(h.alerts.dismissals, 1);
+          expect(h.alerts.cancellations, 0);
+
+          // Live break completion -> dismissShown called again.
+          h.service.start();
+          async.elapse(const Duration(minutes: 5));
+          expect(h.alerts.dismissals, 2);
+          expect(h.alerts.cancellations, 0);
+
+          // Live completion when muted -> dismissShown still called.
+          h.service.setChimeMuted(true);
+          h.service.start();
+          async.elapse(const Duration(minutes: 25));
+          expect(h.alerts.dismissals, 3);
+
+          // Late (> 5 s) silent completion via pause() -> no dismissShown.
+          h.service.selectMode(FocusMode.focus);
+          async.flushMicrotasks();
+          final cancelsBeforeLate = h.alerts.cancellations;
+          h.service.start();
+          async.flushMicrotasks();
+          h.clock.shift(const Duration(minutes: 25, seconds: 6));
+          h.service.pause();
+          async.flushMicrotasks();
+          expect(h.alerts.dismissals, 3);
+          expect(h.alerts.cancellations, cancelsBeforeLate);
+
+          // Failed completion -> no dismissShown.
+          h.service.selectMode(FocusMode.focus);
+          h.commit.failCommit = true;
+          h.service.start();
+          async.elapse(const Duration(minutes: 25));
+          expect(h.service.current.saveFailed, isTrue);
+          expect(h.alerts.dismissals, 3);
+
+          // Later silent recheck recovers without dismissShown.
+          h.commit.failCommit = false;
+          h.service.recheck();
+          async.flushMicrotasks();
+          expect(h.service.current.saveFailed, isFalse);
+          expect(h.alerts.dismissals, 3);
+
+          // Restore of due focus is silent -> no dismissShown.
+          final hDue = createHarness(wireAlerts: true);
+          hDue.store.save(
+            FocusTimerSnapshot(
+              owner: 'owner-a',
+              timer: FocusTimer.initial().start(
+                t0.subtract(const Duration(minutes: 26)),
+                'due-restore',
+              ),
+            ),
+          );
+          async.flushMicrotasks();
+          hDue.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+          expect(hDue.commit.requests, hasLength(1));
+          expect(hDue.alerts.dismissals, 0);
+          expect(hDue.alerts.scheduled, isEmpty);
+
+          hDue.service.dispose();
+          hDue.session.close();
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
+      },
+    );
+
+    test(
+      'alert port errors and slow permission prompts never break, delay, or reorder timer state changes',
+      () {
+        fakeAsync((async) {
+          final h = createHarness(async: async, wireAlerts: true);
+
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+
+          // While requestPermissionOnce is pending, running state is already saved
+          // and emitted; sign-out during the prompt prevents stale scheduleEnd.
+          final blockedPerm = Completer<FocusAlertPermission>();
+          h.alerts.blockedPermission = blockedPerm;
+          h.service.start();
+          async.flushMicrotasks();
+          expect(h.service.current.timer.status, FocusTimerStatus.running);
+          expect(h.prefs.saved[PreferenceFocusTimerStore.timerKey], isNotNull);
+
+          h.session.emit(
+            const CloudSessionSnapshot(status: CloudSessionStatus.signedOut),
+          );
+          blockedPerm.complete(FocusAlertPermission.granted);
+          async.flushMicrotasks();
+          expect(h.alerts.scheduled, isEmpty);
+          expect(h.alerts.cancellations, 1);
+          expect(
+            h.prefs.saved[PreferenceFocusTimerStore.notificationsAskedKey],
+            'true',
+          );
+
+          // Re-sign in and test sync throws on every alert method.
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+          h.alerts.throwSyncOnPermission = true;
+          h.alerts.throwSyncOnSchedule = true;
+          h.alerts.throwSyncOnCancel = true;
+          h.alerts.throwSyncOnDismiss = true;
+
+          h.service.start();
+          async.flushMicrotasks();
+          expect(h.service.current.timer.status, FocusTimerStatus.running);
+          h.service.pause();
+          async.flushMicrotasks();
+          expect(h.service.current.timer.status, FocusTimerStatus.paused);
+          h.service.resume();
+          async.flushMicrotasks();
+          expect(h.service.current.timer.status, FocusTimerStatus.running);
+          h.service.nudge(1);
+          async.flushMicrotasks();
+          expect(h.service.current.timer.lengths.focusMinutes, 26);
+
+          async.elapse(const Duration(minutes: 26));
+          expect(h.service.current.timer.mode, FocusMode.shortBreak);
+          expect(h.commit.requests, hasLength(1));
+
+          // Test async errors on every alert method.
+          h.alerts.throwSyncOnPermission = false;
+          h.alerts.throwSyncOnSchedule = false;
+          h.alerts.throwSyncOnCancel = false;
+          h.alerts.throwSyncOnDismiss = false;
+          h.alerts.failAsyncOnPermission = true;
+          h.alerts.failAsyncOnSchedule = true;
+          h.alerts.failAsyncOnCancel = true;
+          h.alerts.failAsyncOnDismiss = true;
+
+          h.service.start();
+          async.flushMicrotasks();
+          expect(h.service.current.timer.status, FocusTimerStatus.running);
+          h.service.reset();
+          async.flushMicrotasks();
+          expect(h.service.current.timer.status, FocusTimerStatus.idle);
+          h.service.start();
+          async.elapse(const Duration(minutes: 5));
+          expect(h.service.current.timer.mode, FocusMode.focus);
+
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
+      },
+    );
+
+    group('T073 floating timer preference', () {
+      test(
+        'defaults to false and setFloatingTimer saves focus.floating_timer and emits view',
+        () {
+          fakeAsync((async) {
+            final h = createHarness(async: async);
+            h.session.emit(
+              const CloudSessionSnapshot(
+                status: CloudSessionStatus.signedIn,
+                accountId: 'owner-a',
+              ),
+            );
+            async.flushMicrotasks();
+
+            expect(h.service.current.floatingTimer, isFalse);
+
+            h.service.setFloatingTimer(true);
+            async.flushMicrotasks();
+
+            expect(h.service.current.floatingTimer, isTrue);
+            expect(
+              h.prefs.saved[PreferenceFocusTimerStore.floatingTimerKey],
+              'true',
+            );
+
+            h.service.setFloatingTimer(false);
+            async.flushMicrotasks();
+
+            expect(h.service.current.floatingTimer, isFalse);
+            expect(
+              h.prefs.saved[PreferenceFocusTimerStore.floatingTimerKey],
+              'false',
+            );
+
+            h.service.dispose();
+            h.session.close();
+            async.flushMicrotasks();
+          });
+        },
+      );
+
+      test(
+        'restores floatingTimer true across restart and preserves it when a due timer completes at startup',
+        () {
+          fakeAsync((async) {
+            final h1 = createHarness(async: async);
+            h1.session.emit(
+              const CloudSessionSnapshot(
+                status: CloudSessionStatus.signedIn,
+                accountId: 'owner-a',
+              ),
+            );
+            async.flushMicrotasks();
+
+            h1.service.setFloatingTimer(true);
+            h1.service.start();
+            async.flushMicrotasks();
+            expect(h1.service.current.floatingTimer, isTrue);
+            expect(h1.service.current.timer.status, FocusTimerStatus.running);
+
+            final saved = Map<String, String>.from(h1.prefs.saved);
+            h1.service.dispose();
+            h1.session.close();
+            async.flushMicrotasks();
+
+            // Simulate elapsed time past the 25-minute focus end before restart.
+            final h2 = createHarness(async: async);
+            h2.prefs.saved.addAll(saved);
+            h2.clock.shift(const Duration(minutes: 26));
+            h2.session.emit(
+              const CloudSessionSnapshot(
+                status: CloudSessionStatus.signedIn,
+                accountId: 'owner-a',
+              ),
+            );
+            async.flushMicrotasks();
+
+            expect(h2.service.current.loadStatus, FocusTimerLoadStatus.ready);
+            expect(h2.service.current.floatingTimer, isTrue);
+            expect(h2.service.current.timer.mode, FocusMode.shortBreak);
+            expect(h2.commit.requests, hasLength(1));
+
+            h2.service.dispose();
+            h2.session.close();
+            async.flushMicrotasks();
+          });
+        },
+      );
+    });
   });
 }

@@ -43,6 +43,10 @@ final class EmptyFocusSessionRepository implements FocusSessionRepository {
       Stream<FocusTotals>.value(FocusTotals.zero);
 
   @override
+  Stream<FocusDay> watchDay(String accountId, String localDate) =>
+      Stream<FocusDay>.value(FocusDay.zero);
+
+  @override
   Future<AppResult<FocusHistoryEntry?>> read(
     String accountId,
     String sessionId,

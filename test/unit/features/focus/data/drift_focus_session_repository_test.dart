@@ -793,4 +793,127 @@ void main() {
       expect(await db.select(db.xpAwards).get(), isEmpty);
     });
   });
+
+  group('T075: watchDay', () {
+    Future<void> insertDaySession({
+      required String accountId,
+      required String sessionId,
+      required int durationMinutes,
+      required DateTime completedAtUtc,
+      int localOffsetMinutes = 120,
+      int? focusDoneXp,
+    }) async {
+      final localDate = FocusSession.localDateFor(
+        completedAtUtc,
+        localOffsetMinutes,
+      );
+      await db
+          .into(db.focusSessions)
+          .insert(
+            FocusSessionsCompanion.insert(
+              accountId: accountId,
+              sessionId: sessionId,
+              durationMinutes: durationMinutes,
+              completedAt: focusUtcText(completedAtUtc),
+              localDate: localDate,
+              localOffsetMinutes: localOffsetMinutes,
+            ),
+          );
+      if (focusDoneXp != null) {
+        await db
+            .into(db.xpAwards)
+            .insert(
+              XpAwardsCompanion.insert(
+                accountId: accountId,
+                source: xp_domain.kFocusDoneAwardSource,
+                sourceId: sessionId,
+                amount: focusDoneXp,
+                awardedAt: completedAtUtc,
+              ),
+            );
+      }
+    }
+
+    test('FocusDay value equality and zero constant', () {
+      expect(FocusDay.zero, const FocusDay(sessions: 0, minutes: 0));
+      expect(
+        const FocusDay(sessions: 3, minutes: 75),
+        equals(const FocusDay(sessions: 3, minutes: 75)),
+      );
+      expect(
+        const FocusDay(sessions: 3, minutes: 75).hashCode,
+        equals(const FocusDay(sessions: 3, minutes: 75).hashCode),
+      );
+      expect(
+        const FocusDay(sessions: 3, minutes: 75),
+        isNot(equals(FocusDay.zero)),
+      );
+    });
+
+    test(
+      'watchDay sums sessions and minutes for the given owner and localDate and reacts live',
+      () async {
+        final emissions = <FocusDay>[];
+        final sub = repository
+            .watchDay('owner-a', '2026-12-03')
+            .listen(emissions.add);
+        addTearDown(sub.cancel);
+
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(emissions.last, FocusDay.zero);
+
+        await insertDaySession(
+          accountId: 'owner-a',
+          sessionId: 'd-1',
+          durationMinutes: 25,
+          completedAtUtc: DateTime.utc(2026, 12, 3, 8),
+          focusDoneXp: 15,
+        );
+        // Session on the same day with 0 XP / no award row still counts.
+        await insertDaySession(
+          accountId: 'owner-a',
+          sessionId: 'd-2',
+          durationMinutes: 50,
+          completedAtUtc: DateTime.utc(2026, 12, 3, 12),
+        );
+        // Another localDate for the same owner must be excluded.
+        await insertDaySession(
+          accountId: 'owner-a',
+          sessionId: 'd-yesterday',
+          durationMinutes: 45,
+          completedAtUtc: DateTime.utc(2026, 12, 2, 20),
+          focusDoneXp: 27,
+        );
+        // Same localDate for a foreign owner must be excluded.
+        await insertDaySession(
+          accountId: 'owner-b',
+          sessionId: 'd-foreign',
+          durationMinutes: 60,
+          completedAtUtc: DateTime.utc(2026, 12, 3, 9),
+          focusDoneXp: 36,
+        );
+
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(emissions.last, const FocusDay(sessions: 2, minutes: 75));
+
+        await insertDaySession(
+          accountId: 'owner-a',
+          sessionId: 'd-3',
+          durationMinutes: 15,
+          completedAtUtc: DateTime.utc(2026, 12, 3, 18),
+          focusDoneXp: 0,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(emissions.last, const FocusDay(sessions: 3, minutes: 90));
+      },
+    );
+
+    test('watchDay emits an error when the database is closed', () async {
+      await db.close();
+      await expectLater(
+        repository.watchDay('owner-a', '2026-12-03'),
+        emitsError(anything),
+      );
+    });
+  });
 }

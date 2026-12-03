@@ -20,24 +20,218 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/core/platform/secure_credential_vault.dart';
 import 'package:namma_project/features/achieve_overview/presentation/overview_screen.dart';
+import 'package:namma_project/features/achieve_overview/presentation/widgets/overview_cards.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
+import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/today/presentation/today_dashboard_view.dart';
 
-/// T042: the Focus route on the real debug-preview graph (real encrypted
+/// T042 & T077: the Focus route on the real debug-preview graph (real encrypted
 /// database, no network), in Arabic and English, by touch and keyboard.
 ///
-/// From «إنجاز», tapping the «التركيز» tab then Start yields a running 25:00
-/// countdown in 2 taps (SC-001), verifies RTL/LTR app directionality, keeps
-/// `mm:ss` left-to-right with Latin digits, checks device back to Home, and
-/// verifies the signed-out gate.
+/// From «إنجاز», tapping the «التركيز» tab then Start — and tapping the
+/// overview Focus card (`kOverviewFocusCardKey`) then Start — yield a running
+/// 25:00 countdown in 2 taps (SC-001), verify RTL/LTR app directionality, keep
+/// `mm:ss` left-to-right with Latin digits, check device back to Home, and
+/// verify the signed-out gate.
 ///
 /// Run locally on Windows:
 /// `flutter test integration_test/focus_localized_route_test.dart -d windows`.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<void> runTwoTapStartVariant(
+    WidgetTester tester,
+    _Variant variant, {
+    required bool viaOverviewCard,
+  }) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = variant.wide
+        ? const Size(1280, 900)
+        : const Size(390, 900);
+    addTearDown(tester.view.reset);
+
+    final temp = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('namaa_focus_route_'),
+    ))!;
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await GetIt.instance.reset();
+      await tester.runAsync(() => temp.delete(recursive: true));
+    });
+
+    await tester.runAsync(() async {
+      await configureDependencies(
+        environment: FoundationEnvironment.tasksPreview,
+        secureStoreOverride: InMemorySecureKeyValueStore(),
+        databasePathOverride: [
+          temp.path,
+          'foundation_encrypted.db',
+        ].join(Platform.pathSeparator),
+      );
+      final achieveIntro = AppIntroContent.of(AppWorld.achieve)!;
+      await GetIt.instance<IntroStorePort>().dismiss([
+        achieveIntro.welcomeId,
+        for (final route in achieveIntro.cards.keys) achieveIntro.cardId(route),
+      ]);
+      await GetIt.instance<LocaleCubit>().selectLanguage(variant.languageCode);
+      if (viaOverviewCard) {
+        // An empty account sees the «خطوتك الأولى» overview, which has no
+        // cards (canvas); one task makes it a returning user.
+        final created = await GetIt.instance<TaskCommands>().createTask(
+          const CreateTaskInput(title: 'Overview Focus card'),
+        );
+        expect(created.failureOrNull, isNull);
+      }
+    });
+
+    Future<void> pumpUntilTrue(bool Function() done, String what) async {
+      for (var i = 0; i < 200; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 40)),
+        );
+        await tester.pump(const Duration(milliseconds: 40));
+        if (done()) return;
+      }
+      fail('timed out waiting for $what');
+    }
+
+    Future<void> pumpUntil(Finder finder, [String? what]) =>
+        pumpUntilTrue(() => finder.evaluate().isNotEmpty, what ?? 'a widget');
+
+    bool focusIsOn(Finder target) {
+      final focus = FocusManager.instance.primaryFocus?.context;
+      if (focus == null || !focus.mounted) return false;
+      for (final element in target.evaluate()) {
+        var inside = false;
+        focus.visitAncestorElements((ancestor) {
+          if (identical(ancestor, element)) {
+            inside = true;
+            return false;
+          }
+          return true;
+        });
+        if (inside) return true;
+      }
+      return false;
+    }
+
+    Future<void> activate(Finder target) async {
+      await pumpUntil(target);
+      await Scrollable.ensureVisible(
+        tester.element(target.first),
+        alignment: 0.5,
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      if (!variant.keyboard) {
+        await tester.tap(target.first);
+        await tester.pump(const Duration(milliseconds: 100));
+        return;
+      }
+      for (var attempt = 0; attempt < 200; attempt++) {
+        if (focusIsOn(target)) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pump(const Duration(milliseconds: 100));
+          return;
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      fail('Keyboard could not focus $target');
+    }
+
+    await tester.pumpWidget(const FoundationApp());
+    await pumpUntil(find.byKey(kDashboardProgressGroup), 'Home dashboard');
+
+    final copy = FoundationLocalizations.of(
+      tester.element(find.byKey(kDashboardProgressGroup)),
+    );
+    expect(copy.localeName, variant.languageCode);
+    final expectedDirection = variant.languageCode == 'ar'
+        ? TextDirection.rtl
+        : TextDirection.ltr;
+    expect(
+      Directionality.of(tester.element(find.byKey(kDashboardProgressGroup))),
+      expectedDirection,
+    );
+
+    // Navigate into «إنجاز» (starting hub for the 2-tap Focus flow).
+    final achieve = AppFrameDestinations.worlds[1];
+    final openAchieve = variant.wide
+        ? find.byKey(achieve.tabs.first.sideBarKey)
+        : find.byKey(achieve.slotKey);
+    await activate(openAchieve);
+    await pumpUntil(find.byKey(kOverviewScreenKey), 'Achieve overview');
+
+    // Tap 1: open «التركيز» (via tab or overview Focus card).
+    if (viaOverviewCard) {
+      await activate(find.byKey(kOverviewFocusCardKey));
+    } else {
+      final focusTab = achieve.tabFor(kFocusRoute)!;
+      final openFocus = variant.wide
+          ? find.byKey(focusTab.sideBarKey)
+          : find.byKey(focusTab.key);
+      await activate(openFocus);
+    }
+    await pumpUntil(find.byKey(kFocusStartPauseKey), 'Focus page');
+    expect(find.byKey(kFocusScreenKey), findsOneWidget);
+    expect(find.byType(BackButton), findsNothing);
+    expect(find.byType(AppBar), findsNothing);
+    expect(
+      Directionality.of(tester.element(find.byKey(kFocusScreenKey))),
+      expectedDirection,
+    );
+
+    // Verify mm:ss stays LTR with Latin digits inside RTL and LTR.
+    final countdown = find.byKey(kFocusCountdownKey);
+    expect(countdown, findsOneWidget);
+    expect(find.text('25:00'), findsOneWidget);
+    expect(
+      Directionality.of(
+        tester.element(
+          find.descendant(of: countdown, matching: find.text('25:00')),
+        ),
+      ),
+      TextDirection.ltr,
+    );
+
+    // Tap 2: Start -> 25:00 countdown running.
+    await activate(find.byKey(kFocusStartPauseKey));
+    final timerService = GetIt.instance<FocusTimerService>();
+    await pumpUntilTrue(
+      () => timerService.current.timer.status == FocusTimerStatus.running,
+      'Focus timer running',
+    );
+    await pumpUntil(
+      find.descendant(
+        of: find.byKey(kFocusStartPauseKey),
+        matching: find.text(copy.focusPause),
+      ),
+      'Pause button label',
+    );
+    final runningDigits = find.descendant(
+      of: countdown,
+      matching: find.byWidgetPredicate(
+        (w) => w is Text && RegExp(r'^(25:00|24:5\d)$').hasMatch(w.data ?? ''),
+      ),
+    );
+    expect(runningDigits, findsOneWidget);
+    expect(Directionality.of(tester.element(runningDigits)), TextDirection.ltr);
+
+    // Device back returns Home cleanly.
+    await tester.binding.handlePopRoute();
+    await pumpUntilTrue(
+      () => find.byKey(kFocusScreenKey).evaluate().isEmpty,
+      'Home after device back',
+    );
+    await pumpUntil(find.byKey(kDashboardProgressGroup));
+  }
 
   for (final variant in const [
     _Variant('ar', keyboard: false, wide: false),
@@ -49,185 +243,20 @@ void main() {
     testWidgets('Focus localized route & 2-tap start: $variant', (
       tester,
     ) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = variant.wide
-          ? const Size(1280, 900)
-          : const Size(390, 900);
-      addTearDown(tester.view.reset);
+      await runTwoTapStartVariant(tester, variant, viaOverviewCard: false);
+    });
+  }
 
-      final temp = (await tester.runAsync(
-        () => Directory.systemTemp.createTemp('namaa_focus_route_'),
-      ))!;
-      addTearDown(() async {
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
-        await tester.pump(const Duration(milliseconds: 50));
-        await GetIt.instance.reset();
-        await tester.runAsync(() => temp.delete(recursive: true));
-      });
-
-      await tester.runAsync(() async {
-        await configureDependencies(
-          environment: FoundationEnvironment.tasksPreview,
-          secureStoreOverride: InMemorySecureKeyValueStore(),
-          databasePathOverride: [
-            temp.path,
-            'foundation_encrypted.db',
-          ].join(Platform.pathSeparator),
-        );
-        final achieveIntro = AppIntroContent.of(AppWorld.achieve)!;
-        await GetIt.instance<IntroStorePort>().dismiss([
-          achieveIntro.welcomeId,
-          for (final route in achieveIntro.cards.keys)
-            achieveIntro.cardId(route),
-        ]);
-        await GetIt.instance<LocaleCubit>().selectLanguage(
-          variant.languageCode,
-        );
-      });
-
-      Future<void> pumpUntilTrue(bool Function() done, String what) async {
-        for (var i = 0; i < 200; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 40)),
-          );
-          await tester.pump(const Duration(milliseconds: 40));
-          if (done()) return;
-        }
-        fail('timed out waiting for $what');
-      }
-
-      Future<void> pumpUntil(Finder finder, [String? what]) =>
-          pumpUntilTrue(() => finder.evaluate().isNotEmpty, what ?? 'a widget');
-
-      bool focusIsOn(Finder target) {
-        final focus = FocusManager.instance.primaryFocus?.context;
-        if (focus == null || !focus.mounted) return false;
-        for (final element in target.evaluate()) {
-          var inside = false;
-          focus.visitAncestorElements((ancestor) {
-            if (identical(ancestor, element)) {
-              inside = true;
-              return false;
-            }
-            return true;
-          });
-          if (inside) return true;
-        }
-        return false;
-      }
-
-      Future<void> activate(Finder target) async {
-        await pumpUntil(target);
-        await Scrollable.ensureVisible(
-          tester.element(target.first),
-          alignment: 0.5,
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-        if (!variant.keyboard) {
-          await tester.tap(target.first);
-          await tester.pump(const Duration(milliseconds: 100));
-          return;
-        }
-        for (var attempt = 0; attempt < 200; attempt++) {
-          if (focusIsOn(target)) {
-            await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-            await tester.pump(const Duration(milliseconds: 100));
-            return;
-          }
-          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-          await tester.pump(const Duration(milliseconds: 20));
-        }
-        fail('Keyboard could not focus $target');
-      }
-
-      await tester.pumpWidget(const FoundationApp());
-      await pumpUntil(find.byKey(kDashboardProgressGroup), 'Home dashboard');
-
-      final copy = FoundationLocalizations.of(
-        tester.element(find.byKey(kDashboardProgressGroup)),
-      );
-      expect(copy.localeName, variant.languageCode);
-      final expectedDirection = variant.languageCode == 'ar'
-          ? TextDirection.rtl
-          : TextDirection.ltr;
-      expect(
-        Directionality.of(tester.element(find.byKey(kDashboardProgressGroup))),
-        expectedDirection,
-      );
-
-      // Navigate into «إنجاز» (starting hub for the 2-tap Focus flow).
-      final achieve = AppFrameDestinations.worlds[1];
-      final openAchieve = variant.wide
-          ? find.byKey(achieve.tabs.first.sideBarKey)
-          : find.byKey(achieve.slotKey);
-      await activate(openAchieve);
-      await pumpUntil(find.byKey(kOverviewScreenKey), 'Achieve overview');
-
-      // Tap 1: open «التركيز».
-      final focusTab = achieve.tabFor(kFocusRoute)!;
-      final openFocus = variant.wide
-          ? find.byKey(focusTab.sideBarKey)
-          : find.byKey(focusTab.key);
-      await activate(openFocus);
-      await pumpUntil(find.byKey(kFocusStartPauseKey), 'Focus page');
-      expect(find.byKey(kFocusScreenKey), findsOneWidget);
-      expect(find.byType(BackButton), findsNothing);
-      expect(find.byType(AppBar), findsNothing);
-      expect(
-        Directionality.of(tester.element(find.byKey(kFocusScreenKey))),
-        expectedDirection,
-      );
-
-      // Verify mm:ss stays LTR with Latin digits inside RTL and LTR.
-      final countdown = find.byKey(kFocusCountdownKey);
-      expect(countdown, findsOneWidget);
-      expect(find.text('25:00'), findsOneWidget);
-      expect(
-        Directionality.of(
-          tester.element(
-            find.descendant(of: countdown, matching: find.text('25:00')),
-          ),
-        ),
-        TextDirection.ltr,
-      );
-
-      // Tap 2: Start -> 25:00 countdown running.
-      await activate(find.byKey(kFocusStartPauseKey));
-      final timerService = GetIt.instance<FocusTimerService>();
-      await pumpUntilTrue(
-        () => timerService.current.timer.status == FocusTimerStatus.running,
-        'Focus timer running',
-      );
-      await pumpUntil(
-        find.descendant(
-          of: find.byKey(kFocusStartPauseKey),
-          matching: find.text(copy.focusPause),
-        ),
-        'Pause button label',
-      );
-      final runningDigits = find.descendant(
-        of: countdown,
-        matching: find.byWidgetPredicate(
-          (w) =>
-              w is Text && RegExp(r'^(25:00|24:5\d)$').hasMatch(w.data ?? ''),
-        ),
-      );
-      expect(runningDigits, findsOneWidget);
-      expect(
-        Directionality.of(tester.element(runningDigits)),
-        TextDirection.ltr,
-      );
-
-      // Device back returns Home cleanly.
-      await tester.binding.handlePopRoute();
-      await pumpUntilTrue(
-        () => find.byKey(kFocusScreenKey).evaluate().isEmpty,
-        'Home after device back',
-      );
-      await pumpUntil(find.byKey(kDashboardProgressGroup));
+  for (final variant in const [
+    _Variant('ar', keyboard: false, wide: false),
+    _Variant('en', keyboard: false, wide: false),
+    _Variant('ar', keyboard: true, wide: true),
+    _Variant('en', keyboard: true, wide: true),
+  ]) {
+    testWidgets('Overview Focus card -> Focus -> Start in 2 taps: $variant', (
+      tester,
+    ) async {
+      await runTwoTapStartVariant(tester, variant, viaOverviewCard: true);
     });
   }
 

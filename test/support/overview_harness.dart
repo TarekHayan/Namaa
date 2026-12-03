@@ -191,6 +191,27 @@ class FakeOverviewMaps implements OverviewMapsPort {
   Stream<OverviewMap?> watchLatest(String ownerId) => source.stream();
 }
 
+class FakeOverviewFocus implements OverviewFocusPort {
+  final ReplaySource<OverviewFocus> source = ReplaySource<OverviewFocus>();
+  final List<({String ownerId, String localDate})> watched = [];
+  final Map<String, OverviewFocus> byDay = {};
+
+  void emit(OverviewFocus focus) => source.emit(focus);
+
+  @override
+  Stream<OverviewFocus> watchFocus(
+    String ownerId, {
+    required String localDate,
+  }) {
+    watched.add((ownerId: ownerId, localDate: localDate));
+    final seeded = byDay[localDate];
+    if (seeded != null) {
+      source.emit(seeded);
+    }
+    return source.stream();
+  }
+}
+
 /// One overview with fake ports, mounted in the app theme.
 class OverviewHarness {
   OverviewHarness({DateTime? now}) : now = now ?? DateTime(2026, 11, 19, 20) {
@@ -198,6 +219,7 @@ class OverviewHarness {
       tasks: tasks,
       habits: habits,
       maps: maps,
+      focus: focus,
       now: () => this.now,
     );
   }
@@ -206,6 +228,7 @@ class OverviewHarness {
   final FakeOverviewTasks tasks = FakeOverviewTasks();
   final FakeOverviewHabits habits = FakeOverviewHabits();
   final FakeOverviewMaps maps = FakeOverviewMaps();
+  final FakeOverviewFocus focus = FakeOverviewFocus();
   late final OverviewCubit cubit;
 
   final List<String> opened = [];
@@ -215,10 +238,12 @@ class OverviewHarness {
     List<OverviewTask> tasks = const [],
     List<OverviewHabit> habits = const [],
     OverviewMap? map,
+    OverviewFocus focus = OverviewFocus.empty,
   }) {
     this.tasks.emit(tasks);
     this.habits.emit(habits);
     maps.emit(map);
+    this.focus.emit(focus);
   }
 
   Future<void> pump(
@@ -243,6 +268,7 @@ class OverviewHarness {
       tasks.source.close();
       habits.source.close();
       maps.source.close();
+      focus.source.close();
     });
     await tester.pumpWidget(
       MaterialApp(
@@ -262,6 +288,7 @@ class OverviewHarness {
               onOpenTasks: () => opened.add('tasks'),
               onOpenHabits: () => opened.add('habits'),
               onOpenLatestMap: () => opened.add('map'),
+              onOpenFocus: () => opened.add('focus'),
               onAddFirstTask: () => opened.add('first task'),
             ),
           ),

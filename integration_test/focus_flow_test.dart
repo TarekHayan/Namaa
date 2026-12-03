@@ -1,18 +1,43 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:namma_project/app/app.dart';
+import 'package:namma_project/app/composition/configure_dependencies.dart';
+import 'package:namma_project/app/composition/focus_preview_adapters.dart';
+import 'package:namma_project/app/composition/prayer_preview_adapters.dart';
+import 'package:namma_project/app/frame/app_frame.dart';
+import 'package:namma_project/app/frame/app_frame_destinations.dart';
+import 'package:namma_project/app/frame/app_intro_content.dart';
+import 'package:namma_project/app/routing/app_router.dart';
+import 'package:namma_project/app/theme/app_world.dart';
+import 'package:namma_project/app/widgets/app_world_header.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
+import 'package:namma_project/core/application/ports/intro_store_port.dart';
 import 'package:namma_project/core/data/local/drift_local_store.dart';
 import 'package:namma_project/core/data/local/focus_unit_of_work.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/core/data/local/task_completion_unit_of_work.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
+import 'package:namma_project/core/platform/secure_credential_vault.dart';
+import 'package:namma_project/features/achieve_overview/application/overview_ports.dart';
+import 'package:namma_project/features/achieve_overview/data/focus_overview_adapter.dart';
+import 'package:namma_project/features/achieve_overview/presentation/overview_cubit.dart';
+import 'package:namma_project/features/achieve_overview/presentation/overview_screen.dart';
+import 'package:namma_project/features/achieve_overview/presentation/widgets/overview_cards.dart';
 import 'package:namma_project/features/focus/application/complete_focus_session.dart';
+import 'package:namma_project/features/focus/application/focus_alert_port.dart';
 import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
+import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
+import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_session_repository.dart';
 import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
+import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
 import 'package:namma_project/features/focus/data/drift_focus_session_repository.dart';
 import 'package:namma_project/features/focus/data/focus_utc_text.dart';
 import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
@@ -20,11 +45,22 @@ import 'package:namma_project/features/focus/data/tasks_focus_adapter.dart';
 import 'package:namma_project/features/focus/data/uuid_focus_identity.dart';
 import 'package:namma_project/features/focus/domain/focus_lengths.dart';
 import 'package:namma_project/features/focus/domain/focus_mode.dart';
+import 'package:namma_project/features/focus/domain/focus_session.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
+import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
+import 'package:namma_project/features/focus/presentation/focus_floating_timer.dart';
+import 'package:namma_project/features/focus/presentation/focus_screen.dart';
+import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
+import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
+import 'package:namma_project/features/mind_maps/presentation/map_library_screen.dart';
+import 'package:namma_project/features/prayer/application/prayer_preferences_commands.dart';
+import 'package:namma_project/features/prayer/domain/prayer_city.dart';
 import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_completion_service.dart';
 import 'package:namma_project/features/tasks/data/drift_task_repository.dart';
 import 'package:namma_project/features/tasks/data/task_payload_codec.dart';
+import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
+import 'package:namma_project/features/today/presentation/today_dashboard_view.dart';
 import 'package:namma_project/features/xp/data/drift_award_ledger.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart'
     show kTaskCompletionXp, kTaskDoneAwardSource;
@@ -34,12 +70,13 @@ import 'package:namma_project/features/xp/domain/xp_award.dart'
 import '../test/support/foundation_test_support.dart';
 import '../test/support/tasks_test_support.dart';
 
-/// Focus US1, US2, and US3 end-to-end flows over the real [FocusTimerService],
-/// real encrypted Drift database ([PreferenceFocusTimerStore],
+/// Focus US1, US2, US3, and Phase 7 end-to-end flows over the real
+/// [FocusTimerService], real encrypted Drift database ([PreferenceFocusTimerStore],
 /// [DriftFocusUnitOfWork], [DriftFocusSessionRepository], [DriftTaskRepository],
 /// [TasksFocusAdapter], [DriftAwardLedger]), and an injected clock.
 ///
-/// Covers quickstart scenarios 2, 3, 5–9, 12–14, and 19 deterministically.
+/// Covers quickstart scenarios 2, 3, 5–9, 12–14, 17, 18, and 19
+/// deterministically.
 ///
 /// Run locally on Windows:
 /// `flutter test integration_test/focus_flow_test.dart -d windows`.
@@ -767,6 +804,337 @@ void main() {
       expect(await h.outboxCount(), 4);
     },
   );
+
+  testWidgets(
+    'Phase 7 scenario 17: floating timer visibility, placement, tap to Focus, and switch off',
+    (tester) async {
+      final h = _FullAppFlowHarness(
+        initialUtc: DateTime.now().toUtc(),
+        useSystemNow: true,
+      );
+      await h.openApp(tester);
+
+      final home = AppFrameDestinations.worlds[0];
+      final achieve = AppFrameDestinations.worlds[1];
+      final serenity = AppFrameDestinations.worlds[2];
+
+      // Open Focus and turn on the floating timer switch, then start a focus.
+      await h.tapAndWait(
+        tester,
+        find.byKey(achieve.slotKey),
+        find.byKey(kOverviewScreenKey),
+        'Achieve overview',
+      );
+      await h.tapAndWait(
+        tester,
+        find.byKey(achieve.tabFor(kFocusRoute)!.key),
+        find.byKey(kFocusScreenKey),
+        'Focus page',
+      );
+      await h.pumpUntil(tester, find.byKey(kFocusFloatingSwitchKey), 'switch');
+      await h.tap(tester, find.byKey(kFocusFloatingSwitchKey));
+      await h.pumpUntilTrue(
+        tester,
+        () => h.service.current.floatingTimer,
+        'floating timer enabled',
+      );
+
+      await h.tap(tester, find.byKey(kFocusStartPauseKey));
+      await h.pumpUntilTrue(
+        tester,
+        () => h.service.current.timer.status == FocusTimerStatus.running,
+        'focus running',
+      );
+      expect(find.byKey(kFocusFloatingTimerKey), findsNothing);
+
+      // Tasks: visible on phone (bottom bar), rail, and desktop (side bar).
+      await h.tapAndWait(
+        tester,
+        find.byKey(achieve.tabFor(kTasksRoute)!.key),
+        find.byKey(kTasksAllFilterKey),
+        'Tasks page',
+      );
+      await h.pumpUntil(
+        tester,
+        find.byKey(kFocusFloatingTimerKey),
+        'floating pill on Tasks',
+      );
+      h.expectPillPlacement(tester, expectHeaderAndTabs: true);
+
+      tester.view.physicalSize = const Size(800, 900);
+      await h.pumpUntil(tester, find.byKey(kFrameRailKey), 'navigation rail');
+      h.expectPillPlacement(tester, expectHeaderAndTabs: true);
+
+      tester.view.physicalSize = const Size(1280, 900);
+      await h.pumpUntil(
+        tester,
+        find.byKey(kFrameSideBarKey),
+        'navigation side bar',
+      );
+      h.expectPillPlacement(tester, expectHeaderAndTabs: false);
+
+      tester.view.physicalSize = const Size(390, 900);
+      await h.pumpUntil(
+        tester,
+        find.byKey(kFrameBottomBarKey),
+        'navigation bottom bar',
+      );
+      h.expectPillPlacement(tester, expectHeaderAndTabs: true);
+
+      // Prayer: visible inside page area without overlapping header/tabs/bar.
+      await h.tap(tester, find.byKey(serenity.slotKey));
+      await h.tapAndWait(
+        tester,
+        find.byKey(serenity.tabFor(kPrayerRoute)!.key),
+        find.byKey(const Key('prayer_header')),
+        'Prayer page',
+      );
+      await h.pumpUntil(
+        tester,
+        find.byKey(kFocusFloatingTimerKey),
+        'floating pill on Prayer',
+      );
+      h.expectPillPlacement(tester, expectHeaderAndTabs: true);
+
+      // Adhkar reader: hidden while full-screen reader is open, visible again
+      // after closing.
+      await h.tapAndWait(
+        tester,
+        find.byKey(serenity.tabFor(kAdhkarRoute)!.key),
+        find.byKey(const Key('adhkar_main_button')),
+        'Adhkar page',
+      );
+      expect(find.byKey(kFocusFloatingTimerKey), findsOneWidget);
+      await h.tapAndWait(
+        tester,
+        find.byKey(const Key('adhkar_main_button')),
+        find.byKey(const Key('adhkar_reader')),
+        'Adhkar reader',
+      );
+      expect(find.byKey(kFocusFloatingTimerKey), findsNothing);
+      await h.tapAndWait(
+        tester,
+        find.byKey(const Key('adhkar_reader_close')),
+        find.byKey(const Key('adhkar_main_button')),
+        'Adhkar page after closing reader',
+      );
+      expect(find.byKey(kFocusFloatingTimerKey), findsOneWidget);
+
+      // Home: visible inside page area without overlapping bottom bar.
+      await h.tapAndWait(
+        tester,
+        find.byKey(home.slotKey),
+        find.byKey(kDashboardProgressGroup),
+        'Home dashboard',
+      );
+      await h.pumpUntil(
+        tester,
+        find.byKey(kFocusFloatingTimerKey),
+        'floating pill on Home',
+      );
+      h.expectPillPlacement(tester, expectHeaderAndTabs: false);
+
+      // Map editor: hidden while full-screen editor is open, visible again
+      // after closing.
+      await h.tapAndWait(
+        tester,
+        find.byKey(achieve.slotKey),
+        find.byKey(kTasksAllFilterKey),
+        'Achieve last visited tab',
+      );
+      await h.tapAndWait(
+        tester,
+        find.byKey(achieve.tabFor(kMindMapsRoute)!.key),
+        find.byKey(kMapLibraryCreateKey),
+        'Mind maps library',
+      );
+      await h.tapAndWait(
+        tester,
+        find.byKey(kMapLibraryCreateKey),
+        find.byKey(kMapLibraryTitleFieldKey),
+        'New map sheet',
+      );
+      await tester.enterText(
+        find.byKey(kMapLibraryTitleFieldKey),
+        'خريطة التركيز',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump(const Duration(milliseconds: 100));
+      await h.tapAndWait(
+        tester,
+        find.byKey(kMapLibrarySaveKey),
+        find.byKey(kMindMapEditorKey),
+        'Map editor',
+      );
+      expect(find.byKey(kFocusFloatingTimerKey), findsNothing);
+      await h.tapAndWait(
+        tester,
+        find.byKey(kMindMapBackKey),
+        find.byKey(kMapLibraryCreateKey),
+        'Mind maps library after closing editor',
+      );
+      expect(find.byKey(kFocusFloatingTimerKey), findsOneWidget);
+
+      // Tapping the floating pill opens Focus, where the pill is hidden.
+      await h.tapAndWait(
+        tester,
+        find.byKey(kFocusFloatingTimerKey),
+        find.byKey(kFocusScreenKey),
+        'Focus via floating pill',
+      );
+      expect(find.byKey(kFocusFloatingTimerKey), findsNothing);
+
+      // Turn the switch off again: the pill is gone everywhere while still running.
+      await h.tap(tester, find.byKey(kFocusFloatingSwitchKey));
+      await h.pumpUntilTrue(
+        tester,
+        () => !h.service.current.floatingTimer,
+        'floating timer disabled',
+      );
+      expect(h.service.current.timer.status, FocusTimerStatus.running);
+
+      await h.tapAndWait(
+        tester,
+        find.byKey(achieve.tabFor(kTasksRoute)!.key),
+        find.byKey(kTasksAllFilterKey),
+        'Tasks after switch off',
+      );
+      expect(find.byKey(kFocusFloatingTimerKey), findsNothing);
+
+      await h.tap(tester, find.byKey(serenity.slotKey));
+      await h.tapAndWait(
+        tester,
+        find.byKey(serenity.tabFor(kPrayerRoute)!.key),
+        find.byKey(const Key('prayer_header')),
+        'Prayer after switch off',
+      );
+      expect(find.byKey(kFocusFloatingTimerKey), findsNothing);
+
+      await h.tapAndWait(
+        tester,
+        find.byKey(home.slotKey),
+        find.byKey(kDashboardProgressGroup),
+        'Home after switch off',
+      );
+      expect(find.byKey(kFocusFloatingTimerKey), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Phase 7 scenario 18: overview Focus card empty, two sessions today, live timer above totals, tap opens Focus',
+    (tester) async {
+      final realNow = DateTime.now();
+      final localMorning = DateTime(
+        realNow.year,
+        realNow.month,
+        realNow.day,
+        0,
+        5,
+      );
+      final h = _FullAppFlowHarness(
+        initialUtc: localMorning.toUtc(),
+        useSystemNow: false,
+      );
+      await h.openApp(tester);
+
+      // An account with nothing in it sees the «خطوتك الأولى» overview, which
+      // has no cards (canvas), so one task makes it a returning user.
+      final created = await tester.runAsync(
+        () => GetIt.instance<TaskCommands>().createTask(
+          const CreateTaskInput(title: 'Overview Focus card'),
+        ),
+      );
+      expect(created!.failureOrNull, isNull);
+
+      final achieve = AppFrameDestinations.worlds[1];
+      await h.tapAndWait(
+        tester,
+        find.byKey(achieve.slotKey),
+        find.byKey(kOverviewScreenKey),
+        'Achieve overview',
+      );
+      await h.pumpUntil(
+        tester,
+        find.byKey(kOverviewFocusCardKey),
+        'Overview Focus card',
+      );
+
+      final cardFinder = find.byKey(kOverviewFocusCardKey);
+      expect(
+        find.descendant(
+          of: cardFinder,
+          matching: find.text('لا جلسات تركيز اليوم'),
+        ),
+        findsOneWidget,
+      );
+
+      Future<void> completeFocusSessionToday() async {
+        if (h.service.current.timer.mode != FocusMode.focus) {
+          await h.service.selectMode(FocusMode.focus);
+        }
+        await h.service.start();
+        final plannedEnd = h.service.current.timer.plannedEndUtc!;
+        h.clock.now = plannedEnd.subtract(const Duration(milliseconds: 50));
+        await h.service.recheck();
+        h.clock.now = plannedEnd;
+        await h.service.state.firstWhere(
+          (view) =>
+              view.timer.mode == FocusMode.shortBreak &&
+              view.timer.status == FocusTimerStatus.idle,
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+      }
+
+      await completeFocusSessionToday();
+      await completeFocusSessionToday();
+
+      await h.pumpUntil(
+        tester,
+        find.descendant(
+          of: cardFinder,
+          matching: find.text('2 جلسات · 50 دقيقة اليوم'),
+        ),
+        'Overview Focus card with 2 sessions today',
+      );
+
+      // Start a live focus timer at real wall-clock time so the card shows
+      // mode + live remaining time above today's totals.
+      h.clock.useSystemNow = true;
+      await h.service.selectMode(FocusMode.focus);
+      await h.service.start();
+
+      final liveFinder = find.descendant(
+        of: cardFinder,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is Text &&
+              RegExp(r'^تركيز · (25:00|24:5\d) متبقية$').hasMatch(w.data ?? ''),
+        ),
+      );
+      await h.pumpUntil(tester, liveFinder, 'Overview Focus live timer line');
+      final totalsFinder = find.descendant(
+        of: cardFinder,
+        matching: find.text('2 جلسات · 50 دقيقة اليوم'),
+      );
+      expect(totalsFinder, findsOneWidget);
+      expect(
+        tester.getTopLeft(liveFinder).dy,
+        lessThan(tester.getTopLeft(totalsFinder).dy),
+      );
+
+      // Tapping the overview card opens Focus.
+      await h.tapAndWait(
+        tester,
+        cardFinder,
+        find.byKey(kFocusScreenKey),
+        'Focus page from overview card',
+      );
+      expect(find.byKey(kFocusStartPauseKey), findsOneWidget);
+    },
+  );
 }
 
 final class _FocusFlowHarness {
@@ -897,22 +1265,245 @@ Future<void> waitForReady(
 }
 
 final class _MutableClock implements FocusClockPort {
-  _MutableClock(this.now);
+  _MutableClock(
+    this.now, {
+    this.followSystemZone = false,
+    this.useSystemNow = false,
+  });
 
   DateTime now;
+  final bool followSystemZone;
+  bool useSystemNow;
 
   @override
-  DateTime nowUtc() => now;
+  DateTime nowUtc() => useSystemNow ? DateTime.now().toUtc() : now;
 
   @override
-  int localOffsetMinutesAt(DateTime utc) => 0;
+  int localOffsetMinutesAt(DateTime utc) =>
+      followSystemZone ? utc.toLocal().timeZoneOffset.inMinutes : 0;
 
   @override
   String localDateAt(DateTime utc) {
+    if (followSystemZone) {
+      return FocusSession.localDateFor(utc, localOffsetMinutesAt(utc));
+    }
     final d = utc.toUtc();
     final m = d.month.toString().padLeft(2, '0');
     final day = d.day.toString().padLeft(2, '0');
     return '${d.year}-$m-$day';
+  }
+}
+
+final class _FullAppFlowHarness {
+  _FullAppFlowHarness({
+    required DateTime initialUtc,
+    required bool useSystemNow,
+  }) : clock = _MutableClock(
+         initialUtc,
+         followSystemZone: true,
+         useSystemNow: useSystemNow,
+       );
+
+  final _MutableClock clock;
+  final _RecordingChime chime = _RecordingChime();
+  late final Directory _temp;
+  late final FocusTimerService service;
+
+  Future<void> openApp(WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 900);
+    addTearDown(tester.view.reset);
+
+    _temp = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('namaa_focus_app_flow_'),
+    ))!;
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await GetIt.instance.reset();
+      await tester.runAsync(() => _temp.delete(recursive: true));
+    });
+
+    await tester.runAsync(() async {
+      await configureDependencies(
+        environment: FoundationEnvironment.tasksPreview,
+        secureStoreOverride: InMemorySecureKeyValueStore(),
+        databasePathOverride: [
+          _temp.path,
+          'foundation_encrypted.db',
+        ].join(Platform.pathSeparator),
+      );
+      final getIt = GetIt.instance;
+      final achieveIntro = AppIntroContent.of(AppWorld.achieve)!;
+      await getIt<IntroStorePort>().dismiss([
+        achieveIntro.welcomeId,
+        for (final route in achieveIntro.cards.keys) achieveIntro.cardId(route),
+      ]);
+      await getIt<LocaleCubit>().selectLanguage('ar');
+      await getIt<PrayerPreferencesCommands>().confirm(
+        ownerId: kPrayerPreviewAccountId,
+        city: PrayerCity(
+          provider: 'manual',
+          providerCityId: 'cairo',
+          name: 'Cairo',
+          countryCode: 'EG',
+          countryName: 'Egypt',
+          latitude: 30.0444,
+          longitude: 31.2357,
+          timeZoneId: 'Africa/Cairo',
+        ),
+        method: 'egyptian',
+        expectedRevision: null,
+        nowUtc: DateTime.utc(2026, 12, 1, 9),
+      );
+
+      await getIt.unregister<FocusTimerService>();
+      await getIt.unregister<CompleteFocusSession>();
+      await getIt.unregister<FocusClockPort>();
+      await getIt.unregister<OverviewFocusPort>();
+      await getIt.unregister<FocusCubit>();
+      await getIt.unregister<OverviewCubit>();
+
+      getIt.registerSingleton<FocusClockPort>(clock);
+      getIt.registerLazySingleton<CompleteFocusSession>(
+        () => CompleteFocusSession(
+          clock: clock,
+          identity: getIt<FocusIdentityPort>(),
+          commit: getIt<FocusCompletionCommitPort>(),
+          tasks: getIt<FocusTasksPort>(),
+        ),
+      );
+      service = FocusTimerService(
+        session: getIt<FocusPreviewSession>(),
+        stateStore: getIt<FocusTimerStatePort>(),
+        completeSession: getIt<CompleteFocusSession>(),
+        clock: clock,
+        identity: getIt<FocusIdentityPort>(),
+        chime: chime,
+        alerts: getIt<FocusAlertPort>(),
+        alertTitles: getIt<FocusAlertTitles>(),
+      );
+      getIt.registerSingleton<FocusTimerService>(
+        service,
+        dispose: (s) => s.dispose(),
+      );
+      getIt.registerFactoryParam<FocusCubit, String, void>(
+        (ownerId, _) => FocusCubit(
+          ownerId: ownerId,
+          service: service,
+          clock: clock,
+          tasks: getIt<FocusTasksPort>(),
+          sessions: getIt<FocusSessionRepository>(),
+        ),
+      );
+      getIt.registerLazySingleton<OverviewFocusPort>(
+        () => FocusOverviewAdapter(getIt<FocusSessionRepository>(), service),
+      );
+      getIt.registerFactory<OverviewCubit>(
+        () => OverviewCubit(
+          tasks: getIt<OverviewTasksPort>(),
+          habits: getIt<OverviewHabitsPort>(),
+          maps: getIt<OverviewMapsPort>(),
+          focus: getIt<OverviewFocusPort>(),
+        ),
+      );
+      await waitForReady(service, owner: kFocusPreviewAccountId);
+    });
+
+    await tester.pumpWidget(const FoundationApp());
+    await pumpUntil(
+      tester,
+      find.byKey(kDashboardProgressGroup),
+      'Home dashboard',
+    );
+  }
+
+  Future<void> pumpUntilTrue(
+    WidgetTester tester,
+    bool Function() done,
+    String what,
+  ) async {
+    for (var i = 0; i < 200; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 40)),
+      );
+      await tester.pump(const Duration(milliseconds: 40));
+      if (done()) return;
+    }
+    fail('timed out waiting for $what');
+  }
+
+  Future<void> pumpUntil(WidgetTester tester, Finder finder, [String? what]) =>
+      pumpUntilTrue(
+        tester,
+        () => finder.evaluate().isNotEmpty,
+        what ?? 'a widget',
+      );
+
+  Future<void> tap(WidgetTester tester, Finder target) async {
+    await pumpUntil(tester, target);
+    await Scrollable.ensureVisible(
+      tester.element(target.first),
+      alignment: 0.5,
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(target.first);
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  Future<void> tapAndWait(
+    WidgetTester tester,
+    Finder target,
+    Finder destination,
+    String what,
+  ) async {
+    await tap(tester, target);
+    await pumpUntil(tester, destination, what);
+  }
+
+  void expectPillPlacement(
+    WidgetTester tester, {
+    required bool expectHeaderAndTabs,
+  }) {
+    final pillFinder = find.byKey(kFocusFloatingTimerKey);
+    expect(pillFinder, findsOneWidget);
+    final pillRect = tester.getRect(pillFinder);
+    final areaFinder = find.descendant(
+      of: find.byType(AppFrame),
+      matching: find.byType(CustomMultiChildLayout),
+    );
+    expect(areaFinder, findsAtLeastNWidgets(1));
+    final areaRect = tester.getRect(areaFinder.first);
+
+    expect(pillRect.left, greaterThanOrEqualTo(areaRect.left - 0.01));
+    expect(pillRect.right, lessThanOrEqualTo(areaRect.right + 0.01));
+    expect(pillRect.top, greaterThanOrEqualTo(areaRect.top - 0.01));
+    expect(pillRect.bottom, lessThanOrEqualTo(areaRect.bottom + 0.01));
+
+    final navFinders = [
+      find.byKey(kFrameBottomBarKey),
+      find.byKey(kFrameRailKey),
+      find.byKey(kFrameSideBarKey),
+    ].where((f) => f.evaluate().isNotEmpty).toList();
+    expect(navFinders, hasLength(1));
+    expect(pillRect.overlaps(tester.getRect(navFinders.single)), isFalse);
+
+    if (expectHeaderAndTabs) {
+      final headerFinder = find.byKey(kFrameWorldHeaderKey);
+      expect(headerFinder, findsOneWidget);
+      final headerRect = tester.getRect(headerFinder);
+      expect(pillRect.overlaps(headerRect), isFalse);
+      expect(pillRect.top, greaterThanOrEqualTo(headerRect.bottom - 0.01));
+
+      final tabsFinder = find.byType(AppWorldTabs);
+      expect(tabsFinder, findsOneWidget);
+      final tabsRect = tester.getRect(tabsFinder);
+      expect(pillRect.overlaps(tabsRect), isFalse);
+      expect(pillRect.top, greaterThanOrEqualTo(tabsRect.bottom - 0.01));
+    }
   }
 }
 

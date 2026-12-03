@@ -302,4 +302,10 @@ abstract final class AppSizes {
   static const double focusSkeletonPointsWidth = 56;
   static const double focusEmptyBodyMaxWidth = 320;
   static const double focusErrorBadge = 48;
+
+  /// Floating timer pill rendered over non-Focus pages.
+  static const double focusFloatingBadge = 36;
+  static const double focusFloatingPaddingStart = 6;
+  static const double focusFloatingPaddingEnd = 14;
+  static const double focusFloatingPaddingV = 6;
 }

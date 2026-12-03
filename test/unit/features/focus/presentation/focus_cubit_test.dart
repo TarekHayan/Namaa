@@ -230,6 +230,10 @@ class _FakeSessionRepository implements FocusSessionRepository {
   }
 
   @override
+  Stream<FocusDay> watchDay(String accountId, String localDate) =>
+      Stream<FocusDay>.value(FocusDay.zero);
+
+  @override
   Future<AppResult<FocusHistoryEntry?>> read(
     String accountId,
     String sessionId,
@@ -1940,6 +1944,53 @@ void main() {
         expect(cubit.isClosed, isTrue);
         expect(repo.historyCancelCount, 1);
         expect(repo.totalsCancelCount, 1);
+      },
+    );
+
+    test(
+      'T073 floatingTimer defaults off, projects service view, and updates via setFloatingTimer',
+      () async {
+        final h = createService();
+        h.prefs.saved[PreferenceFocusTimerStore.floatingTimerKey] = 'true';
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        final cubit = FocusCubit(
+          ownerId: 'owner-a',
+          service: h.service,
+          clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
+          sessions: const EmptyFocusSessionRepository(),
+        );
+        addTearDown(() async {
+          await cubit.close();
+          await h.service.dispose();
+          await h.session.close();
+        });
+        await flush();
+
+        expect(cubit.state.floatingTimer, isTrue);
+
+        await cubit.setFloatingTimer(false);
+        await flush();
+
+        expect(cubit.state.floatingTimer, isFalse);
+        expect(h.service.current.floatingTimer, isFalse);
+        expect(
+          h.prefs.saved[PreferenceFocusTimerStore.floatingTimerKey],
+          'false',
+        );
+
+        await cubit.setFloatingTimer(true);
+        await flush();
+
+        expect(cubit.state.floatingTimer, isTrue);
+        expect(h.service.current.floatingTimer, isTrue);
       },
     );
   });

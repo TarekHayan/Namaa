@@ -5,7 +5,7 @@ References: [spec](../spec.md) FR-001…007, FR-013, FR-017…023; the prototype
 **Approved canvas (2026-11-24).** The owner approved the «التركيز» page of the Claude Design canvas (https://claude.ai/artifact/Bh9u6Ubk4DPduJcj18kdVV, boards `FocusBody`, `FocusComps`, `FocusPill`, `FocusAround`, `FocusOverlay`, `FocusIntro`, `FocusLarge`, `FocusAccess`, `FocusPhones*`, `FocusNotes`, `FocusCopy`). Layout, sizes and visual details follow it, and its copy board (`FocusCopy`) is the source of the ARB strings below where they differ. Four owner-confirmed adjustments to the canvas:
 1. The long break of the 50/10 preset is **20** minutes (spec), not the canvas's 30.
 2. The load-error text drops the connection hint (sessions load from the device): «تعذّر تحميل جلساتك. حاول مرة أخرى.» / "Could not load your sessions. Try again."
-3. While the floating timer shows, pages get bottom padding equal to the pill plus its margin, so the pill never hides a page's last item.
+3. While the floating timer shows, the frame reserves a strip at the bottom of the page area (the pill's height plus its inset: 16 px below 600 px, 24 px from 600 px) and the pill sits in it, so the pill never hides a page's last item (Phase 7: a reserved strip in `_PageArea`'s layout rather than padding added to each page).
 4. The canvas's light-theme variants are ignored; the app has the one «نماء» theme.
 
 ## Route and frame
@@ -48,16 +48,18 @@ Layout: one column on phone; on desktop (≥ 1024 px) the timer card and the his
 - **Visible** only when the option is on and a focus or break timer is running or paused; **hidden** on `kFocusRoute`, while any `AppFullScreen` is active (the Adhkar reader, the map editor), and when idle.
 - Content: the mode icon, the remaining time (ticking while visible), a paused mark. Tap: `go(kFocusRoute)`.
 - It sits inside the page area, so it never covers the bottom bar, the rail, the side bar, the world header or the tabs; main actions are pinned at the top of pages.
-- Semantics: one button, «مؤقت التركيز، متبقٍ 12 دقيقة، افتح التركيز» (minute granularity, not a live region).
+- Semantics: one button with the copy board's wording, «تركيز · 12:34 متبقية. افتح التركيز» (paused: «تركيز · متوقف مؤقتًا، 12:34 متبقية. افتح التركيز»), not a live region. Phase 7 follows the copy board here: the label carries `mm:ss` instead of the minute-granularity sentence planned earlier.
 
 ## Overview Focus card (`OverviewFocusCard`)
 
 Replaces the «قريبًا» card (FR-022):
 - **No timer, no session today:** «لا جلسات تركيز اليوم» with the Focus icon.
-- **Sessions today:** «3 جلسات · 75 دقيقة اليوم».
+- **Sessions today:** «3 جلسات · 75 دقيقة اليوم». The Arabic dual uses the plural form («2 جلسات · 50 دقيقة اليوم», quickstart scenario 18).
 - **Timer running or paused:** the mode and the remaining time («تركيز · 12:34 متبقية», paused mark when paused), above today's totals.
 - The whole card is one tappable surface that opens `kFocusRoute` with `go`.
-- Data comes only from `OverviewFocusPort`; the card uses `AppCountdownText` for the live time.
+- Data comes only from `OverviewFocusPort`; the card uses the shared countdown (`AppCountdownBuilder`) for the live time.
+- If the Focus source fails, the card shows the «no sessions today» line instead of an error.
+- A new account that sees the «خطوتك الأولى» overview (no tasks, habits or maps yet) has no Focus card, as on the canvas.
 
 ## Device notification (FR-021)
 
@@ -85,7 +87,7 @@ Replaces the «قريبًا» card (FR-022):
 | focusNoOpenTasksHint | أضف مهمة من «المهام» وستظهر هنا لتربطها بجلسة التركيز. | Add a task in Tasks and it will show up here to link to a focus session. |
 | focusTaskPickerTitle / focusClose | اختيار مهمة / إغلاق | Choose a task / Close |
 | focusTaskToday / focusTaskTomorrow | اليوم / غدًا | Today / Tomorrow |
-| focusFloatingTimer | عرض المؤقت فوق الصفحات | Show the timer over other pages |
+| focusFloatingTimer | عرض المؤقت فوق الصفحات | Show the timer over pages |
 | focusStatsLabel | الإجمالي | All time |
 | focusStatsSessions / focusStatsMinutes / focusStatsXp | جلسة / دقيقة تركيز / نقطة تركيز | sessions / focus minutes / Focus points |
 | focusHistoryTitle | الجلسات المكتملة | Completed sessions |
@@ -100,8 +102,11 @@ Replaces the «قريبًا» card (FR-022):
 | focusSemanticsRemaining (plural) | متبقٍ {n} دقيقة | {n} minutes left |
 | focusSemanticsUnderMinute | متبقٍ أقل من دقيقة | Less than a minute left |
 | focusAnnounceStarted / Paused / Resumed / ModeChanged | بدأ المؤقت / توقف المؤقت مؤقتًا / استُؤنف المؤقت / الوضع: {mode} | Timer started / Timer paused / Timer resumed / Mode: {mode} |
-| focusFloatingSemantics | مؤقت التركيز، {remaining}، افتح التركيز | Focus timer, {remaining}, open Focus |
-| overviewFocusNone / overviewFocusToday / overviewFocusLive | لا جلسات تركيز اليوم / {sessions} جلسات · {minutes} دقيقة اليوم / {mode} · {time} متبقية | No focus sessions today / {sessions} sessions · {minutes} min today / {mode} · {time} left |
+| focusFloatingTimerHint | يبقى مؤقت صغير ظاهرًا في زاوية الصفحة أثناء الجلسة. | A small timer stays in the page corner during a session. |
+| focusFloatingSemantics / focusFloatingSemanticsPaused | {mode} · {time} متبقية. افتح التركيز / {mode} · متوقف مؤقتًا، {time} متبقية. افتح التركيز | {mode} · {time} left. Open Focus / {mode} · paused, {time} left. Open Focus |
+| overviewFocus | التركيز | Focus |
+| overviewFocusNone / overviewFocusToday (two plurals) / overviewFocusLive / overviewFocusPaused | لا جلسات تركيز اليوم / {sessions} جلسات · {minutes} دقيقة اليوم / {mode} · {time} متبقية / {mode} · متوقف مؤقتًا · {time} | No focus sessions today / {sessions} sessions · {minutes} minutes today / {mode} · {time} left / {mode} · paused · {time} |
+| overviewFocusSemantics / overviewFocusSemanticsLive | التركيز: {summary}. فتح التركيز / التركيز: {live}، {summary}. فتح التركيز | Focus: {summary}. Open Focus / Focus: {live}, {summary}. Open Focus |
 | introAchieveLineFocus, introFocusLead, introFocusPoint1…3 | (from the canvas) | (from the canvas) |
 
 The exact wording is confirmed with the canvas; plurals use ICU `plural` in both files. **Removed:** `soonFocusTitle` and `soonFocusBody` (replaced page), and the overview's `soon` getter in `OverviewStrings` (its ARB key `dashboardComingSoon` stays: other pages use it).

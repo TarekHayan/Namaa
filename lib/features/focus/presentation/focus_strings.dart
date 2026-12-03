@@ -75,4 +75,7 @@ abstract interface class FocusStrings {
   String get emptyStart;
   String get historyErrorTitle;
   String get historyErrorBody;
+  String get floatingTimer;
+  String get floatingTimerHint;
+  String floatingSemantics(FocusMode mode, String time, {required bool paused});
 }

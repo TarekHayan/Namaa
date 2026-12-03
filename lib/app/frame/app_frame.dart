@@ -93,6 +93,7 @@ class AppFrame extends StatefulWidget {
     required this.sideBarStore,
     this.points,
     this.introStore,
+    this.focusOverlay,
   });
 
   /// The path of the page on screen.
@@ -117,6 +118,9 @@ class AppFrame extends StatefulWidget {
 
   /// Where the dismissed intros are remembered; without it no intro shows.
   final IntroStorePort? introStore;
+
+  /// Optional floating overlay rendered inside the page area outside Focus.
+  final WidgetBuilder? focusOverlay;
 
   @override
   State<AppFrame> createState() => _AppFrameState();
@@ -250,6 +254,14 @@ class _AppFrameState extends State<AppFrame> {
               valueListenable: _fullScreen,
               builder: (context, fullScreen, _) => LayoutBuilder(
                 builder: (context, constraints) {
+                  final showOverlay =
+                      widget.focusOverlay != null &&
+                      widget.location != kFocusRoute &&
+                      fullScreen == 0;
+                  final overlayInset =
+                      constraints.maxWidth < AppLayout.railBreakpoint
+                      ? AppSpacing.s4
+                      : AppSpacing.s6;
                   final page = _PageArea(
                     world: world,
                     location: widget.location,
@@ -260,6 +272,8 @@ class _AppFrameState extends State<AppFrame> {
                                 AppNavigationLayout.sideBar ||
                             _collapsed),
                     onTab: _selectTab,
+                    focusOverlay: showOverlay ? widget.focusOverlay : null,
+                    overlayInset: overlayInset,
                     child: widget.child,
                   );
                   if (fullScreen > 0) return page;
@@ -449,7 +463,9 @@ class _PageArea extends StatelessWidget {
     required this.showHeader,
     required this.atmosphere,
     required this.onTab,
+    required this.overlayInset,
     required this.child,
+    this.focusOverlay,
   });
 
   final AppFrameWorld world;
@@ -459,6 +475,8 @@ class _PageArea extends StatelessWidget {
   /// The world's light and symbols show behind the header and the page top.
   final bool atmosphere;
   final void Function(AppFrameTab tab) onTab;
+  final double overlayInset;
+  final WidgetBuilder? focusOverlay;
   final Widget child;
 
   @override
@@ -510,13 +528,16 @@ class _PageArea extends StatelessWidget {
                   ),
               ],
               Expanded(
-                child: header
-                    ? MediaQuery.removePadding(
-                        context: context,
-                        removeTop: true,
-                        child: child,
-                      )
-                    : child,
+                child: _buildBody(
+                  context,
+                  header
+                      ? MediaQuery.removePadding(
+                          context: context,
+                          removeTop: true,
+                          child: child,
+                        )
+                      : child,
+                ),
               ),
             ],
           ),
@@ -524,6 +545,70 @@ class _PageArea extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildBody(BuildContext context, Widget pageChild) {
+    final overlay = focusOverlay;
+    if (overlay == null) return pageChild;
+    return CustomMultiChildLayout(
+      delegate: _PageAreaLayoutDelegate(
+        inset: overlayInset,
+        safeBottom: MediaQuery.paddingOf(context).bottom,
+        textDirection: Directionality.of(context),
+      ),
+      children: [
+        LayoutId(id: _PageAreaSlot.page, child: pageChild),
+        LayoutId(id: _PageAreaSlot.overlay, child: overlay(context)),
+      ],
+    );
+  }
+}
+
+enum _PageAreaSlot { page, overlay }
+
+class _PageAreaLayoutDelegate extends MultiChildLayoutDelegate {
+  _PageAreaLayoutDelegate({
+    required this.inset,
+    required this.safeBottom,
+    required this.textDirection,
+  });
+
+  final double inset;
+  final double safeBottom;
+  final TextDirection textDirection;
+
+  @override
+  void performLayout(Size size) {
+    final overlaySize = layoutChild(
+      _PageAreaSlot.overlay,
+      BoxConstraints.loose(size),
+    );
+    final visible = overlaySize.width > 0 && overlaySize.height > 0;
+    final bottomPadding = visible ? overlaySize.height + inset : 0.0;
+    final pageHeight = (size.height - bottomPadding).clamp(0.0, size.height);
+    layoutChild(
+      _PageAreaSlot.page,
+      BoxConstraints.tightFor(width: size.width, height: pageHeight),
+    );
+    positionChild(_PageAreaSlot.page, Offset.zero);
+    if (visible) {
+      final dx = textDirection == TextDirection.rtl
+          ? inset
+          : (size.width - inset - overlaySize.width).clamp(0.0, size.width);
+      final dy = (size.height - safeBottom - inset - overlaySize.height).clamp(
+        0.0,
+        size.height,
+      );
+      positionChild(_PageAreaSlot.overlay, Offset(dx, dy));
+    } else {
+      positionChild(_PageAreaSlot.overlay, Offset.zero);
+    }
+  }
+
+  @override
+  bool shouldRelayout(covariant _PageAreaLayoutDelegate oldDelegate) =>
+      oldDelegate.inset != inset ||
+      oldDelegate.safeBottom != safeBottom ||
+      oldDelegate.textDirection != textDirection;
 }
 
 class _MoreRow extends StatelessWidget {

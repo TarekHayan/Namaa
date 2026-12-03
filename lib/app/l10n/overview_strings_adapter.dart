@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
+import 'package:namma_project/features/achieve_overview/domain/overview_models.dart';
 import 'package:namma_project/features/achieve_overview/presentation/overview_strings.dart';
 
 OverviewStrings resolveOverviewStrings(BuildContext context) =>
@@ -58,7 +59,28 @@ final class _AppOverviewStrings implements OverviewStrings {
   @override
   String get focusTitle => _l10n.overviewFocus;
   @override
-  String get soon => _l10n.dashboardComingSoon;
+  String get focusNone => _l10n.overviewFocusNone;
+  @override
+  String focusToday(int sessions, int minutes) =>
+      _l10n.overviewFocusToday(sessions, minutes);
+  @override
+  String focusModeName(OverviewFocusMode mode) => switch (mode) {
+    OverviewFocusMode.focus => _l10n.focusModeFocus,
+    OverviewFocusMode.shortBreak => _l10n.focusModeShortBreak,
+    OverviewFocusMode.longBreak => _l10n.focusModeLongBreak,
+  };
+  @override
+  String focusLive(OverviewFocusMode mode, String time) =>
+      _l10n.overviewFocusLive(focusModeName(mode), time);
+  @override
+  String focusPaused(OverviewFocusMode mode, String time) =>
+      _l10n.overviewFocusPaused(focusModeName(mode), time);
+  @override
+  String focusSemantics(String summary) =>
+      _l10n.overviewFocusSemantics(summary);
+  @override
+  String focusSemanticsLive(String live, String summary) =>
+      _l10n.overviewFocusSemanticsLive(live, summary);
 
   @override
   String get newTitle => _l10n.overviewNewTitle;

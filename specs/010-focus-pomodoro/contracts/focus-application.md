@@ -74,7 +74,7 @@ Future<void> dismissShown()   // removes a notification that was already shown
 bool get schedulesWhenClosed  // false on Linux
 ```
 
-Implemented by `LocalNotificationFocusAlerts` (`flutter_local_notifications`, pending owner approval D1). One fixed notification ID. Every method swallows platform errors (the timer never fails because of a notification). The title comes from `FocusStrings` at scheduling time.
+Implemented by `LocalNotificationFocusAlerts` (`flutter_local_notifications`, pending owner approval D1). One fixed notification ID. The first-start permission request is awaited inside the service's command queue (the OS shows it as a modal dialog). Under `flutter test` (`FLUTTER_TEST` set) and in the test environment, composition uses a no-op notifications client, so no test touches the platform plugin. Every method swallows platform errors (the timer never fails because of a notification). The title comes from `FocusStrings` at scheduling time.
 
 ### `FocusChimePort`
 
@@ -152,12 +152,14 @@ Behavior:
 
 ```text
 abstract interface class OverviewFocusPort {
-  Stream<OverviewFocus> watchFocus(String ownerId);
+  Stream<OverviewFocus> watchFocus(String ownerId, {required String localDate});
 }
 OverviewFocus: todaySessions, todayMinutes, live (OverviewFocusTimer?: mode, running|paused, plannedEndUtc?, remaining?)
 ```
 
 Implemented by `FocusOverviewAdapter` (`lib/features/achieve_overview/data/`) through `FocusSessionRepository.watchDay` and `FocusTimerService.state`.
+
+Phase 7: `watchFocus` takes the local date (`yyyy-MM-dd`) from the overview, which already owns the day boundary for tasks and habits; the cubit resubscribes at local midnight. If the stream fails, the cubit falls back to `OverviewFocus.empty`.
 
 ## Preview and owner boundaries
 

@@ -5907,6 +5907,78 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'The timer still works. Check your connection and try again.'**
   String get focusHistoryErrorBody;
+
+  /// No description provided for @focusNotifyFocusEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus session finished'**
+  String get focusNotifyFocusEnded;
+
+  /// No description provided for @focusNotifyBreakEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Break finished'**
+  String get focusNotifyBreakEnded;
+
+  /// No description provided for @focusFloatingTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the timer over pages'**
+  String get focusFloatingTimer;
+
+  /// No description provided for @focusFloatingTimerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A small timer stays in the page corner during a session.'**
+  String get focusFloatingTimerHint;
+
+  /// No description provided for @focusFloatingSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} · {time} left. Open Focus'**
+  String focusFloatingSemantics(String mode, String time);
+
+  /// No description provided for @focusFloatingSemanticsPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} · paused, {time} left. Open Focus'**
+  String focusFloatingSemanticsPaused(String mode, String time);
+
+  /// No description provided for @overviewFocusNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No focus sessions today'**
+  String get overviewFocusNone;
+
+  /// No description provided for @overviewFocusToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{sessions, plural, =1{1 session} other{{sessions} sessions}} · {minutes, plural, =1{1 minute} other{{minutes} minutes}} today'**
+  String overviewFocusToday(int sessions, int minutes);
+
+  /// No description provided for @overviewFocusLive.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} · {time} left'**
+  String overviewFocusLive(String mode, String time);
+
+  /// No description provided for @overviewFocusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} · paused · {time}'**
+  String overviewFocusPaused(String mode, String time);
+
+  /// No description provided for @overviewFocusSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus: {summary}. Open Focus'**
+  String overviewFocusSemantics(String summary);
+
+  /// No description provided for @overviewFocusSemanticsLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus: {live}, {summary}. Open Focus'**
+  String overviewFocusSemanticsLive(String live, String summary);
 }
 
 class _FoundationLocalizationsDelegate

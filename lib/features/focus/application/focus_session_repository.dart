@@ -73,6 +73,27 @@ final class FocusTotals {
   int get hashCode => Object.hash(sessions, minutes, xp);
 }
 
+/// Aggregate Focus session count and total minutes for one owner on a single
+/// local date (`YYYY-MM-DD`).
+final class FocusDay {
+  const FocusDay({required this.sessions, required this.minutes});
+
+  static const FocusDay zero = FocusDay(sessions: 0, minutes: 0);
+
+  final int sessions;
+  final int minutes;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FocusDay &&
+          other.sessions == sessions &&
+          other.minutes == minutes;
+
+  @override
+  int get hashCode => Object.hash(sessions, minutes);
+}
+
 /// Read-only repository for completed Focus sessions (FR-012).
 abstract interface class FocusSessionRepository {
   /// Watches the newest [limit] completed sessions for [accountId], ordered
@@ -93,6 +114,10 @@ abstract interface class FocusSessionRepository {
   /// Watches the owner's aggregate session count, total minutes, and total
   /// `focus_done` XP.
   Stream<FocusTotals> watchTotals(String accountId);
+
+  /// Watches the owner's completed session count and total minutes for
+  /// [localDate] (`YYYY-MM-DD`).
+  Stream<FocusDay> watchDay(String accountId, String localDate);
 
   Future<AppResult<FocusHistoryEntry?>> read(
     String accountId,

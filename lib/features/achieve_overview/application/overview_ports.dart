@@ -1,5 +1,5 @@
-/// The overview's boundaries to the Tasks, Habits and Mind Maps owners. Each
-/// is read through a small port with an adapter in the data layer, so the
+/// The overview's boundaries to the Tasks, Habits, Mind Maps and Focus owners.
+/// Each is read through a small port with an adapter in the data layer, so the
 /// overview never reaches into another feature's storage or screens.
 library;
 
@@ -59,4 +59,10 @@ abstract interface class OverviewMapsPort {
   /// The most recently edited map of the owner with its progress, or null
   /// when there is none.
   Stream<OverviewMap?> watchLatest(String ownerId);
+}
+
+abstract interface class OverviewFocusPort {
+  /// Today's completed Focus sessions and minutes for [localDate]
+  /// (`yyyy-MM-dd`), plus any active running or paused timer for [ownerId].
+  Stream<OverviewFocus> watchFocus(String ownerId, {required String localDate});
 }

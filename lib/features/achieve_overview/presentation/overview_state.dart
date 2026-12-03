@@ -5,35 +5,40 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 
 import '../domain/overview_models.dart';
 
-/// The owners the overview reads. In a real account all three are the
-/// account; in the debug preview Habits keeps its own trial owner.
+/// The owners the overview reads. In a real account all four are the
+/// account; in the debug preview Habits and Focus keep their own trial owners.
 @immutable
 final class OverviewScope {
   const OverviewScope({
     required this.taskOwnerId,
     required this.habitOwnerId,
     required this.mapOwnerId,
+    required this.focusOwnerId,
   });
 
   /// One owner for every source (a real account).
   const OverviewScope.account(String accountId)
     : taskOwnerId = accountId,
       habitOwnerId = accountId,
-      mapOwnerId = accountId;
+      mapOwnerId = accountId,
+      focusOwnerId = accountId;
 
   final String taskOwnerId;
   final String habitOwnerId;
   final String mapOwnerId;
+  final String focusOwnerId;
 
   @override
   bool operator ==(Object other) =>
       other is OverviewScope &&
       other.taskOwnerId == taskOwnerId &&
       other.habitOwnerId == habitOwnerId &&
-      other.mapOwnerId == mapOwnerId;
+      other.mapOwnerId == mapOwnerId &&
+      other.focusOwnerId == focusOwnerId;
 
   @override
-  int get hashCode => Object.hash(taskOwnerId, habitOwnerId, mapOwnerId);
+  int get hashCode =>
+      Object.hash(taskOwnerId, habitOwnerId, mapOwnerId, focusOwnerId);
 }
 
 sealed class OverviewState {
@@ -59,6 +64,7 @@ final class OverviewReady extends OverviewState {
     required List<OverviewHabit> habits,
     required this.latestMap,
     required this.totalTasks,
+    this.focus = OverviewFocus.empty,
   }) : todayTasks = List.unmodifiable(todayTasks),
        habits = List.unmodifiable(habits);
 
@@ -74,6 +80,9 @@ final class OverviewReady extends OverviewState {
 
   /// How many tasks the owner has on any day.
   final int totalTasks;
+
+  /// Today's Focus summary and any active timer.
+  final OverviewFocus focus;
 
   int get scheduledToday => todayTasks.length;
   int get completedToday => todayTasks.where((t) => t.isCompleted).length;

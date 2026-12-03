@@ -5,11 +5,8 @@ import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_check_mark.dart';
+import 'package:namma_project/app/widgets/app_countdown_text.dart';
 import 'package:namma_project/app/widgets/app_linear_progress.dart';
-import 'package:namma_project/app/widgets/app_navigation.dart'
-    show kAppNavigationLabelScaleMax;
-import 'package:namma_project/app/widgets/app_pill.dart';
-import 'package:namma_project/app/widgets/app_text_scale_clamp.dart';
 import 'package:namma_project/features/habits/presentation/habits_strings.dart';
 import 'package:namma_project/features/habits/presentation/widgets/habit_row.dart';
 
@@ -479,45 +476,178 @@ class OverviewMapCard extends StatelessWidget {
   }
 }
 
-/// «تركيز»: quiet, with «قريبًا».
+DateTime _systemUtcNow() => DateTime.now().toUtc();
+
+/// «التركيز»: today's Focus sessions and minutes, plus any running or paused
+/// timer. Tapping opens the Focus tab.
 class OverviewFocusCard extends StatelessWidget {
-  const OverviewFocusCard({super.key, required this.strings});
+  const OverviewFocusCard({
+    super.key,
+    required this.strings,
+    required this.focus,
+    required this.onOpen,
+    this.nowUtc,
+  });
 
   final OverviewStrings strings;
+  final OverviewFocus focus;
+  final VoidCallback onOpen;
+  final DateTime Function()? nowUtc;
 
   @override
   Widget build(BuildContext context) {
+    final live = focus.live;
+    if (live == null) {
+      return _buildCard(context, liveLine: null);
+    }
+    if (live.isRunning) {
+      return AppCountdownBuilder.running(
+        endsAtUtc: live.plannedEndUtc!,
+        nowUtc: nowUtc ?? _systemUtcNow,
+        builder: (context, remaining) {
+          final formatted = AppCountdownFormat.format(remaining);
+          return _buildCard(
+            context,
+            liveLine: (
+              text: strings.focusLive(live.mode, formatted),
+              paused: false,
+            ),
+          );
+        },
+      );
+    }
+    return AppCountdownBuilder.still(
+      remaining: live.remaining!,
+      builder: (context, remaining) {
+        final formatted = AppCountdownFormat.format(remaining);
+        return _buildCard(
+          context,
+          liveLine: (
+            text: strings.focusPaused(live.mode, formatted),
+            paused: true,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCard(
+    BuildContext context, {
+    required ({String text, bool paused})? liveLine,
+  }) {
     final colors = AppColors.of(context);
-    return AppCard(
-      key: kOverviewFocusCardKey,
-      tone: AppCardTone.secondary,
-      padding: const EdgeInsets.all(AppSpacing.s4),
-      child: Row(
-        children: [
-          _IconTile(icon: AppIcons.focus, quiet: true),
-          const SizedBox(width: AppSpacing.s3),
-          Expanded(
-            child: Text(
-              strings.focusTitle,
-              style: AppTypography.role(
-                AppTextRole.bodyStrong,
-                colors.textSecondary,
-              ),
-            ),
-          ),
-          AppTextScaleClamp(
-            max: kAppNavigationLabelScaleMax,
-            child: AppPill(
-              label: strings.soon,
-              tone: AppPillTone.neutral,
-              textRole: AppTextRole.captionStrong,
+    final hasToday = focus.todaySessions > 0;
+    final summaryText = hasToday
+        ? strings.focusToday(focus.todaySessions, focus.todayMinutes)
+        : strings.focusNone;
+    final summaryStyle = liveLine != null
+        ? AppTypography.role(AppTextRole.label, colors.textSecondary)
+        : AppTypography.role(
+            AppTextRole.bodyStrong,
+            hasToday ? colors.textPrimary : colors.textSecondary,
+          );
+    final semanticLabel = liveLine != null
+        ? strings.focusSemanticsLive(liveLine.text, summaryText)
+        : strings.focusSemantics(summaryText);
+    final liveColor = liveLine?.paused == true
+        ? colors.warningText
+        : colors.accentText;
+
+    return Semantics(
+      button: true,
+      enabled: true,
+      label: semanticLabel,
+      excludeSemantics: true,
+      onTap: onOpen,
+      child: AppCard(
+        key: kOverviewFocusCardKey,
+        radius: AppRadii.lgXl,
+        elevated: true,
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: AppRadii.lgXlAll,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onOpen,
+            borderRadius: AppRadii.lgXlAll,
+            child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.s3,
-                vertical: AppSpacing.s1 / 2,
+                horizontal: AppSpacing.s4,
+                vertical: 14,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: AppSizes.worldTile,
+                    height: AppSizes.worldTile,
+                    decoration: BoxDecoration(
+                      color: colors.accentSoft,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      AppIcons.focusTimer,
+                      size: AppSizes.iconMd,
+                      color: colors.accentText,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s3),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          strings.focusTitle,
+                          style: AppTypography.role(
+                            AppTextRole.caption,
+                            colors.textSecondary,
+                          ).copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        if (liveLine != null) ...[
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              Icon(
+                                liveLine.paused
+                                    ? AppIcons.pause
+                                    : AppIcons.focusTimer,
+                                size: AppSizes.iconSm,
+                                color: liveColor,
+                              ),
+                              const SizedBox(width: AppSpacing.s1),
+                              Expanded(
+                                child: Text(
+                                  liveLine.text,
+                                  style:
+                                      AppTypography.role(
+                                        AppTextRole.bodyStrong,
+                                        liveColor,
+                                      ).copyWith(
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        const SizedBox(height: 2),
+                        Text(summaryText, style: summaryStyle),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s3),
+                  Icon(
+                    AppIcons.chevronForward,
+                    size: AppSizes.selectFieldChevron,
+                    color: colors.textSecondary,
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -593,10 +723,9 @@ class OverviewIntroCard extends StatelessWidget {
 }
 
 class _IconTile extends StatelessWidget {
-  const _IconTile({required this.icon, this.quiet = false});
+  const _IconTile({required this.icon});
 
   final IconData icon;
-  final bool quiet;
 
   @override
   Widget build(BuildContext context) {
@@ -605,14 +734,10 @@ class _IconTile extends StatelessWidget {
       width: AppSizes.worldTile,
       height: AppSizes.worldTile,
       decoration: BoxDecoration(
-        color: quiet ? colors.surfaceTertiary : colors.accentSoft,
+        color: colors.accentSoft,
         borderRadius: AppRadii.mdAll,
       ),
-      child: Icon(
-        icon,
-        size: AppSizes.iconMd,
-        color: quiet ? colors.textSecondary : colors.accentText,
-      ),
+      child: Icon(icon, size: AppSizes.iconMd, color: colors.accentText),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/features/focus/application/complete_focus_session.dart';
+import 'package:namma_project/features/focus/application/focus_alert_port.dart';
 import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
@@ -22,12 +23,14 @@ final class FocusTimerView {
     required this.timer,
     required this.chimeMuted,
     required this.loadStatus,
+    this.floatingTimer = false,
     this.saveFailed = false,
   });
 
   final String? owner;
   final FocusTimer timer;
   final bool chimeMuted;
+  final bool floatingTimer;
   final FocusTimerLoadStatus loadStatus;
   final bool saveFailed;
 
@@ -45,12 +48,14 @@ final class FocusTimerView {
     bool clearOwner = false,
     FocusTimer? timer,
     bool? chimeMuted,
+    bool? floatingTimer,
     FocusTimerLoadStatus? loadStatus,
     bool? saveFailed,
   }) => FocusTimerView(
     owner: clearOwner ? null : (owner ?? this.owner),
     timer: timer ?? this.timer,
     chimeMuted: chimeMuted ?? this.chimeMuted,
+    floatingTimer: floatingTimer ?? this.floatingTimer,
     loadStatus: loadStatus ?? this.loadStatus,
     saveFailed: saveFailed ?? this.saveFailed,
   );
@@ -61,12 +66,19 @@ final class FocusTimerView {
       other.owner == owner &&
       other.timer == timer &&
       other.chimeMuted == chimeMuted &&
+      other.floatingTimer == floatingTimer &&
       other.loadStatus == loadStatus &&
       other.saveFailed == saveFailed;
 
   @override
-  int get hashCode =>
-      Object.hash(owner, timer, chimeMuted, loadStatus, saveFailed);
+  int get hashCode => Object.hash(
+    owner,
+    timer,
+    chimeMuted,
+    floatingTimer,
+    loadStatus,
+    saveFailed,
+  );
 }
 
 /// One-shot events emitted by [FocusTimerService.events].
@@ -134,12 +146,16 @@ final class FocusTimerService {
     required FocusClockPort clock,
     required FocusIdentityPort identity,
     required FocusChimePort chime,
+    FocusAlertPort? alerts,
+    FocusAlertTitles? alertTitles,
   }) : _session = session,
        _stateStore = stateStore,
        _completeSession = completeSession,
        _clock = clock,
        _identity = identity,
-       _chime = chime {
+       _chime = chime,
+       _alerts = alerts,
+       _alertTitles = alertTitles {
     _sessionSub = _session.observeSession().listen(_onSession, onError: (_) {});
   }
 
@@ -152,6 +168,8 @@ final class FocusTimerService {
   final FocusClockPort _clock;
   final FocusIdentityPort _identity;
   final FocusChimePort _chime;
+  final FocusAlertPort? _alerts;
+  final FocusAlertTitles? _alertTitles;
 
   final StreamController<FocusTimerView> _stateController =
       StreamController<FocusTimerView>.broadcast();
@@ -201,6 +219,9 @@ final class FocusTimerService {
       if (_disposed || gen != _generation) return;
       _publishView(_current.copyWith(timer: nextTimer, saveFailed: false));
       _armEndTimer(gen, nextTimer.plannedEndUtc!);
+      await _requestPermissionIfNeeded();
+      if (_disposed || gen != _generation) return;
+      await _scheduleAlert(nextTimer);
     });
   }
 
@@ -234,6 +255,7 @@ final class FocusTimerService {
       await _stateStore.save(FocusTimerSnapshot(owner: owner, timer: paused));
       if (_disposed || gen != _generation) return;
       _publishView(_current.copyWith(timer: paused, saveFailed: false));
+      await _cancelAlert();
     });
   }
 
@@ -254,6 +276,7 @@ final class FocusTimerService {
       if (_disposed || gen != _generation) return;
       _publishView(_current.copyWith(timer: resumed, saveFailed: false));
       _armEndTimer(gen, resumed.plannedEndUtc!);
+      await _scheduleAlert(resumed);
     });
   }
 
@@ -281,7 +304,10 @@ final class FocusTimerService {
         'Nudge delta must be +1 or -1',
       );
     }
-    return _applyControl((timer, now) => timer.nudge(deltaMinutes, now));
+    return _applyControl(
+      (timer, now) => timer.nudge(deltaMinutes, now),
+      cancelAlertOnStop: false,
+    );
   }
 
   Future<void> reset() => _applyControl((timer, _) => timer.reset());
@@ -332,6 +358,7 @@ final class FocusTimerService {
   Future<void> _applyControl(
     FocusTimer? Function(FocusTimer timer, DateTime now) transition, {
     bool announceModeChange = false,
+    bool cancelAlertOnStop = true,
   }) {
     final gen = _generation;
     return _enqueue(() async {
@@ -379,9 +406,20 @@ final class FocusTimerService {
       }
       if (nextTimer.status == FocusTimerStatus.running) {
         _armEndTimer(gen, nextTimer.plannedEndUtc!);
+        await _scheduleAlert(nextTimer);
+      } else if (cancelAlertOnStop) {
+        await _cancelAlert();
       }
     });
   }
+
+  /// Saves whether the floating timer over other pages is enabled.
+  Future<void> setFloatingTimer(bool enabled) => _enqueue(() async {
+    if (_disposed) return;
+    await _stateStore.saveFloatingTimer(enabled);
+    if (_disposed) return;
+    _publishView(_current.copyWith(floatingTimer: enabled));
+  });
 
   Future<void> setChimeMuted(bool muted) => _enqueue(() async {
     if (_disposed) return;
@@ -415,6 +453,7 @@ final class FocusTimerService {
         return;
       }
       _armEndTimer(gen, timer.plannedEndUtc!);
+      await _scheduleAlert(timer);
     });
   }
 
@@ -474,6 +513,7 @@ final class FocusTimerService {
         _enqueue(() async {
           if (_disposed) return;
           if (hadPreviousOwner) {
+            await _cancelAlert();
             await _stateStore.clear();
           }
           if (_disposed || gen != _generation) return;
@@ -495,6 +535,7 @@ final class FocusTimerService {
         );
         _enqueue(() async {
           if (_disposed) return;
+          await _cancelAlert();
           await _stateStore.clear();
         });
     }
@@ -507,6 +548,9 @@ final class FocusTimerService {
     final muted = await _stateStore.readChimeMuted();
     if (_disposed || gen != _generation) return;
 
+    final floating = await _stateStore.readFloatingTimer();
+    if (_disposed || gen != _generation) return;
+
     final readResult = await _stateStore.read();
     if (_disposed || gen != _generation) return;
 
@@ -515,6 +559,7 @@ final class FocusTimerService {
         _current.copyWith(
           timer: FocusTimer.initial(),
           chimeMuted: muted,
+          floatingTimer: floating,
           loadStatus: FocusTimerLoadStatus.failed,
           saveFailed: false,
         ),
@@ -524,12 +569,14 @@ final class FocusTimerService {
 
     final snapshot = readResult.valueOrNull;
     if (snapshot != null && snapshot.owner != owner) {
+      await _cancelAlert();
       await _stateStore.clear();
       if (_disposed || gen != _generation) return;
       _publishView(
         _current.copyWith(
           timer: FocusTimer.initial(),
           chimeMuted: muted,
+          floatingTimer: floating,
           loadStatus: FocusTimerLoadStatus.ready,
           saveFailed: false,
         ),
@@ -544,6 +591,7 @@ final class FocusTimerService {
         _current.copyWith(
           timer: restored,
           chimeMuted: muted,
+          floatingTimer: floating,
           loadStatus: FocusTimerLoadStatus.ready,
           saveFailed: false,
         ),
@@ -557,14 +605,17 @@ final class FocusTimerService {
         _current.copyWith(
           timer: restored,
           chimeMuted: muted,
+          floatingTimer: floating,
           loadStatus: FocusTimerLoadStatus.ready,
           saveFailed: false,
         ),
       );
       _armEndTimer(gen, restored.plannedEndUtc!);
+      await _scheduleAlert(restored);
       return;
     }
 
+    _publishView(_current.copyWith(floatingTimer: floating));
     await _completeDueRunning(
       gen: gen,
       owner: owner,
@@ -625,6 +676,7 @@ final class FocusTimerService {
           ),
         );
         _armEndTimer(gen, timer.plannedEndUtc!);
+        await _scheduleAlert(timer);
         return;
       }
 
@@ -641,6 +693,7 @@ final class FocusTimerService {
       if (isLive) {
         _emitEvent(FocusEvent.completed(outcome.xp, FocusMode.focus));
         if (!_current.chimeMuted) _playChime();
+        await _dismissShownAlert();
       }
       return;
     }
@@ -661,6 +714,7 @@ final class FocusTimerService {
     if (isLive) {
       _emitEvent(FocusEvent.completed(0, endedMode));
       if (!_current.chimeMuted) _playChime();
+      await _dismissShownAlert();
     }
   }
 
@@ -712,6 +766,50 @@ final class FocusTimerService {
     } catch (_) {
       // Chime failures never break the timer or queue.
     }
+  }
+
+  Future<void> _safeAlert(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (_) {
+      // Alert failures never break, delay, or reorder timer state changes.
+    }
+  }
+
+  Future<void> _requestPermissionIfNeeded() async {
+    final alerts = _alerts;
+    if (alerts == null) return;
+    final asked = await _stateStore.readNotificationsAsked();
+    if (_disposed || asked) return;
+    await _safeAlert(alerts.requestPermissionOnce);
+    if (_disposed) return;
+    await _stateStore.markNotificationsAsked();
+  }
+
+  Future<void> _scheduleAlert(FocusTimer timer) async {
+    final alerts = _alerts;
+    final titles = _alertTitles;
+    final endsAt = timer.plannedEndUtc;
+    if (alerts == null || titles == null || endsAt == null) return;
+    await _safeAlert(
+      () => alerts.scheduleEnd(
+        endsAtUtc: endsAt,
+        mode: timer.mode,
+        title: titles.titleFor(timer.mode),
+      ),
+    );
+  }
+
+  Future<void> _cancelAlert() async {
+    final alerts = _alerts;
+    if (alerts == null) return;
+    await _safeAlert(alerts.cancel);
+  }
+
+  Future<void> _dismissShownAlert() async {
+    final alerts = _alerts;
+    if (alerts == null) return;
+    await _safeAlert(alerts.dismissShown);
   }
 
   Future<void> _enqueue(Future<void> Function() action) {

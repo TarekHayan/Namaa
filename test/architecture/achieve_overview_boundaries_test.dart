@@ -12,8 +12,11 @@ final _directive = RegExp(
 );
 final _directStorage = RegExp(
   r'\b(?:FoundationDatabase|taskRecords|habitRecords|habitDayRecords|xpAwards|'
+  r'focusSessions|'
   r'DriftTaskRepository|DriftHabitRepository|DriftMapRepository|'
+  r'DriftFocusSessionRepository|'
   r'DriftAwardLedger|TaskCompletionUnitOfWork|TaskCompletionCommit|'
+  r'DriftFocusUnitOfWork|'
   r'SupabaseClient)\b',
 );
 final _awardWrite = RegExp(
@@ -62,7 +65,7 @@ List<String> _violations(String path, String source) {
       issues.add('$file imports storage/platform implementation: $import');
     }
     final other = RegExp(
-      r'^lib/features/(tasks|habits|xp|mind_maps)/([^/]+)/',
+      r'^lib/features/(tasks|habits|xp|mind_maps|focus)/([^/]+)/',
     ).firstMatch(target);
     if (other == null) continue;
     final layer = other[2]!;
@@ -124,6 +127,34 @@ void main() {
       ),
       isNotEmpty,
     );
+    expect(
+      _violations(
+        'lib/features/achieve_overview/application/shortcut.dart',
+        "import 'package:namma_project/features/focus/domain/focus_mode.dart';",
+      ),
+      isNotEmpty,
+    );
+    expect(
+      _violations(
+        'lib/features/achieve_overview/presentation/shortcut.dart',
+        "import '../../focus/presentation/focus_cubit.dart';",
+      ),
+      isNotEmpty,
+    );
+    expect(
+      _violations(
+        'lib/features/achieve_overview/data/shortcut.dart',
+        "import '../../focus/data/drift_focus_session_repository.dart';",
+      ),
+      isNotEmpty,
+    );
+    expect(
+      _violations(
+        'lib/features/achieve_overview/data/shortcut.dart',
+        'final rows = database.focusSessions;',
+      ),
+      isNotEmpty,
+    );
   });
 
   test('adapters may read only the application and domain of an owner', () {
@@ -131,6 +162,14 @@ void main() {
       _violations(
         'lib/features/achieve_overview/data/tasks_overview_adapter.dart',
         "import 'package:namma_project/features/tasks/application/task_repository.dart';",
+      ),
+      isEmpty,
+    );
+    expect(
+      _violations(
+        'lib/features/achieve_overview/data/focus_overview_adapter.dart',
+        "import 'package:namma_project/features/focus/application/focus_session_repository.dart';\n"
+            "import 'package:namma_project/features/focus/domain/focus_mode.dart';",
       ),
       isEmpty,
     );
@@ -170,8 +209,10 @@ void main() {
     expect(composition, contains('registerLazySingleton<OverviewTasksPort>'));
     expect(composition, contains('registerLazySingleton<OverviewHabitsPort>'));
     expect(composition, contains('registerLazySingleton<OverviewMapsPort>'));
+    expect(composition, contains('registerLazySingleton<OverviewFocusPort>'));
     expect(composition, contains('TasksOverviewAdapter('));
     expect(composition, contains('HabitsOverviewAdapter('));
     expect(composition, contains('MapsOverviewAdapter('));
+    expect(composition, contains('FocusOverviewAdapter('));
   });
 }

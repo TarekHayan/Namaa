@@ -201,6 +201,10 @@ class _FakeSessionRepository implements FocusSessionRepository {
   Stream<FocusTotals> watchTotals(String accountId) => _totalsController.stream;
 
   @override
+  Stream<FocusDay> watchDay(String accountId, String localDate) =>
+      Stream<FocusDay>.value(FocusDay.zero);
+
+  @override
   Future<AppResult<FocusHistoryEntry?>> read(
     String accountId,
     String sessionId,
@@ -2523,6 +2527,80 @@ void main() {
           unawaited(repo.close());
           unawaited(h.dispose());
         }
+      },
+    );
+
+    testWidgets(
+      'T073 floating timer switch sits after task field, defaults off, saves, survives restart, and fits at 320 px 200%',
+      (tester) async {
+        final h = _FocusHarness();
+        await h.signIn(tester);
+        final cubit = h.createCubit();
+        addTearDown(() {
+          unawaited(cubit.close());
+          unawaited(h.dispose());
+        });
+
+        await h.pumpScreen(tester, cubit);
+
+        final switchFinder = find.byKey(kFocusFloatingSwitchKey);
+        expect(switchFinder, findsOneWidget);
+        expect(tester.widget<Switch>(switchFinder).value, isFalse);
+
+        // Sits after the task field in the settings section.
+        final taskFieldBottom = tester
+            .getBottomLeft(find.byKey(kFocusTaskFieldKey))
+            .dy;
+        final switchTop = tester.getTopLeft(switchFinder).dy;
+        expect(switchTop, greaterThanOrEqualTo(taskFieldBottom));
+
+        // Approved Arabic copy + min height 56.
+        expect(find.text('عرض المؤقت فوق الصفحات'), findsOneWidget);
+        expect(
+          find.text('يبقى مؤقت صغير ظاهرًا في زاوية الصفحة أثناء الجلسة.'),
+          findsOneWidget,
+        );
+        expect(
+          tester.getSize(find.byKey(kFocusFloatingSwitchTileKey)).height,
+          greaterThanOrEqualTo(56),
+        );
+
+        // Toggling updates cubit, service, and persists across restart.
+        await tester.ensureVisible(switchFinder);
+        await tester.tap(switchFinder);
+        await tester.pump();
+        await tester.pump();
+        expect(cubit.state.floatingTimer, isTrue);
+        expect(h.service.current.floatingTimer, isTrue);
+        expect(
+          h.prefs.saved[PreferenceFocusTimerStore.floatingTimerKey],
+          'true',
+        );
+
+        // Simulate restart with a fresh harness sharing the saved preference.
+        final hRestart = _FocusHarness();
+        hRestart.prefs.saved.addAll(h.prefs.saved);
+        await hRestart.signIn(tester);
+        final cubitRestart = hRestart.createCubit();
+        addTearDown(() {
+          unawaited(cubitRestart.close());
+          unawaited(hRestart.dispose());
+        });
+
+        await hRestart.pumpScreen(
+          tester,
+          cubitRestart,
+          locale: const Locale('en'),
+          size: const Size(320, 900),
+          textScale: 2.0,
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.widget<Switch>(switchFinder).value, isTrue);
+        expect(find.text('Show the timer over pages'), findsOneWidget);
+        expect(
+          find.text('A small timer stays in the page corner during a session.'),
+          findsOneWidget,
+        );
       },
     );
   });

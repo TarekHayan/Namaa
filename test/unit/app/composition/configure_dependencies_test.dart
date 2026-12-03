@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:namma_project/app/composition/adhkar_preview_adapters.dart';
@@ -10,6 +11,7 @@ import 'package:namma_project/app/composition/qiyam_preview_adapters.dart';
 import 'package:namma_project/app/composition/tasks_preview_adapters.dart';
 import 'package:namma_project/app/composition/today_scope_resolver.dart';
 import 'package:namma_project/app/composition/unconfigured_adapters.dart';
+import 'package:namma_project/app/l10n/focus_strings_adapter.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/data/cloud/supabase/supabase_session_adapter.dart';
 import 'package:namma_project/core/data/local/drift_local_store.dart';
@@ -26,6 +28,7 @@ import 'package:namma_project/features/adhkar/presentation/adhkar_cubit.dart';
 import 'package:namma_project/features/adhkar/presentation/adhkar_state.dart';
 import 'package:namma_project/features/adhkar/presentation/my_adhkar_cubit.dart';
 import 'package:namma_project/features/focus/application/complete_focus_session.dart';
+import 'package:namma_project/features/focus/application/focus_alert_port.dart';
 import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
@@ -37,11 +40,15 @@ import 'package:namma_project/features/focus/application/focus_timer_service.dar
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
 import 'package:namma_project/features/focus/data/asset_focus_chime.dart';
 import 'package:namma_project/features/focus/data/drift_focus_session_repository.dart';
+import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
 import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
 import 'package:namma_project/features/focus/data/supabase_focus_reader.dart';
 import 'package:namma_project/features/focus/data/system_focus_clock.dart';
 import 'package:namma_project/features/focus/data/uuid_focus_identity.dart';
+import 'package:namma_project/features/focus/domain/focus_mode.dart';
+import 'package:namma_project/features/focus/domain/focus_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
+import 'package:namma_project/features/foundation/domain/foundation_entities.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_state.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
@@ -68,6 +75,7 @@ import 'package:namma_project/features/today/application/today_xp_port.dart';
 import 'package:namma_project/features/today/presentation/today_cubit.dart';
 import 'package:namma_project/features/xp/application/award_ledger.dart';
 import 'package:namma_project/features/xp/data/drift_award_ledger.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 class _FailingSecureStore implements SecureKeyValueStore {
   @override
@@ -431,6 +439,11 @@ void main() {
           kFocusPreviewAccountId,
         );
         expect(getIt.isRegistered<FocusTimerService>(), isTrue);
+        expect(getIt<FocusAlertTitles>(), isA<LocalizedFocusAlertTitles>());
+        expect(
+          getIt<FocusAlertTitles>().titleFor(FocusMode.focus),
+          'Focus session finished',
+        );
         expect(getIt.isRegistered<FocusRemoteReader>(), isFalse);
         expect(getIt.isRegistered<FocusInboundSyncPort>(), isFalse);
         expect(getIt.isRegistered<FocusSyncService>(), isFalse);
@@ -491,6 +504,7 @@ void main() {
       );
       expect(getIt<CompleteFocusSession>(), isA<CompleteFocusSession>());
       expect(getIt<FocusChimePort>(), isA<AssetFocusChime>());
+      expect(getIt<FocusAlertTitles>(), isA<LocalizedFocusAlertTitles>());
       expect(getIt.isRegistered<FocusTimerService>(), isTrue);
       expect(getIt.isRegistered<FocusRemoteReader>(), isTrue);
       expect(getIt.isRegistered<FocusInboundSyncPort>(), isTrue);
@@ -565,5 +579,144 @@ void main() {
       final store = getIt<LocalStorePort>() as DriftLocalStore;
       await store.database.close();
     });
+
+    test(
+      'initializes Focus alerts once at startup and seeds saved Arabic locale before timer restore',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp(
+          'namaa_focus_alerts_init_',
+        );
+        final dbPath = [
+          tempDir.path,
+          'foundation_encrypted.db',
+        ].join(Platform.pathSeparator);
+        final secureStore = InMemorySecureKeyValueStore();
+
+        try {
+          await configureDependencies(
+            environment: FoundationEnvironment.tasksPreview,
+            secureStoreOverride: secureStore,
+            databasePathOverride: dbPath,
+          );
+          await getIt<LocalStorePort>().savePreference(
+            FoundationPreferenceKey.locale.name,
+            'ar',
+          );
+          final runningTimer = FocusTimer.initial().start(
+            DateTime.now().toUtc(),
+            '00000000-0000-4000-8000-000000000099',
+          );
+          await getIt<FocusTimerStatePort>().save(
+            FocusTimerSnapshot(
+              owner: kFocusPreviewAccountId,
+              timer: runningTimer,
+            ),
+          );
+
+          final fakeClient = _CompositionFakeNotificationsClient();
+          await configureDependencies(
+            environment: FoundationEnvironment.tasksPreview,
+            secureStoreOverride: secureStore,
+            databasePathOverride: dbPath,
+            focusNotificationsClientOverride: fakeClient,
+          );
+
+          expect(fakeClient.initializeCalls, 1);
+          expect(getIt<FocusAlertPort>(), isA<LocalNotificationFocusAlerts>());
+          expect(
+            getIt<FocusAlertTitles>().titleFor(FocusMode.focus),
+            'انتهت جلسة التركيز',
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          expect(fakeClient.scheduledTitles, contains('انتهت جلسة التركيز'));
+
+          // Invalid/unsupported stored locale falls back to English like LocaleCubit.
+          await getIt<LocalStorePort>().savePreference(
+            FoundationPreferenceKey.locale.name,
+            'fr',
+          );
+          final fallbackClient = _CompositionFakeNotificationsClient();
+          await configureDependencies(
+            environment: FoundationEnvironment.tasksPreview,
+            secureStoreOverride: secureStore,
+            databasePathOverride: dbPath,
+            focusNotificationsClientOverride: fallbackClient,
+          );
+          expect(
+            getIt<FocusAlertTitles>().titleFor(FocusMode.focus),
+            'Focus session finished',
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          expect(
+            fallbackClient.scheduledTitles,
+            contains('Focus session finished'),
+          );
+        } finally {
+          await getIt.reset();
+          await tempDir.delete(recursive: true);
+        }
+      },
+    );
   });
+}
+
+class _CompositionFakeNotificationsClient implements FocusNotificationsClient {
+  int initializeCalls = 0;
+  final List<String?> scheduledTitles = <String?>[];
+
+  @override
+  Future<bool?> initialize({
+    required InitializationSettings settings,
+    void Function(NotificationResponse response)?
+    onDidReceiveNotificationResponse,
+  }) async {
+    initializeCalls += 1;
+    return true;
+  }
+
+  @override
+  Future<NotificationAppLaunchDetails?>
+  getNotificationAppLaunchDetails() async => null;
+
+  @override
+  Future<bool?> requestAndroidNotificationsPermission() async => true;
+
+  @override
+  Future<bool?> canScheduleExactAndroidNotifications() async => false;
+
+  @override
+  Future<bool?> requestAndroidExactAlarmsPermission() async => false;
+
+  @override
+  Future<bool?> requestDarwinPermissions({
+    required bool alert,
+    required bool sound,
+    required bool badge,
+  }) async => true;
+
+  @override
+  Future<void> zonedSchedule({
+    required int id,
+    required tz.TZDateTime scheduledDate,
+    required NotificationDetails notificationDetails,
+    required AndroidScheduleMode androidScheduleMode,
+    String? title,
+    String? payload,
+  }) async {
+    scheduledTitles.add(title);
+  }
+
+  @override
+  Future<void> show({
+    required int id,
+    String? title,
+    NotificationDetails? notificationDetails,
+    String? payload,
+  }) async {}
+
+  @override
+  Future<void> cancel({required int id}) async {}
+
+  @override
+  Future<void> cancelAll() async {}
 }

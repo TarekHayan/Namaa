@@ -13,6 +13,7 @@ import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
 import 'package:namma_project/app/widgets/app_icon_badge.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
+import 'package:namma_project/app/widgets/app_switch_tile.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
 import 'package:namma_project/app/widgets/app_world_scene.dart';
 
@@ -50,6 +51,8 @@ const Key kFocusScreenKey = Key('focus_screen');
 const Key kFocusHistoryListKey = Key('focus_history_list');
 const Key kFocusEmptyStateKey = Key('focus_empty_state');
 const Key kFocusEmptyStartKey = Key('focus_empty_start');
+const Key kFocusFloatingSwitchKey = Key('focus_floating_switch');
+const Key kFocusFloatingSwitchTileKey = Key('focus_floating_switch_tile');
 
 /// The «التركيز» tab of «إنجاز»: displays the timer card, session settings,
 /// all-time statistics, and completed-session history (or empty/loading/error
@@ -218,6 +221,16 @@ class _FocusScreenState extends State<FocusScreen> {
                   strings: strings,
                   onSelect: (task) => unawaited(widget.cubit.linkTask(task)),
                 ),
+              ),
+              const SizedBox(height: AppSpacing.s3),
+              AppSwitchTile(
+                key: kFocusFloatingSwitchTileKey,
+                switchKey: kFocusFloatingSwitchKey,
+                label: strings.floatingTimer,
+                subtitle: strings.floatingTimerHint,
+                value: state.floatingTimer,
+                onChanged: (enabled) =>
+                    unawaited(widget.cubit.setFloatingTimer(enabled)),
               ),
             ],
           ),

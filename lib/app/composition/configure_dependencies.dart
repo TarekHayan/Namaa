@@ -18,9 +18,10 @@ library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show Locale;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:flutter/foundation.dart' show kReleaseMode, visibleForTesting;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:get_it/get_it.dart';
 import 'package:namma_project/app/composition/adhkar_preview_adapters.dart';
@@ -35,6 +36,7 @@ import 'package:namma_project/app/composition/qiyam_preview_adapters.dart';
 import 'package:namma_project/app/composition/tasks_preview_adapters.dart';
 import 'package:namma_project/app/composition/today_scope_resolver.dart';
 import 'package:namma_project/app/composition/unconfigured_adapters.dart';
+import 'package:namma_project/app/l10n/focus_strings_adapter.dart';
 import 'package:namma_project/app/theme/app_digits.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/application/ports/intro_store_port.dart';
@@ -59,6 +61,7 @@ import 'package:namma_project/core/platform/default_connectivity_port.dart';
 import 'package:namma_project/core/platform/platform_capability_reporter.dart';
 import 'package:namma_project/core/platform/secure_credential_vault.dart';
 import 'package:namma_project/features/achieve_overview/application/overview_ports.dart';
+import 'package:namma_project/features/achieve_overview/data/focus_overview_adapter.dart';
 import 'package:namma_project/features/achieve_overview/data/habits_overview_adapter.dart';
 import 'package:namma_project/features/achieve_overview/data/maps_overview_adapter.dart';
 import 'package:namma_project/features/achieve_overview/data/tasks_overview_adapter.dart';
@@ -96,6 +99,7 @@ import 'package:namma_project/features/adhkar/data/uuid_my_adhkar_identity.dart'
 import 'package:namma_project/features/adhkar/presentation/adhkar_cubit.dart';
 import 'package:namma_project/features/adhkar/presentation/my_adhkar_cubit.dart';
 import 'package:namma_project/features/focus/application/complete_focus_session.dart';
+import 'package:namma_project/features/focus/application/focus_alert_port.dart';
 import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
@@ -109,6 +113,7 @@ import 'package:namma_project/features/focus/application/focus_timer_state_port.
 import 'package:namma_project/features/focus/data/asset_focus_chime.dart';
 import 'package:namma_project/features/focus/data/drift_focus_session_repository.dart';
 import 'package:namma_project/features/focus/data/focus_inbound_synchronizer.dart';
+import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
 import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
 import 'package:namma_project/features/focus/data/supabase_focus_gateway.dart';
 import 'package:namma_project/features/focus/data/supabase_focus_reader.dart';
@@ -246,6 +251,7 @@ Future<void> configureDependencies({
   FoundationEnvironment environment = FoundationEnvironment.local,
   SecureKeyValueStore? secureStoreOverride,
   String? databasePathOverride,
+  @visibleForTesting FocusNotificationsClient? focusNotificationsClientOverride,
 }) async {
   useLatinDigits();
   final getIt = GetIt.instance;
@@ -749,6 +755,37 @@ Future<void> configureDependencies({
       ),
     );
     getIt.registerLazySingleton<FocusChimePort>(AssetFocusChime.new);
+    // Seed titles with the persisted app language before FocusTimerService
+    // restores any running timer at startup, so rescheduled alerts match it.
+    final initialLocaleResult = await RestoreLocalePreferenceUseCase(
+      localStore: localStore,
+    )();
+    final initialLanguageCode =
+        initialLocaleResult.valueOrNull?.languageCode ??
+        FoundationPreferenceKey.locale.fallbackValue;
+    final focusAlertTitles = LocalizedFocusAlertTitles()
+      ..setLocale(Locale(initialLanguageCode));
+    getIt.registerSingleton<LocalizedFocusAlertTitles>(focusAlertTitles);
+    getIt.registerSingleton<FocusAlertTitles>(focusAlertTitles);
+
+    // Automated tests avoid real platform channels/DLLs unless an explicit
+    // seam override is supplied.
+    final useNoopFocusClient =
+        focusNotificationsClientOverride == null &&
+        (environment == FoundationEnvironment.test ||
+            Platform.environment.containsKey('FLUTTER_TEST'));
+    final focusAlerts = LocalNotificationFocusAlerts(
+      client: useNoopFocusClient
+          ? const NoopFocusNotificationsClient()
+          : focusNotificationsClientOverride,
+    );
+    await focusAlerts.initialize();
+    getIt.registerSingleton<LocalNotificationFocusAlerts>(
+      focusAlerts,
+      dispose: (alerts) => alerts.dispose(),
+    );
+    getIt.registerSingleton<FocusAlertPort>(focusAlerts);
+
     getIt.registerSingleton<FocusTimerService>(
       FocusTimerService(
         session: preview
@@ -759,6 +796,8 @@ Future<void> configureDependencies({
         clock: getIt<FocusClockPort>(),
         identity: getIt<FocusIdentityPort>(),
         chime: getIt<FocusChimePort>(),
+        alerts: getIt<FocusAlertPort>(),
+        alertTitles: getIt<FocusAlertTitles>(),
       ),
       dispose: (service) => service.dispose(),
     );
@@ -829,11 +868,18 @@ Future<void> configureDependencies({
         tasks: getIt<MapTaskLinkPort>(),
       ),
     );
+    getIt.registerLazySingleton<OverviewFocusPort>(
+      () => FocusOverviewAdapter(
+        getIt<FocusSessionRepository>(),
+        getIt<FocusTimerService>(),
+      ),
+    );
     getIt.registerFactory<OverviewCubit>(
       () => OverviewCubit(
         tasks: getIt<OverviewTasksPort>(),
         habits: getIt<OverviewHabitsPort>(),
         maps: getIt<OverviewMapsPort>(),
+        focus: getIt<OverviewFocusPort>(),
       ),
     );
     getIt.registerLazySingleton<TodayCalendarPort>(SystemTodayCalendar.new);

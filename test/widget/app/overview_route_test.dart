@@ -44,6 +44,7 @@ void main() {
       harness.tasks.source.close();
       harness.habits.source.close();
       harness.maps.source.close();
+      harness.focus.source.close();
     });
     OwnerEntryIntent? taskIntent;
     OpenLatestMapRequest? mapRequest;
@@ -72,6 +73,7 @@ void main() {
         onOpenHabits: () => router.go(kHabitsRoute),
         onOpenLatestMap: () =>
             router.router.go(kMindMapsRoute, extra: OpenLatestMapRequest()),
+        onOpenFocus: () => router.go(kFocusRoute),
         onAddFirstTask: () =>
             router.router.go(kTasksRoute, extra: OwnerEntryIntent.newTask),
       ),
@@ -81,6 +83,8 @@ void main() {
       habitsBuilder: (_, _) => marker('habits'),
       mindMapsSession: const TasksPreviewSession(),
       mindMapsBuilder: (_, _) => marker('maps'),
+      focusSession: const TasksPreviewSession(),
+      focusBuilder: (_, _) => marker('focus'),
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(
@@ -129,6 +133,13 @@ void main() {
     await tester.tap(find.byKey(kOverviewOpenHabitsKey));
     await tester.pumpAndSettle();
     expect(find.text('page habits'), findsOneWidget);
+
+    // «التركيز».
+    router.go(kAchieveRoute);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(kOverviewFocusCardKey));
+    await tester.pumpAndSettle();
+    expect(find.text('page focus'), findsOneWidget);
   });
 
   testWidgets('without an overview the Achieve root says it is unavailable', (

@@ -316,6 +316,59 @@ void main() {
       );
       handle.dispose();
     });
+
+    for (final (name, direction) in kSharedMatrix) {
+      testWidgets(
+        'optional subtitle has min height 56, caption secondary style, and merged semantics ($name)',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          final colors = AppColors.home;
+          await pumpShared(
+            tester,
+            AppSwitchTile(
+              key: const Key('tile'),
+              switchKey: const Key('switch'),
+              label: 'Show the timer over pages',
+              subtitle: 'A small timer stays in the page corner.',
+              value: false,
+              onChanged: (_) {},
+            ),
+            direction: direction,
+            textScale: 2.0,
+          );
+          expect(tester.takeException(), isNull);
+          expect(
+            tester.getSize(find.byKey(const Key('tile'))).height,
+            greaterThanOrEqualTo(56),
+          );
+
+          final titleText = tester.widget<Text>(
+            find.text('Show the timer over pages'),
+          );
+          expect(titleText.style?.color, colors.textPrimary);
+          expect(titleText.style?.fontSize, 16);
+          expect(titleText.style?.fontWeight, FontWeight.w600);
+
+          final subtitleText = tester.widget<Text>(
+            find.text('A small timer stays in the page corner.'),
+          );
+          final expectedCaption = AppTypography.role(
+            AppTextRole.caption,
+            colors.textSecondary,
+          );
+          expect(subtitleText.style?.color, colors.textSecondary);
+          expect(subtitleText.style?.fontSize, expectedCaption.fontSize);
+
+          final semantics = tester.getSemantics(find.byKey(const Key('tile')));
+          expect(semantics.label, contains('Show the timer over pages'));
+          expect(
+            semantics.label,
+            contains('A small timer stays in the page corner.'),
+          );
+          handle.dispose();
+        },
+      );
+    }
   });
 
   group('AppTimeWindow', () {

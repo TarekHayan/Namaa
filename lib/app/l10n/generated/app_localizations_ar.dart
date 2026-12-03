@@ -2943,7 +2943,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   }
 
   @override
-  String get overviewFocus => 'تركيز';
+  String get overviewFocus => 'التركيز';
 
   @override
   String get overviewNewTitle => 'خطوتك الأولى';
@@ -3406,4 +3406,75 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   @override
   String get focusHistoryErrorBody =>
       'المؤقت يعمل كالمعتاد. تحقق من الاتصال ثم حاول مرة أخرى.';
+
+  @override
+  String get focusNotifyFocusEnded => 'انتهت جلسة التركيز';
+
+  @override
+  String get focusNotifyBreakEnded => 'انتهت الاستراحة';
+
+  @override
+  String get focusFloatingTimer => 'عرض المؤقت فوق الصفحات';
+
+  @override
+  String get focusFloatingTimerHint =>
+      'يبقى مؤقت صغير ظاهرًا في زاوية الصفحة أثناء الجلسة.';
+
+  @override
+  String focusFloatingSemantics(String mode, String time) {
+    return '$mode · $time متبقية. افتح التركيز';
+  }
+
+  @override
+  String focusFloatingSemanticsPaused(String mode, String time) {
+    return '$mode · متوقف مؤقتًا، $time متبقية. افتح التركيز';
+  }
+
+  @override
+  String get overviewFocusNone => 'لا جلسات تركيز اليوم';
+
+  @override
+  String overviewFocusToday(int sessions, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions جلسة',
+      many: '$sessions جلسة',
+      few: '$sessions جلسات',
+      two: '$sessions جلسات',
+      one: '$sessions جلسة',
+      zero: '$sessions جلسة',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      many: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: '$minutes دقائق',
+      one: '$minutes دقيقة',
+      zero: '$minutes دقيقة',
+    );
+    return '$_temp0 · $_temp1 اليوم';
+  }
+
+  @override
+  String overviewFocusLive(String mode, String time) {
+    return '$mode · $time متبقية';
+  }
+
+  @override
+  String overviewFocusPaused(String mode, String time) {
+    return '$mode · متوقف مؤقتًا · $time';
+  }
+
+  @override
+  String overviewFocusSemantics(String summary) {
+    return 'التركيز: $summary. فتح التركيز';
+  }
+
+  @override
+  String overviewFocusSemanticsLive(String live, String summary) {
+    return 'التركيز: $live، $summary. فتح التركيز';
+  }
 }

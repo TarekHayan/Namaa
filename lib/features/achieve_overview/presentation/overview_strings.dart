@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../domain/overview_models.dart';
+
 /// Every text the «إنجاز» overview shows, already translated. The app adapter
 /// (`overview_strings_adapter.dart`) maps it onto the ARB files.
 abstract interface class OverviewStrings {
@@ -29,7 +31,13 @@ abstract interface class OverviewStrings {
 
   // Focus.
   String get focusTitle;
-  String get soon;
+  String get focusNone;
+  String focusToday(int sessions, int minutes);
+  String focusModeName(OverviewFocusMode mode);
+  String focusLive(OverviewFocusMode mode, String time);
+  String focusPaused(OverviewFocusMode mode, String time);
+  String focusSemantics(String summary);
+  String focusSemanticsLive(String live, String summary);
 
   // The first visit.
   String get newTitle;

@@ -114,6 +114,28 @@ final class DriftFocusSessionRepository implements FocusSessionRepository {
       );
 
   @override
+  Stream<FocusDay> watchDay(String accountId, String localDate) => _database
+      .customSelect(
+        'SELECT '
+        '  COUNT(*) AS sessions, '
+        '  COALESCE(SUM(duration_minutes), 0) AS minutes '
+        'FROM focus_sessions '
+        'WHERE account_id = ? AND local_date = ?',
+        variables: [
+          Variable.withString(accountId),
+          Variable.withString(localDate),
+        ],
+        readsFrom: {_database.focusSessions},
+      )
+      .watchSingle()
+      .map(
+        (row) => FocusDay(
+          sessions: row.read<int>('sessions'),
+          minutes: row.read<int>('minutes'),
+        ),
+      );
+
+  @override
   Future<AppResult<FocusHistoryEntry?>> read(
     String accountId,
     String sessionId,

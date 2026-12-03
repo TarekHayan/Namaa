@@ -1,9 +1,40 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
+import 'package:namma_project/features/focus/application/focus_alert_port.dart';
 import 'package:namma_project/features/focus/domain/focus_lengths.dart';
 import 'package:namma_project/features/focus/domain/focus_mode.dart';
 import 'package:namma_project/features/focus/presentation/focus_strings.dart';
+
+/// Mutable holder implementing [FocusAlertTitles] for the app's active locale.
+///
+/// The root app updates it whenever `LocaleCubit` changes language so
+/// [FocusTimerService] receives the current localized title at scheduling time
+/// without depending on Flutter's `BuildContext`.
+final class LocalizedFocusAlertTitles implements FocusAlertTitles {
+  LocalizedFocusAlertTitles({Locale initialLocale = const Locale('en')})
+    : _l10n = _lookupSupported(initialLocale);
+
+  FoundationLocalizations _l10n;
+
+  static FoundationLocalizations _lookupSupported(Locale locale) {
+    final normalized = FoundationLocalizations.delegate.isSupported(locale)
+        ? Locale(locale.languageCode)
+        : const Locale('en');
+    return lookupFoundationLocalizations(normalized);
+  }
+
+  /// Updates the active localizations to match [locale].
+  void setLocale(Locale locale) {
+    _l10n = _lookupSupported(locale);
+  }
+
+  @override
+  String titleFor(FocusMode mode) => switch (mode) {
+    FocusMode.focus => _l10n.focusNotifyFocusEnded,
+    FocusMode.shortBreak || FocusMode.longBreak => _l10n.focusNotifyBreakEnded,
+  };
+}
 
 FocusStrings resolveFocusStrings(BuildContext context) =>
     FocusStringsAdapter(FoundationLocalizations.of(context));
@@ -222,4 +253,19 @@ final class FocusStringsAdapter implements FocusStrings {
 
   @override
   String get historyErrorBody => _l10n.focusHistoryErrorBody;
+
+  @override
+  String get floatingTimer => _l10n.focusFloatingTimer;
+
+  @override
+  String get floatingTimerHint => _l10n.focusFloatingTimerHint;
+
+  @override
+  String floatingSemantics(
+    FocusMode mode,
+    String time, {
+    required bool paused,
+  }) => paused
+      ? _l10n.focusFloatingSemanticsPaused(modeName(mode), time)
+      : _l10n.focusFloatingSemantics(modeName(mode), time);
 }

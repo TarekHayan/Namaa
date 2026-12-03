@@ -720,6 +720,110 @@ already had migration 0018.
   day, both stores show the same 12 sessions, the server's per-session amounts
   (B's later ones 0) and 120 for the day.
 
+## Phase 7: User Story 1 extended, the running session outside the Focus page (2026-12-03)
+
+T070, T071 and T073 to T077 are done; T072 is implemented and its tests pass,
+but it stays open until someone sees the Windows toast on screen (below). As
+in Phases 3 to 6, the owner asked for the phase to be implemented by the
+Antigravity CLI (`agy` 1.5.21) with its own `/speckit-implement` skill, under
+the same session-only command list and file rules, with helper agents
+forbidden. It ran in five batches: T070 and T071, T072, T073 and T074, T075
+and T076, then T077. The T072 run first stopped on a refused read of the
+notification plugin's sources in the pub cache; it was rerun with read-only
+access to those five package folders only. The T077 run hit agy's quota part
+way through; the reviewer finished it. The reviewer added the new ARB keys
+line by line and ran `flutter gen-l10n` before the batches that use them.
+
+### Decisions (contracts updated)
+
+- **Floating timer placement:** instead of each page adding bottom padding,
+  `_PageArea` reserves a strip at the bottom of the page area while the pill
+  shows (the pill's height plus a 16 px inset below 600 px, 24 px from
+  600 px), and the pill sits in that strip at the end corner. No page's last
+  item can sit under it, and no page had to change.
+- **Pill semantics:** the copy board wins (owner rule): «تركيز · 12:34
+  متبقية. افتح التركيز», and «… متوقف مؤقتًا، … » when paused, with `mm:ss`
+  instead of the minute sentence of the earlier contract.
+- **Overview card copy:** the Arabic dual takes the plural form, «2 جلسات ·
+  50 دقيقة اليوم», as quickstart scenario 18 writes it. `overviewFocus` is
+  «التركيز». The overview's `soon` string is removed.
+- **Overview port:** `watchFocus(ownerId, localDate:)`. The overview already
+  owns the day boundary for tasks and habits, so it passes the local date and
+  resubscribes at midnight. A failing Focus stream shows the «no sessions
+  today» line, not an error.
+- **New account:** an account with no tasks, habits or maps sees the
+  «خطوتك الأولى» overview, which has no Focus card (as on the canvas). The
+  integration tests for the card therefore create one task first.
+- **Notifications under tests:** composition uses a no-op notifications
+  client when the environment is `test` or `FLUTTER_TEST` is set, so no
+  unit, widget or integration test touches the platform plugin; the adapter
+  itself is tested through its plugin seam.
+- **Permission request:** the first-start request is awaited inside the
+  service's command queue, because the OS shows it as a modal dialog.
+- **Alert titles:** the titles follow the app language; at start-up they are
+  seeded from the saved language before a running timer is restored, so a
+  restored alert is never in the wrong language.
+- **Known risk (not changed):** the Android channel name is the English
+  "Focus timer", and the small icon is the colored launcher icon; Android may
+  show it as a plain shape. Device checks are the owner's (T088).
+
+### Review fixes
+
+- After T071 a restored timer scheduled its alert with the English title,
+  because the locale was only set once the first frame built. Fixed in the
+  T072 batch by seeding the titles from the saved language.
+- The integration scenarios for the overview card (scenario 18 and the
+  two-tap variants of the route test) timed out on an empty account, which
+  shows the first-step overview without cards. They now create a task first
+  through `TaskCommands`.
+
+### Checks (run by the reviewer, 2026-12-03, Windows 10, Flutter 3.41.8)
+
+| Command | Result |
+|---|---|
+| `flutter gen-l10n` | exit 0; the generated files gain the new keys |
+| `dart format --output=none --set-exit-if-changed lib test integration_test` | exit 0, 836 files, 0 changed |
+| `flutter analyze` | exit 0, "No issues found!" |
+| `flutter test test/unit/features/focus test/unit/features/achieve_overview test/unit/app test/widget/features/focus test/widget/features/achieve_overview test/widget/app test/architecture` | exit 0, 810 passed |
+| `flutter test integration_test/focus_flow_test.dart -d windows` | exit 0, 5 passed (with scenarios 17 and 18) |
+| `flutter test integration_test/focus_localized_route_test.dart -d windows` | exit 0, 11 passed (with the overview card → Focus → Start variants) |
+
+- **Not run here:** the full `flutter test` and the other worlds' Windows route
+  tests (owner rule of 2026-12-02: once at the end of the feature, Phase 8);
+  `supabase test db` (no SQL changed in this phase).
+- **Windows toast (T072):** a throwaway integration test (deleted) scheduled
+  the end alert through `LocalNotificationFocusAlerts` on Windows. The
+  Windows notification database records a toast for the app's AUMID
+  `com.example.nammaProject` at 2026-12-03 20:46:54, the scheduled time. The
+  banner itself was not seen: the test window covered the screen corner in
+  the captures, and the reviewer could not open the notification center.
+  T072 stays open until the toast is seen once on screen.
+- **Look:** the reviewer rendered (throwaway tests, deleted) the pill in RTL
+  and LTR at 390 and 1440 px, the Focus page's switch row at 390 px and at
+  320 px with 200% text, and the overview card (none, today, two sessions,
+  running, paused) in Arabic and English at 358 px and at 320 px with 200%
+  text. They match the canvas.
+
+### Checkpoint 7
+
+- Scenario 17 (`focus_flow_test.dart`, Windows): the pill shows on Tasks,
+  Prayer, the Adhkar page and Home, inside the page area and never over the
+  bars; it hides in the Adhkar reader, the map editor and on Focus; tapping it
+  opens Focus; turning the switch off hides it.
+- Scenario 18 (`focus_flow_test.dart`, Windows): «لا جلسات تركيز اليوم», then
+  «2 جلسات · 50 دقيقة اليوم» after two sessions, then the mode and the live
+  time above the totals; tapping the card opens Focus. The route test also
+  starts a focus from the card in two taps, in Arabic and English.
+- Scenario 23: a refused or unsupported permission changes nothing else and
+  shows no in-app message (`focus_timer_service_test.dart`,
+  `focus_cubit_test.dart`). Not tried with a real refusal on a device.
+- Scenario 24: pause, reset, skip, a mode or preset change, sign-out and an
+  owner switch each cancel the scheduled alert, and the adapter's `cancel`
+  removes the one fixed ID and disarms the Linux timer
+  (`focus_timer_service_test.dart`, `local_notification_focus_alerts_test.dart`).
+  Not watched on a device.
+- Scenario 22 is recorded per target in T087 and T088.
+
 ## Success criteria
 
 ### SC-001 — Pending
