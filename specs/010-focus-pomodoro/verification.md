@@ -776,6 +776,16 @@ line by line and ran `flutter gen-l10n` before the batches that use them.
   two-tap variants of the route test) timed out on an empty account, which
   shows the first-step overview without cards. They now create a task first
   through `TaskCommands`.
+- The Windows integration runs scheduled real toasts: `FLUTTER_TEST` is not
+  set inside the app process of `flutter test integration_test -d windows`,
+  so composition used the real notifications client, and a focus started by
+  a test showed «انتهت جلسة التركيز» on the owner's desktop 25 minutes later,
+  after the test had ended. The four integration tests that build the full
+  composition (`focus_flow`, `focus_localized_route`,
+  `adhkar_qiyam_localized_route`, `habits_offline_sync`) now pass
+  `focusNotificationsClientOverride: const NoopFocusNotificationsClient()`.
+  After both Focus runs below, Windows holds 0 scheduled toasts for
+  `com.example.nammaProject` and no new one arrived.
 
 ### Checks (run by the reviewer, 2026-12-03, Windows 10, Flutter 3.41.8)
 

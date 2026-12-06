@@ -13,6 +13,7 @@ import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/routing/app_router.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/core/platform/secure_credential_vault.dart';
+import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
 import 'package:namma_project/features/today/presentation/today_dashboard_view.dart';
 
@@ -64,6 +65,8 @@ void main() {
             temp.path,
             'foundation_encrypted.db',
           ].join(Platform.pathSeparator),
+          focusNotificationsClientOverride:
+              const NoopFocusNotificationsClient(),
         );
         // The app restores this language when it starts.
         await GetIt.instance<LocaleCubit>().selectLanguage(

@@ -22,6 +22,7 @@ import 'package:namma_project/core/platform/secure_credential_vault.dart';
 import 'package:namma_project/features/achieve_overview/presentation/overview_screen.dart';
 import 'package:namma_project/features/achieve_overview/presentation/widgets/overview_cards.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
+import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
@@ -74,6 +75,7 @@ void main() {
           temp.path,
           'foundation_encrypted.db',
         ].join(Platform.pathSeparator),
+        focusNotificationsClientOverride: const NoopFocusNotificationsClient(),
       );
       final achieveIntro = AppIntroContent.of(AppWorld.achieve)!;
       await GetIt.instance<IntroStorePort>().dismiss([

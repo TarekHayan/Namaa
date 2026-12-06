@@ -40,6 +40,7 @@ import 'package:namma_project/features/focus/application/focus_timer_service.dar
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
 import 'package:namma_project/features/focus/data/drift_focus_session_repository.dart';
 import 'package:namma_project/features/focus/data/focus_utc_text.dart';
+import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
 import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
 import 'package:namma_project/features/focus/data/tasks_focus_adapter.dart';
 import 'package:namma_project/features/focus/data/uuid_focus_identity.dart';
@@ -1335,6 +1336,7 @@ final class _FullAppFlowHarness {
           _temp.path,
           'foundation_encrypted.db',
         ].join(Platform.pathSeparator),
+        focusNotificationsClientOverride: const NoopFocusNotificationsClient(),
       );
       final getIt = GetIt.instance;
       final achieveIntro = AppIntroContent.of(AppWorld.achieve)!;

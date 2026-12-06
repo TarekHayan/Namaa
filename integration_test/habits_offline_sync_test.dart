@@ -14,6 +14,7 @@ import 'package:namma_project/core/data/local/drift_local_store.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/core/platform/secure_credential_vault.dart';
+import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
 import 'package:namma_project/features/habits/application/habit_commands.dart';
 import 'package:namma_project/features/habits/application/habit_remote_reader.dart';
 import 'package:namma_project/features/habits/data/drift_habit_repository.dart';
@@ -377,6 +378,7 @@ void main() {
       environment: FoundationEnvironment.tasksPreview,
       secureStoreOverride: vault,
       databasePathOverride: file,
+      focusNotificationsClientOverride: const NoopFocusNotificationsClient(),
     );
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
