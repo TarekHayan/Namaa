@@ -808,6 +808,11 @@ line by line and ran `flutter gen-l10n` before the batches that use them.
   banner itself was not seen: the test window covered the screen corner in
   the captures, and the reviewer could not open the notification center.
   T072 stays open until the toast is seen once on screen.
+  - **Owner, 2026-12-07 (Windows desktop):** the Focus end toast shows on
+    screen when the app is in the background. T072 closed on this report.
+    The owner also reported that in the background the in-app chime and the
+    Windows toast sound play together; fixed so the chime plays only while
+    the app is in the foreground (resumed).
 - **Look:** the reviewer rendered (throwaway tests, deleted) the pill in RTL
   and LTR at 390 and 1440 px, the Focus page's switch row at 390 px and at
   320 px with 200% text, and the overview card (none, today, two sessions,

@@ -280,7 +280,10 @@ final class LocalNotificationFocusAlerts implements FocusAlertPort {
       DarwinNotificationDetails(
         presentAlert: false,
         presentBadge: false,
-        presentSound: false,
+        // Sound is on so the background notification carries the default
+        // sound; the service never schedules while the app is in the
+        // foreground, so it cannot overlap the in-app chime.
+        presentSound: true,
         presentBanner: false,
         presentList: false,
       );

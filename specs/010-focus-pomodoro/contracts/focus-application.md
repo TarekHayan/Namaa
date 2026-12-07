@@ -108,7 +108,7 @@ Future<void> selectMode(FocusMode) / selectPreset(FocusPreset)
 Future<void> setCustomLengths(FocusLengths)   // FR-024, a control like selectPreset
 Future<void> linkTask(FocusTaskOption?)
 Future<void> setChimeMuted(bool) / setFloatingTimer(bool)
-void setAppForeground(bool foreground)  // default true; set by the app lifecycle listener
+Future<void> setAppForeground(bool foreground)  // default true; set by the app lifecycle listener; completes when the end alert is adjusted
 Stream<FocusEvent> get events           // completed(xp, mode), modeChanged(mode, minutes), permissionDenied, saveFailed
 ```
 
@@ -117,17 +117,17 @@ Stream<FocusEvent> get events           // completed(xp, mode), modeChanged(mode
 - **Task link** (`linkTask`). It never changes the timer. Linking the task that is already linked (same ID and title) saves and emits nothing. On a running timer that is already due it completes the run first, as the controls do, then links on the next state. The page disables the field at 00:00 and after a failed save.
 - **Controls** (`reset`, `skip`, `selectMode`, `selectPreset`, `setCustomLengths`, `nudge`). A control that changes nothing (the same value, or a refused nudge) saves and emits nothing. A control on a running timer that is already due is not applied: the run is completed first, as `pause()` does, because a focus that reached zero is always recorded (FR-008). The page disables these controls at 00:00 and after a failed save, as the canvas does. A nudge while running re-arms the end timer; the others cancel it. Only an applied `selectMode` or `skip` that changes the mode sends `modeChanged`, which the page announces («تم اختيار الاستراحة القصيرة، 5 دقائق»); completions, restores and the other controls never send it.
 
-A shown notification is dismissed at a live completion only while the app is in the foreground (FR-021): in the background the device notification stays, so `setAppForeground(false)` is called on hide and `true` on resume, before `recheck()`.
+At a live completion, in the foreground (resumed) only the chime plays: a shown notification is dismissed. In the background (inactive, hidden, paused or closed) only the device notification plays, with no chime (FR-021). So `setAppForeground(false)` is called on inactive and on hide, and `true` on resume, before `recheck()`. The end alert follows the same rule so the two sounds never overlap: it is scheduled only while the app is in the background (when `setAppForeground(false)` finds a running timer whose planned end is in the future, and at start, resume, restore and recheck while already in the background), and a pending alert is cancelled when `setAppForeground(true)` is called. Start, resume, restore and recheck in the foreground schedule nothing. Pause, reset, skip, sign-out and account switch still cancel it. On desktop the app awaits `setAppForeground(false)` in `AppLifecycleListener.onExitRequested`, so closing the window in the foreground still schedules the alert before the process exits. The Darwin details keep alert, banner, list and badge presentation off and set `presentSound: true`, so the background notification carries the default sound.
 
 Behavior:
 - **Owner scope.** It observes `CloudSessionPort.observeSession()` (or the preview owner). On an owner change it cancels the alert, clears the stored state, drops any running session without recording, and restores the new owner's stored state (normally none). Results from an earlier owner generation are discarded, as in the Qiyam Cubit.
 - **Session status.** Only `signedOut` or a different account ID is an owner change. `unknown` and a stream error change nothing and clear nothing: Supabase can report `unknown` while the app starts.
-- **Restore.** Read the stored state when the owner is resolved. On every `AppLifecycleState.resumed`, check the timer in memory again without reading: after a failed save, the stored copy is older. (If the first read failed, resume reads again.) In both cases: if a focus run is due, call `CompleteFocusSession` at its planned end; if a break is due, move to focus, idle; if still running, reschedule the alert and the end timer.
+- **Restore.** Read the stored state when the owner is resolved. On every `AppLifecycleState.resumed`, check the timer in memory again without reading: after a failed save, the stored copy is older. (If the first read failed, resume reads again.) In both cases: if a focus run is due, call `CompleteFocusSession` at its planned end; if a break is due, move to focus, idle; if still running, arm the end timer and, while in the background, reschedule the alert.
 - **One at a time.** Owner changes, restores, user actions and the end timer run in one queue, so a save can never land after a completion and bring an old state back.
 - **Silent completions.** A completion found by a restore or a resume check, or more than 5 s after the planned end, is recorded without the chime and without a `completed` event.
 - **End timer.** One `Timer` toward `plannedEndUtc`, never armed for more than 10 s at a time: a timer measures elapsed time, so after the device sleeps or its clock moves forward it could otherwise wait long after the planned end while the page shows 00:00. When it fires it re-reads the clock and completes only when due, or arms again. It never emits by itself.
 - **Every transition** saves the snapshot through `FocusTimerStatePort` and then emits. Start also calls `requestPermissionOnce()` the first time on the device.
-- **Chime.** After a live completion (at most 5 s after the planned end) and when not muted, `FocusChimePort.play()`.
+- **Chime.** After a live completion (at most 5 s after the planned end), when not muted and while the app is in the foreground (resumed), `FocusChimePort.play()`.
 
 ## Commands
 

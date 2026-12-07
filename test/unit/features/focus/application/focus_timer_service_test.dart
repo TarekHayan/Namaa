@@ -2414,6 +2414,7 @@ void main() {
         for (final permission in FocusAlertPermission.values) {
           final h = createHarness(wireAlerts: true);
           h.alerts.permissionResult = permission;
+          await h.service.setAppForeground(false);
           final events = <FocusEvent>[];
           final eSub = h.service.events.listen(events.add);
 
@@ -2486,6 +2487,7 @@ void main() {
             ),
           );
           await flush();
+          await service2.setAppForeground(false);
           await service2.start();
           expect(alerts2.permissionRequests, 0);
           expect(alerts2.scheduled, hasLength(1));
@@ -2515,6 +2517,7 @@ void main() {
           ),
         );
         await flush();
+        await h.service.setAppForeground(false);
 
         // Start focus -> focus title.
         await h.service.start();
@@ -2589,6 +2592,7 @@ void main() {
 
         // Restore running timer at owner load (and retry after failed read).
         final hRestore = createHarness(wireAlerts: true);
+        await hRestore.service.setAppForeground(false);
         addTearDown(() async {
           await hRestore.service.dispose();
           await hRestore.session.close();
@@ -2862,6 +2866,148 @@ void main() {
           h.session.close();
           async.flushMicrotasks();
         });
+      },
+    );
+
+    test(
+      'the chime plays only in the foreground: background live focus and break completions are silent',
+      () {
+        fakeAsync((async) {
+          final h = createHarness(async: async);
+          final events = <FocusEvent>[];
+          final eSub = h.service.events.listen(events.add);
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+
+          h.service.setAppForeground(false);
+          h.service.start();
+          async.elapse(const Duration(minutes: 25));
+          expect(events, [const FocusEvent.completed(15, FocusMode.focus)]);
+          expect(h.chime.plays, 0);
+
+          events.clear();
+          h.service.start();
+          async.elapse(const Duration(minutes: 5));
+          expect(events, [const FocusEvent.completed(0, FocusMode.shortBreak)]);
+          expect(h.chime.plays, 0);
+
+          h.service.setAppForeground(true);
+          h.service.start();
+          async.elapse(const Duration(minutes: 25));
+          expect(h.chime.plays, 1);
+
+          eSub.cancel();
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
+      },
+    );
+
+    test(
+      'one sound per end: moving to the background schedules the end alert, returning to the foreground cancels it',
+      () async {
+        final h = createHarness(wireAlerts: true);
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        await h.service.start();
+        expect(h.alerts.scheduled, isEmpty);
+
+        await h.service.setAppForeground(false);
+        expect(h.alerts.scheduled, [
+          (
+            endsAtUtc: t0.add(const Duration(minutes: 25)),
+            mode: FocusMode.focus,
+            title: 'Focus session finished',
+          ),
+        ]);
+        final cancels = h.alerts.cancellations;
+
+        await h.service.setAppForeground(true);
+        expect(h.alerts.cancellations, cancels + 1);
+
+        // Repeating the same state does nothing.
+        await h.service.setAppForeground(true);
+        expect(h.alerts.cancellations, cancels + 1);
+        expect(h.alerts.scheduled, hasLength(1));
+      },
+    );
+
+    test(
+      'going to the background schedules nothing for an idle, paused, or already due timer',
+      () async {
+        final h = createHarness(wireAlerts: true);
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        await h.service.setAppForeground(false);
+        expect(h.alerts.scheduled, isEmpty);
+        await h.service.setAppForeground(true);
+
+        await h.service.start();
+        h.clock.shift(const Duration(minutes: 5));
+        await h.service.pause();
+        await h.service.setAppForeground(false);
+        expect(h.alerts.scheduled, isEmpty);
+        await h.service.setAppForeground(true);
+
+        await h.service.resume();
+        h.clock.shift(const Duration(minutes: 30));
+        await h.service.setAppForeground(false);
+        expect(h.alerts.scheduled, isEmpty);
+      },
+    );
+
+    test(
+      'start and resume in the foreground schedule nothing; in the background they do',
+      () async {
+        final h = createHarness(wireAlerts: true);
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        await h.service.start();
+        await h.service.pause();
+        await h.service.resume();
+        await h.service.recheck();
+        expect(h.alerts.scheduled, isEmpty);
+
+        await h.service.pause();
+        await h.service.setAppForeground(false);
+        await h.service.resume();
+        expect(h.alerts.scheduled, hasLength(1));
       },
     );
 

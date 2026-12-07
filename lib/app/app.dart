@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:device_preview/device_preview.dart';
 import 'package:flutter/material.dart';
@@ -327,10 +328,17 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
       final focusService = getIt<FocusTimerService>();
       _lifecycle = AppLifecycleListener(
         onResume: () {
-          focusService.setAppForeground(true);
+          unawaited(focusService.setAppForeground(true));
           unawaited(focusService.recheck());
         },
-        onHide: () => focusService.setAppForeground(false),
+        onInactive: () => unawaited(focusService.setAppForeground(false)),
+        onHide: () => unawaited(focusService.setAppForeground(false)),
+        // A desktop window closed while in the foreground: schedule the end
+        // alert before the process exits.
+        onExitRequested: () async {
+          await focusService.setAppForeground(false);
+          return AppExitResponse.exit;
+        },
       );
       if (getIt.isRegistered<FocusClockPort>()) {
         _focusFloatingCubit = FocusFloatingTimerCubit(

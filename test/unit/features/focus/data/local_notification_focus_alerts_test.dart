@@ -110,12 +110,12 @@ void main() {
         );
         expect(exactCall.notificationDetails.android?.actions, isNull);
         expect(exactCall.notificationDetails.iOS?.presentAlert, isFalse);
-        expect(exactCall.notificationDetails.iOS?.presentSound, isFalse);
+        expect(exactCall.notificationDetails.iOS?.presentSound, isTrue);
         expect(exactCall.notificationDetails.iOS?.presentBadge, isFalse);
         expect(exactCall.notificationDetails.iOS?.presentBanner, isFalse);
         expect(exactCall.notificationDetails.iOS?.presentList, isFalse);
         expect(exactCall.notificationDetails.macOS?.presentAlert, isFalse);
-        expect(exactCall.notificationDetails.macOS?.presentSound, isFalse);
+        expect(exactCall.notificationDetails.macOS?.presentSound, isTrue);
         expect(exactCall.notificationDetails.macOS?.presentBadge, isFalse);
         expect(exactCall.notificationDetails.macOS?.presentBanner, isFalse);
         expect(exactCall.notificationDetails.macOS?.presentList, isFalse);
@@ -139,7 +139,7 @@ void main() {
     );
 
     test(
-      'non-Android zonedSchedule does not query Android exact alarm permission and keeps Darwin foreground presentation off',
+      'non-Android zonedSchedule does not query Android exact alarm permission and keeps Darwin foreground presentation off except sound',
       () async {
         final fakeClient = _FakeFocusNotificationsClient()
           ..canScheduleExact = true;
@@ -159,7 +159,7 @@ void main() {
         final call = fakeClient.scheduledCalls.single;
         expect(call.scheduledDate.location, tz.UTC);
         expect(call.notificationDetails.iOS?.presentAlert, isFalse);
-        expect(call.notificationDetails.iOS?.presentSound, isFalse);
+        expect(call.notificationDetails.iOS?.presentSound, isTrue);
         expect(call.notificationDetails.iOS?.presentBanner, isFalse);
         expect(call.notificationDetails.iOS?.presentList, isFalse);
 

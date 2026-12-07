@@ -433,10 +433,36 @@ final class FocusTimerService {
 
   bool _appForeground = true;
 
-  /// Tells the service whether the app is visible. A notification the OS
+  /// Tells the service whether the app is visible. The flag changes at once;
+  /// the returned future completes when the end alert has been adjusted.
+  ///
+  /// A timer end makes one sound: in the foreground the in-app chime only (no
+  /// end alert is scheduled, and a pending one is cancelled); in the
+  /// background the end alert only (scheduled here for a running timer, and at
+  /// start/resume while already in the background). A notification the OS
   /// shows at a live completion is dismissed only while in the foreground.
-  void setAppForeground(bool foreground) {
+  Future<void> setAppForeground(bool foreground) {
+    if (_appForeground == foreground) return Future<void>.value();
     _appForeground = foreground;
+    final gen = _generation;
+    return _enqueue(() async {
+      if (_disposed || gen != _generation || _appForeground != foreground) {
+        return;
+      }
+      if (foreground) {
+        await _cancelAlert();
+        return;
+      }
+      if (_current.loadStatus != FocusTimerLoadStatus.ready) return;
+      final timer = _current.timer;
+      final endsAt = timer.plannedEndUtc;
+      if (timer.status != FocusTimerStatus.running ||
+          endsAt == null ||
+          !endsAt.isAfter(_clock.nowUtc())) {
+        return;
+      }
+      await _scheduleAlert(timer);
+    });
   }
 
   Future<void> recheck() {
@@ -703,7 +729,7 @@ final class FocusTimerService {
       );
       if (isLive) {
         _emitEvent(FocusEvent.completed(outcome.xp, FocusMode.focus));
-        if (!_current.chimeMuted) _playChime();
+        if (_appForeground && !_current.chimeMuted) _playChime();
         if (_appForeground) await _dismissShownAlert();
       }
       return;
@@ -724,7 +750,7 @@ final class FocusTimerService {
     );
     if (isLive) {
       _emitEvent(FocusEvent.completed(0, endedMode));
-      if (!_current.chimeMuted) _playChime();
+      if (_appForeground && !_current.chimeMuted) _playChime();
       if (_appForeground) await _dismissShownAlert();
     }
   }
@@ -802,6 +828,9 @@ final class FocusTimerService {
     final titles = _alertTitles;
     final endsAt = timer.plannedEndUtc;
     if (alerts == null || titles == null || endsAt == null) return;
+    // In the foreground the chime is the only sound; the alert is scheduled
+    // when the app goes to the background (setAppForeground).
+    if (_appForeground) return;
     await _safeAlert(
       () => alerts.scheduleEnd(
         endsAtUtc: endsAt,

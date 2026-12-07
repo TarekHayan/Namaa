@@ -118,7 +118,7 @@ Below the timer, the user sees their completed focus sessions, newest first, eac
 - **FR-004**: Users MUST be able to start, pause, resume, reset and skip. They MUST also be able to add or remove one minute; the remaining time is limited to 1–180 minutes.
 - **FR-005**: The countdown MUST stay accurate when the app is backgrounded, the screen sleeps or the user moves to another tab or world. It is computed from the start time, not from elapsed frames.
 - **FR-006**: When focus completes, the timer MUST switch to a short break ready to start. When a break completes, it MUST switch to focus. The long break is chosen by the user.
-- **FR-007**: A short chime MUST play when a timer completes, unless the user muted it on the Focus page. The mute choice is kept on the device.
+- **FR-007**: A short chime MUST play when a timer completes, unless the user muted it on the Focus page. The mute choice is kept on the device. The chime plays only while the app is in the foreground; in the background the device notification (FR-021) is the only sound (owner decision, 2026-12-07).
 
 **Sessions, XP and sync**
 - **FR-008**: Only a focus timer that reaches zero MUST be recorded as a completed session. Breaks, resets, skips, abandoned and partial sessions are not recorded and earn nothing.
@@ -147,7 +147,7 @@ Below the timer, the user sees their completed focus sessions, newest first, eac
 
 **Completion alert**
 - **FR-021**: When a focus or break timer ends while the app is in the background or closed, the device MUST show a local notification («انتهت جلسة التركيز» / «انتهت الاستراحة»), at the planned end time.
-  - It is scheduled when the timer starts or resumes, and cancelled on pause, reset, skip, sign-out or account switch.
+  - It is scheduled only while the app is in the background (inactive, hidden or paused) and cancelled when the app comes to the foreground, so a timer end makes one sound: the in-app chime in the foreground, the notification with its sound in the background. It is also cancelled on pause, reset, skip, sign-out or account switch.
   - It applies only where the platform supports local notifications. The app asks for notification permission the first time a timer starts. If permission is refused, there is no notification and the timer still works.
   - This is limited to Focus. It does not build the general Notifications feature or its settings.
 
