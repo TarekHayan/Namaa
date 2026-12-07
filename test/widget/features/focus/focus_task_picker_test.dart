@@ -770,6 +770,56 @@ void main() {
     );
 
     testWidgets(
+      'SC-005: 1440 px in AR & EN opens a 480 px dialog with no overflow',
+      (tester) async {
+        final longTask = FocusTaskOption(
+          id: 'long',
+          title:
+              'A very long task title that wraps across multiple lines without overflowing on wide screens too',
+          scheduledDate: DateTime(2026, 12),
+          scheduledTime: DateTime(2026, 12, 1, 10),
+          doFirst: true,
+        );
+        for (final locale in const [Locale('ar'), Locale('en')]) {
+          final h = _FocusPickerHarness();
+          h.tasks.emit([longTask, taskTodayPlain, taskTomorrow]);
+          await h.signIn(tester);
+          final cubit = h.createCubit();
+          await h.pumpScreen(
+            tester,
+            cubit,
+            locale: locale,
+            size: const Size(1440, 900),
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+
+          await tester.ensureVisible(find.byKey(kFocusTaskFieldKey));
+          await tester.tap(find.byKey(kFocusTaskFieldKey));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.byKey(kFocusTaskPickerKey), findsOneWidget);
+          expect(find.byType(Dialog), findsOneWidget);
+          final panel = tester.getRect(
+            find.ancestor(
+              of: find.byKey(kFocusTaskPickerKey),
+              matching: find.byType(AppSheetPanel),
+            ),
+          );
+          expect(panel.width, 480);
+          expect(panel.height, lessThanOrEqualTo(900 * 0.8 + 0.01));
+          expect(panel.center.dx, closeTo(720, 1));
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          await tester.pumpWidget(const SizedBox.shrink());
+          unawaited(cubit.close());
+          unawaited(h.dispose());
+        }
+      },
+    );
+
+    testWidgets(
       '320 px wide at 200% text in AR & EN has no overflow and wraps picker titles',
       (tester) async {
         final longTask = FocusTaskOption(

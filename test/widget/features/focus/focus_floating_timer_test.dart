@@ -484,5 +484,37 @@ void main() {
         unawaited(h.dispose());
       },
     );
+
+    testWidgets(
+      'SC-005: renders at 1440 px in AR and EN with no overflow and LTR digits',
+      (tester) async {
+        final h = _FloatingHarness();
+        await h.signIn(tester);
+        await h.service.setFloatingTimer(true);
+        await h.service.start();
+        addTearDown(() => unawaited(h.dispose()));
+
+        for (final locale in const [Locale('ar'), Locale('en')]) {
+          await h.pumpPill(tester, locale: locale, size: const Size(1440, 900));
+          expect(tester.takeException(), isNull);
+          final pill = tester.getRect(find.byKey(kFocusFloatingTimerKey));
+          expect(pill.height, 48.0);
+          expect(pill.width, lessThan(220.0));
+          expect(pill.left, greaterThanOrEqualTo(0));
+          expect(pill.right, lessThanOrEqualTo(1440.0));
+          final dir = tester.widget<Directionality>(
+            find
+                .ancestor(
+                  of: find.text('25:00'),
+                  matching: find.byType(Directionality),
+                )
+                .first,
+          );
+          expect(dir.textDirection, TextDirection.ltr);
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+        unawaited(h.dispose());
+      },
+    );
   });
 }

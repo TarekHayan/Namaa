@@ -431,6 +431,14 @@ final class FocusTimerService {
     _publishView(_current.copyWith(chimeMuted: muted));
   });
 
+  bool _appForeground = true;
+
+  /// Tells the service whether the app is visible. A notification the OS
+  /// shows at a live completion is dismissed only while in the foreground.
+  void setAppForeground(bool foreground) {
+    _appForeground = foreground;
+  }
+
   Future<void> recheck() {
     final gen = _generation;
     return _enqueue(() async {
@@ -696,7 +704,7 @@ final class FocusTimerService {
       if (isLive) {
         _emitEvent(FocusEvent.completed(outcome.xp, FocusMode.focus));
         if (!_current.chimeMuted) _playChime();
-        await _dismissShownAlert();
+        if (_appForeground) await _dismissShownAlert();
       }
       return;
     }
@@ -717,7 +725,7 @@ final class FocusTimerService {
     if (isLive) {
       _emitEvent(FocusEvent.completed(0, endedMode));
       if (!_current.chimeMuted) _playChime();
-      await _dismissShownAlert();
+      if (_appForeground) await _dismissShownAlert();
     }
   }
 

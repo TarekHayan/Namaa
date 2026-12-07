@@ -2444,6 +2444,59 @@ void main() {
     );
 
     testWidgets(
+      'SC-005: AR & EN at 1440 px show stats and history beside the timer with no overflow',
+      (tester) async {
+        for (final locale in const [Locale('ar'), Locale('en')]) {
+          final h = _FocusHarness();
+          final repo = _FakeSessionRepository();
+          await h.signIn(tester);
+          final cubit = h.createCubit(sessions: repo);
+          await h.pumpScreen(
+            tester,
+            cubit,
+            locale: locale,
+            size: const Size(1440, 900),
+          );
+          repo.emitTotals(const FocusTotals(sessions: 2, minutes: 75, xp: 30));
+          repo.emitHistory([
+            makeEntry(
+              id: 's-1',
+              completedAtUtc: DateTime.utc(2026, 12, 1, 15, 50),
+              offsetMinutes: 120,
+              minutes: 50,
+              xp: 30,
+              taskId: 't-1',
+              taskTitle: 'A linked task title',
+            ),
+            makeEntry(
+              id: 's-2',
+              completedAtUtc: DateTime.utc(2026, 11, 17, 16, 10),
+              offsetMinutes: 120,
+              xp: 0,
+            ),
+          ]);
+          await tester.pump();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+
+          final timer = tester.getRect(find.byType(FocusTimerCard));
+          final stats = tester.getRect(find.byKey(kFocusStatsKey));
+          final history = tester.getRect(find.byKey(kFocusHistoryListKey));
+          expect(timer.width, closeTo(460.0, 0.5));
+          expect(timer.top, closeTo(stats.top, 0.5));
+          expect(history.top - stats.bottom, closeTo(24.0, 0.5));
+          expect(history.right, lessThanOrEqualTo(1440.01));
+          expect(history.left, greaterThanOrEqualTo(-0.01));
+
+          await tester.pumpWidget(const SizedBox.shrink());
+          unawaited(cubit.close());
+          unawaited(repo.close());
+          unawaited(h.dispose());
+        }
+      },
+    );
+
+    testWidgets(
       'AR & EN at 320 px wide with 200% text have no overflow in ready history, loading-more, error, and empty states',
       (tester) async {
         final entries = [

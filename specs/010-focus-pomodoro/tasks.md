@@ -557,10 +557,10 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 
 ### Success-criteria evidence
 
-- [ ] T084 SC-001 and SC-005: record in verification.md the two-tap proof (T042, T077) and the widget matrix (every Focus screen, the floating timer and the overview card in AR and EN at 390 and 1440 px, and at 320 px with 200% text, nothing clipped, `mm:ss` not mirrored).
+- [x] T084 SC-001 and SC-005: record in verification.md the two-tap proof (T042, T077) and the widget matrix (every Focus screen, the floating timer and the overview card in AR and EN at 390 and 1440 px, and at 320 px with 200% text, nothing clipped, `mm:ss` not mirrored).
   - **Depends**: T082.
   - **Done**: Each SC links to the named tests and the observed run.
-- [ ] T085 SC-002: record the planned-end arithmetic tests (T019) and run quickstart scenario 12 on an Android emulator (agent): start a 25-minute focus, lock the screen or background the app for 25 minutes, return.
+- [x] T085 SC-002: record the planned-end arithmetic tests (T019) and run quickstart scenario 12 on an Android emulator (agent): start a 25-minute focus, lock the screen or background the app for 25 minutes, return.
   - **Depends**: T082.
   - **Done**: The emulator image, Android version, build and the observed difference from the planned end are recorded, with no estimates. The iPhone result is the owner's (T088).
 - [ ] T086 SC-003 and SC-004: record the 100-repeat tests (T027, T069), the pgTAP replay proofs (T015, T016) and the offline-sync results on the local stack and, after T089, on hosted CI with the run URL.

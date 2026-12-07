@@ -802,6 +802,43 @@ void main() {
     }
 
     for (final locale in const [Locale('ar'), Locale('en')]) {
+      for (final size in const [Size(390, 844), Size(1440, 900)]) {
+        testWidgets('SC-005: Focus card renders without overflow at '
+            '${size.width.toInt()} px (${locale.languageCode})', (
+          tester,
+        ) async {
+          final harness = OverviewHarness();
+          harness.seed(
+            tasks: _week(),
+            habits: [overviewHabit('read', name: 'قراءة')],
+            map: _map,
+            focus: const OverviewFocus(
+              todaySessions: 3,
+              todayMinutes: 75,
+              live: OverviewFocusTimer.paused(
+                mode: OverviewFocusMode.shortBreak,
+                remaining: Duration(minutes: 4, seconds: 59),
+              ),
+            ),
+          );
+          await harness.pump(tester, locale: locale, size: size);
+          expect(tester.takeException(), isNull);
+          await tester.ensureVisible(find.byKey(kOverviewFocusCardKey));
+          final rect = tester.getRect(find.byKey(kOverviewFocusCardKey));
+          expect(rect.left, greaterThanOrEqualTo(-0.01));
+          expect(rect.right, lessThanOrEqualTo(size.width + 0.01));
+          expect(
+            find.descendant(
+              of: find.byKey(kOverviewFocusCardKey),
+              matching: find.textContaining('04:59'),
+            ),
+            findsOneWidget,
+          );
+        });
+      }
+    }
+
+    for (final locale in const [Locale('ar'), Locale('en')]) {
       for (final size in const [Size(320, 640), Size(768, 1024)]) {
         testWidgets('no overflow at ${size.width.toInt()} px with 200% text '
             '(${locale.languageCode})', (tester) async {

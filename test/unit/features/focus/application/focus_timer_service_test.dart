@@ -2832,6 +2832,40 @@ void main() {
     );
 
     test(
+      'dismissShown is skipped at live focus and break completions while the app is in the background',
+      () {
+        fakeAsync((async) {
+          final h = createHarness(async: async, wireAlerts: true);
+          h.session.emit(
+            const CloudSessionSnapshot(
+              status: CloudSessionStatus.signedIn,
+              accountId: 'owner-a',
+            ),
+          );
+          async.flushMicrotasks();
+
+          h.service.setAppForeground(false);
+          h.service.start();
+          async.elapse(const Duration(minutes: 25));
+          expect(h.alerts.dismissals, 0);
+
+          h.service.start();
+          async.elapse(const Duration(minutes: 5));
+          expect(h.alerts.dismissals, 0);
+
+          h.service.setAppForeground(true);
+          h.service.start();
+          async.elapse(const Duration(minutes: 25));
+          expect(h.alerts.dismissals, 1);
+
+          h.service.dispose();
+          h.session.close();
+          async.flushMicrotasks();
+        });
+      },
+    );
+
+    test(
       'alert port errors and slow permission prompts never break, delay, or reorder timer state changes',
       () {
         fakeAsync((async) {

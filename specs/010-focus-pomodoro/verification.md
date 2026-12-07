@@ -940,6 +940,309 @@ it from the dashboard, and the reviewer waited for `ACTIVE_HEALTHY`.
 The hosted Focus offline-sync entry runs in CI on the PR; its result and run
 URL are recorded with T091. T089 stays open until then.
 
+### T085 and T087 (agent Android part), device checks (2026-12-07)
+
+Environment: Android emulator AVD `Pixel_6` (`sdk_gphone64_x86_64`), Android
+14 (API 34), fingerprint
+`google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys`,
+English locale. Build: HEAD `61a41d3`, debug APK
+`build/app/outputs/flutter-apk/app-debug.apk` (local trial, no account), app id
+`com.example.namma_project`. Commands: `adb install -r`, `adb shell pm
+grant/revoke ... POST_NOTIFICATIONS`, `adb shell appops set ...
+SCHEDULE_EXACT_ALARM allow|deny`, `adb shell input tap/swipe/keyevent`,
+`adb shell dumpsys notification --noredact`, `adb shell dumpsys alarm`,
+`adb logcat -v epoch`. All times are the device clock (`adb shell date
++%s.%N`), no faked clock. "Planned end" is bracketed: start tap lies between
+the `date` before and after the tap, so planned end is a 0.2 s range; the
+scheduled alarm (`origWhen`) is the planned end truncated to a whole second.
+Focus length was set to 1 minute through the custom sheet (T099) for T087.
+
+#### T087 scenario 22 (permission granted), notification post time (`when` in dumpsys)
+
+| Exact-alarm permission | App process | Start tap bracket | Post time | Post minus planned end |
+|---|---|---|---|---|
+| allowed | alive in background (HOME) | 1796645317.283-317.500 | 377.019 | -0.26 to -0.48 s (alarm `origWhen` is the whole second 377.000) |
+| allowed | alive in background (HOME), first run | 1796645164.568-164.789 | enqueue seen in logcat at 224.274 | -0.30 to -0.52 s |
+| allowed | killed in background (`am kill`) | 1796646093.063-093.295 | 153.899 (alarm `origWhen` 153.000) | +0.60 to +0.84 s; notification stayed |
+| denied (inexact) | killed in background (`am kill`) | 1796645681.522-681.742 | 786.157 (alarm `origWhen` 741.000, `window=+44s259ms`) | +44.4 to +44.6 s; notification stayed |
+| denied (inexact) | alive in background (HOME) | 1796645472.044-472.346 | none observed in 73 s after the end | no notification, pending alarm gone |
+
+Finding to review (not fixed, no code changed): when the app process is still
+alive in the background (HOME or screen locked), the in-process end handler
+(`FocusTimerService._complete`, `isLive` within 5 s of the end) calls
+`_dismissShownAlert()` which cancels notification id 1001.
+- Exact permission: the OS posts the notification at the end, and it is
+  cancelled about 0.7 s later (logcat `No vibration for canceled notification`
+  at 377.738 against post 377.019); `dumpsys notification` shows none from then
+  on. The user sees it only as a brief heads-up.
+- Inexact permission: the cancel removes the still pending inexact alarm, so
+  no notification appears at all.
+- Same result with the screen locked (`KEYCODE_POWER`) in the 3-minute run
+  below: the notification was posted at 7390.27 and was absent from dumpsys
+  at 7430 before any interaction.
+- The notification persists only when the process is dead (`am kill`), which
+  is the case the alarm is for. SC-006 as worded ("shows within 5 s of the
+  end") is met only in that case; the inexact path is 44 s late.
+- Also: the alarm time is truncated to a whole second, so with the process
+  alive the post can come up to 1 s before the planned end.
+
+#### T087 scenario 23 (POST_NOTIFICATIONS revoked)
+
+`pm revoke ... POST_NOTIFICATIONS` (dumpsys: `granted=false`), 1-minute focus
+started 1796646206.75-206.97, app sent to HOME. At 1796646287 the timer had
+completed and moved to the short break, the session was in the history
+(`Today 14:24`, 1 min, +5 points), no in-app error was shown, notifications
+for the app: 0. Observed pass.
+
+#### T087 scenario 24 (permission granted again)
+
+Pending alarm checked in `dumpsys alarm` and notifications after waiting past
+the planned end:
+- Pause 5 s after start (start 1796646334.30): the alarm was cancelled at
+  pause (`Reason=alarm_cancelled`), still paused at 1796646419.7 (25 s past
+  the planned end), notifications 0.
+- Reset while running (start 1796646446.07): pending alarm 1 to 0, idle timer,
+  check at 1796646530.6, notifications 0, no pending alarm.
+- Skip while running (start 1796646538.71): pending alarm 1 to 0, moved to the
+  short break, check at 1796646619.1, notifications 0, no pending alarm; the
+  session count stayed unchanged (no record from pause, reset or skip).
+Observed pass.
+
+#### T087 status
+
+Android part done as above. Still pending (cannot be done here): the hosted
+macOS job schedules without error (display not claimed) and Linux shows the
+in-process notification only while the app runs (T091/T089 hosted run). Nothing
+is claimed for iPhone or Windows display (T088). T087 stays unticked.
+
+#### T085 (SC-002), planned-end arithmetic and scenario 12
+
+- Unit tests (T019): `flutter test
+  test/unit/features/focus/domain/focus_timer_test.dart` ended with `00:00 +32:
+  All tests passed!` (32 tests, among them start sets `plannedEndUtc`, pause
+  and resume shift `plannedEndUtc`, `remainingAt`/`progressAt`/`isDue` across a
+  25-minute sleep, and a time-zone change does not change remaining time).
+- Full 25-minute run: NOT completed. A 25/5 focus was started at
+  1796646662.18-662.38 (alarm `origWhen` 14:56:02, planned end 1796648162.0)
+  and the screen was locked with `KEYCODE_POWER`. By the product owner's
+  instruction the wait was cut short at about 7 minutes. After waking the
+  device the timer showed 00:16 and the history recorded the session as
+  "8 min" at 14:39, with the alarm moved to 14:39:02: 17 minutes had been
+  taken off the length. The cause was not found; it happened after my own
+  `input swipe` gestures on the Focus page at wake (no `-1 min` tap was
+  issued on purpose), so it may be a test artifact or a real nudge fault.
+  It was not reproduced. This run is not evidence for SC-002.
+- Substitute, shortened lock run (not the 25-minute scenario): custom focus 3
+  minutes, started 1796647210.39-210.60 (alarm `origWhen` 14:43:10 =
+  1796647390.000), screen locked with `KEYCODE_POWER`, no input until
+  1796647430. After waking, the history showed the session once
+  ("3 min", `Today 14:43`, +5 points), no second record, and the timer had
+  moved to the break. The record time is shown to the minute only, so the
+  difference from the planned end is not measurable below 1 minute from the
+  history; the notification post (7390.27) shows the end was handled at the
+  planned end while locked.
+- T085 stays unticked (the 25-minute scenario was not observed).
+
+#### Re-check after the dismiss fix (2026-12-07)
+
+Build: HEAD `61a41d3` plus the uncommitted dismiss fix, debug APK installed on
+`Pixel_6` (Android 14), exact-alarm appop `allow`, POST_NOTIFICATIONS granted,
+custom focus 1 minute.
+
+- **22a (exact alarm allowed, HOME), observed:** notification posted with
+  `when=1796648696265`, which is 0.37 to 0.99 s before the bracketed planned
+  end (1796648696.64 to 697.25). It was still present at +10 s and +59 s, and
+  no cancel was logged. Pass (the 0.4 to 1 s early post comes from the alarm
+  time being truncated to a whole second, as noted above).
+- **Earlier interrupted attempt (invalid, discarded):** another app on the
+  emulator (`com.onair.partners.stg`) woke the emulator and took the foreground
+  during a run. That run was discarded and nothing from it is recorded.
+- **Foreground at the start of this second pass:** `com.onair.partners.stg`
+  was on top. With the owner's approval our app was brought over it once
+  (`adb shell monkey -p com.example.namma_project -c
+  android.intent.category.LAUNCHER 1`). No input was sent to the OnAir app.
+  Every tap was preceded by a foreground check (`topResumedActivity` was
+  `com.example.namma_project`). Setting the exact-alarm appop to `deny` killed
+  our process and the OnAir app took the foreground again, so our app was
+  launched once more with the same monkey command (same approval, no input
+  to OnAir). `allow` did not kill it.
+- **22b (exact alarm allowed, screen locked with KEYCODE_POWER), observed:**
+  1 minute focus started by a tap bracketed by device time 1796651714.60 and
+  1796651715.42 (so planned end 1796651774.60 to 775.42); screen locked at
+  1796651718 (`mWakefulness=Dozing`, then `Asleep`). At 1796651801 the
+  notification `focus_timer_end` (id 1001, title "Focus session finished") was
+  posted with `when=1796651775098`, inside the planned-end bracket (delta 0 to
+  +0.5 s), and still present at 1796651807. `logcat -d | grep -i cancel` showed
+  no cancel for our notification. Pass.
+- **22c (exact alarm denied, HOME), observed:** `appops set
+  com.example.namma_project SCHEDULE_EXACT_ALARM deny`, 1 minute focus started
+  at device time 1796651900.81 to 901.22 (planned end 1796651960.81 to
+  961.22), HOME pressed at 1796651903. Notification `when=1796651966621`
+  (`mCreationTimeMs=1796651966633`), that is +5.4 to +5.8 s after the planned
+  end (inexact alarm). It was still present at 1796652387 (about 7 minutes
+  after the end) and no cancel was logged for it. My polling script's grep
+  window missed the `when=` line, so the exact time between the end and
+  1796652376 was not sampled; the post time above is the notification's own
+  `when` and creation time. Pass. The appop was set back to `allow` afterwards
+  (`appops get` shows `allow`).
+- **22d (app in the foreground at the end), observed:** with the old
+  notification still listed when the app was opened (1 record), a new 1
+  minute focus was started at 1796652416.51 to 416.87 (planned end
+  1796652476.51 to 476.87), app kept in front (checked at each poll). Polled
+  every 10 s from 1796652427 to 1796652502: 0 notification records of our
+  app at every poll, including 25 s after the end, and the screen showed
+  Short break 10:00. No notification was shown at the end. Pass. (The earlier
+  record disappeared by the first poll, 10 s after the new start; I did not
+  sample the exact moment it was removed.)
+- **T085 (25 minute run): INVALID, not recorded as a pass.** 25/5 preset
+  selected (screenshot showed 25:00), focus started by a tap bracketed by
+  1796652519.14 and 519.51 (planned end 1796654019.14 to 019.51), screen
+  locked with KEYCODE_POWER at 1796652523 (`mWakefulness=Asleep`), then no
+  input was sent. Before waking, `dumpsys power` at 1796654112 showed
+  `mWakefulness=Awake` with `mLastWakeTime` 1433418 ms earlier, that is about
+  1796652679, and logcat shows `Waking up ... reason=WAKE_REASON_WAKE_KEY,
+  details=android.policy:KEY` at 16:11:19, about 156 s after the lock. I did
+  not send that key. Per the safety rule the run is invalid, because the
+  screen was on and the app was in front at the planned end. The state seen
+  afterwards (not evidence for SC-002): our app in front, Short break 05:00,
+  no notification of our app. T085 stays unticked; re-run with nothing else
+  touching the emulator.
+- **T085 second attempt (later the same day): INVALID again, not a pass.**
+  25/5 preset, Focus mode showed 25:00; start tap bracketed by device times
+  1796654341.083 and 341.165 (planned end about 1796655841.1). Locked with
+  KEYCODE_POWER (logcat: `Going to sleep due to power_button` at 16:39:03),
+  then no input from me. Logcat (cleared just before the lock) shows
+  `Waking up ... reason=WAKE_REASON_WAKE_KEY, details=android.policy:KEY`,
+  uid=1000, at 16:39:56, about 53 s after the lock and long before the planned
+  end; I did not send that key. `mWakefulness=Awake` afterwards, so the screen
+  was on at the planned end. The pre-wake checks were also late: they ran at
+  device time 1796655934 (about 93 s after the planned end), and a second
+  look at 1796659681 showed the screen still awake. State seen afterwards (not
+  evidence for SC-002): our app in front, Short break 05:00, Start button. The
+  history entry and the focus notification `when` were not checked, because
+  the run was already invalid. T085 stays unticked. The same unexplained
+  key wake occurred in both attempts after a lock, so the cause needs
+  investigating before another attempt (for example whether the emulator's
+  host-side or a coordinator tool sends a key).
+- **T085 third attempt, dedicated headless emulator (2026-12-07): run was
+  clean and passed (history read afterwards, see below). T085 ticked.**
+  - Device: new AVD `Namaa_T085` (`system-images;android-34;google_apis;x86_64`,
+    pixel_6), started with `emulator -avd Namaa_T085 -no-window -no-audio
+    -no-boot-anim -no-snapshot -port 5560`, addressed only as
+    `emulator-5560`. `Pixel_6` / emulator-5554 untouched. Debug APK installed
+    with `adb -s emulator-5560 install -r`, `pm grant ... POST_NOTIFICATIONS`,
+    `appops set ... SCHEDULE_EXACT_ALARM allow`.
+  - 25/5 preset selected, `Focus · 25 minutes left`. `logcat -c`, then the
+    Start tap bracketed by device times 1796660114.636 and 1796660115.521
+    (after the tap the screen showed `Focus · 24 minutes left`). Locked with
+    `KEYCODE_POWER` at 1796660131.830 (`mWakefulness=Dozing`, then `Asleep`).
+    Planned end = tap + 1500 s, so 1796661614.6 to 1796661615.5.
+  - No input sent after the lock until the wake. Checks (`logcat -d | grep -iE
+    "WAKE_REASON|wakeUp"` and `dumpsys power | grep mWakefulness=`) at device
+    times 1796660348, 588, 829, 1070, 1310, 1551 and 1699: `mWakefulness=Asleep`
+    at every one, and no WAKE_REASON or wakeUp line in logcat at 1796661702
+    (0 lines). No interference observed.
+  - `dumpsys notification --noredact` at device time 1796661702 (about 87 s
+    after the planned end, screen still Asleep): one record of our app,
+    id=1001, channel `focus_timer_end`, title "Focus session finished",
+    `when=1796661615040` ms. Against the planned-end window
+    (1796661614.6 to 615.5 s) the delta is 0 s within the 0.885 s tap
+    bracket (the exact start instant inside the bracket was not observed).
+  - Woke with `KEYCODE_WAKEUP` then `KEYCODE_MENU` at 1796661705.7 to 707.7:
+    `mWakefulness=Awake`, our app in front, timer `Short break · 5 minutes
+    left` (05:00, Start button, 25/5 still selected).
+  - History: the list is below the fold on the phone layout and swipe was
+    not allowed, so after the wake I changed the display only
+    (`wm density 200` and `wm size 1600x2560`, no input to the timer) to get
+    the wide layout, waited 4 s and ran `uiautomator dump`. It showed "All
+    time" stats `1 sessions`, `25 focus minutes`, `15 Focus points`, and
+    under "Completed sessions" exactly one entry: `25 min, No task, Today ·
+    18:40, +15 points`. Device clock for the planned end: `date -d
+    @1796661615` gave 18:40:15, so the entry matches the planned end at the
+    minute precision the UI shows (seconds not shown). No duplicate: one
+    entry and a count of 1. Display restored with `wm size reset` and `wm
+    density reset` (`wm size` then reported Physical size 1080x2400).
+    Emulator stopped with `adb -s emulator-5560 emu kill`; AVD kept.
+  - Result: T085 observed in full with no interference and passed.
+
+## T084 and T086 evidence (2026-12-07)
+
+Recorded by an agent on Windows 10, Flutter 3.41.8. Only what was observed or
+already recorded above is claimed. No hosted run exists yet.
+
+### Run now (2026-12-07)
+
+| Command | Result |
+|---|---|
+| `flutter test test/unit/features/focus/application/complete_focus_session_test.dart test/widget/features/focus test/widget/features/achieve_overview` | exit 0, "All tests passed!" (tail: `+107`; the count shown is the last progress line of the Focus widget group) |
+
+The integration suites (Windows) were not rerun in this pass. Their results
+below are the ones recorded in "T099 checks" above (2026-12-07).
+
+### SC-001: two taps (T042, T077)
+
+- `integration_test/focus_localized_route_test.dart`: «إنجاز» then the
+  «التركيز» tab then Start gives a running 25:00 countdown, 5 variants (AR
+  phone, AR phone with keyboard, EN phone, AR wide, EN wide with keyboard);
+  overview card then Focus then Start, 4 variants; signed-out gate AR and EN.
+  Recorded run: 11 passed, `-d windows`, 2026-12-07 (T099 checks).
+- `integration_test/focus_flow_test.dart` (quickstart 17 and 18): 6 passed,
+  `-d windows`, 2026-12-07 (T099 checks).
+- Not observed here: Android or iOS runs of these suites (they run in CI on
+  the PR, T091).
+
+### SC-005: widget matrix (observed now, `flutter test`, 0 exceptions)
+
+| Surface | Test (file) | Covered | Not covered |
+|---|---|---|---|
+| Focus screen, all states incl. long break | `no overflow in AR & EN at 320, 390, 1024, 1440 (100% & 200%) ...` (focus_screen_test.dart) | AR and EN, 320/390/1024/1440, 100% and 200% | none |
+| Focus screen, 180-minute `3:00:00` | `... fits at 320 px with 200% text in AR & EN ...` | AR, EN, 320 at 200% | none |
+| History and statistics | `AR & EN at 320 px wide with 200% text have no overflow ...`; `uses one column at 390 px and two columns at 1024 px` | AR, EN, 320 at 200%, 390, 1024; 1440 via `SC-005: AR & EN at 1440 px show stats and history beside the timer with no overflow` (focus_screen_test.dart) | none |
+| Task picker | `320 px wide at 200% text in AR & EN ...`; sheet at 390, dialog at 1024 | AR, EN, 320 at 200%, 390, 1024; 1440 via `SC-005: 1440 px in AR & EN opens a 480 px dialog with no overflow` (focus_task_picker_test.dart) | none |
+| Custom lengths sheet | sizes 1440x900 (1.0), 320x640 and 320x568 (2.0), AR and EN | 390 (844 high), 1440, 320 at 200%, AR and EN (the existing loop in focus_custom_lengths_sheet_test.dart already ran 390x844; the earlier report missed it) | none |
+| Floating timer | `clamps text scale ... without overflow at 320 px 200%`; default size 390x844 | 320 at 200% (AR, EN), 390; 1440 AR and EN via `SC-005: renders at 1440 px in AR and EN with no overflow and LTR digits` (focus_floating_timer_test.dart) | none |
+| Overview card | `no overflow at 320 / 768 px with 200% text (ar, en)`; one test at 1280x900 | 320 at 200%, 768, 1280; 390 and 1440 AR and EN via `SC-005: Focus card renders without overflow at <390|1440> px (ar|en)` (overview_screen_test.dart) | none |
+| `mm:ss` not mirrored | LTR direction asserted on the running digits in focus_localized_route_test.dart (line 231, AR) and in focus_floating_timer_test.dart (line 305); sheet fields LTR | yes | none found |
+
+Gaps closed 2026-12-07 with widget tests only (no `lib/` change): floating
+timer 1440, overview card 390 and 1440, history 1440, task picker 1440. The
+custom sheet at 390 px was already covered. Observed run, 2026-12-07:
+`dart format --output=none --set-exit-if-changed lib test integration_test`
+clean, `flutter analyze` no issues, `flutter test test/widget/features/focus
+test/widget/features/achieve_overview` -> All tests passed (+104). Every
+SC-005 cell is now backed by a named test; SC-005 is evidenced.
+
+### SC-003: 100 repeats (T027, T069, T015, T016)
+
+- T027: `test/unit/features/focus/application/complete_focus_session_test.dart`,
+  `100 repeated and concurrent calls record once and keep first op ID`.
+  Passed in the run above.
+- T069 (scenario 4, 100 outbox replays of one session, plus a lost
+  acknowledgement with a restart and owner B's isolation):
+  `integration_test/focus_offline_sync_test.dart` against the local stack,
+  exit 0, Windows, recorded 2026-12-03 (Phase 6 checks) and again 2026-12-06
+  (T082 local gate). Not rerun now.
+- T015 and T016 (pgTAP replay, conflict and XP proofs): `supabase test db
+  --local`, 31 files, 519 tests, PASS, recorded 2026-12-03 (Phase 2) and
+  2026-12-06 (T082, after `supabase db reset --local`). The four Focus files
+  hold 101 of the 519 tests. Not rerun now: Docker Desktop was not running
+  (`supabase status` could not reach the Docker API), so no new pgTAP run was
+  made. Nothing touched staging or production.
+
+### SC-004: offline sessions on the other device (T069)
+
+- `focus_offline_sync_test.dart` on the local stack: device B shows A's two
+  offline sessions after one sync, no duplicates; with 90 XP earned offline on
+  each device on one day, both stores show the same 12 sessions and 120 XP for
+  the day (recorded 2026-12-03, rerun 2026-12-06: exit 0, 1 passed). Run twice
+  in a row without a reset on 2026-12-03: both passed.
+
+### Hosted part
+
+Pending until T089 and the PR run: the hosted `focus-offline-sync` entry has
+no run URL yet. T086 stays unticked until the run URL and SHA are recorded
+here.
+
 ## Phase 7b: custom lengths (FR-024, 2026-12-07)
 
 The owner asked for the lengths to be set directly, not only by ±1 minute,

@@ -326,7 +326,11 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
     if (getIt.isRegistered<FocusTimerService>()) {
       final focusService = getIt<FocusTimerService>();
       _lifecycle = AppLifecycleListener(
-        onResume: () => unawaited(focusService.recheck()),
+        onResume: () {
+          focusService.setAppForeground(true);
+          unawaited(focusService.recheck());
+        },
+        onHide: () => focusService.setAppForeground(false),
       );
       if (getIt.isRegistered<FocusClockPort>()) {
         _focusFloatingCubit = FocusFloatingTimerCubit(
