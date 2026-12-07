@@ -65,11 +65,10 @@ final class FocusState {
 
   /// Whether [preset] chip is enabled at [now].
   ///
-  /// Built-in presets are enabled whenever preset selection is enabled;
-  /// `custom` cannot be chosen directly and is only enabled while active.
+  /// Every preset, including `custom` (which opens the lengths sheet), is
+  /// enabled whenever preset selection is enabled.
   bool canChoosePreset(FocusPreset preset, DateTime now) =>
-      canSelectPreset(now) &&
-      (preset.lengths != null || timer.preset == preset);
+      canSelectPreset(now);
 
   /// Whether opening the task picker / linking a task is enabled at [now].
   bool canLinkTask(DateTime now) => _controlsEnabled(now);

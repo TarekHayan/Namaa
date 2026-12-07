@@ -2938,18 +2938,6 @@ abstract class FoundationLocalizations {
   /// **'Monthly goal · 4,250 / 8,000'**
   String get dashboardFinanceDetail;
 
-  /// No description provided for @dashboardFocus.
-  ///
-  /// In en, this message translates to:
-  /// **'Focus time'**
-  String get dashboardFocus;
-
-  /// No description provided for @dashboardFocusDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Two sessions planned · 50 min'**
-  String get dashboardFocusDetail;
-
   /// No description provided for @dashboardEncryptedBadge.
   ///
   /// In en, this message translates to:
@@ -3207,24 +3195,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Focus & Spiritual Routine'**
   String get dashboardFocusSectionTitle;
-
-  /// No description provided for @dashboardFocusPomodoroTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Suggested Focus Session'**
-  String get dashboardFocusPomodoroTitle;
-
-  /// No description provided for @dashboardFocusPomodoroDuration.
-  ///
-  /// In en, this message translates to:
-  /// **'Duration: 25 minutes'**
-  String get dashboardFocusPomodoroDuration;
-
-  /// No description provided for @dashboardFocusStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Start session'**
-  String get dashboardFocusStart;
 
   /// No description provided for @dashboardFocusCompletedToday.
   ///
@@ -3489,12 +3459,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Prayer'**
   String get dashboardComingSoonPrayerTitle;
-
-  /// No description provided for @dashboardComingSoonFocusTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Focus'**
-  String get dashboardComingSoonFocusTitle;
 
   /// No description provided for @dashboardComingSoonQuranTitle.
   ///
@@ -5943,6 +5907,66 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'{mode} · paused, {time} left. Open Focus'**
   String focusFloatingSemanticsPaused(String mode, String time);
+
+  /// No description provided for @focusCustomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom lengths'**
+  String get focusCustomTitle;
+
+  /// No description provided for @focusCustomLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose each mode’s length in minutes.'**
+  String get focusCustomLead;
+
+  /// No description provided for @focusCustomUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get focusCustomUnit;
+
+  /// No description provided for @focusCustomRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from 1 to 180'**
+  String get focusCustomRangeError;
+
+  /// No description provided for @focusCustomStopNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The current timer will stop when you save.'**
+  String get focusCustomStopNote;
+
+  /// No description provided for @focusCustomSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get focusCustomSave;
+
+  /// No description provided for @focusCustomCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get focusCustomCancel;
+
+  /// No description provided for @focusCustomMinus.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtract one minute · {mode}'**
+  String focusCustomMinus(String mode);
+
+  /// No description provided for @focusCustomPlus.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one minute · {mode}'**
+  String focusCustomPlus(String mode);
+
+  /// No description provided for @focusCustomFieldSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode}, {minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String focusCustomFieldSemantics(String mode, int minutes);
 
   /// No description provided for @overviewFocusNone.
   ///

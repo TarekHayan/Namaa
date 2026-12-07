@@ -271,19 +271,6 @@ class TodayTimelineSection extends StatelessWidget {
       }
     }
 
-    // 4. Focus Block (Sample, current)
-    list.add(
-      _TimelineItemModel(
-        title: copy.dashboardFocusPomodoroTitle,
-        time: '10:00',
-        detail: '${DashboardPreviewData.standard.focusMinutes.value ?? 50} min',
-        status: _TimelineStatus.current,
-        sortMinute: 10 * 60,
-        isSample: true,
-        feature: DashboardPreviewFeature.focus,
-      ),
-    );
-
     // 5. Real untimed tasks (if any)
     if (agenda != null) {
       for (final task in agenda!.untimed.take(2)) {

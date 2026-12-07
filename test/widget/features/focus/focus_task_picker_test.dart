@@ -857,6 +857,9 @@ void main() {
       await tester.pump();
       expect(Focus.of(preset50Child).hasFocus, isTrue);
 
+      // The custom chip is enabled now, so it comes between 50/10 and the task.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       final taskField = find.byKey(kFocusTaskFieldKey).evaluate().first;

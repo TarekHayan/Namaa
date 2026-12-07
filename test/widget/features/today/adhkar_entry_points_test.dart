@@ -83,21 +83,21 @@ void main() {
       await tester.pumpWidget(
         app(PrayerTrackHub(onPrayer: () {}, onAdhkar: () => opened++)),
       );
-      await tester.tap(find.byKey(const Key('prayer_track_3')));
+      await tester.tap(find.byKey(const Key('prayer_track_2')));
       await tester.pump();
       expect(opened, 1);
       final adhkar = tester.widget<ListTile>(
-        find.byKey(const Key('prayer_track_3')),
+        find.byKey(const Key('prayer_track_2')),
       );
       expect(adhkar.subtitle, isNull);
       expect((adhkar.trailing! as Icon).icon, Icons.chevron_right);
-      for (final locked in const [1, 2, 4]) {
+      for (final locked in const [1, 3]) {
         expect(
           tester
               .widget<ListTile>(find.byKey(Key('prayer_track_$locked')))
               .onTap,
           isNull,
-          reason: 'Focus, Quran and Qiyam stay coming soon',
+          reason: 'Quran and Qiyam stay coming soon',
         );
       }
     });
@@ -106,7 +106,7 @@ void main() {
       phone(tester);
       await tester.pumpWidget(app(PrayerTrackHub(onPrayer: () {})));
       final adhkar = tester.widget<ListTile>(
-        find.byKey(const Key('prayer_track_3')),
+        find.byKey(const Key('prayer_track_2')),
       );
       expect(adhkar.onTap, isNull);
       expect(adhkar.subtitle, isNotNull);

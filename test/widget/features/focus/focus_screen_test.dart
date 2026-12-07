@@ -1168,7 +1168,7 @@ void main() {
     );
 
     testWidgets(
-      'presets show 25/5, 50/10, and custom (disabled when unselected, selected with check after nudge)',
+      'presets show 25/5, 50/10, and custom (enabled and opens the sheet when unselected, selected with check after nudge)',
       (tester) async {
         final h = _FocusHarness();
         await h.signIn(tester);
@@ -1209,22 +1209,20 @@ void main() {
             findsNothing,
           );
 
-          final customDisabledSem = tester.getSemantics(
+          final customIdleSem = tester.getSemantics(
             find.byKey(kFocusPresetCustomKey),
           );
-          expect(customDisabledSem.flagsCollection.isEnabled, Tristate.isFalse);
-          expect(
-            customDisabledSem.flagsCollection.isSelected,
-            Tristate.isFalse,
-          );
+          expect(customIdleSem.flagsCollection.isEnabled, Tristate.isTrue);
+          expect(customIdleSem.flagsCollection.isSelected, Tristate.isFalse);
 
-          // Tapping unselected Custom does nothing.
-          await tester.tap(
-            find.byKey(kFocusPresetCustomKey),
-            warnIfMissed: false,
-          );
-          await tester.pump();
-          await tester.pump();
+          // Tapping unselected Custom opens the lengths sheet and changes nothing.
+          await tester.tap(find.byKey(kFocusPresetCustomKey));
+          await tester.pumpAndSettle();
+          expect(find.byKey(kFocusCustomSheetKey), findsOneWidget);
+          expect(cubit.state.timer.preset, FocusPreset.p25x5);
+          await tester.tap(find.byKey(kFocusCustomCancelKey));
+          await tester.pumpAndSettle();
+          expect(find.byKey(kFocusCustomSheetKey), findsNothing);
           expect(cubit.state.timer.preset, FocusPreset.p25x5);
 
           // Choose 50/10 -> 50:00, check moves to 50/10.
@@ -1259,19 +1257,18 @@ void main() {
           );
           expect(customSelectedSem.flagsCollection.isSelected, Tristate.isTrue);
 
-          // Choosing 25/5 drops custom lengths and returns to 25:00; Custom disabled again.
+          // Choosing 25/5 drops custom lengths and returns to 25:00; Custom is
+          // unselected but still enabled.
           await tester.tap(find.byKey(kFocusPreset25Key));
           await tester.pump();
           await tester.pump();
           expect(cubit.state.timer.preset, FocusPreset.p25x5);
           expect(find.text('25:00'), findsOneWidget);
-          expect(
-            tester
-                .getSemantics(find.byKey(kFocusPresetCustomKey))
-                .flagsCollection
-                .isEnabled,
-            Tristate.isFalse,
-          );
+          final customAfter = tester
+              .getSemantics(find.byKey(kFocusPresetCustomKey))
+              .flagsCollection;
+          expect(customAfter.isEnabled, Tristate.isTrue);
+          expect(customAfter.isSelected, Tristate.isFalse);
         } finally {
           semantics.dispose();
         }

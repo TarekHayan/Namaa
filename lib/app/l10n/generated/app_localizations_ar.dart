@@ -1626,12 +1626,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get dashboardFinanceDetail => 'هدف الشهر · ٤٬٢٥٠ / ٨٬٠٠٠';
 
   @override
-  String get dashboardFocus => 'وقت التركيز';
-
-  @override
-  String get dashboardFocusDetail => 'جلستان مخططتان · ٥٠ دقيقة';
-
-  @override
   String get dashboardEncryptedBadge => 'محفوظ محلياً ومشفّر';
 
   @override
@@ -1765,15 +1759,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get dashboardFocusSectionTitle => 'جلسات التركيز والأوراد الروحية';
-
-  @override
-  String get dashboardFocusPomodoroTitle => 'جلسة تركيز مقترحة';
-
-  @override
-  String get dashboardFocusPomodoroDuration => 'المدة: ٢٥ دقيقة';
-
-  @override
-  String get dashboardFocusStart => 'بدء الجلسة';
 
   @override
   String get dashboardFocusCompletedToday => '٥٠ دقيقة منجزة اليوم';
@@ -1910,9 +1895,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get dashboardComingSoonPrayerTitle => 'مواقيت الصلاة';
-
-  @override
-  String get dashboardComingSoonFocusTitle => 'التركيز';
 
   @override
   String get dashboardComingSoonQuranTitle => 'القرآن';
@@ -3428,6 +3410,52 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   @override
   String focusFloatingSemanticsPaused(String mode, String time) {
     return '$mode · متوقف مؤقتًا، $time متبقية. افتح التركيز';
+  }
+
+  @override
+  String get focusCustomTitle => 'مدد مخصصة';
+
+  @override
+  String get focusCustomLead => 'اختر مدة كل وضع بالدقائق.';
+
+  @override
+  String get focusCustomUnit => 'دقيقة';
+
+  @override
+  String get focusCustomRangeError => 'أدخل رقمًا من 1 إلى 180';
+
+  @override
+  String get focusCustomStopNote => 'سيتوقف المؤقت الحالي عند الحفظ.';
+
+  @override
+  String get focusCustomSave => 'حفظ';
+
+  @override
+  String get focusCustomCancel => 'إلغاء';
+
+  @override
+  String focusCustomMinus(String mode) {
+    return 'إنقاص دقيقة · $mode';
+  }
+
+  @override
+  String focusCustomPlus(String mode) {
+    return 'إضافة دقيقة · $mode';
+  }
+
+  @override
+  String focusCustomFieldSemantics(String mode, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      many: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+      zero: '$minutes دقيقة',
+    );
+    return '$mode، $_temp0';
   }
 
   @override

@@ -312,6 +312,28 @@ final class FocusTimer {
     );
   }
 
+  /// Applies user-chosen [lengths] as [FocusPreset.custom] and stops to idle at
+  /// the full length of the current mode, dropping any session ID while keeping
+  /// the task link. Returns `this` when already idle with the same custom
+  /// lengths.
+  FocusTimer setCustomLengths(FocusLengths lengths) {
+    if (preset == FocusPreset.custom &&
+        status == FocusTimerStatus.idle &&
+        this.lengths == lengths) {
+      return this;
+    }
+    return FocusTimer(
+      mode: mode,
+      preset: FocusPreset.custom,
+      lengths: lengths,
+      status: FocusTimerStatus.idle,
+      plannedEndUtc: null,
+      remaining: _fullLengthFor(mode, lengths),
+      sessionId: null,
+      taskLink: taskLink,
+    );
+  }
+
   /// Stops the timer to [FocusTimerStatus.idle] at the full length of the
   /// current mode and drops any session ID. Returns `this` when already idle.
   FocusTimer reset() {

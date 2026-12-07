@@ -26,7 +26,7 @@ Sections, in the prototype's order (final arrangement from the canvas):
    - **Linked task** title under the timer when one is linked (one line, ellipsized, direction from the text).
    - **Controls:** −1 min, start / pause / resume (the primary button), +1 min, reset, skip. ±1 is disabled at its limit (research R8); reset is disabled when idle.
    - **Chime toggle** (sound on / muted), remembered on the device.
-2. **Presets.** «25/5» and «50/10» chips; «مخصص» shows as selected after a nudge. Choosing a preset while a timer runs or is paused stops it like reset.
+2. **Presets.** «25/5» and «50/10» chips; «مخصص» shows as selected after a nudge or a saved custom-lengths sheet. Choosing a preset while a timer runs or is paused stops it like reset. Tapping «مخصص» (enabled whenever the presets are) opens the custom-lengths sheet (FR-024, below).
 3. **Task link.** A field showing the linked task or «بدون مهمة»; it opens a picker (bottom sheet on phone, dialog on desktop) listing «بدون مهمة» and the open tasks only (AS3.1). An empty state in the picker when there are no open tasks. Changing the link never changes the timer.
    - **Picker rows** (canvas, owner decision 2026-12-02): the title and, under it, a meta line in caption size. The meta is the time («10:00») for a task scheduled today with a time, «اليوم» for today without a time, «غدًا» for tomorrow, and the Tasks day format for any other day; « · افعل أولاً» is added for a task in that quadrant. «بدون مهمة» has no meta line. In the picker, titles wrap (at 200% text too); only the line under the timer stays one line.
 4. **Floating timer option.** A switch «عرض المؤقت فوق الصفحات» (default off), remembered on the device (FR-023).
@@ -41,6 +41,18 @@ States:
 - **Permission refused**: no message beyond the OS's own; the timer works the same (FR-021).
 
 Layout: one column on phone; on desktop (≥ 1024 px) the timer card and the history sit in two columns, with the readable-width caps of the other «إنجاز» pages. RTL and LTR from ARB strings; 320 px with 200% text and nothing clipped (SC-005).
+
+## Custom-lengths sheet (`FocusCustomLengthsSheet`, FR-024)
+
+Layout and copy follow the approved boards `FocusCustom` (states and behavior notes) and `FocusCustomSheet` (the component), owner-approved 2026-12-07 on the same canvas. The sheet is the task picker's sheet: a bottom sheet on the phone, a 480 px centered dialog from tablet width. Its two open assumptions are adopted: the range error shows at once for 0 or above 180, and for an empty field only when the field loses focus; «مخصص» stays selected after Save even when the values equal a preset.
+- Close, Cancel, the scrim and Escape close it with no change and no confirmation; focus starts on the first field, is trapped in the sheet and returns to the «مخصص» chip on close. Order: close → (− field +) per row → Save → Cancel.
+- At 320 px with 200% text each row wraps: the value on a full line, − and + side by side at 56 px under it; the title and buttons stay fixed and the body scrolls.
+- Semantics: the field's name is «{mode}، {n} دقيقة» with Arabic number agreement (دقيقة واحدة، دقيقتان، 3 دقائق، 11 دقيقة); ± carry the mode name («إنقاص دقيقة · تركيز»); the error is an alert and the field is marked invalid.
+- An `AppSheet` with three rows: focus, short break, long break. Each row: the label, a whole-minutes field (digits only, LTR) and −/+ buttons; 1–180; filled with the current lengths.
+- An empty value, 0 or more than 180 shows an error line under that row and disables Save.
+- While a timer runs or is paused, a note above the buttons says the current timer will stop.
+- Save calls `setCustomLengths` and closes; Cancel and the scrim close with no change.
+- Keys: `kFocusCustomSheetKey`, `kFocusCustomFocusFieldKey`, `kFocusCustomShortFieldKey`, `kFocusCustomLongFieldKey`, `kFocusCustomSaveKey`, `kFocusCustomCancelKey`.
 
 ## Floating timer (`FocusFloatingTimer`)
 
@@ -102,6 +114,12 @@ Replaces the «قريبًا» card (FR-022):
 | focusSemanticsRemaining (plural) | متبقٍ {n} دقيقة | {n} minutes left |
 | focusSemanticsUnderMinute | متبقٍ أقل من دقيقة | Less than a minute left |
 | focusAnnounceStarted / Paused / Resumed / ModeChanged | بدأ المؤقت / توقف المؤقت مؤقتًا / استُؤنف المؤقت / الوضع: {mode} | Timer started / Timer paused / Timer resumed / Mode: {mode} |
+| focusCustomTitle / focusCustomLead | مدد مخصصة / اختر مدة كل وضع بالدقائق. | Custom lengths / Choose each mode's length in minutes. |
+| focusCustomUnit / focusCustomRangeError | دقيقة / أدخل رقمًا من 1 إلى 180 | min / Enter a number from 1 to 180 |
+| focusCustomStopNote | سيتوقف المؤقت الحالي عند الحفظ. | The current timer will stop when you save. |
+| focusCustomSave / focusCustomCancel | حفظ / إلغاء | Save / Cancel |
+| focusCustomMinus / focusCustomPlus | إنقاص دقيقة · {mode} / إضافة دقيقة · {mode} | Subtract one minute · {mode} / Add one minute · {mode} |
+| focusCustomFieldSemantics (plural) | {mode}، {n} دقيقة (one: دقيقة واحدة, two: دقيقتان, few: {n} دقائق) | {mode}, {n} minutes (one: 1 minute) |
 | focusFloatingTimerHint | يبقى مؤقت صغير ظاهرًا في زاوية الصفحة أثناء الجلسة. | A small timer stays in the page corner during a session. |
 | focusFloatingSemantics / focusFloatingSemanticsPaused | {mode} · {time} متبقية. افتح التركيز / {mode} · متوقف مؤقتًا، {time} متبقية. افتح التركيز | {mode} · {time} left. Open Focus / {mode} · paused, {time} left. Open Focus |
 | overviewFocus | التركيز | Focus |

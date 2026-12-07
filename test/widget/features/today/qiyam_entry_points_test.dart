@@ -102,28 +102,28 @@ void main() {
   });
 
   group('Track hub tile', () {
-    testWidgets('the Qiyam tile is active when wired; Focus and Quran stay '
+    testWidgets('the Qiyam tile is active when wired; Quran stay '
         'locked', (tester) async {
       phone(tester);
       var opened = 0;
       await tester.pumpWidget(
         app(PrayerTrackHub(onPrayer: () {}, onQiyam: () => opened++)),
       );
-      await tester.tap(find.byKey(const Key('prayer_track_4')));
+      await tester.tap(find.byKey(const Key('prayer_track_3')));
       await tester.pump();
       expect(opened, 1);
       final qiyam = tester.widget<ListTile>(
-        find.byKey(const Key('prayer_track_4')),
+        find.byKey(const Key('prayer_track_3')),
       );
       expect(qiyam.subtitle, isNull);
       expect((qiyam.trailing! as Icon).icon, Icons.chevron_right);
-      for (final locked in const [1, 2, 3]) {
+      for (final locked in const [1, 2]) {
         expect(
           tester
               .widget<ListTile>(find.byKey(Key('prayer_track_$locked')))
               .onTap,
           isNull,
-          reason: 'Focus, Quran and (unwired) Adhkar stay coming soon',
+          reason: 'Quran and (unwired) Adhkar stay coming soon',
         );
       }
     });
@@ -132,7 +132,7 @@ void main() {
       phone(tester);
       await tester.pumpWidget(app(PrayerTrackHub(onPrayer: () {})));
       final qiyam = tester.widget<ListTile>(
-        find.byKey(const Key('prayer_track_4')),
+        find.byKey(const Key('prayer_track_3')),
       );
       expect(qiyam.onTap, isNull);
       expect(qiyam.subtitle, isNotNull);

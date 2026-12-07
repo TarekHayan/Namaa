@@ -296,6 +296,9 @@ final class FocusTimerService {
     return _applyControl((timer, _) => timer.selectPreset(preset));
   }
 
+  Future<void> setCustomLengths(FocusLengths lengths) =>
+      _applyControl((timer, _) => timer.setCustomLengths(lengths));
+
   Future<void> nudge(int deltaMinutes) {
     if (deltaMinutes != 1 && deltaMinutes != -1) {
       throw ArgumentError.value(

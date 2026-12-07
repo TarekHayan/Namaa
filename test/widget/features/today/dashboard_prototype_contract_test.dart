@@ -218,7 +218,6 @@ void main() {
     expect(find.byKey(const Key('dashboard_group_habits')), findsNothing);
     expect(find.byKey(const Key('dashboard_group_explore')), findsNothing);
     expect(find.text('Prayer'), findsWidgets);
-    expect(find.text('Focus'), findsWidgets);
     expect(find.text('Quran'), findsWidgets);
     expect(find.text('Adhkar'), findsWidgets);
     expect(find.text('Qiyam'), findsWidgets);

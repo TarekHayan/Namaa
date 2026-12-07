@@ -131,8 +131,8 @@ void main() {
         ),
       );
       // Until the first value the tiles stay active, without subtitles.
+      expect(find.byKey(const Key('prayer_track_subtitle_2')), findsNothing);
       expect(find.byKey(const Key('prayer_track_subtitle_3')), findsNothing);
-      expect(find.byKey(const Key('prayer_track_subtitle_4')), findsNothing);
       controller.add(reference());
       await tester.pump();
       await tester.pump();
@@ -231,23 +231,23 @@ void main() {
       );
       await tester.pump();
       await tester.pump();
+      expect(find.byKey(const Key('prayer_track_subtitle_2')), findsNothing);
       expect(find.byKey(const Key('prayer_track_subtitle_3')), findsNothing);
-      expect(find.byKey(const Key('prayer_track_subtitle_4')), findsNothing);
       controller.add(reference(adhkarLoadFailed: true, qiyamLoadFailed: true));
       await tester.pump();
       await tester.pump();
+      expect(find.byKey(const Key('prayer_track_subtitle_2')), findsNothing);
       expect(find.byKey(const Key('prayer_track_subtitle_3')), findsNothing);
-      expect(find.byKey(const Key('prayer_track_subtitle_4')), findsNothing);
       controller.addError(StateError('offline'));
       await tester.pump();
       await tester.pump();
-      expect(find.byKey(const Key('prayer_track_subtitle_3')), findsNothing);
+      expect(find.byKey(const Key('prayer_track_subtitle_2')), findsNothing);
+      await tester.tap(find.byKey(const Key('prayer_track_2')));
       await tester.tap(find.byKey(const Key('prayer_track_3')));
-      await tester.tap(find.byKey(const Key('prayer_track_4')));
       expect(opened, 2);
     });
 
-    testWidgets('Quran and Focus stay coming soon and never get a live '
+    testWidgets('Quran stays coming soon and never gets a live '
         'subtitle', (tester) async {
       phone(tester);
       await tester.pumpWidget(
@@ -264,7 +264,7 @@ void main() {
       final copy = FoundationLocalizations.of(
         tester.element(find.byType(PrayerTrackHub)),
       );
-      for (final index in [1, 2]) {
+      for (final index in [1]) {
         expect(
           find.descendant(
             of: find.byKey(Key('prayer_track_$index')),
@@ -425,7 +425,7 @@ void main() {
       expect(find.text('0/0'), findsNothing);
     });
 
-    testWidgets('Quran and Focus keep their sample label', (tester) async {
+    testWidgets('Quran keeps its sample label', (tester) async {
       await pumpHero(tester, TodaySection.available(reference()));
       final copy = FoundationLocalizations.of(
         tester.element(find.byType(TodayProgressHero)),
@@ -437,7 +437,6 @@ void main() {
         ).evaluate().length,
         1,
       );
-      expect(find.text('50m'), findsOneWidget);
     });
 
     testWidgets('the Home dashboard shows the live values in Arabic and '
@@ -527,13 +526,13 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
-    testWidgets('the Pomodoro block and the quote keep their sample label '
+    testWidgets('the quote keeps its sample label '
         'while the Adhkar rows carry none', (tester) async {
       await pumpCard(tester, TodaySection.available(reference()));
       final copy = FoundationLocalizations.of(
         tester.element(find.byType(TodayFocusReflectionCard)),
       );
-      expect(find.text(copy.dashboardSampleBadge), findsNWidgets(2));
+      expect(find.text(copy.dashboardSampleBadge), findsOneWidget);
     });
 
     testWidgets('without a source the rows show their label alone', (

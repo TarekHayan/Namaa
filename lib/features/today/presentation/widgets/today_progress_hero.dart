@@ -137,7 +137,6 @@ class TodayProgressHero extends StatelessWidget {
         : (maxWidth < 320 || textScale >= 1.3 ? 2 : 3);
     final gap = 8.0;
     final width = (maxWidth - (columns - 1) * gap) / columns;
-    final preview = pres.preview;
     final prayer = state.prayer?.value;
     final prayerValue =
         prayer?.reportsAvailable == true && prayer?.completedCount != null
@@ -194,17 +193,7 @@ class TodayProgressHero extends StatelessWidget {
           semanticsLabel: '${adhkar.title}: ${adhkar.value}',
           onTap: onOpenAdhkar,
         ),
-        // 5. Focus (Sample)
-        _metricTile(
-          width: width,
-          title: copy.dashboardFocus,
-          value: '${preview.focusMinutes.value ?? 50}m',
-          isHighlight: false,
-          semanticsLabel:
-              '${copy.dashboardSampleValue}: ${copy.dashboardFocus} ${preview.focusMinutes.value ?? 50}m',
-          sampleLabel: copy.dashboardSampleBadge,
-        ),
-        // 6. Qiyam (live: tonight's answer, as the screen shows)
+        // 5. Qiyam (live: tonight's answer, as the screen shows)
         _metricTile(
           width: width,
           title: copy.dashboardAdhkarQiyam,

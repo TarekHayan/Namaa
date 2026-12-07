@@ -731,8 +731,6 @@
   "dashboardQuranDetail": "7 of 20 pages this week",
   "dashboardFinance": "Personal finances",
   "dashboardFinanceDetail": "Monthly goal · 4,250 / 8,000",
-  "dashboardFocus": "Focus time",
-  "dashboardFocusDetail": "Two sessions planned · 50 min",
   "dashboardEncryptedBadge": "Locally saved & encrypted",
   "dashboardProductiveDay": "Balanced & productive day",
   "dashboardLevelBadge": "Lv.{level} • {xp} XP",
@@ -782,9 +780,6 @@
   "dashboardFinanceAddExpense": "- Expense",
   "dashboardFinanceAddSaving": "Savings",
   "dashboardFocusSectionTitle": "Focus & Spiritual Routine",
-  "dashboardFocusPomodoroTitle": "Suggested Focus Session",
-  "dashboardFocusPomodoroDuration": "Duration: 25 minutes",
-  "dashboardFocusStart": "Start session",
   "dashboardFocusCompletedToday": "50 min completed today",
   "dashboardAdhkarTitle": "Daily Adhkar & Sunan",
   "dashboardAdhkarMorning": "Morning Adhkar",
@@ -839,7 +834,6 @@
   "dashboardHijriDhuAlQidah": "Dhu al-Qidah",
   "dashboardHijriDhuAlHijjah": "Dhu al-Hijjah",
   "dashboardComingSoonPrayerTitle": "Prayer",
-  "dashboardComingSoonFocusTitle": "Focus",
   "dashboardComingSoonQuranTitle": "Quran",
   "dashboardComingSoonAdhkarTitle": "Adhkar",
   "dashboardComingSoonQiyamTitle": "Qiyam",
@@ -1392,6 +1386,25 @@
   "focusFloatingSemanticsPaused": "{mode} · paused, {time} left. Open Focus",
   "@focusFloatingSemanticsPaused": {
     "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "focusCustomTitle": "Custom lengths",
+  "focusCustomLead": "Choose each mode’s length in minutes.",
+  "focusCustomUnit": "min",
+  "focusCustomRangeError": "Enter a number from 1 to 180",
+  "focusCustomStopNote": "The current timer will stop when you save.",
+  "focusCustomSave": "Save",
+  "focusCustomCancel": "Cancel",
+  "focusCustomMinus": "Subtract one minute · {mode}",
+  "@focusCustomMinus": {
+    "placeholders": {"mode": {"type": "String"}}
+  },
+  "focusCustomPlus": "Add one minute · {mode}",
+  "@focusCustomPlus": {
+    "placeholders": {"mode": {"type": "String"}}
+  },
+  "focusCustomFieldSemantics": "{mode}, {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@focusCustomFieldSemantics": {
+    "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
   },
   "overviewFocusNone": "No focus sessions today",
   "overviewFocusToday": "{sessions, plural, =1{1 session} other{{sessions} sessions}} · {minutes, plural, =1{1 minute} other{{minutes} minutes}} today",

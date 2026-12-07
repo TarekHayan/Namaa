@@ -834,6 +834,161 @@ line by line and ran `flutter gen-l10n` before the batches that use them.
   Not watched on a device.
 - Scenario 22 is recorded per target in T087 and T088.
 
+## Phase 8: polish, verification and handoff (2026-12-06 to 2026-12-07)
+
+agy's quota is exhausted, so under the owner's model-roles rule of 2026-12-06
+the reviewer (Opus) planned and reviewed, `implementer` subagents
+(Sonnet) wrote T078, T079 and T080 to T081 in parallel, and the reviewer ran
+every check below.
+
+### T078: Focus removed from Home (D5)
+
+- Removed: the Focus hub (today_quick_hubs.dart), the Focus entry of the track
+  hub (prayer_track_hub.dart, with `_open` and `_subtitle` re-indexed so
+  Adhkar and Qiyam keep their actions and live subtitles; Quran stays
+  «قريبًا»), the timeline's sample Focus block, the Pomodoro sample in
+  `TodayFocusReflectionCard`, the hero's sample Focus tile, the Focus preview
+  metric and `focusMinutes`, `DashboardMetricUnit.minutes`,
+  `DashboardPreviewFeature.focus` and its route mapping in lib/app/app.dart.
+- ARB keys removed from both files: `dashboardFocus`, `dashboardFocusDetail`,
+  `dashboardFocusPomodoroTitle`, `dashboardFocusPomodoroDuration`,
+  `dashboardFocusStart`, `dashboardComingSoonFocusTitle`.
+- Tests updated: dashboard_navigation, adhkar_entry_points,
+  qiyam_entry_points, adhkar_qiyam_live_values, dashboard_prototype_contract
+  and prayer_track_hub.
+- Left for the owner: `dashboardFocusSectionTitle` («جلسات التركيز والأوراد
+  الروحية») still heads the Home routine card, which now shows Adhkar and
+  Qiyam only; and the sample prayer timeline picks «ركعات» or "rakahs" by
+  testing `dashboardFocusCompletedToday`, which never contains «ركعات», so
+  Arabic shows "rakahs" (a bug from before 010).
+- **Owner decision (2026-12-07):** 010 changes only Focus; other sections are
+  not edited. Both items above stay as they are.
+
+### T079: architecture
+
+test/architecture/focus_boundaries_test.dart checks the four rules of T079,
+with a negative-control test that feeds the checker a synthetic violation of
+each rule (every banned package in domain and application, Tasks data and
+presentation, Focus data and presentation from another feature, Prayer by
+package and relative import) and asserts it is flagged, plus the allowed cases.
+No real violation in lib/.
+
+### T080 and T081: CI registration
+
+The three Focus files joined the Android `tasks` suite and the iOS `tasks`
+group (`focus-flow`, `focus-offline-sync`, `focus-localized-route`; `focus-*`
+in the suite pattern; `focus-offline-sync` gets the Prayer sync's
+non-production staging treatment and 600 s allowance), the Linux, Windows and
+macOS lists of foundation-ci.yml (the hosted Focus sync on non-production
+staging, as Prayer's), and `specs/010-focus-pomodoro/**` the PR paths. The
+tests in test_mobile_runners.py and test_ios_groups_and_pub_get.py cover each
+entry once per platform, the hosted treatment, and that the production ref is
+absent. The `tasks` group's existing counts moved from 4 to 7 files.
+
+### T082: local gate (reviewer, Windows 10, Flutter 3.41.8)
+
+| Command | Result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed lib test integration_test` | exit 0, 837 files, 0 changed |
+| `flutter analyze` | exit 0, "No issues found!" |
+| `flutter test` (2026-12-06 21:58 to 22:12 UTC) | exit 0, 2383 passed, 1 skipped |
+| `python -m unittest discover -s .github/scripts/tests -p "test_*.py"` | exit 0, "Ran 71 tests", OK |
+| `supabase start -x mailpit && supabase test db` | first run: 518 of 519 passed; `my_adhkar_conflict_integrity_test.sql` test 21 counts every `xp_awards` row and found 119 left by earlier local sync runs. After `supabase db reset --local`: exit 0, 31 files, 519 tests, PASS |
+| `flutter test integration_test/focus_offline_sync_test.dart -d windows` (local stack key) | exit 0, 1 passed |
+| `flutter test integration_test/focus_flow_test.dart -d windows` | exit 0, 5 passed |
+| `flutter test integration_test/focus_localized_route_test.dart -d windows` | exit 0, 11 passed (2026-12-06 23:30 UTC) |
+
+- **Fixed at its cause:** both UI integration files expected the running
+  countdown to read 25:00 or 24:5x right after Start. On a busy machine the
+  first, cold test took 39 s and the check failed with the timer correctly
+  running. The check now accepts 20:00 to 25:00, so it still proves a running
+  25-minute timer with LTR digits.
+- **Two runs stalled:** twice the route test stopped printing at a keyboard
+  desktop variant (every wait in the test is bounded, so no frame was being
+  produced) while the owner was using the machine; the reviewer stopped the
+  test app it had launched and reran. The clean run above passed all 11.
+- The full `flutter test` and the Python tests ran before the countdown edit;
+  that edit touches only the two integration files, which were rerun.
+
+### T083: dependencies and manifests (against 4c2e36a, before 010)
+
+- Packages: only `flutter_local_notifications` 22.3.3 (BSD-3-Clause) and
+  `audioplayers` 6.7.1 (MIT), pinned (D1). The constitution's technology list
+  names `just_audio`; the owner chose `audioplayers`.
+- Android permissions: only `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` and
+  `SCHEDULE_EXACT_ALARM`; no `USE_EXACT_ALARM`. The plugin's two receivers are
+  `exported="false"`.
+- Assets: only `assets/sounds/focus_chime.wav`.
+- Secrets: `client_secret_scan_test.dart` passes inside `flutter test`.
+
+### T089: migration 0018 on staging (2026-12-06)
+
+The owner approved pushing 0018 to staging in this conversation. The linked
+project is `namaa_satging` (`qfjwybbmqhpxxikubhuh`); the production project
+(`Namaa Project`) was not touched. Staging had auto-paused; the owner restored
+it from the dashboard, and the reviewer waited for `ACTIVE_HEALTHY`.
+
+1. **Before.** `supabase migration list --linked`: 0001 to 0017 applied
+   remotely; 0018 local only.
+2. **Dry run.** `supabase db push --linked --dry-run` listed only
+   `0018_focus_sessions.sql`, with no seeds and no roles.
+3. **Push** (2026-12-06 23:47 UTC). `supabase db push --linked` applied
+   `0018_focus_sessions.sql`.
+4. **After.** `supabase migration list --linked` shows 0018 both locally and
+   remotely.
+
+The hosted Focus offline-sync entry runs in CI on the PR; its result and run
+URL are recorded with T091. T089 stays open until then.
+
+## Phase 7b: custom lengths (FR-024, 2026-12-07)
+
+The owner asked for the lengths to be set directly, not only by ±1 minute,
+and added it to 010 before closing. The spec (FR-024, a 2026-12-07
+clarification, acceptance scenario 2a, an edge case), quickstart scenario 25,
+both contracts and tasks T093 to T099 were updated first.
+
+- **T093, design:** the owner ran the reviewer's prompt in Claude Design and
+  approved boards `FocusCustom` and `FocusCustomSheet` on the Focus canvas.
+  The designer's two open assumptions were adopted (the range error shows at
+  once for 0 or above 180, and for an empty field on blur; «مخصص» stays
+  selected after Save even when the values equal a preset).
+- **T094 and T095** (implementer): `FocusTimer.setCustomLengths` and
+  `FocusTimerService.setCustomLengths`, a control like `selectPreset`. The
+  tests cover idle, running and paused, the task link, skip, mode change and
+  completions with custom lengths, the end timer and alert cancelled, no save
+  for an unchanged value, and a restore keeping the lengths. Custom lengths
+  already persisted with the timer state; the data layer did not change.
+- **T096 and T097** (implementer): the sheet
+  (focus_custom_lengths_sheet.dart) on the task picker's shell, the Cubit
+  action, «مخصص» enabled whenever the presets are, and ten ARB keys added line
+  by line (`focusCustom*`).
+- **Review fixes:** at 320 px with 200% text the stop note overflowed the
+  fixed footer; it moved into the scrolling body above the buttons, as on the
+  board, and the tests run at 320×640 and 320×568. The disabled Save used the
+  shared button's disabled look (dark on dark); it now uses the board's fill
+  and label (`surfaceTertiary`, `textSecondary`) through a Focus-local widget,
+  without touching the shared button.
+- **Look:** the reviewer compared renders with the boards (AR idle, error and
+  running at 390 px, EN at 390 px, the 1440 px dialog, 320 px with 200% text at
+  the top and bottom). They match after the two fixes. The × keeps the task
+  picker's label «إغلاق».
+- **T098:** scenario 25 in focus_flow_test.dart: Cancel changes nothing, Save
+  is disabled for 0 and 181, 90 / 15 / 30 saved gives `1:30:00` (the shared
+  countdown shows h:mm:ss from an hour up), then 15:00 and 30:00 for the
+  breaks.
+
+### T099 checks (reviewer, 2026-12-07, Windows 10, Flutter 3.41.8)
+
+| Command | Result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed lib test integration_test` | exit 0, 839 files, 0 changed |
+| `flutter analyze` | exit 0, "No issues found!" |
+| `flutter test test/unit/features/focus test/widget/features/focus test/unit/app test/widget/app test/architecture test/unit/features/achieve_overview test/widget/features/achieve_overview` | exit 0, 840 passed |
+| `flutter test integration_test/focus_flow_test.dart -d windows` | exit 0, 6 passed (with scenario 25) |
+| `flutter test integration_test/focus_localized_route_test.dart -d windows` | exit 0, 11 passed |
+
+The full `flutter test` runs again on the PR gate (T091).
+
 ## Success criteria
 
 ### SC-001 — Pending

@@ -17,8 +17,8 @@ const Key kFocusPreset25Key = Key('focus_preset_25');
 const Key kFocusPreset50Key = Key('focus_preset_50');
 const Key kFocusPresetCustomKey = Key('focus_preset_custom');
 
-/// Session-settings preset group (`25/5`, `50/10`, and `custom` shown selected
-/// after a nudge and disabled otherwise) below the timer card.
+/// Session-settings preset group (`25/5`, `50/10`, and `custom`, which opens
+/// the custom-lengths sheet) below the timer card.
 class FocusPresets extends StatelessWidget {
   const FocusPresets({
     super.key,
@@ -26,6 +26,7 @@ class FocusPresets extends StatelessWidget {
     required this.strings,
     required this.nowUtc,
     required this.onSelectPreset,
+    required this.onOpenCustom,
     this.embedded = false,
   });
 
@@ -33,6 +34,9 @@ class FocusPresets extends StatelessWidget {
   final FocusStrings strings;
   final DateTime Function() nowUtc;
   final ValueChanged<FocusPreset> onSelectPreset;
+
+  /// Opens the custom-lengths sheet; the custom chip calls it.
+  final VoidCallback onOpenCustom;
   final bool embedded;
 
   Widget _buildWithNow(BuildContext context, DateTime now) {
@@ -54,7 +58,9 @@ class FocusPresets extends StatelessWidget {
         radioGroup: true,
         textDirection: textDirection,
         onSelected: enabled
-            ? (preset.lengths != null ? () => onSelectPreset(preset) : () {})
+            ? (preset.lengths != null
+                  ? () => onSelectPreset(preset)
+                  : onOpenCustom)
             : null,
       );
     }

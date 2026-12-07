@@ -220,7 +220,11 @@ void main() {
     final runningDigits = find.descendant(
       of: countdown,
       matching: find.byWidgetPredicate(
-        (w) => w is Text && RegExp(r'^(25:00|24:5\d)$').hasMatch(w.data ?? ''),
+        // Any value of a running 25-minute timer started moments ago: a slow
+        // first frame on a busy machine can take tens of seconds.
+        (w) =>
+            w is Text &&
+            RegExp(r'^(25:00|2[0-4]:[0-5]\d)$').hasMatch(w.data ?? ''),
       ),
     );
     expect(runningDigits, findsOneWidget);

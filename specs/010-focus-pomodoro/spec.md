@@ -12,6 +12,10 @@
 
 ## Clarifications
 
+### Session 2026-12-07
+
+- Q: How does the user set a length other than 25/5, 50/10 or a ±1-minute nudge? → A: Tapping «مخصص» opens a sheet to set the three lengths directly, 1–180 minutes each (FR-024). Added to 010 before closing, by the owner.
+
 ### Session 2026-11-24
 
 - Q: How much Focus XP can be earned per local day? → A: 120 XP (about 8 sessions of 25 minutes).
@@ -50,6 +54,7 @@ The user can switch between focus, short break and long break. They can pick the
 
 1. **Given** the 25/5 preset, **Then** focus is 25 minutes, the short break 5 and the long break 15. **Given** the 50/10 preset, **Then** focus is 50, the short break 10 and the long break 20.
 2. **Given** any mode, **When** the user taps +1 or −1 minute, **Then** the remaining time changes by one minute and stays between 1 and 180 minutes, and the preset becomes custom.
+2a. **Given** the Focus page, **When** the user taps «مخصص», enters focus 90, short break 15 and long break 30 and saves, **Then** the preset is custom, the timer stops at the full length of the current mode with the new lengths, and the next focus, short break and long break use 90, 15 and 30 minutes (FR-024).
 3. **Given** a running or paused timer, **When** the user resets, **Then** the timer stops at the full length of the current mode and nothing is recorded.
 4. **Given** a focus timer, **When** the user skips, **Then** the timer stops, moves to a short break and records nothing. Skipping a break moves to focus.
 5. **Given** a break completes, **Then** the timer moves to focus, and no session or XP is recorded for the break.
@@ -97,7 +102,7 @@ Below the timer, the user sees their completed focus sessions, newest first, eac
 - **Two devices run sessions at the same time.** Each device's completed sessions are recorded separately, and the history merges both without duplicates.
 - **Account switch or sign-out during a session.** The running session stops without recording. Recorded sessions stay in their own account.
 - **A completion is processed twice** (a crash right after completion, or a sync retry). There is still one session and one XP award.
-- **Extreme lengths.** Custom lengths are limited to 1–180 minutes.
+- **Extreme lengths.** Custom lengths are limited to 1–180 minutes. In the custom-lengths sheet an empty value, 0 or a value above 180 shows an error under the field and Save stays disabled (FR-024).
 - **The daily XP cap is reached.** Further sessions that day are still recorded, with 0 XP. The cap resets on the next local day.
 - **Notification permission refused or not supported.** The timer and recording work the same; there is just no alert while the app is away.
 - **Arabic and English, phone and desktop.** Digits and the countdown read correctly in RTL and LTR at every width.
@@ -159,6 +164,10 @@ Below the timer, the user sees their completed focus sessions, newest first, eac
   - It hides on the Focus page itself and on full-screen pages (the adhkar reader, the map editor).
   - It never covers the navigation or a page's main action.
   - When the option is off, a running session is visible only on the Focus page and the overview card (FR-022).
+- **FR-024**: The user MUST be able to set the three lengths directly (owner, 2026-12-07).
+  - Tapping «مخصص» opens a sheet with the focus, short-break and long-break lengths in whole minutes, each 1–180, filled with the current lengths. Each can be typed or changed with −/+ buttons.
+  - Save applies them as the custom preset and, like choosing a preset, stops a running or paused timer at the full length of the current mode, recording nothing. While a timer runs or is paused, the sheet says so before Save. Cancel changes nothing.
+  - The custom lengths are kept on the device with the timer state, like the presets. The ±1-minute nudges (FR-004) stay as they are.
 
 ### Key Entities
 

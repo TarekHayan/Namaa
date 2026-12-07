@@ -86,6 +86,7 @@ Implemented by `LocalNotificationFocusAlerts` (`flutter_local_notifications`, pe
 FocusTimer.initial()                                   // focus, p25_5, idle 25:00
 start(now, sessionId?) / pause(now) / resume(now)
 reset() / skip() / selectMode(mode) / selectPreset(preset)
+setCustomLengths(lengths)   // FR-024: preset custom, stops to idle at the full length of the current mode, keeps the task link; unchanged when already custom with equal lengths and idle
 nudge(delta: +1|-1, now) -> FocusTimer?                // null when not allowed
 linkTask(FocusTaskLink?)
 completeAt(plannedEnd) -> (FocusTimer next, FocusCompletion? focusCompletion)
@@ -104,6 +105,7 @@ FocusTimerView get current
 Future<void> start() / pause() / resume() / reset() / skip()
 Future<void> nudge(int deltaMinutes)
 Future<void> selectMode(FocusMode) / selectPreset(FocusPreset)
+Future<void> setCustomLengths(FocusLengths)   // FR-024, a control like selectPreset
 Future<void> linkTask(FocusTaskOption?)
 Future<void> setChimeMuted(bool) / setFloatingTimer(bool)
 Stream<FocusEvent> get events           // completed(xp, mode), modeChanged(mode, minutes), permissionDenied, saveFailed
@@ -112,7 +114,7 @@ Stream<FocusEvent> get events           // completed(xp, mode), modeChanged(mode
 `FocusTimerView`: the `FocusTimer` value, the owner, `chimeMuted`, `floatingTimer`, `lengths` and `canNudgeUp(now)` / `canNudgeDown(now)`. The nudge checks take the current instant: for a running timer the remaining time changes as time passes, and the view is emitted on transitions only, so the page asks again on each countdown tick.
 
 - **Task link** (`linkTask`). It never changes the timer. Linking the task that is already linked (same ID and title) saves and emits nothing. On a running timer that is already due it completes the run first, as the controls do, then links on the next state. The page disables the field at 00:00 and after a failed save.
-- **Controls** (`reset`, `skip`, `selectMode`, `selectPreset`, `nudge`). A control that changes nothing (the same value, or a refused nudge) saves and emits nothing. A control on a running timer that is already due is not applied: the run is completed first, as `pause()` does, because a focus that reached zero is always recorded (FR-008). The page disables these controls at 00:00 and after a failed save, as the canvas does. A nudge while running re-arms the end timer; the others cancel it. Only an applied `selectMode` or `skip` that changes the mode sends `modeChanged`, which the page announces («تم اختيار الاستراحة القصيرة، 5 دقائق»); completions, restores and the other controls never send it.
+- **Controls** (`reset`, `skip`, `selectMode`, `selectPreset`, `setCustomLengths`, `nudge`). A control that changes nothing (the same value, or a refused nudge) saves and emits nothing. A control on a running timer that is already due is not applied: the run is completed first, as `pause()` does, because a focus that reached zero is always recorded (FR-008). The page disables these controls at 00:00 and after a failed save, as the canvas does. A nudge while running re-arms the end timer; the others cancel it. Only an applied `selectMode` or `skip` that changes the mode sends `modeChanged`, which the page announces («تم اختيار الاستراحة القصيرة، 5 دقائق»); completions, restores and the other controls never send it.
 
 Behavior:
 - **Owner scope.** It observes `CloudSessionPort.observeSession()` (or the preview owner). On an owner change it cancels the alert, clears the stored state, drops any running session without recording, and restores the new owner's stored state (normally none). Results from an earlier owner generation are discarded, as in the Qiyam Cubit.

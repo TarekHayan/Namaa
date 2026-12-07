@@ -164,7 +164,7 @@ void main() {
             .getTopLeft(find.byKey(const ValueKey('today_timeline_task_late')))
             .dy,
         greaterThan(
-          tester.getTopLeft(find.text(copy.dashboardFocusPomodoroTitle)).dy,
+          tester.getTopLeft(find.text(copy.dashboardQuranWirdTitle)).dy,
         ),
       );
     });
@@ -276,7 +276,7 @@ void main() {
         await tester.tap(prayerHub);
         expect(prayerOpened, 1);
 
-        final hubTitles = ['Focus', 'Quran', 'Adhkar', 'Qiyam', 'Counters'];
+        final hubTitles = ['Quran', 'Adhkar', 'Qiyam', 'Counters'];
 
         for (final title in hubTitles) {
           final hubFinder = find.descendant(
@@ -293,7 +293,6 @@ void main() {
           await tester.pumpAndSettle();
         }
         expect(opened, [
-          DashboardPreviewFeature.focus,
           DashboardPreviewFeature.quran,
           DashboardPreviewFeature.adhkar,
           DashboardPreviewFeature.qiyam,

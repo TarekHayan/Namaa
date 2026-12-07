@@ -1626,12 +1626,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get dashboardFinanceDetail => 'Monthly goal · 4,250 / 8,000';
 
   @override
-  String get dashboardFocus => 'Focus time';
-
-  @override
-  String get dashboardFocusDetail => 'Two sessions planned · 50 min';
-
-  @override
   String get dashboardEncryptedBadge => 'Locally saved & encrypted';
 
   @override
@@ -1769,15 +1763,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get dashboardFocusSectionTitle => 'Focus & Spiritual Routine';
 
   @override
-  String get dashboardFocusPomodoroTitle => 'Suggested Focus Session';
-
-  @override
-  String get dashboardFocusPomodoroDuration => 'Duration: 25 minutes';
-
-  @override
-  String get dashboardFocusStart => 'Start session';
-
-  @override
   String get dashboardFocusCompletedToday => '50 min completed today';
 
   @override
@@ -1913,9 +1898,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get dashboardComingSoonPrayerTitle => 'Prayer';
-
-  @override
-  String get dashboardComingSoonFocusTitle => 'Focus';
 
   @override
   String get dashboardComingSoonQuranTitle => 'Quran';
@@ -3393,6 +3375,49 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   @override
   String focusFloatingSemanticsPaused(String mode, String time) {
     return '$mode · paused, $time left. Open Focus';
+  }
+
+  @override
+  String get focusCustomTitle => 'Custom lengths';
+
+  @override
+  String get focusCustomLead => 'Choose each mode’s length in minutes.';
+
+  @override
+  String get focusCustomUnit => 'min';
+
+  @override
+  String get focusCustomRangeError => 'Enter a number from 1 to 180';
+
+  @override
+  String get focusCustomStopNote =>
+      'The current timer will stop when you save.';
+
+  @override
+  String get focusCustomSave => 'Save';
+
+  @override
+  String get focusCustomCancel => 'Cancel';
+
+  @override
+  String focusCustomMinus(String mode) {
+    return 'Subtract one minute · $mode';
+  }
+
+  @override
+  String focusCustomPlus(String mode) {
+    return 'Add one minute · $mode';
+  }
+
+  @override
+  String focusCustomFieldSemantics(String mode, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$mode, $_temp0';
   }
 
   @override

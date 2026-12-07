@@ -259,6 +259,19 @@ abstract final class AppSizes {
   static const double focusPrimaryButtonHeight = 56;
   static const double focusPrimaryButtonMinWidth = 148;
   static const double focusNudgeButtonSize = 56;
+
+  /// The custom-lengths sheet: the value box keeps at least this width beside
+  /// − and +, its number field is [focusCustomInputWidth] wide at normal text,
+  /// and its small icons (error, note) are [focusCustomNoteIcon].
+  static const double focusCustomValueBasis = 120;
+  static const double focusCustomInputWidth = 48;
+  static const double focusCustomNoteIcon = 16;
+  static const double focusCustomStepIcon = 20;
+  static const double focusCustomStepIconLarge = 28;
+
+  /// The text scale from which the custom-lengths rows wrap and their buttons
+  /// grow to [focusNudgeButtonSize].
+  static const double focusCustomLargeTextScale = 1.5;
   static const double focusSecondaryButtonPaddingH = 14;
   static const double focusPausedPillMinHeight = 32;
   static const double focusTaskLineGap = 6;

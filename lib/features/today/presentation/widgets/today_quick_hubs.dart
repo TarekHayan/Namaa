@@ -10,8 +10,8 @@ import '../dashboard_preview_data.dart';
 import '../today_dashboard_view.dart';
 import 'today_preview_scope.dart';
 
-/// Prototype-aligned Quick Action Hubs presenting exactly six hubs in order:
-/// 1. Prayer, 2. Focus, 3. Quran, 4. Adhkar, 5. Qiyam, 6. Counters.
+/// Quick Action Hubs presenting exactly five hubs in order:
+/// 1. Prayer, 2. Quran, 3. Adhkar, 4. Qiyam, 5. Counters.
 class TodayQuickHubs extends StatelessWidget {
   const TodayQuickHubs({
     super.key,
@@ -60,7 +60,6 @@ class TodayQuickHubs extends StatelessWidget {
   Widget build(BuildContext context) {
     final copy = FoundationLocalizations.of(context);
     final serenity = AppColors.inWorld(context, AppWorld.serenity);
-    final achieve = AppColors.inWorld(context, AppWorld.achieve);
 
     final hubs = [
       (
@@ -70,14 +69,6 @@ class TodayQuickHubs extends StatelessWidget {
         icon: Icons.schedule_rounded,
         iconBg: colors.primary.withValues(alpha: 0.14),
         iconColor: colors.primary,
-      ),
-      (
-        feature: DashboardPreviewFeature.focus,
-        title: copy.dashboardComingSoonFocusTitle,
-        comingSoonTitle: copy.dashboardComingSoonFocusTitle,
-        icon: Icons.play_arrow_rounded,
-        iconBg: achieve.accentSoft,
-        iconColor: achieve.accentText,
       ),
       (
         feature: DashboardPreviewFeature.quran,

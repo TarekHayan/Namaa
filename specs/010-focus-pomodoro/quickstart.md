@@ -57,6 +57,7 @@ What each step must show:
 | 22 | Notification permission granted: start a 1-minute focus, background the app until the end (Android emulator, iPhone, Windows) | The notification «انتهت جلسة التركيز» shows within 5 s of the end | SC-006, FR-021 |
 | 23 | Notification permission refused | The timer and recording work the same; no in-app error | FR-021 |
 | 24 | Pause, reset or skip a running timer before its end | No notification arrives | FR-021 |
+| 25 | Tap «مخصص», set 90 / 15 / 30 and save; then start focus | The countdown starts at 1:30:00 (h:mm:ss from an hour up); after skip the short break is 15:00; the preset shows «مخصص»; an entry of 0 or 181 disables Save | FR-024 |
 
 ## Device integration (planned files)
 

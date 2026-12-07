@@ -11,7 +11,7 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 
 **Tests**: Included. The constitution (VIII) and the plan's verification mapping require unit, widget, migration, SQL (pgTAP), architecture and device evidence. Every test task is written first and must fail before its implementation task.
 
-**Organization**: 92 tasks in 8 phases. Each task names its exact paths, the tasks it depends on, and a completion condition you can check. Phase 7 extends User Story 1 with the parts of a running session that live outside the Focus page (FR-021 notification, FR-022 overview card, FR-023 floating timer); it is kept apart so the MVP stays small.
+**Organization**: 99 tasks in 8 phases plus Phase 7b (FR-024, custom lengths, added 2026-12-07). Each task names its exact paths, the tasks it depends on, and a completion condition you can check. Phase 7 extends User Story 1 with the parts of a running session that live outside the Focus page (FR-021 notification, FR-022 overview card, FR-023 floating timer); it is kept apart so the MVP stays small.
 
 ## Instructions for the implementing model
 
@@ -506,24 +506,52 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 
 ---
 
+## Phase 7b: Custom lengths (FR-024, owner 2026-12-07)
+
+**Goal**: Tapping «مخصص» opens a sheet to set the focus, short-break and long-break lengths directly (1–180 minutes each). Added to 010 by the owner before closing.
+
+- [x] T093 Write the Claude Design prompt for the custom-lengths sheet (docs/explainers/, not tracked); the owner runs it and approves a board; record the board name in contracts/focus-ui.md.
+  - **Depends**: nothing.
+  - **Done**: The approved board is named in the contract; the copy board's strings are added to the contract's string table. No widget is built before this.
+- [x] T094 [P] [US2] Extend test/unit/features/focus/domain/focus_timer_test.dart with `setCustomLengths`.
+  - **Depends**: nothing.
+  - **Done**: They fail before T095 and cover: preset becomes custom with the given lengths; running and paused stop to idle at the new full length of the current mode, dropping the session ID and keeping the task link; idle with equal custom lengths returns the same value; every mode uses its new length after skip and after a completion.
+- [x] T095 [US2] Implement `FocusTimer.setCustomLengths` (domain) and `FocusTimerService.setCustomLengths` (a control like `selectPreset`: saves, emits, cancels the end timer and the alert, refused while due like the other controls), with service tests in focus_timer_service_test.dart and a restore test that the custom lengths survive a restart.
+  - **Depends**: T094.
+  - **Done**: T094 and the new service tests pass; the domain has no new import.
+- [x] T096 [P] [US2] Write test/widget/features/focus/focus_custom_lengths_sheet_test.dart and extend focus_cubit_test.dart and focus_screen_test.dart.
+  - **Depends**: T093, T095.
+  - **Done**: They fail before T097 and cover: «مخصص» enabled whenever the presets are and opens the sheet filled with the current lengths; typing and −/+ within 1–180; empty, 0 and 181 show the error and disable Save; the stop note only while running or paused; Save calls the Cubit once and closes; Cancel and the scrim change nothing; AR and EN at 390 and 1440 px and at 320 px with 200% text, digits LTR, nothing clipped; keyboard and screen-reader labels.
+- [x] T097 [US2] Implement lib/features/focus/presentation/widgets/focus_custom_lengths_sheet.dart from the approved board with the shared `App*` widgets, the Cubit action, and the new ARB strings in both files (line by line).
+  - **Depends**: T096.
+  - **Done**: T096 passes; renders match the approved board (owner rule); no new generic widget outside lib/app/widgets/.
+- [x] T098 [US2] Extend integration_test/focus_flow_test.dart with quickstart scenario 25.
+  - **Depends**: T097.
+  - **Done**: Passes on Windows locally.
+- [x] T099 Rerun the parts of the local gate the change touches (format, analyze, the Focus unit, widget and architecture folders, and the two Focus UI integration files on Windows) and record them in verification.md.
+  - **Depends**: T098.
+  - **Done**: All green; the full `flutter test` and the PR gate (T091) cover the rest.
+
+---
+
 ## Phase 8: Polish, verification and handoff
 
-- [ ] T078 [P] Remove the «قريبًا» Focus entries outside «إنجاز» (D5): the Focus hub in lib/features/today/presentation/widgets/today_quick_hubs.dart and the Focus entry in lib/features/today/presentation/widgets/prayer_track_hub.dart (re-index `_open` and `_subtitle`, so Adhkar and Qiyam keep their actions and live subtitles); also remove Home's sample Focus surfaces (owner decision 2026-11-24): the timeline's sample Focus block (lib/features/today/presentation/widgets/today_timeline_section.dart), the Pomodoro sample in `TodayFocusReflectionCard`, the Focus preview metric in dashboard_preview_data.dart, and `DashboardPreviewFeature.focus` with its route mapping in lib/app/app.dart; remove `dashboardComingSoonFocusTitle` and every other string these used from both ARB files once nothing uses them; update test/widget/features/today/dashboard_navigation_test.dart, adhkar_entry_points_test.dart, qiyam_entry_points_test.dart, adhkar_qiyam_live_values_test.dart and test/widget/features/prayer/prayer_track_hub_test.dart.
+- [x] T078 [P] Remove the «قريبًا» Focus entries outside «إنجاز» (D5): the Focus hub in lib/features/today/presentation/widgets/today_quick_hubs.dart and the Focus entry in lib/features/today/presentation/widgets/prayer_track_hub.dart (re-index `_open` and `_subtitle`, so Adhkar and Qiyam keep their actions and live subtitles); also remove Home's sample Focus surfaces (owner decision 2026-11-24): the timeline's sample Focus block (lib/features/today/presentation/widgets/today_timeline_section.dart), the Pomodoro sample in `TodayFocusReflectionCard`, the Focus preview metric in dashboard_preview_data.dart, and `DashboardPreviewFeature.focus` with its route mapping in lib/app/app.dart; remove `dashboardComingSoonFocusTitle` and every other string these used from both ARB files once nothing uses them; update test/widget/features/today/dashboard_navigation_test.dart, adhkar_entry_points_test.dart, qiyam_entry_points_test.dart, adhkar_qiyam_live_values_test.dart and test/widget/features/prayer/prayer_track_hub_test.dart.
   - **Depends**: T039.
   - **Done**: The updated tests pass; Quran stays «قريبًا»; nothing references `dashboardComingSoonFocusTitle` or `DashboardPreviewFeature.focus`; Home has no sample Focus data and no Focus entry, so Focus is reached from «إنجاز» only (D5).
-- [ ] T079 [P] Add test/architecture/focus_boundaries_test.dart.
+- [x] T079 [P] Add test/architecture/focus_boundaries_test.dart.
   - **Depends**: T068, T076.
   - **Done**: With negative controls: Focus domain and application import no Flutter, Drift, Supabase, uuid, `flutter_local_notifications` or `audioplayers`; Focus reads Tasks only through `TasksFocusAdapter` and Tasks application, and never imports Tasks data or presentation; no other feature imports Focus data or presentation (the overview uses its own port; `lib/app/` may compose); no Focus file imports Prayer; `client_secret_scan_test.dart` still passes.
-- [ ] T080 [P] Add the three integration files to the `tasks` suite in .github/scripts/run-android-integration.sh and to the `tasks` group in .github/scripts/run-ios-integration-group.sh as suites `focus-flow`, `focus-offline-sync` and `focus-localized-route`; add `focus-*` to the suite-name pattern; give `focus-offline-sync` the same local-Supabase and hosted-staging treatment as `prayer-offline-sync`.
+- [x] T080 [P] Add the three integration files to the `tasks` suite in .github/scripts/run-android-integration.sh and to the `tasks` group in .github/scripts/run-ios-integration-group.sh as suites `focus-flow`, `focus-offline-sync` and `focus-localized-route`; add `focus-*` to the suite-name pattern; give `focus-offline-sync` the same local-Supabase and hosted-staging treatment as `prayer-offline-sync`.
   - **Depends**: T069, T077.
   - **Done**: .github/scripts/tests/test_mobile_runners.py is extended (every Focus entry registered once on Android and iOS; the hosted Focus sync treatment) and `python -m unittest discover -s .github/scripts/tests -p "test_*.py"` passes.
-- [ ] T081 Add the three files to the Linux, Windows (with the local-Supabase case for `focus_offline_sync_test.dart`) and macOS lists in .github/workflows/foundation-ci.yml, and add `'specs/010-focus-pomodoro/**'` to the `pull_request` paths.
+- [x] T081 Add the three files to the Linux, Windows (with the local-Supabase case for `focus_offline_sync_test.dart`) and macOS lists in .github/workflows/foundation-ci.yml, and add `'specs/010-focus-pomodoro/**'` to the `pull_request` paths.
   - **Depends**: T080, T006.
   - **Done**: .github/scripts/tests/test_ios_groups_and_pub_get.py is extended (the Focus files in every desktop gate; the hosted Focus sync on non-production staging; the five-target gate still depends on every job) and passes.
-- [ ] T082 Run the local gate and record the exact commands and results in verification.md: `dart format --output=none --set-exit-if-changed lib test integration_test`, `flutter analyze`, `flutter test`, `supabase start -x mailpit && supabase test db`, `python -m unittest discover -s .github/scripts/tests -p "test_*.py"`, and the three integration files with `-d windows` (kill any stuck `namma_project.exe` first).
+- [x] T082 Run the local gate and record the exact commands and results in verification.md: `dart format --output=none --set-exit-if-changed lib test integration_test`, `flutter analyze`, `flutter test`, `supabase start -x mailpit && supabase test db`, `python -m unittest discover -s .github/scripts/tests -p "test_*.py"`, and the three integration files with `-d windows` (kill any stuck `namma_project.exe` first).
   - **Depends**: T078, T079, T081.
   - **Done**: All green. Any failure is fixed at its specific cause.
-- [ ] T083 [P] Dependency and manifest audit.
+- [x] T083 [P] Dependency and manifest audit.
   - **Depends**: T082.
   - **Done**: Recorded in verification.md: the only new packages are `flutter_local_notifications` and `audioplayers` at their pinned versions with their licenses (D1, noting that the constitution's technology list names `just_audio` and the owner chose `audioplayers`); the only new Android permissions are `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` and `SCHEDULE_EXACT_ALARM` (no `USE_EXACT_ALARM`); the only new asset is `assets/sounds/focus_chime.wav`; no secret in the client.
 
@@ -551,7 +579,7 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
   - **Depends**: T081, T082.
   - **Done**: The staging migration (command, date) and the hosted result with its run URL are recorded in verification.md.
 - [ ] T090 Update AGENTS.md: a row for 010 Focus (Pomodoro) in the feature table, `kFoundationSchemaVersion = 12`, the latest migration `0018_focus_sessions.sql`, Pomodoro removed from "Not built yet", the Focus tab no longer "coming soon", the Focus integration files in the CI notes, and §4's owner test devices (iPhone and Windows, plus the Android phone CPH2481 when it is available; owner, 2026-11-24); finalize verification.md and the task states.
-  - **Depends**: T084, T085, T086, T087, T089.
+  - **Depends**: T084, T085, T086, T087, T089, T099.
   - **Done**: Every SC-001…SC-006 links to its evidence; any unrun item (including T088 if the owner has not reported) stays unchecked. This is done before the final gate run, so the closing docs do not restart CI.
 - [ ] T091 Run the full PR-to-develop gate ("Foundation and feature five-target gate") on the final head, and record the run URL and SHA in verification.md.
   - **Depends**: T090.

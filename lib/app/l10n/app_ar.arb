@@ -731,8 +731,6 @@
   "dashboardQuranDetail": "٧ من ٢٠ صفحة هذا الأسبوع",
   "dashboardFinance": "المالية الشخصية",
   "dashboardFinanceDetail": "هدف الشهر · ٤٬٢٥٠ / ٨٬٠٠٠",
-  "dashboardFocus": "وقت التركيز",
-  "dashboardFocusDetail": "جلستان مخططتان · ٥٠ دقيقة",
   "dashboardEncryptedBadge": "محفوظ محلياً ومشفّر",
   "dashboardProductiveDay": "يوم منتج متزن",
   "dashboardLevelBadge": "مستوى {level} • {xp} XP",
@@ -782,9 +780,6 @@
   "dashboardFinanceAddExpense": "- مصروف",
   "dashboardFinanceAddSaving": "ادخار",
   "dashboardFocusSectionTitle": "جلسات التركيز والأوراد الروحية",
-  "dashboardFocusPomodoroTitle": "جلسة تركيز مقترحة",
-  "dashboardFocusPomodoroDuration": "المدة: ٢٥ دقيقة",
-  "dashboardFocusStart": "بدء الجلسة",
   "dashboardFocusCompletedToday": "٥٠ دقيقة منجزة اليوم",
   "dashboardAdhkarTitle": "الأوراد الروحية والسنن",
   "dashboardAdhkarMorning": "أذكار الصباح",
@@ -836,7 +831,6 @@
   "dashboardHijriDhuAlQidah": "ذو القعدة",
   "dashboardHijriDhuAlHijjah": "ذو الحجة",
   "dashboardComingSoonPrayerTitle": "مواقيت الصلاة",
-  "dashboardComingSoonFocusTitle": "التركيز",
   "dashboardComingSoonQuranTitle": "القرآن",
   "dashboardComingSoonAdhkarTitle": "الأذكار",
   "dashboardComingSoonQiyamTitle": "القيام",
@@ -1374,6 +1368,25 @@
   "focusFloatingSemanticsPaused": "{mode} · متوقف مؤقتًا، {time} متبقية. افتح التركيز",
   "@focusFloatingSemanticsPaused": {
     "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "focusCustomTitle": "مدد مخصصة",
+  "focusCustomLead": "اختر مدة كل وضع بالدقائق.",
+  "focusCustomUnit": "دقيقة",
+  "focusCustomRangeError": "أدخل رقمًا من 1 إلى 180",
+  "focusCustomStopNote": "سيتوقف المؤقت الحالي عند الحفظ.",
+  "focusCustomSave": "حفظ",
+  "focusCustomCancel": "إلغاء",
+  "focusCustomMinus": "إنقاص دقيقة · {mode}",
+  "@focusCustomMinus": {
+    "placeholders": {"mode": {"type": "String"}}
+  },
+  "focusCustomPlus": "إضافة دقيقة · {mode}",
+  "@focusCustomPlus": {
+    "placeholders": {"mode": {"type": "String"}}
+  },
+  "focusCustomFieldSemantics": "{mode}، {minutes, plural, zero{{minutes} دقيقة} one{دقيقة واحدة} two{دقيقتان} few{{minutes} دقائق} many{{minutes} دقيقة} other{{minutes} دقيقة}}",
+  "@focusCustomFieldSemantics": {
+    "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
   },
   "overviewFocusNone": "لا جلسات تركيز اليوم",
   "overviewFocusToday": "{sessions, plural, zero{{sessions} جلسة} one{{sessions} جلسة} two{{sessions} جلسات} few{{sessions} جلسات} many{{sessions} جلسة} other{{sessions} جلسة}} · {minutes, plural, zero{{minutes} دقيقة} one{{minutes} دقيقة} two{{minutes} دقائق} few{{minutes} دقائق} many{{minutes} دقيقة} other{{minutes} دقيقة}} اليوم",

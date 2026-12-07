@@ -20,6 +20,7 @@ import 'package:namma_project/app/widgets/app_world_scene.dart';
 import 'focus_cubit.dart';
 import 'focus_state.dart';
 import 'focus_strings.dart';
+import 'widgets/focus_custom_lengths_sheet.dart';
 import 'widgets/focus_history_row.dart';
 import 'widgets/focus_presets.dart';
 import 'widgets/focus_stats.dart';
@@ -27,6 +28,14 @@ import 'widgets/focus_task_field.dart';
 import 'widgets/focus_task_picker.dart';
 import 'widgets/focus_timer_card.dart';
 
+export 'widgets/focus_custom_lengths_sheet.dart'
+    show
+        kFocusCustomCancelKey,
+        kFocusCustomFocusFieldKey,
+        kFocusCustomLongFieldKey,
+        kFocusCustomSaveKey,
+        kFocusCustomSheetKey,
+        kFocusCustomShortFieldKey;
 export 'widgets/focus_presets.dart'
     show kFocusPreset25Key, kFocusPreset50Key, kFocusPresetCustomKey;
 export 'widgets/focus_stats.dart' show kFocusStatsKey;
@@ -209,6 +218,11 @@ class _FocusScreenState extends State<FocusScreen> {
                 nowUtc: widget.cubit.nowUtc,
                 onSelectPreset: (preset) =>
                     unawaited(widget.cubit.selectPreset(preset)),
+                onOpenCustom: () => showFocusCustomLengthsSheet(
+                  context,
+                  cubit: widget.cubit,
+                  strings: strings,
+                ),
               ),
               const SizedBox(height: AppSpacing.s4),
               FocusTaskField(

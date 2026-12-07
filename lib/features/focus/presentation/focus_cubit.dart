@@ -94,6 +94,11 @@ final class FocusCubit extends Cubit<FocusState> {
   Future<void> selectPreset(FocusPreset preset) =>
       _service.selectPreset(preset);
 
+  /// Applies the user's own [lengths] as the `custom` preset and stops the
+  /// timer at the current mode's new full length.
+  Future<void> setCustomLengths(FocusLengths lengths) =>
+      _service.setCustomLengths(lengths);
+
   Future<void> nudge(int delta) => _service.nudge(delta);
 
   Future<void> reset() => _service.reset();

@@ -14,6 +14,7 @@ import 'package:namma_project/app/frame/app_frame_destinations.dart';
 import 'package:namma_project/app/frame/app_intro_content.dart';
 import 'package:namma_project/app/routing/app_router.dart';
 import 'package:namma_project/app/theme/app_world.dart';
+import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_world_header.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/application/ports/intro_store_port.dart';
@@ -1112,7 +1113,9 @@ void main() {
         matching: find.byWidgetPredicate(
           (w) =>
               w is Text &&
-              RegExp(r'^تركيز · (25:00|24:5\d) متبقية$').hasMatch(w.data ?? ''),
+              RegExp(
+                r'^تركيز · (25:00|2[0-4]:[0-5]\d) متبقية$',
+              ).hasMatch(w.data ?? ''),
         ),
       );
       await h.pumpUntil(tester, liveFinder, 'Overview Focus live timer line');
@@ -1134,6 +1137,159 @@ void main() {
         'Focus page from overview card',
       );
       expect(find.byKey(kFocusStartPauseKey), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Phase 8 scenario 25: custom lengths sheet validates, saves 90/15/30, '
+    'starts at 1:30:00, and breaks follow the custom lengths',
+    (tester) async {
+      final h = _FullAppFlowHarness(
+        initialUtc: DateTime.now().toUtc(),
+        useSystemNow: true,
+      );
+      await h.openApp(tester);
+
+      final achieve = AppFrameDestinations.worlds[1];
+      await h.tapAndWait(
+        tester,
+        find.byKey(achieve.slotKey),
+        find.byKey(kOverviewScreenKey),
+        'Achieve overview',
+      );
+      await h.tapAndWait(
+        tester,
+        find.byKey(achieve.tabFor(kFocusRoute)!.key),
+        find.byKey(kFocusScreenKey),
+        'Focus page',
+      );
+      expect(h.service.current.timer.preset, FocusPreset.p25x5);
+
+      String fieldText(Key fieldKey) =>
+          tester.widget<TextField>(find.byKey(fieldKey)).controller!.text;
+
+      String countdownText() => tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byKey(kFocusCountdownKey),
+              matching: find.byType(Text),
+              matchRoot: true,
+            ),
+          )
+          .map((w) => w.data ?? '')
+          .firstWhere(RegExp(r'^(\d+:)?\d\d?:\d\d$').hasMatch);
+
+      // The countdown reads `mm:ss` below an hour and `h:mm:ss` from an hour,
+      // so the custom 90 minutes read `1:30:00`.
+      Duration countdown() {
+        final parts = countdownText().split(':').map(int.parse).toList();
+        return parts.length == 3
+            ? Duration(hours: parts[0], minutes: parts[1], seconds: parts[2])
+            : Duration(minutes: parts[0], seconds: parts[1]);
+      }
+
+      bool saveEnabled() => find
+          .descendant(
+            of: find.byKey(kFocusCustomSaveKey),
+            matching: find.byType(AppButton),
+            matchRoot: true,
+          )
+          .evaluate()
+          .isNotEmpty;
+
+      Future<void> openSheet() async {
+        await h.tapAndWait(
+          tester,
+          find.byKey(kFocusPresetCustomKey),
+          find.byKey(kFocusCustomSheetKey),
+          'Custom lengths sheet',
+        );
+      }
+
+      Future<void> closeSheetBy(Key buttonKey) async {
+        await h.tap(tester, find.byKey(buttonKey));
+        await h.pumpUntilTrue(
+          tester,
+          () => find.byKey(kFocusCustomSheetKey).evaluate().isEmpty,
+          'custom lengths sheet closed',
+        );
+      }
+
+      Future<void> typeIn(Key fieldKey, String text) async {
+        await tester.enterText(find.byKey(fieldKey), text);
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      // Opens filled with the current 25 / 5 / 15, Cancel changes nothing.
+      await openSheet();
+      expect(fieldText(kFocusCustomFocusFieldKey), '25');
+      expect(fieldText(kFocusCustomShortFieldKey), '5');
+      expect(fieldText(kFocusCustomLongFieldKey), '15');
+      expect(saveEnabled(), isTrue);
+      await typeIn(kFocusCustomFocusFieldKey, '40');
+      await closeSheetBy(kFocusCustomCancelKey);
+      expect(h.service.current.timer.preset, FocusPreset.p25x5);
+      expect(h.service.current.timer.lengths.focusMinutes, 25);
+      expect(h.service.current.timer.lengths.shortBreakMinutes, 5);
+      expect(h.service.current.timer.lengths.longBreakMinutes, 15);
+      expect(countdownText(), '25:00');
+
+      // 0 and 181 disable Save; 1 and 180 stay valid.
+      await openSheet();
+      await typeIn(kFocusCustomFocusFieldKey, '0');
+      expect(saveEnabled(), isFalse);
+      await typeIn(kFocusCustomFocusFieldKey, '181');
+      expect(saveEnabled(), isFalse);
+      await typeIn(kFocusCustomFocusFieldKey, '180');
+      expect(saveEnabled(), isTrue);
+
+      // 90 / 15 / 30, then Save closes the sheet and selects «مخصص».
+      await typeIn(kFocusCustomFocusFieldKey, '90');
+      await typeIn(kFocusCustomShortFieldKey, '15');
+      await typeIn(kFocusCustomLongFieldKey, '30');
+      expect(saveEnabled(), isTrue);
+      await closeSheetBy(kFocusCustomSaveKey);
+
+      final saved = h.service.current.timer;
+      expect(saved.preset, FocusPreset.custom);
+      expect(saved.lengths.focusMinutes, 90);
+      expect(saved.lengths.shortBreakMinutes, 15);
+      expect(saved.lengths.longBreakMinutes, 30);
+      expect(saved.status, FocusTimerStatus.idle);
+      expect(countdown(), const Duration(minutes: 90));
+      expect(countdownText(), '1:30:00');
+
+      // Start: running, and the countdown is within the first few minutes of 90.
+      await h.tap(tester, find.byKey(kFocusStartPauseKey));
+      await h.pumpUntilTrue(
+        tester,
+        () => h.service.current.timer.status == FocusTimerStatus.running,
+        'custom focus running',
+      );
+      expect(h.service.current.timer.mode, FocusMode.focus);
+      final running = countdown();
+      expect(running, lessThanOrEqualTo(const Duration(minutes: 90)));
+      expect(running, greaterThan(const Duration(minutes: 85)));
+
+      // Skip: short break at the custom 15:00, then long break at 30:00.
+      await h.tap(tester, find.byKey(kFocusSkipKey));
+      await h.pumpUntilTrue(
+        tester,
+        () =>
+            h.service.current.timer.mode == FocusMode.shortBreak &&
+            h.service.current.timer.status == FocusTimerStatus.idle,
+        'short break after skip',
+      );
+      expect(h.service.current.timer.preset, FocusPreset.custom);
+      expect(countdownText(), '15:00');
+
+      await h.tap(tester, find.byKey(kFocusModeLongBreakKey));
+      await h.pumpUntilTrue(
+        tester,
+        () => h.service.current.timer.mode == FocusMode.longBreak,
+        'long break selected',
+      );
+      expect(countdownText(), '30:00');
     },
   );
 }

@@ -764,7 +764,6 @@ class _TodayBoundViewState extends State<_TodayBoundView> {
       onOpenPreview: (feature) => GoRouter.of(context).go(switch (feature) {
         DashboardPreviewFeature.prayer => kPrayerRoute,
         DashboardPreviewFeature.quran => kQuranRoute,
-        DashboardPreviewFeature.focus => kFocusRoute,
         DashboardPreviewFeature.qiyam => kQiyamRoute,
         DashboardPreviewFeature.adhkar => kAdhkarRoute,
         DashboardPreviewFeature.finance => kBalanceRoute,

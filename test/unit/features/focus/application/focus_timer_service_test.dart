@@ -1774,7 +1774,7 @@ void main() {
     );
 
     test(
-      'reset, skip, selectMode and selectPreset on a running timer cancel the end timer and record nothing',
+      'reset, skip, selectMode, selectPreset and setCustomLengths on a running timer cancel the end timer and record nothing',
       () {
         fakeAsync((async) {
           final h = createHarness(async: async);
@@ -1794,6 +1794,13 @@ void main() {
             () => h.service.skip(),
             () => h.service.selectMode(FocusMode.longBreak),
             () => h.service.selectPreset(FocusPreset.p50x10),
+            () => h.service.setCustomLengths(
+              FocusLengths(
+                focusMinutes: 40,
+                shortBreakMinutes: 7,
+                longBreakMinutes: 18,
+              ),
+            ),
           ]) {
             h.service.selectPreset(FocusPreset.p25x5);
             h.service.selectMode(FocusMode.focus);
@@ -2611,6 +2618,60 @@ void main() {
             title: 'Focus session finished',
           ),
         ]);
+      },
+    );
+
+    test(
+      'setCustomLengths on a running timer cancels the alert and the end timer; a no-op saves nothing; custom lengths restore',
+      () async {
+        final h = createHarness(wireAlerts: true);
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+
+        final lengths = FocusLengths(
+          focusMinutes: 40,
+          shortBreakMinutes: 7,
+          longBreakMinutes: 18,
+        );
+        await h.service.start();
+        final cancelsBefore = h.alerts.cancellations;
+        await h.service.setCustomLengths(lengths);
+        expect(h.alerts.cancellations, cancelsBefore + 1);
+        final timer = h.service.current.timer;
+        expect(timer.preset, FocusPreset.custom);
+        expect(timer.lengths, lengths);
+        expect(timer.status, FocusTimerStatus.idle);
+        expect(timer.remaining, const Duration(minutes: 40));
+        expect(timer.sessionId, isNull);
+
+        final savesBefore = h.prefs.timerSaves;
+        await h.service.setCustomLengths(lengths);
+        expect(h.prefs.timerSaves, savesBefore);
+
+        final h2 = createHarness();
+        addTearDown(() async {
+          await h2.service.dispose();
+          await h2.session.close();
+        });
+        await h2.store.save((await h.store.read()).valueOrNull!);
+        h2.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+        expect(h2.service.current.timer.preset, FocusPreset.custom);
+        expect(h2.service.current.timer.lengths, lengths);
       },
     );
 

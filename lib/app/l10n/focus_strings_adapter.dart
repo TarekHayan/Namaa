@@ -268,4 +268,35 @@ final class FocusStringsAdapter implements FocusStrings {
   }) => paused
       ? _l10n.focusFloatingSemanticsPaused(modeName(mode), time)
       : _l10n.focusFloatingSemantics(modeName(mode), time);
+
+  @override
+  String get customTitle => _l10n.focusCustomTitle;
+
+  @override
+  String get customLead => _l10n.focusCustomLead;
+
+  @override
+  String get customUnit => _l10n.focusCustomUnit;
+
+  @override
+  String get customRangeError => _l10n.focusCustomRangeError;
+
+  @override
+  String get customStopNote => _l10n.focusCustomStopNote;
+
+  @override
+  String get customSave => _l10n.focusCustomSave;
+
+  @override
+  String get customCancel => _l10n.focusCustomCancel;
+
+  @override
+  String customMinus(FocusMode mode) => _l10n.focusCustomMinus(modeName(mode));
+
+  @override
+  String customPlus(FocusMode mode) => _l10n.focusCustomPlus(modeName(mode));
+
+  @override
+  String customFieldSemantics(FocusMode mode, int minutes) =>
+      _l10n.focusCustomFieldSemantics(modeName(mode), minutes);
 }

@@ -675,6 +675,84 @@ void main() {
     );
 
     test(
+      'setCustomLengths makes the preset custom, stops running/paused and keeps task',
+      () {
+        final lengths = FocusLengths(
+          focusMinutes: 40,
+          shortBreakMinutes: 7,
+          longBreakMinutes: 18,
+        );
+        final idle = makeIdle(taskLink: task);
+        final custom = idle.setCustomLengths(lengths);
+        expect(custom.preset, FocusPreset.custom);
+        expect(custom.lengths, lengths);
+        expect(custom.status, FocusTimerStatus.idle);
+        expect(custom.remaining, const Duration(minutes: 40));
+        expect(custom.taskLink, task);
+        expect(identical(custom.setCustomLengths(lengths), custom), isTrue);
+
+        final running = idle
+            .selectMode(FocusMode.shortBreak)
+            .start(t0, 'session-1')
+            .setCustomLengths(lengths);
+        expect(running.mode, FocusMode.shortBreak);
+        expect(running.status, FocusTimerStatus.idle);
+        expect(running.plannedEndUtc, isNull);
+        expect(running.remaining, const Duration(minutes: 7));
+        expect(running.sessionId, isNull);
+        expect(running.taskLink, task);
+
+        final paused = idle
+            .start(t0, 'session-2')
+            .pause(t0.add(const Duration(minutes: 5)))
+            .setCustomLengths(lengths);
+        expect(paused.status, FocusTimerStatus.idle);
+        expect(paused.remaining, const Duration(minutes: 40));
+        expect(paused.sessionId, isNull);
+
+        // Running timer already custom with equal lengths still stops.
+        final runningCustom = custom.start(t0, 'session-3');
+        final stopped = runningCustom.setCustomLengths(lengths);
+        expect(stopped.status, FocusTimerStatus.idle);
+
+        // Every mode uses the new length after skip.
+        expect(custom.skip().mode, FocusMode.shortBreak);
+        expect(custom.skip().remaining, const Duration(minutes: 7));
+        expect(
+          custom.selectMode(FocusMode.longBreak).remaining,
+          const Duration(minutes: 18),
+        );
+      },
+    );
+
+    test('custom lengths drive the break and focus after completions', () {
+      final custom = makeIdle().setCustomLengths(
+        FocusLengths(
+          focusMinutes: 3,
+          shortBreakMinutes: 2,
+          longBreakMinutes: 4,
+        ),
+      );
+      final running = custom.start(t0, 'session-1');
+      final (afterFocus, completion) = running.completeAt(
+        running.plannedEndUtc!,
+      );
+      expect(completion, isNotNull);
+      expect(afterFocus.mode, FocusMode.shortBreak);
+      expect(afterFocus.status, FocusTimerStatus.idle);
+      expect(afterFocus.remaining, const Duration(minutes: 2));
+      expect(afterFocus.preset, FocusPreset.custom);
+
+      final breakRunning = afterFocus.start(t0, 'session-2');
+      final (afterBreak, none) = breakRunning.completeAt(
+        breakRunning.plannedEndUtc!,
+      );
+      expect(none, isNull);
+      expect(afterBreak.mode, FocusMode.focus);
+      expect(afterBreak.remaining, const Duration(minutes: 3));
+    });
+
+    test(
       'reset returns running or paused timer to idle full length and keeps idle identical',
       () {
         final idle = makeIdle(taskLink: task);

@@ -49,6 +49,7 @@ on:
       - 'specs/006-today-dashboard/**'
       - 'specs/008-prayer-experience/**'
       - 'specs/009-adhkar-qiyam/**'
+      - 'specs/010-focus-pomodoro/**'
       - 'supabase/**'
       - 'test/**'
       - 'test_driver/**'
@@ -303,6 +304,9 @@ jobs:
               integration_test/adhkar_qiyam_flow_test.dart
               integration_test/adhkar_qiyam_offline_sync_test.dart
               integration_test/adhkar_qiyam_localized_route_test.dart
+              integration_test/focus_flow_test.dart
+              integration_test/focus_offline_sync_test.dart
+              integration_test/focus_localized_route_test.dart
             )
             for test_file in "${tests[@]}"; do
               flutter test --no-pub \
@@ -405,12 +409,16 @@ jobs:
             'integration_test/prayer_localized_route_test.dart',
             'integration_test/adhkar_qiyam_flow_test.dart',
             'integration_test/adhkar_qiyam_offline_sync_test.dart',
-            'integration_test/adhkar_qiyam_localized_route_test.dart'
+            'integration_test/adhkar_qiyam_localized_route_test.dart',
+            'integration_test/focus_flow_test.dart',
+            'integration_test/focus_offline_sync_test.dart',
+            'integration_test/focus_localized_route_test.dart'
           )
           foreach ($test in $tests) {
             $testDefines = @()
             if ($test -eq 'integration_test/prayer_offline_sync_test.dart' -or
-                $test -eq 'integration_test/adhkar_qiyam_offline_sync_test.dart') {
+                $test -eq 'integration_test/adhkar_qiyam_offline_sync_test.dart' -or
+                $test -eq 'integration_test/focus_offline_sync_test.dart') {
               $testDefines = @(
                 '--dart-define=NAMAA_SUPABASE_ENV=non-production',
                 "--dart-define=NAMAA_SUPABASE_URL=$env:NAMAA_STAGING_SUPABASE_URL",
@@ -529,10 +537,14 @@ jobs:
             integration_test/adhkar_qiyam_flow_test.dart
             integration_test/adhkar_qiyam_offline_sync_test.dart
             integration_test/adhkar_qiyam_localized_route_test.dart
+            integration_test/focus_flow_test.dart
+            integration_test/focus_offline_sync_test.dart
+            integration_test/focus_localized_route_test.dart
           )
           for test_file in "${tests[@]}"; do
             if [[ "$test_file" == integration_test/prayer_offline_sync_test.dart ||
-                  "$test_file" == integration_test/adhkar_qiyam_offline_sync_test.dart ]]; then
+                  "$test_file" == integration_test/adhkar_qiyam_offline_sync_test.dart ||
+                  "$test_file" == integration_test/focus_offline_sync_test.dart ]]; then
               flutter test --no-pub \
                 --dart-define=NAMAA_SUPABASE_ENV=non-production \
                 --dart-define="NAMAA_SUPABASE_URL=$NAMAA_STAGING_SUPABASE_URL" \

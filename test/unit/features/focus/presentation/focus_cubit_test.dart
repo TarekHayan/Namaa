@@ -1051,6 +1051,91 @@ void main() {
     );
 
     test(
+      'custom preset is chosen like the others: enabled whenever presets are',
+      () {
+        final ready = FocusState(
+          loadStatus: FocusLoadStatus.ready,
+          timer: FocusTimer.initial(),
+          chimeMuted: false,
+        );
+        for (final preset in FocusPreset.values) {
+          expect(ready.canChoosePreset(preset, t0), isTrue, reason: '$preset');
+        }
+        final failed = ready.copyWith(saveFailed: true);
+        final loading = ready.copyWith(loadStatus: FocusLoadStatus.loading);
+        for (final state in [failed, loading]) {
+          expect(state.canChoosePreset(FocusPreset.custom, t0), isFalse);
+          expect(state.canChoosePreset(FocusPreset.p25x5, t0), isFalse);
+        }
+      },
+    );
+
+    test(
+      'setCustomLengths applies the three lengths as custom, stops a running timer at the new length of the current mode, and emits no notice',
+      () async {
+        final h = createService();
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        await flush();
+        final cubit = FocusCubit(
+          ownerId: 'owner-a',
+          service: h.service,
+          clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
+          sessions: const EmptyFocusSessionRepository(),
+        );
+        final notices = <FocusNotice>[];
+        final sub = cubit.notices.listen(notices.add);
+        addTearDown(() async {
+          await sub.cancel();
+          await cubit.close();
+          await h.service.dispose();
+          await h.session.close();
+        });
+        await flush();
+
+        await cubit.setCustomLengths(
+          FocusLengths(
+            focusMinutes: 40,
+            shortBreakMinutes: 7,
+            longBreakMinutes: 20,
+          ),
+        );
+        await flush();
+        expect(cubit.state.timer.preset, FocusPreset.custom);
+        expect(cubit.state.timer.status, FocusTimerStatus.idle);
+        expect(cubit.state.timer.remaining, const Duration(minutes: 40));
+        expect(cubit.state.timer.lengths.shortBreakMinutes, 7);
+        expect(cubit.state.timer.lengths.longBreakMinutes, 20);
+
+        await cubit.selectMode(FocusMode.shortBreak);
+        await cubit.start();
+        await flush();
+        expect(cubit.state.timer.status, FocusTimerStatus.running);
+        notices.clear();
+
+        await cubit.setCustomLengths(
+          FocusLengths(
+            focusMinutes: 30,
+            shortBreakMinutes: 9,
+            longBreakMinutes: 20,
+          ),
+        );
+        await flush();
+        expect(cubit.state.timer.status, FocusTimerStatus.idle);
+        expect(cubit.state.timer.sessionId, isNull);
+        expect(cubit.state.timer.mode, FocusMode.shortBreak);
+        expect(cubit.state.timer.remaining, const Duration(minutes: 9));
+        expect(cubit.state.timer.preset, FocusPreset.custom);
+        expect(notices, isEmpty);
+      },
+    );
+
+    test(
       'maps FocusModeChangedEvent to one notice and never emits modeChanged for completion, restore, owner change, or due control replacement',
       () {
         fakeAsync((async) {

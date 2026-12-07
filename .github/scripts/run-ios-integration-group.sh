@@ -17,7 +17,8 @@ case "${IOS_GROUP:-}" in
     suites=(migration offline platform sync staging-supabase)
     ;;
   tasks)
-    suites=(tasks-offline-sync tasks-completion-sync tasks-checklist-history tasks-localized-route)
+    suites=(tasks-offline-sync tasks-completion-sync tasks-checklist-history tasks-localized-route
+      focus-flow focus-offline-sync focus-localized-route)
     ;;
   habits)
     suites=(habits-offline-sync habits-streak-history habits-edit-delete habits-localized-route)
@@ -78,7 +79,7 @@ suite_file() {
     migration|offline|platform|sync|staging-supabase)
       echo "integration_test/foundation_${1//-/_}_test.dart"
       ;;
-    tasks-*|habits-*|mind-maps-*|today-*|prayer-*|adhkar-qiyam-*)
+    tasks-*|habits-*|mind-maps-*|today-*|focus-*|prayer-*|adhkar-qiyam-*)
       echo "integration_test/${1//-/_}_test.dart"
       ;;
     *) echo "Unknown iOS integration suite: $1" >&2; return 2 ;;
@@ -139,11 +140,12 @@ for suite in "${suites[@]}"; do
   echo "::group::iOS $IOS_GROUP / $suite ($test_file)"
   suite_defines=("${staging_defines[@]}")
   # XCTest's per-test allowance also covers app launch. The hosted two-device
-  # Prayer and Adhkar/Qiyam syncs make many round trips to staging (Prayer
+  # Focus, Prayer and Adhkar/Qiyam syncs make many round trips to staging (Prayer
   # takes 3.5-4 minutes on every desktop target), so 300 s leaves them no
   # margin on a slow simulator.
   test_allowance=300
-  if [[ "$suite" == prayer-offline-sync || "$suite" == adhkar-qiyam-offline-sync ]]; then
+  if [[ "$suite" == prayer-offline-sync || "$suite" == adhkar-qiyam-offline-sync ||
+        "$suite" == focus-offline-sync ]]; then
     suite_defines+=(--dart-define=NAMAA_SUPABASE_ENV=non-production)
     test_allowance=600
   fi
