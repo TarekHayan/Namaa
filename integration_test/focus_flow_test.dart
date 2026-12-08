@@ -1553,9 +1553,13 @@ final class _FullAppFlowHarness {
   Future<void> openApp(WidgetTester tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 900);
+    // The platform reports the keyboard in real device pixels (about 3x on an
+    // iPhone), far taller than this logical window; keep it out so sheets with
+    // text fields are not squeezed by an impossible inset.
+    tester.view.viewInsets = FakeViewPadding.zero;
     addTearDown(tester.view.reset);
 
-    _temp = (await tester.runAsync(
+    _temp =(await tester.runAsync(
       () => Directory.systemTemp.createTemp('namaa_focus_app_flow_'),
     ))!;
     addTearDown(() async {
