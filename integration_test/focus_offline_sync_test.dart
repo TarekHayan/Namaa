@@ -428,12 +428,25 @@ void main() {
       expect(award4!.amount, 15);
     }
 
-    final totalsBefore16A = await devices[0].repository
-        .watchTotals(owner)
-        .first;
-    final totalsBefore16B = await devices[1].repository
-        .watchTotals(owner)
-        .first;
+    // watchTotals aggregates the whole shared staging account, and other CI
+    // jobs write to it concurrently. Subtract sessions that do not carry this
+    // run's tag so only this run's contribution is compared.
+    Future<FocusTotals> ownTotals(_FocusDeviceHarness device) async {
+      final totals = await device.repository.watchTotals(owner).first;
+      var sessions = totals.sessions;
+      var minutes = totals.minutes;
+      var xp = totals.xp;
+      for (final e in await readAllHistory(device.repository, owner)) {
+        if (e.session.sessionId.startsWith('$runTag-')) continue;
+        sessions -= 1;
+        minutes -= e.session.durationMinutes;
+        xp -= e.xp;
+      }
+      return FocusTotals(sessions: sessions, minutes: minutes, xp: xp);
+    }
+
+    final totalsBefore16A = await ownTotals(devices[0]);
+    final totalsBefore16B = await ownTotals(devices[1]);
     expect(totalsBefore16A, totalsBefore16B);
 
     // --------------------------------------------------------------------
@@ -536,9 +549,7 @@ void main() {
       }
       prevDeviceEntries = dayEntries;
 
-      final totalsAfter16 = await devices[d].repository
-          .watchTotals(owner)
-          .first;
+      final totalsAfter16 = await ownTotals(devices[d]);
       final baseline = d == 0 ? totalsBefore16A : totalsBefore16B;
       expect(totalsAfter16.sessions - baseline.sessions, 12);
       expect(totalsAfter16.minutes - baseline.minutes, 300);
