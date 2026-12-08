@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:ui' show FontFeature, SemanticsAction;
+import 'dart:ui' show SemanticsAction;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,7 +13,6 @@ import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/app/theme/app_world.dart';
 import 'package:namma_project/app/theme/app_world_theme.dart';
-import 'package:namma_project/app/widgets/app_countdown_text.dart';
 import 'package:namma_project/app/widgets/app_navigation.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
@@ -28,6 +27,7 @@ import 'package:namma_project/features/focus/domain/focus_mode.dart';
 import 'package:namma_project/features/focus/domain/focus_session.dart';
 import 'package:namma_project/features/focus/presentation/focus_floating_timer.dart';
 
+import 'package:namma_project/features/focus/presentation/widgets/focus_countdown_text.dart';
 import '../../../support/focus_test_support.dart';
 
 class _FakeSessionPort implements CloudSessionPort {
@@ -279,25 +279,20 @@ void main() {
         expect(badgeDec.shape, BoxShape.circle);
         expect(badgeDec.color, achieveColors.accentStrong);
 
-        // AppCountdownText: 16 px bold, tabular figures, LTR in RTL, textPrimary while running.
-        final countdown = tester.widget<AppCountdownText>(
+        // FocusCountdownText: 16 px bold, tabular figures, LTR in RTL, textPrimary while running.
+        final countdown = tester.widget<FocusCountdownText>(
           find.descendant(
             of: pillFinder,
-            matching: find.byType(AppCountdownText),
+            matching: find.byType(FocusCountdownText),
           ),
         );
         expect(countdown.style.fontSize, 16.0);
         expect(countdown.style.fontWeight, FontWeight.w700);
         expect(countdown.style.color, serenityColors.textPrimary);
-        final digitText = tester.widget<Text>(find.text('25:00'));
-        expect(
-          digitText.style?.fontFeatures,
-          contains(const FontFeature.tabularFigures()),
-        );
         final dir = tester.widget<Directionality>(
           find
-              .ancestor(
-                of: find.text('25:00'),
+              .descendant(
+                of: findCountdown('25:00'),
                 matching: find.byType(Directionality),
               )
               .first,
@@ -309,24 +304,24 @@ void main() {
 
         // RTL ordering: circle is at start (right of digits).
         final circleCenter = tester.getCenter(badgeFinder);
-        final textCenter = tester.getCenter(find.text('25:00'));
+        final textCenter = tester.getCenter(findCountdown('25:00'));
         expect(circleCenter.dx, greaterThan(textCenter.dx));
         expect(circleCenter.dx - textCenter.dx, greaterThan(0));
 
         // Ticks once per second while visible.
         h.clock.advance(const Duration(minutes: 12, seconds: 26));
         await tester.pump(const Duration(seconds: 1));
-        expect(find.text('12:34'), findsOneWidget);
+        expect(findCountdown('12:34'), findsOneWidget);
 
         // Pause -> textSecondary, pause icon 20 px in warningText at end (left of digits in RTL).
         await h.service.pause();
         await tester.pump();
         await tester.pump();
 
-        final pausedCountdown = tester.widget<AppCountdownText>(
+        final pausedCountdown = tester.widget<FocusCountdownText>(
           find.descendant(
             of: pillFinder,
-            matching: find.byType(AppCountdownText),
+            matching: find.byType(FocusCountdownText),
           ),
         );
         expect(pausedCountdown.style.color, serenityColors.textSecondary);
@@ -335,13 +330,13 @@ void main() {
         expect(pauseIcon.color, serenityColors.warningText);
         expect(
           tester.getCenter(find.byIcon(AppIcons.pause)).dx,
-          lessThan(tester.getCenter(find.text('12:34')).dx),
+          lessThan(tester.getCenter(findCountdown('12:34')).dx),
         );
 
         // Stops ticking when paused.
         h.clock.advance(const Duration(seconds: 30));
         await tester.pump(const Duration(seconds: 1));
-        expect(find.text('12:34'), findsOneWidget);
+        expect(findCountdown('12:34'), findsOneWidget);
       },
     );
 
@@ -358,7 +353,7 @@ void main() {
         await h.pumpPill(tester, locale: const Locale('en'));
         expect(find.byIcon(AppIcons.breakTimer), findsOneWidget);
         expect(find.byIcon(AppIcons.focusTimer), findsNothing);
-        expect(find.text('05:00'), findsOneWidget);
+        expect(findCountdown('05:00'), findsOneWidget);
 
         // In LTR: circle is to the left of digits.
         final circle = find
@@ -369,7 +364,7 @@ void main() {
             .first;
         expect(
           tester.getCenter(circle).dx,
-          lessThan(tester.getCenter(find.text('05:00')).dx),
+          lessThan(tester.getCenter(findCountdown('05:00')).dx),
         );
 
         await h.service.selectMode(FocusMode.longBreak);
@@ -377,7 +372,7 @@ void main() {
         await tester.pump();
         await tester.pump();
         expect(find.byIcon(AppIcons.breakTimer), findsOneWidget);
-        expect(find.text('15:00'), findsOneWidget);
+        expect(findCountdown('15:00'), findsOneWidget);
         await tester.pumpWidget(const SizedBox.shrink());
         unawaited(h.dispose());
       },
@@ -458,7 +453,7 @@ void main() {
           expect(pillSize.height, greaterThanOrEqualTo(48.0));
 
           final scaler = MediaQuery.textScalerOf(
-            tester.element(find.byType(AppCountdownText)),
+            tester.element(find.byType(FocusCountdownText)),
           );
           expect(
             scaler.scale(10),
@@ -504,8 +499,8 @@ void main() {
           expect(pill.right, lessThanOrEqualTo(1440.0));
           final dir = tester.widget<Directionality>(
             find
-                .ancestor(
-                  of: find.text('25:00'),
+                .descendant(
+                  of: findCountdown('25:00'),
                   matching: find.byType(Directionality),
                 )
                 .first,

@@ -3421,6 +3421,20 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   }
 
   @override
+  String get focusFullscreenEnter => 'Full screen';
+
+  @override
+  String get focusFullscreenExit => 'Exit full screen';
+
+  @override
+  String get focusFullscreenEscHint => 'Press Esc to exit';
+
+  @override
+  String focusFullscreenSemantics(String mode, String time) {
+    return '$mode, $time left';
+  }
+
+  @override
   String get overviewFocusNone => 'No focus sessions today';
 
   @override

@@ -11,6 +11,7 @@ import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
+import 'package:namma_project/app/widgets/app_full_screen.dart';
 import 'package:namma_project/app/widgets/app_icon_badge.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
 import 'package:namma_project/app/widgets/app_switch_tile.dart';
@@ -21,6 +22,7 @@ import 'focus_cubit.dart';
 import 'focus_state.dart';
 import 'focus_strings.dart';
 import 'widgets/focus_custom_lengths_sheet.dart';
+import 'widgets/focus_fullscreen_page.dart';
 import 'widgets/focus_history_row.dart';
 import 'widgets/focus_presets.dart';
 import 'widgets/focus_stats.dart';
@@ -36,6 +38,17 @@ export 'widgets/focus_custom_lengths_sheet.dart'
         kFocusCustomSaveKey,
         kFocusCustomSheetKey,
         kFocusCustomShortFieldKey;
+export 'widgets/focus_fullscreen_entry_button.dart'
+    show kFocusFullscreenEntryKey;
+export 'widgets/focus_fullscreen_page.dart'
+    show
+        kFocusFullscreenControlsKey,
+        kFocusFullscreenCountdownKey,
+        kFocusFullscreenEscHintKey,
+        kFocusFullscreenExitKey,
+        kFocusFullscreenPageKey,
+        kFocusFullscreenPrimaryKey,
+        kFocusFullscreenTaskKey;
 export 'widgets/focus_presets.dart'
     show kFocusPreset25Key, kFocusPreset50Key, kFocusPresetCustomKey;
 export 'widgets/focus_stats.dart' show kFocusStatsKey;
@@ -84,6 +97,8 @@ class FocusScreen extends StatefulWidget {
 class _FocusScreenState extends State<FocusScreen> {
   final ScrollController _scrollController = ScrollController();
   StreamSubscription<FocusNotice>? _noticeSub;
+  final FocusNode _entryFocus = FocusNode(debugLabel: 'focus_fullscreen_entry');
+  bool _fullscreen = false;
 
   @override
   void initState() {
@@ -101,8 +116,34 @@ class _FocusScreenState extends State<FocusScreen> {
     }
   }
 
+  void _enterFullscreen() {
+    if (_fullscreen) return;
+    setState(() => _fullscreen = true);
+    unawaited(widget.cubit.enterFullscreen());
+  }
+
+  /// Any exit (the button, Esc, device back) goes through here, so the
+  /// window, the wakelock and the system bars are always given back, and the
+  /// focus returns to the entry button.
+  void _exitFullscreen() {
+    if (!_fullscreen) return;
+    setState(() => _fullscreen = false);
+    unawaited(widget.cubit.exitFullscreen());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _entryFocus.requestFocus();
+    });
+  }
+
+  Future<bool> _onBack() async {
+    if (!_fullscreen) return false;
+    _exitFullscreen();
+    return true;
+  }
+
   @override
   void dispose() {
+    if (_fullscreen) unawaited(widget.cubit.exitFullscreen());
+    _entryFocus.dispose();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     unawaited(_noticeSub?.cancel());
@@ -156,7 +197,7 @@ class _FocusScreenState extends State<FocusScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final strings = widget.stringsResolver(context);
-    return Scaffold(
+    final page = Scaffold(
       key: kFocusScreenKey,
       backgroundColor: colors.clear,
       body: BlocBuilder<FocusCubit, FocusState>(
@@ -172,6 +213,43 @@ class _FocusScreenState extends State<FocusScreen> {
         },
       ),
     );
+    final stack = Stack(
+      fit: StackFit.expand,
+      children: [
+        // The page stays mounted under the full-screen timer so its scroll
+        // position and sheets come back as they were.
+        Offstage(
+          offstage: _fullscreen,
+          // Tooltips live in the root overlay, which Offstage does not hide,
+          // so a hovered or focused button underneath would show its tooltip
+          // over the full-screen layer.
+          child: TooltipVisibility(
+            visible: !_fullscreen,
+            child: ExcludeSemantics(
+              excluding: _fullscreen,
+              child: ExcludeFocus(
+                excluding: _fullscreen,
+                child: TickerMode(enabled: !_fullscreen, child: page),
+              ),
+            ),
+          ),
+        ),
+        if (_fullscreen)
+          Positioned.fill(
+            child: AppFullScreen(
+              child: FocusFullscreenPage(
+                cubit: widget.cubit,
+                stringsResolver: widget.stringsResolver,
+                onExit: _exitFullscreen,
+              ),
+            ),
+          ),
+      ],
+    );
+    // Outside a Router (a bare MaterialApp) there is no dispatcher to
+    // listen to.
+    if (Router.maybeOf(context) == null) return stack;
+    return BackButtonListener(onBackButtonPressed: _onBack, child: stack);
   }
 
   Widget _buildReady(
@@ -203,6 +281,8 @@ class _FocusScreenState extends State<FocusScreen> {
           onReset: () => unawaited(widget.cubit.reset()),
           onSkip: () => unawaited(widget.cubit.skip()),
           onToggleChime: () => unawaited(widget.cubit.toggleChime()),
+          onEnterFullscreen: _enterFullscreen,
+          fullscreenFocusNode: _entryFocus,
         ),
         SizedBox(height: gap),
         AppCard(

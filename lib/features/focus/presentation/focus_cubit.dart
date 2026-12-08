@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:namma_project/app/widgets/app_countdown_text.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
+import 'package:namma_project/features/focus/application/focus_display_port.dart';
 import 'package:namma_project/features/focus/application/focus_session_repository.dart';
 import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
@@ -24,7 +25,9 @@ final class FocusCubit extends Cubit<FocusState> {
     required FocusClockPort clock,
     required FocusTasksPort tasks,
     required FocusSessionRepository sessions,
+    FocusDisplayPort? display,
   }) : _ownerId = ownerId,
+       _display = display,
        _service = service,
        _clock = clock,
        _sessions = sessions,
@@ -51,6 +54,7 @@ final class FocusCubit extends Cubit<FocusState> {
   final FocusTimerService _service;
   final FocusClockPort _clock;
   final FocusSessionRepository _sessions;
+  final FocusDisplayPort? _display;
 
   final StreamController<FocusNotice> _noticesController =
       StreamController<FocusNotice>.broadcast();
@@ -86,6 +90,13 @@ final class FocusCubit extends Cubit<FocusState> {
   Future<void> start() => _service.start();
 
   Future<void> pause() => _service.pause();
+
+  /// Keeps the screen awake and takes the window full screen for the
+  /// full-screen timer (FR-025). A cubit without a display port does nothing.
+  Future<void> enterFullscreen() async => _display?.enterFullscreen();
+
+  /// Restores everything [enterFullscreen] changed.
+  Future<void> exitFullscreen() async => _display?.exitFullscreen();
 
   Future<void> resume() => _service.resume();
 
@@ -417,6 +428,8 @@ final class FocusCubit extends Cubit<FocusState> {
   Future<void> close() async {
     _closing = true;
     _historyGeneration++;
+    // Leaving the page for any reason must give the window back.
+    unawaited(_display?.exitFullscreen());
     await super.close();
     await _viewSub?.cancel();
     await _eventSub?.cancel();

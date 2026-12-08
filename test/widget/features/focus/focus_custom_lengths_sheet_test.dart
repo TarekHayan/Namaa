@@ -522,7 +522,7 @@ void main() {
           emissions.where((s) => s.timer.preset == FocusPreset.custom).length,
           1,
         );
-        expect(find.text('40:00'), findsOneWidget);
+        expect(findCountdown('40:00'), findsOneWidget);
         expect(
           find.descendant(
             of: find.byKey(kFocusPresetCustomKey),
@@ -578,7 +578,7 @@ void main() {
         expect(find.byKey(kFocusCustomSheetKey), findsNothing);
         expect(cubit.state.timer, before);
         expect(cubit.state.timer.preset, FocusPreset.p25x5);
-        expect(find.text('25:00'), findsOneWidget);
+        expect(findCountdown('25:00'), findsOneWidget);
       });
     }
 

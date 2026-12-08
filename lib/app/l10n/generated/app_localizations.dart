@@ -5968,6 +5968,30 @@ abstract class FoundationLocalizations {
   /// **'{mode}, {minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
   String focusCustomFieldSemantics(String mode, int minutes);
 
+  /// No description provided for @focusFullscreenEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get focusFullscreenEnter;
+
+  /// No description provided for @focusFullscreenExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit full screen'**
+  String get focusFullscreenExit;
+
+  /// No description provided for @focusFullscreenEscHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Esc to exit'**
+  String get focusFullscreenEscHint;
+
+  /// No description provided for @focusFullscreenSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode}, {time} left'**
+  String focusFullscreenSemantics(String mode, String time);
+
   /// No description provided for @overviewFocusNone.
   ///
   /// In en, this message translates to:

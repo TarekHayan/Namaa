@@ -73,6 +73,8 @@ dependencies:
   # Embedded full IANA database and stable per-date/prayer report identity.
   timezone: 0.11.2
   uuid: 4.6.0
+  wakelock_plus: 1.7.0
+  window_manager: 0.5.2
 
 dev_dependencies:
   bloc_test: ^10.0.0

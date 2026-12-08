@@ -632,7 +632,7 @@ void main() {
         await cubit.start();
         h.clock.advance(const Duration(minutes: 25));
         await tester.pump(const Duration(minutes: 25));
-        expect(find.text('00:00'), findsOneWidget);
+        expect(findCountdown('00:00'), findsOneWidget);
         expect(titleInCard(taskTodayTimeUrgent.title), findsOneWidget);
         expect(
           tester
@@ -688,7 +688,7 @@ void main() {
         h.commit.blockedCommit = blocked;
         h.clock.advance(const Duration(minutes: 25));
         await tester.pump(const Duration(minutes: 25));
-        expect(find.text('00:00'), findsOneWidget);
+        expect(findCountdown('00:00'), findsOneWidget);
         expect(
           tester
               .getSemantics(find.byKey(kFocusTaskFieldKey))
@@ -743,7 +743,7 @@ void main() {
         expect(cubit.state.timer.mode, FocusMode.focus);
         expect(cubit.state.timer.preset, FocusPreset.p50x10);
         expect(cubit.state.timer.status, FocusTimerStatus.paused);
-        expect(find.text('40:00'), findsOneWidget);
+        expect(findCountdown('40:00'), findsOneWidget);
 
         await tester.ensureVisible(find.byKey(kFocusTaskFieldKey));
         await tester.tap(find.byKey(kFocusTaskFieldKey));
@@ -755,7 +755,7 @@ void main() {
         expect(cubit.state.timer.preset, FocusPreset.p50x10);
         expect(cubit.state.timer.status, FocusTimerStatus.paused);
         expect(cubit.state.timer.remaining, const Duration(minutes: 40));
-        expect(find.text('40:00'), findsOneWidget);
+        expect(findCountdown('40:00'), findsOneWidget);
 
         await tester.tap(find.byKey(kFocusTaskFieldKey));
         await tester.pumpAndSettle();
@@ -765,7 +765,7 @@ void main() {
         expect(cubit.state.timer.mode, FocusMode.focus);
         expect(cubit.state.timer.preset, FocusPreset.p50x10);
         expect(cubit.state.timer.status, FocusTimerStatus.paused);
-        expect(find.text('40:00'), findsOneWidget);
+        expect(findCountdown('40:00'), findsOneWidget);
       },
     );
 

@@ -627,6 +627,8 @@ void main() {
             getIt<FocusAlertTitles>().titleFor(FocusMode.focus),
             'انتهت جلسة التركيز',
           );
+          // The end alert is scheduled only in the background (one sound per end).
+          await getIt<FocusTimerService>().setAppForeground(false);
           await Future<void>.delayed(const Duration(milliseconds: 50));
           expect(fakeClient.scheduledTitles, contains('انتهت جلسة التركيز'));
 
@@ -646,6 +648,7 @@ void main() {
             getIt<FocusAlertTitles>().titleFor(FocusMode.focus),
             'Focus session finished',
           );
+          await getIt<FocusTimerService>().setAppForeground(false);
           await Future<void>.delayed(const Duration(milliseconds: 50));
           expect(
             fallbackClient.scheduledTitles,

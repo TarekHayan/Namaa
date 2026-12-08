@@ -1388,6 +1388,13 @@
   "@focusCustomFieldSemantics": {
     "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
   },
+  "focusFullscreenEnter": "ملء الشاشة",
+  "focusFullscreenExit": "خروج من ملء الشاشة",
+  "focusFullscreenEscHint": "اضغط Esc للخروج",
+  "focusFullscreenSemantics": "{mode}، {time} متبقية",
+  "@focusFullscreenSemantics": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
   "overviewFocusNone": "لا جلسات تركيز اليوم",
   "overviewFocusToday": "{sessions, plural, zero{{sessions} جلسة} one{{sessions} جلسة} two{{sessions} جلسات} few{{sessions} جلسات} many{{sessions} جلسة} other{{sessions} جلسة}} · {minutes, plural, zero{{minutes} دقيقة} one{{minutes} دقيقة} two{{minutes} دقائق} few{{minutes} دقائق} many{{minutes} دقيقة} other{{minutes} دقيقة}} اليوم",
   "@overviewFocusToday": {

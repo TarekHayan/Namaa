@@ -58,6 +58,8 @@ What each step must show:
 | 23 | Notification permission refused | The timer and recording work the same; no in-app error | FR-021 |
 | 24 | Pause, reset or skip a running timer before its end | No notification arrives | FR-021 |
 | 25 | Tap «مخصص», set 90 / 15 / 30 and save; then start focus | The countdown starts at 1:30:00 (h:mm:ss from an hour up); after skip the short break is 15:00; the preset shows «مخصص»; an entry of 0 or 181 disables Save | FR-024 |
+| 26 | Windows: with a focus running, tap «ملء الشاشة»; wait 5 s; move the mouse; pause and resume; press Esc | The app window itself goes full screen with the ring and countdown filling it, the hint «اضغط Esc للخروج» shows then fades; the controls fade after 5 s and return on the mouse move; pause and resume work; Esc restores the window and the Focus page with the timer running and the entry button focused | FR-025 |
+| 27 | Phone: with a focus running, tap «ملء الشاشة»; rotate; leave it past the end; exit with the button and with device back | The system bars are hidden and the screen stays awake; the page follows the rotation (ring beside the controls on its side); at 00:00 it stays in full screen on the stopped break with «ابدأ»; both exits restore the bars and the normal screen timeout | FR-025 |
 
 ## Device integration (planned files)
 
@@ -68,7 +70,7 @@ flutter test integration_test/focus_localized_route_test.dart -d windows
 ```
 
 - These files join the Android `tasks` suite (`run-android-integration.sh`), the iOS `tasks` group (`run-ios-integration-group.sh`) and the Windows, macOS and Linux lists in `foundation-ci.yml`; the workflow's `paths` gain `specs/010-focus-pomodoro/**`.
-- `focus_flow_test.dart` drives the timer through the real service with an injected clock (scenarios 2–7, 13, 17, 18).
+- `focus_flow_test.dart` drives the timer through the real service with an injected clock (scenarios 2–7, 13, 17, 18, 25, and 26 with a recording display, so CI never takes its window full screen).
 - `focus_offline_sync_test.dart` uses the local Supabase stack, two devices of one owner simulated by two local databases, run-tagged session and operation IDs and random past days (scenarios 4, 15, 16).
 - `focus_localized_route_test.dart` covers the route, the gate, the overview card and RTL/LTR (scenarios 1, 20).
 - The full gate on the final head must pass ("Foundation and feature five-target gate"), and its run URL and SHA go into `verification.md`.
@@ -85,4 +87,5 @@ The notification cannot be observed reliably by CI. Evidence per target:
 
 - The approved Claude Design canvas matches the built Focus page, floating timer and overview card.
 - On iPhone and Windows: a full focus and break cycle by touch and keyboard; the chime; the notification while away; the floating timer over other worlds.
+- The full-screen timer (scenarios 26 and 27): the real window going full screen and back on Windows, and the wake lock, immersive bars and rotation on the phone. Widget tests use a fake display, so these are not proven by CI.
 - The owner's answers to D1–D5 are recorded in `research.md` before the affected tasks start.

@@ -11,7 +11,7 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 
 **Tests**: Included. The constitution (VIII) and the plan's verification mapping require unit, widget, migration, SQL (pgTAP), architecture and device evidence. Every test task is written first and must fail before its implementation task.
 
-**Organization**: 99 tasks in 8 phases plus Phase 7b (FR-024, custom lengths, added 2026-12-07). Each task names its exact paths, the tasks it depends on, and a completion condition you can check. Phase 7 extends User Story 1 with the parts of a running session that live outside the Focus page (FR-021 notification, FR-022 overview card, FR-023 floating timer); it is kept apart so the MVP stays small.
+**Organization**: 109 tasks in 8 phases plus Phase 7b (FR-024, custom lengths) and Phase 7c (FR-025, the full-screen timer), both added 2026-12-07. Each task names its exact paths, the tasks it depends on, and a completion condition you can check. Phase 7 extends User Story 1 with the parts of a running session that live outside the Focus page (FR-021 notification, FR-022 overview card, FR-023 floating timer); it is kept apart so the MVP stays small.
 
 ## Instructions for the implementing model
 
@@ -534,6 +534,43 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 
 ---
 
+## Phase 7c: Full-screen timer (FR-025, owner 2026-12-07)
+
+**Goal**: A «ملء الشاشة» button on the timer card opens a full-screen timer with the Focus ring, two controls, a screen kept awake and, on desktop, the window itself full screen with Esc to leave. Added to 010 by the owner before closing; the boards `FocusFullscreenEntry` and `FocusFullscreen` are approved.
+
+- [x] T100 Record the approved boards: copy `FocusFullscreenEntry`, `FocusFullscreen` and the `focusFullscreen*` rows of `FocusCopy` into docs/explainers/claude-design/focus-design/ (not tracked) and name them in contracts/focus-ui.md with the keys, strings and assumptions.
+  - **Depends**: nothing.
+  - **Done**: The contract's "Full-screen timer" section names both boards; the four strings are in its table; the owner's two assumptions («استئناف» kept; 00:00 shown as the stopped break) and the ignored light boards are noted.
+- [x] T101 [P] Write test/unit/features/focus/data/system_focus_display_test.dart through the `FocusDisplayClient` seam.
+  - **Depends**: nothing.
+  - **Done**: They fail before T102 and cover: desktop enter (wake lock, window full screen) and exit (window back, wake lock off); a window that was already full screen stays so; mobile enter and exit through the immersive bars with the window untouched; another platform only keeps the screen awake; enter and exit are idempotent and exit without enter does nothing; a failing step never throws and never blocks the others; a quick enter then exit never interleaves; the no-op does nothing.
+- [x] T102 Add `wakelock_plus` and `window_manager` (owner-approved, pinned), the `FocusDisplayPort` (application), `SystemFocusDisplay`, `PluginFocusDisplayClient` and `NoopFocusDisplay` (data), the registration in `configure_dependencies.dart` (no-op under test, `focusDisplayOverride` seam) and `windowManager.ensureInitialized()` on desktop in `main.dart`.
+  - **Depends**: T101.
+  - **Done**: T101 passes; `pub get` resolves; Focus domain and application import neither package; no test or CI run takes a real window full screen.
+- [x] T103 [P] Extend test/architecture/focus_boundaries_test.dart so Focus domain and application may not import `wakelock_plus` or `window_manager`, with negative controls.
+  - **Depends**: nothing.
+  - **Done**: The scanner rejects both imports in both layers; the architecture folder passes.
+- [x] T104 [P] Write test/widget/features/focus/focus_fullscreen_test.dart.
+  - **Depends**: T100.
+  - **Done**: They fail before T105 and cover: the entry button's position per direction, size, tooltip and name, and that it is enabled and changes nothing in every state; the page at 390×844, 844×390, 1440×900 and 320 px with 200% text, in Arabic and English, running with a task, paused with none, the short break and 1:15:00, with no overflow and an LTR countdown; the controls fading after 5 s and returning on a pointer move, a key or a tap, with the ring and countdown staying, and with no transition under reduced motion; Esc and device back exiting; the primary control starting, pausing and resuming; completion staying in full screen on «ابدأ» with the toast; the Esc hint on desktop only and fading; the frame navigation hidden through `AppFullScreen`; the display port called on enter and exit; the status semantics and label; focus on the primary control on entry and on the entry button on exit.
+- [x] T105 [US1] Implement the full-screen timer: `FocusCubit.enterFullscreen/exitFullscreen` (and on close), the four strings in `FocusStrings`, its adapter and both ARB files (line by line), `AppIcons.fullscreen` and `exitFullscreen`, `FocusFullscreenEntryButton` in the timer card, `FocusFullscreenPage`, and the layer in `FocusScreen` (offstage page, `AppFullScreen`, `BackButtonListener`, focus restored to the entry button); update the Tab-order test in focus_screen_test.dart for the new button.
+  - **Depends**: T102, T104.
+  - **Done**: T104 passes and the existing Focus widget tests pass; no new generic widget outside lib/app/widgets/; renders follow the approved boards (owner rule), with any difference recorded in verification.md.
+- [x] T106 Extend integration_test/focus_flow_test.dart with quickstart scenario 26 on a recording display.
+  - **Depends**: T105.
+  - **Done**: Passes on Windows locally; the real window is not taken full screen.
+- [x] T107 Dependency and manifest audit for the two packages.
+  - **Depends**: T102.
+  - **Done**: Recorded in verification.md: `wakelock_plus` and `window_manager` at their pinned versions with their licenses, their transitive packages, and any new Android permission, iOS or macOS entitlement or plist key (none expected); T083 is not rewritten.
+- [x] T108 Rerun the parts of the local gate the change touches (format, analyze, the Focus unit, widget and architecture folders, `test/widget/app`, and `focus_flow_test.dart` on Windows) and record them in verification.md.
+  - **Depends**: T106, T107.
+  - **Done**: All green; the full `flutter test` and the PR gate (T091) cover the rest.
+- [ ] T109 The product owner checks the full-screen timer on Windows and on the phone (quickstart scenarios 26 and 27): the real window going full screen and back, the wake lock, the immersive bars and the rotation. The look against the approved boards.
+  - **Depends**: T108.
+  - **Done**: The owner's reported results are recorded in verification.md. Nothing is claimed without them; agents never mark this task.
+
+---
+
 ## Phase 8: Polish, verification and handoff
 
 - [x] T078 [P] Remove the «قريبًا» Focus entries outside «إنجاز» (D5): the Focus hub in lib/features/today/presentation/widgets/today_quick_hubs.dart and the Focus entry in lib/features/today/presentation/widgets/prayer_track_hub.dart (re-index `_open` and `_subtitle`, so Adhkar and Qiyam keep their actions and live subtitles); also remove Home's sample Focus surfaces (owner decision 2026-11-24): the timeline's sample Focus block (lib/features/today/presentation/widgets/today_timeline_section.dart), the Pomodoro sample in `TodayFocusReflectionCard`, the Focus preview metric in dashboard_preview_data.dart, and `DashboardPreviewFeature.focus` with its route mapping in lib/app/app.dart; remove `dashboardComingSoonFocusTitle` and every other string these used from both ARB files once nothing uses them; update test/widget/features/today/dashboard_navigation_test.dart, adhkar_entry_points_test.dart, qiyam_entry_points_test.dart, adhkar_qiyam_live_values_test.dart and test/widget/features/prayer/prayer_track_hub_test.dart.
@@ -579,7 +616,7 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
   - **Depends**: T081, T082.
   - **Done**: The staging migration (command, date) and the hosted result with its run URL are recorded in verification.md.
 - [ ] T090 Update AGENTS.md: a row for 010 Focus (Pomodoro) in the feature table, `kFoundationSchemaVersion = 12`, the latest migration `0018_focus_sessions.sql`, Pomodoro removed from "Not built yet", the Focus tab no longer "coming soon", the Focus integration files in the CI notes, and §4's owner test devices (iPhone and Windows, plus the Android phone CPH2481 when it is available; owner, 2026-11-24); finalize verification.md and the task states.
-  - **Depends**: T084, T085, T086, T087, T089, T099.
+  - **Depends**: T084, T085, T086, T087, T089, T099, T108.
   - **Done**: Every SC-001…SC-006 links to its evidence; any unrun item (including T088 if the owner has not reported) stays unchecked. This is done before the final gate run, so the closing docs do not restart CI.
 - [ ] T091 Run the full PR-to-develop gate ("Foundation and feature five-target gate") on the final head, and record the run URL and SHA in verification.md.
   - **Depends**: T090.
@@ -650,5 +687,7 @@ After T030:
 - **US3:** 7 (T052–T058).
 - **US4:** 11 (T059–T069).
 - **Polish, verification and handoff:** 15 (T078–T092), of which T088 is the owner's and T089 needs the owner's approval.
+- **Custom lengths (Phase 7b):** 7 (T093–T099).
+- **Full-screen timer (Phase 7c):** 10 (T100–T109), of which T109 is the owner's.
 
-The total is 92 tasks.
+The total is 109 tasks.

@@ -72,6 +72,12 @@ abstract final class AppIcons {
   static const IconData offline = LucideIcons.cloudOff;
   static const IconData dragHandle = LucideIcons.gripVertical;
 
+  /// Takes a view to the whole screen (the Focus full-screen timer).
+  static const IconData fullscreen = LucideIcons.maximize;
+
+  /// Leaves the whole-screen view.
+  static const IconData exitFullscreen = LucideIcons.minimize;
+
   /// Opens a list below a field.
   static const IconData expand = LucideIcons.chevronDown;
 

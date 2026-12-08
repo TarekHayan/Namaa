@@ -107,22 +107,36 @@ class AppNavRail extends StatelessWidget {
         left: false,
         child: SizedBox(
           width: AppLayout.railWidth,
-          child: Column(
-            children: [
-              const SizedBox(height: AppSpacing.s3),
-              for (var i = 0; i < items.length; i++)
-                SizedBox(
-                  height: AppLayout.bottomBarHeight,
-                  child: _NavSlot(item: items[i], selected: i == selectedIndex),
+          // A short window (a phone in landscape) scrolls the slots instead of
+          // overflowing; a tall one keeps the trailing slots at the bottom.
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Column(
+                    children: [
+                      const SizedBox(height: AppSpacing.s3),
+                      for (var i = 0; i < items.length; i++)
+                        SizedBox(
+                          height: AppLayout.bottomBarHeight,
+                          child: _NavSlot(
+                            item: items[i],
+                            selected: i == selectedIndex,
+                          ),
+                        ),
+                      const Spacer(),
+                      for (final item in trailing)
+                        SizedBox(
+                          height: AppLayout.bottomBarHeight,
+                          child: _NavSlot(item: item, selected: false),
+                        ),
+                      const SizedBox(height: AppSpacing.s3),
+                    ],
+                  ),
                 ),
-              const Spacer(),
-              for (final item in trailing)
-                SizedBox(
-                  height: AppLayout.bottomBarHeight,
-                  child: _NavSlot(item: item, selected: false),
-                ),
-              const SizedBox(height: AppSpacing.s3),
-            ],
+              ),
+            ),
           ),
         ),
       ),

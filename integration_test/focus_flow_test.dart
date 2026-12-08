@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:integration_test/integration_test.dart';
@@ -34,6 +35,7 @@ import 'package:namma_project/features/focus/application/focus_alert_port.dart';
 import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
+import 'package:namma_project/features/focus/application/focus_display_port.dart';
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
 import 'package:namma_project/features/focus/application/focus_session_repository.dart';
 import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
@@ -52,6 +54,7 @@ import 'package:namma_project/features/focus/domain/focus_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/focus/presentation/focus_floating_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
+import 'package:namma_project/features/focus/presentation/widgets/focus_countdown_text.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_screen.dart';
@@ -1169,15 +1172,14 @@ void main() {
           tester.widget<TextField>(find.byKey(fieldKey)).controller!.text;
 
       String countdownText() => tester
-          .widgetList<Text>(
+          .widget<FocusCountdownText>(
             find.descendant(
               of: find.byKey(kFocusCountdownKey),
-              matching: find.byType(Text),
+              matching: find.byType(FocusCountdownText),
               matchRoot: true,
             ),
           )
-          .map((w) => w.data ?? '')
-          .firstWhere(RegExp(r'^(\d+:)?\d\d?:\d\d$').hasMatch);
+          .text;
 
       // The countdown reads `mm:ss` below an hour and `h:mm:ss` from an hour,
       // so the custom 90 minutes read `1:30:00`.
@@ -1290,6 +1292,76 @@ void main() {
         'long break selected',
       );
       expect(countdownText(), '30:00');
+    },
+  );
+
+  testWidgets(
+    'Phase 7c scenario 26: full screen opens from Focus, pauses and resumes, '
+    'and Esc exits with the display given back',
+    (tester) async {
+      final h = _FullAppFlowHarness(
+        initialUtc: DateTime.now().toUtc(),
+        useSystemNow: true,
+      );
+      await h.openApp(tester);
+
+      final achieve = AppFrameDestinations.worlds[1];
+      await h.tapAndWait(
+        tester,
+        find.byKey(achieve.slotKey),
+        find.byKey(kOverviewScreenKey),
+        'Achieve overview',
+      );
+      await h.tapAndWait(
+        tester,
+        find.byKey(achieve.tabFor(kFocusRoute)!.key),
+        find.byKey(kFocusScreenKey),
+        'Focus page',
+      );
+
+      // Enter: the page replaces the frame, the display is asked once, and the
+      // timer is untouched.
+      await h.tapAndWait(
+        tester,
+        find.byKey(kFocusFullscreenEntryKey),
+        find.byKey(kFocusFullscreenPageKey),
+        'full-screen timer',
+      );
+      expect(h.display.calls, ['enter']);
+      expect(h.service.current.timer.status, FocusTimerStatus.idle);
+      expect(find.byKey(kFocusFloatingTimerKey), findsNothing);
+
+      // Start, pause, resume from the full-screen primary control.
+      await h.tap(tester, find.byKey(kFocusFullscreenPrimaryKey));
+      await h.pumpUntilTrue(
+        tester,
+        () => h.service.current.timer.status == FocusTimerStatus.running,
+        'running from full screen',
+      );
+      await h.tap(tester, find.byKey(kFocusFullscreenPrimaryKey));
+      await h.pumpUntilTrue(
+        tester,
+        () => h.service.current.timer.status == FocusTimerStatus.paused,
+        'paused from full screen',
+      );
+      await h.tap(tester, find.byKey(kFocusFullscreenPrimaryKey));
+      await h.pumpUntilTrue(
+        tester,
+        () => h.service.current.timer.status == FocusTimerStatus.running,
+        'resumed from full screen',
+      );
+
+      // Esc leaves full screen; the page and the display are back, the timer
+      // keeps running.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await h.pumpUntilTrue(
+        tester,
+        () => find.byKey(kFocusFullscreenPageKey).evaluate().isEmpty,
+        'left full screen with Esc',
+      );
+      expect(find.byKey(kFocusScreenKey), findsOneWidget);
+      expect(h.display.calls, ['enter', 'exit']);
+      expect(h.service.current.timer.status, FocusTimerStatus.running);
     },
   );
 }
@@ -1451,6 +1523,17 @@ final class _MutableClock implements FocusClockPort {
   }
 }
 
+/// Records the full-screen calls instead of changing the real window.
+final class _RecordingDisplay implements FocusDisplayPort {
+  final List<String> calls = [];
+
+  @override
+  Future<void> enterFullscreen() async => calls.add('enter');
+
+  @override
+  Future<void> exitFullscreen() async => calls.add('exit');
+}
+
 final class _FullAppFlowHarness {
   _FullAppFlowHarness({
     required DateTime initialUtc,
@@ -1463,6 +1546,7 @@ final class _FullAppFlowHarness {
 
   final _MutableClock clock;
   final _RecordingChime chime = _RecordingChime();
+  final _RecordingDisplay display = _RecordingDisplay();
   late final Directory _temp;
   late final FocusTimerService service;
 
@@ -1493,6 +1577,8 @@ final class _FullAppFlowHarness {
           'foundation_encrypted.db',
         ].join(Platform.pathSeparator),
         focusNotificationsClientOverride: const NoopFocusNotificationsClient(),
+        // The real window must not go full screen in CI.
+        focusDisplayOverride: display,
       );
       final getIt = GetIt.instance;
       final achieveIntro = AppIntroContent.of(AppWorld.achieve)!;
@@ -1555,6 +1641,7 @@ final class _FullAppFlowHarness {
           clock: clock,
           tasks: getIt<FocusTasksPort>(),
           sessions: getIt<FocusSessionRepository>(),
+          display: display,
         ),
       );
       getIt.registerLazySingleton<OverviewFocusPort>(

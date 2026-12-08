@@ -3459,6 +3459,20 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   }
 
   @override
+  String get focusFullscreenEnter => 'ملء الشاشة';
+
+  @override
+  String get focusFullscreenExit => 'خروج من ملء الشاشة';
+
+  @override
+  String get focusFullscreenEscHint => 'اضغط Esc للخروج';
+
+  @override
+  String focusFullscreenSemantics(String mode, String time) {
+    return '$mode، $time متبقية';
+  }
+
+  @override
   String get overviewFocusNone => 'لا جلسات تركيز اليوم';
 
   @override

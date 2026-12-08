@@ -1297,6 +1297,192 @@ both contracts and tasks T093 to T099 were updated first.
 
 The full `flutter test` runs again on the PR gate (T091).
 
+## Phase 7c: full-screen timer (FR-025, 2026-12-07)
+
+The owner asked for a full-screen timer and approved the Claude Design boards
+`FocusFullscreenEntry` and `FocusFullscreen` (copy rows `focusFullscreen*`). The
+spec (FR-025, a 2026-12-07 clarification with the owner's four answers,
+acceptance scenario 1.5), quickstart scenarios 26 and 27, both contracts and
+tasks T100 to T109 were updated first. The boards are copied into
+docs/explainers/claude-design/focus-design/ (not tracked).
+
+- **T101 and T102:** `FocusDisplayPort` (application), `SystemFocusDisplay` over
+  the `FocusDisplayClient` seam, `PluginFocusDisplayClient`, `NoopFocusDisplay`
+  (data), registered in `configure_dependencies.dart` (no-op under test, a
+  `focusDisplayOverride` seam) and `windowManager.ensureInitialized()` on
+  desktop in `main.dart`. The adapter swallows every platform error and
+  serializes enter and exit.
+- **T103:** the architecture test also rejects `wakelock_plus` and
+  `window_manager` in Focus domain and application.
+- **T104 and T105:** the entry button, `FocusFullscreenPage` and the layer in
+  `FocusScreen` (reader pattern: `AppFullScreen`, page kept mounted underneath,
+  `BackButtonListener`). `FocusCubit` carries the display calls and also exits
+  on close.
+- **Decisions and differences from the boards:**
+  - The entry button sits at the end corner of the ring's row, not in the chips'
+    row: at 390 px the chips would wrap «استراحة قصيرة» onto two lines (the
+    existing one-line test failed with the button in the chips' row), and a
+    48 px button at the ring row's corner is clear of the circle at 168 px.
+    The boards for the card itself (`FocusBody` with the new button) are not in
+    the local copy, so the owner should compare the placement.
+  - `{time}` in `focusFullscreenSemantics` is the whole minutes («25 دقيقة»),
+    so the label changes once a minute like the page's; the board's example
+    reads minutes and seconds.
+  - Flutter 3.41 has no `SemanticsRole.timer`; the countdown uses `status`.
+  - The layer is a `Scaffold` so the completion toast (a snack bar) shows over
+    it.
+  - The display adapter is a no-op only under test (`FoundationEnvironment.test`
+    or `FLUTTER_TEST`); the debug preview run uses the real one, so the owner
+    can try it with `flutter run`.
+  - No orientation code: the app locks no orientation anywhere (`SystemChrome`
+    was unused; Android has no `screenOrientation`; iOS lists portrait and both
+    landscapes), so the page already follows rotation. Immersive bars on the
+    phone are restored with `edgeToEdge`.
+  - The Esc hint is a top-centre pill; the board's exact spot was not in the
+    local copy.
+- **T106:** scenario 26 in focus_flow_test.dart on a recording display: enter,
+  start, pause and resume from the full-screen control, Esc exits with the
+  display called once each way and the timer still running.
+
+### Phase 7c fixes after the owner's Windows trial (2026-12-07)
+
+- **Tooltip stays on screen.** The owner hovered the «ملء الشاشة» button, clicked
+  it, and the tooltip stayed over the full-screen page. The button now calls
+  `Tooltip.dismissAllToolTips()` before opening. Widget test "its tooltip is
+  gone once full screen opens" (mouse hover shows it, tap, settle, the text is
+  gone). The test also passes without the fix in the test environment, so it
+  guards the behaviour but does not reproduce the Windows fault; that was not
+  observed on a real window here.
+- **Maximized window keeps its title bar.** The owner entered full screen from a
+  maximized window and the title bar stayed (window_manager 0.5.2 Windows
+  `SetFullScreen` calls `SetAsFrameless()` only for a window that is not
+  maximized). `FocusDisplayClient` gained `isWindowMaximized`,
+  `unmaximizeWindow` and `maximizeWindow`; on desktop enter a maximized window
+  is unmaximized first and then set full screen; on exit it leaves full screen
+  and is maximized again. A window that was not maximized gets no maximize
+  call. Two unit tests were added in system_focus_display_test.dart. Not
+  observed on a real window here; the owner should check on Windows.
+- **Tooltip still over the full-screen page (second fix).** The page kept under
+  the full-screen layer sits in `Offstage`, but a tooltip lives in the root
+  overlay, so `Offstage` does not hide it. `dismissAllToolTips()` only starts the
+  fade-out (`AnimationController.reverse`), and the same frame turns the
+  offstage page's `TickerMode` off, which can freeze that fade-out half way.
+  This is the likely cause, not observed on a real window. `focus_screen.dart` now
+  wraps the page kept underneath in `TooltipVisibility(visible: !_fullscreen)`,
+  `ExcludeSemantics` and (already there) `ExcludeFocus`, so no tooltip of the page
+  below can show while the layer is up. The press-time `dismissAllToolTips()`
+  stays. The entry button does not show its tooltip on focus (Flutter's tooltip
+  only shows on hover, long press or when asked). Widget tests in
+  focus_fullscreen_test.dart: "no «ملء الشاشة» tooltip anywhere after a keyboard
+  or mouse activation, even after 2 s" and "a hovered tooltip that is still
+  fading when the click lands does not stay over the full-screen layer" (hover,
+  click with a frame between down and up, window resize, 2 s). Negative check:
+  both tests also pass with the `TooltipVisibility` change reverted and even with
+  the press-time dismiss removed, so the test environment cannot reproduce the
+  fault; they guard the behaviour only. The owner should check on Windows.
+- **The countdown jittered.** Thmanyah Sans has no `tnum` feature (checked with
+  fontTools on all five weights: GSUB has no `tnum`, and no feature maps the
+  digits) and its digits differ in width (Bold: "0" 696, "1" 417 units), so the
+  string recentred each second. The new `FocusCountdownText`
+  (`widgets/focus_countdown_text.dart`) draws each digit centred in a cell as wide
+  as the widest digit (measured with `TextPainter` for the style and the text
+  scale) and the colon in its own cell, always LTR, one semantics node with the
+  same label. It is used by the Focus page ring, the floating timer pill and the
+  full-screen ring; `AppCountdownText` in `lib/app/widgets` is untouched. Tests in
+  focus_countdown_text_test.dart (real Bold font loaded): the width and height
+  are equal for 11:11, 10:41, 00:24, 00:00 and 25:00, and the colon and the box
+  stay in the same place. Existing Focus tests now find the countdown through
+  `findCountdown('25:00')` in test/support/focus_test_support.dart.
+
+### T107: dependencies and manifests (against pubspec.lock after `flutter pub add`)
+
+- Packages, pinned (the newest versions allowed by the SDK and the existing
+  constraints; newer ones need a newer resolution): `wakelock_plus` 1.7.0
+  (BSD-3-Clause, with `wakelock_plus_platform_interface` 1.6.0, BSD-3-Clause) and
+  `window_manager` 0.5.2 (MIT, with `screen_retriever` and its `_linux`,
+  `_macos`, `_platform_interface` and `_windows` packages, 0.2.2, MIT).
+- Platform files: only the generated plugin registrants changed (Linux,
+  macOS, Windows). No new Android permission (the `wakelock_plus` manifest is
+  empty and it uses `FLAG_KEEP_SCREEN_ON`), no iOS plist key, no macOS
+  entitlement and no change under android/, ios/, macos/Runner or the
+  runners. Not built here: the Android, iOS, macOS and Linux builds are proven
+  by the PR gate (T091).
+- T083 above is unchanged.
+
+### T108 checks (2026-12-07, Windows 10, Flutter 3.41.8)
+
+| Command | Result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed lib test integration_test` | exit 0, 845 files, 0 changed |
+| `flutter analyze` | exit 0, "No issues found!" |
+| `flutter test test/unit/features/focus test/widget/features/focus test/architecture test/widget/app test/unit/app` | 820 passed, 1 failed: `configure_dependencies_test.dart` "initializes Focus alerts once at startup and seeds saved Arabic locale before timer restore" (`scheduledTitles` stays empty after 50 ms). It fails the same way on a clean checkout of HEAD c7d9e23 (checked in a temporary worktree, since removed), so it is not caused by 7c; it is reported to the owner and not fixed here. |
+| `flutter test test/unit/features/focus/data/system_focus_display_test.dart` | 8 passed |
+| `flutter test test/widget/features/focus/focus_fullscreen_test.dart` | 20 passed (the 390×844, 844×390, 1440×900 and 320 px at 200% matrix in Arabic and English: no exception, LTR countdown) |
+| `flutter test integration_test/focus_flow_test.dart -d windows` | exit 0, 7 passed (with scenario 26, on a recording display) |
+
+Not observed: the real window going full screen on Windows, the real wake lock,
+the immersive bars and rotation on a phone, and the Android, iOS, macOS and
+Linux builds with the two plugins. They are the owner's checks (T109,
+quickstart scenarios 26 and 27) and the PR gate (T091). The full `flutter test`
+runs again on the PR gate.
+
+### Outside 010: navigation rail overflow in phone landscape (2026-12-08)
+
+The owner saw a RenderFlex overflow stripe at the bottom of the navigation
+rail on the Pixel 6 emulator in landscape, after leaving full screen. A
+temporary widget test (deleted afterwards) showed full screen is not the
+cause:
+- `AppNavRail` (`lib/app/widgets/app_navigation.dart`) needs at least 384 px
+  of height inside its `SafeArea`, and it can neither scroll nor shrink;
+- at 915×412 with a 24 px top and 24 px bottom inset it overflows by 20 px
+  without full screen ever opening;
+- the overflow grows at 392 px (by 40) and 380 px (by 52).
+
+The rail belongs to the app frame, not to Focus. It was first reported and
+left out of 010 (owner rule: feature scope only).
+
+Later the same day the owner asked for it to be fixed in this branch. Now:
+- `AppNavRail` scrolls when the space is short. It uses `LayoutBuilder`,
+  `SingleChildScrollView`, a `minHeight` box and `IntrinsicHeight`.
+- At normal heights the layout is unchanged: the trailing «المزيد» slot stays
+  at the bottom.
+
+Evidence (2026-12-08, Windows 10, Flutter 3.41.8):
+
+| Command | Result |
+|---|---|
+| `flutter test test/widget/app/frame/app_nav_rail_landscape_test.dart` | 10 passed |
+| the same test with the old plain `Column` | 8 failed with the RenderFlex overflow |
+| `flutter test test/widget/app test/unit/app test/architecture` | 474 passed |
+| `dart format --output=none --set-exit-if-changed lib test integration_test` | clean |
+| `flutter analyze` | clean |
+
+The new test covers 915 px wide at 412, 392 and 380 px high with 24 px
+insets, and at 340 px with none, in Arabic and English. It also checks a
+1000×800 layout, where «المزيد» stays at the bottom.
+
+Owner recheck (2026-12-08, Pixel 6 emulator, landscape): the owner reports
+that it all works.
+
+### Windows integration after `FocusCountdownText` (2026-12-08)
+
+The first run failed. The two suites still looked for the whole countdown in
+one `Text`, but it is now drawn one glyph per cell:
+- `focus_flow_test`: 1 test failed, scenario 25.
+- `focus_localized_route_test`: 9 tests failed.
+
+Only test code changed:
+- `countdownText()` in `focus_flow_test` now reads `FocusCountdownText.text`.
+- `focus_localized_route_test` uses `findCountdown` and `FocusCountdownText.text`.
+- The direction check reads a glyph `Text` inside the countdown, and still
+  expects LTR.
+
+| Command | Result |
+|---|---|
+| `flutter test integration_test/focus_flow_test.dart -d windows` | exit 0, 7 passed |
+| `flutter test integration_test/focus_localized_route_test.dart -d windows` | exit 0, 11 passed |
+| `dart format --output=none --set-exit-if-changed integration_test` and `flutter analyze integration_test` | clean |
+
 ## Success criteria
 
 ### SC-001 — Pending

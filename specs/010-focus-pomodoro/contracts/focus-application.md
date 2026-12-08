@@ -76,6 +76,15 @@ bool get schedulesWhenClosed  // false on Linux
 
 Implemented by `LocalNotificationFocusAlerts` (`flutter_local_notifications`, pending owner approval D1). One fixed notification ID. The first-start permission request is awaited inside the service's command queue (the OS shows it as a modal dialog). Under `flutter test` (`FLUTTER_TEST` set) and in the test environment, composition uses a no-op notifications client, so no test touches the platform plugin. Every method swallows platform errors (the timer never fails because of a notification). The title comes from `FocusStrings` at scheduling time.
 
+### `FocusDisplayPort` (full-screen timer, FR-025)
+
+```text
+Future<void> enterFullscreen()   // keep the screen awake; window full screen (desktop) or immersive bars (phone)
+Future<void> exitFullscreen()    // restore everything enterFullscreen changed
+```
+
+Application code, no Flutter import. Both calls are idempotent and never throw. Implemented in `lib/features/focus/data/system_focus_display.dart` by `SystemFocusDisplay` over a seam, `FocusDisplayClient` (`setWakelock`, `isWindowFullscreen`, `setWindowFullscreen`, `setImmersive`), whose real implementation `PluginFocusDisplayClient` uses `wakelock_plus`, `window_manager` (desktop only; `main.dart` calls `windowManager.ensureInitialized()` on Windows, macOS and Linux before `runApp`) and `SystemChrome.setEnabledSystemUIMode` (`immersiveSticky` in, `edgeToEdge` out). It keeps the wake lock on everywhere, the window full screen only on desktop (a window that was already full screen stays so), the system bars only on a phone, and changes no orientation (the app locks none). Each step is isolated, so one that fails never blocks the others, and calls are serialized so a quick enter then exit never interleaves. `NoopFocusDisplay` does nothing. Composition (`configure_dependencies.dart`) registers the no-op under `FoundationEnvironment.test` or `FLUTTER_TEST`, otherwise the real one; a test can pass `focusDisplayOverride`.
+
 ### `FocusChimePort`
 
 `Future<void> play()`: implemented by `AssetFocusChime` (the audio package, pending D1). Failures are ignored.
@@ -150,6 +159,7 @@ Behavior:
 ## Cubits and lifecycle
 
 - **`FocusCubit(owner)`** (the Focus page): combines `FocusTimerService.state`, `FocusSessionRepository.watchTotals` and `watchHistory`, and `FocusTasksPort.watchOpenTasks`. It forwards user actions to the service, loads the next history page on scroll, and turns service events into one-shot UI events (completion with XP, permission denied). Closing the page never stops the timer.
+- **Full screen.** `FocusCubit` takes an optional `FocusDisplayPort` and exposes `enterFullscreen()` and `exitFullscreen()` (no-ops without a port); `close()` also calls `exitFullscreen()`, so leaving the page by any route gives the window back. The full-screen layer's visibility is `FocusScreen` state, not Cubit state, because it is a view of the same timer.
 - **`FocusFloatingTimerCubit`** (the frame overlay): exposes `visible`, the mode, the status and the planned end or remaining, from `FocusTimerService.state` only.
 - **Overview**: `OverviewCubit` reads `OverviewFocusPort` (see [focus-ui.md](focus-ui.md)); it never imports Focus presentation or data.
 

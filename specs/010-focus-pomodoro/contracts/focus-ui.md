@@ -54,6 +54,22 @@ Layout and copy follow the approved boards `FocusCustom` (states and behavior no
 - Save calls `setCustomLengths` and closes; Cancel and the scrim close with no change.
 - Keys: `kFocusCustomSheetKey`, `kFocusCustomFocusFieldKey`, `kFocusCustomShortFieldKey`, `kFocusCustomLongFieldKey`, `kFocusCustomSaveKey`, `kFocusCustomCancelKey`.
 
+## Full-screen timer (`FocusFullscreenPage`, FR-025)
+
+Layout and copy follow the approved boards `FocusFullscreenEntry` (the entry button) and `FocusFullscreen` (the page), and the `focusFullscreen*` rows of `FocusCopy`, owner-approved 2026-12-07. The designer's assumptions are adopted: «استئناف» stays (the page's word, not «متابعة»), and the 00:00 moment is shown as the stopped break the page already switches to. The boards' light variants are ignored.
+
+- **Entry** (`FocusFullscreenEntryButton`): 48×48, `surfaceSecondary` with the `border` outline, radius 12, the four-corners icon (`AppIcons.fullscreen`). It sits at the end corner of the ring row inside the timer card (a `PositionedDirectional` in the ring's row: left in Arabic, right in English), clear of the mode chips (which keep the full width the 390 px one-line test needs) and of the ring. It is always enabled, so tapping it never changes the timer. The tooltip and the screen-reader name are «ملء الشاشة». In the keyboard order it comes after the mode chips and before the −1 control; its focus ring is `AppColors.focusRing` (2 px surface, then 2 px accent), as on the page's buttons. Its `FocusNode` belongs to `FocusScreen`, which gives the focus back to it on exit.
+- **Route and frame.** The reader's mechanism, not a new route: the page is a layer of `FocusScreen` (like the Adhkar reader), wrapped in `AppFullScreen`, so the frame hides its navigation and the floating timer while it is open. The Focus page stays mounted underneath (offstage, focus excluded, tickers off) so its scroll position and sheets come back. Device back (`BackButtonListener`) closes the layer first. The background is `AppWorldAtmosphere(world: AppWorld.achieve)` over the world's background, since the frame draws no atmosphere in full screen.
+- **Ring and countdown.** The page's `AppProgressRing` (same colors; grey when paused), scaled to the largest square the window allows (cap 720). The stroke scales from the page's 12 px at 220 px (10 px minimum). The countdown is `AppCountdownFormat` text (`mm:ss`, `h:mm:ss` from an hour), always LTR with Latin digits and tabular figures, at 0.25 of the ring (0.84 of that from an hour), inside a `FittedBox(scaleDown)` so hours and 200% text shrink instead of overflowing; the mode icon and name sit under the digits. The linked task's title sits under the ring: one line, ellipsized, direction from the text, only when a task is linked (the page's rule: focus mode, running or paused).
+- **Layout.** Below 480 px of height (a phone on its side, 844×390) the ring is at the start and the task and controls beside it; otherwise the ring fills the space above the task line and the controls.
+- **Controls** (`kFocusFullscreenControlsKey`): the primary `AppButton` (the page's size and look: pause, resume, start when idle; retry when a save failed, as the page's) and the secondary text button «خروج من ملء الشاشة». No reset, skip or mute. They fade (`AnimatedOpacity`, 250 ms) after 5 s without a pointer move, tap or key and return on any of them; while hidden they ignore pointers, so the first tap only brings them back. The ring and countdown never fade. With `MediaQuery.disableAnimations` the duration is zero.
+- **Esc hint** (`kFocusFullscreenEscHintKey`): desktop only (Windows, macOS, Linux), a pill at the top centre showing «اضغط Esc للخروج» for 4 s from entry, then fading. Esc exits on any platform.
+- **Completion.** The page reads the same Cubit, so at 00:00 it shows the stopped break with «ابدأ» and the page's completion toast (the page keeps its `Scaffold` registered with the messenger, and the layer has its own, so the snack bar shows over the full-screen page).
+- **Display.** Entering calls `FocusCubit.enterFullscreen()`, leaving calls `exitFullscreen()` (also when the Cubit closes), both through `FocusDisplayPort` ([focus-application.md](focus-application.md)).
+- **Accessibility.** The countdown is one container node with `SemanticsRole.status` and the label «{mode}، {time} متبقية» (`focusFullscreenSemantics`), where `{time}` is the whole minutes remaining («25 دقيقة»), so it changes once a minute like the page's. Flutter 3.41 has no `timer` role; `status` is the nearest. Focus lands on the primary control on entry (`autofocus` inside a `FocusScope`) and on the entry button on exit; the controls stay in the semantics tree while faded.
+- **Keys:** `kFocusFullscreenEntryKey`, `kFocusFullscreenPageKey`, `kFocusFullscreenCountdownKey`, `kFocusFullscreenTaskKey`, `kFocusFullscreenControlsKey`, `kFocusFullscreenPrimaryKey`, `kFocusFullscreenExitKey`, `kFocusFullscreenEscHintKey`.
+- **Strings:** `focusFullscreenEnter` «ملء الشاشة» / "Full screen"; `focusFullscreenExit` «خروج من ملء الشاشة» / "Exit full screen"; `focusFullscreenEscHint` «اضغط Esc للخروج» / "Press Esc to exit"; `focusFullscreenSemantics` «{mode}، {time} متبقية» / "{mode}, {time} left". The primary control reuses `focusStart`, `focusPause` and `focusResume`.
+
 ## Floating timer (`FocusFloatingTimer`)
 
 - Built by composition and passed to the frame as `AppFrameServices.focusOverlay`; the frame places it in `_PageArea`'s stack at the bottom **end** corner of the page area (research R11).
@@ -81,7 +97,7 @@ Replaces the «قريبًا» card (FR-022):
 
 ## Keys (for widget and integration tests)
 
-`kFocusScreenKey`, `kFocusModeSelectorKey`, `kFocusModeFocusKey`, `kFocusModeShortBreakKey`, `kFocusModeLongBreakKey`, `kFocusCountdownKey`, `kFocusStartPauseKey`, `kFocusResetKey`, `kFocusSkipKey`, `kFocusMinusMinuteKey`, `kFocusPlusMinuteKey`, `kFocusChimeToggleKey`, `kFocusPreset25Key`, `kFocusPreset50Key`, `kFocusPresetCustomKey`, `kFocusTaskFieldKey`, `kFocusTaskPickerKey`, `kFocusNoTaskOptionKey`, `kFocusFloatingSwitchKey`, `kFocusStatsKey`, `kFocusHistoryListKey`, `kFocusEmptyStateKey`, `kFocusEmptyStartKey`, `kFocusFloatingTimerKey`, and the existing `kOverviewFocusCardKey`.
+`kFocusScreenKey`, `kFocusModeSelectorKey`, `kFocusModeFocusKey`, `kFocusModeShortBreakKey`, `kFocusModeLongBreakKey`, `kFocusCountdownKey`, `kFocusStartPauseKey`, `kFocusResetKey`, `kFocusSkipKey`, `kFocusMinusMinuteKey`, `kFocusPlusMinuteKey`, `kFocusChimeToggleKey`, `kFocusPreset25Key`, `kFocusPreset50Key`, `kFocusPresetCustomKey`, `kFocusTaskFieldKey`, `kFocusTaskPickerKey`, `kFocusNoTaskOptionKey`, `kFocusFloatingSwitchKey`, `kFocusFullscreenEntryKey` (and the full-screen keys listed under Full-screen timer), `kFocusStatsKey`, `kFocusHistoryListKey`, `kFocusEmptyStateKey`, `kFocusEmptyStartKey`, `kFocusFloatingTimerKey`, and the existing `kOverviewFocusCardKey`.
 
 ## Strings (ARB keys, `app_ar.arb` and `app_en.arb`, line-by-line edits)
 
@@ -98,6 +114,8 @@ Replaces the «قريبًا» card (FR-022):
 | focusTaskLabel / focusNoTask / focusNoOpenTasks | المهمة المرتبطة / بدون مهمة / لا مهام مفتوحة | Linked task / No task / No open tasks |
 | focusNoOpenTasksHint | أضف مهمة من «المهام» وستظهر هنا لتربطها بجلسة التركيز. | Add a task in Tasks and it will show up here to link to a focus session. |
 | focusTaskPickerTitle / focusClose | اختيار مهمة / إغلاق | Choose a task / Close |
+| focusFullscreenEnter / focusFullscreenExit / focusFullscreenEscHint | ملء الشاشة / خروج من ملء الشاشة / اضغط Esc للخروج | Full screen / Exit full screen / Press Esc to exit |
+| focusFullscreenSemantics | {mode}، {time} متبقية | {mode}, {time} left |
 | focusTaskToday / focusTaskTomorrow | اليوم / غدًا | Today / Tomorrow |
 | focusFloatingTimer | عرض المؤقت فوق الصفحات | Show the timer over pages |
 | focusStatsLabel | الإجمالي | All time |

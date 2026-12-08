@@ -25,9 +25,11 @@ import 'package:namma_project/features/focus/application/focus_timer_service.dar
 import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
+import 'package:namma_project/features/focus/presentation/widgets/focus_countdown_text.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
 import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/today/presentation/today_dashboard_view.dart';
+import '../test/support/focus_test_support.dart' show findCountdown;
 
 /// T042 & T077: the Focus route on the real debug-preview graph (real encrypted
 /// database, no network), in Arabic and English, by touch and keyboard.
@@ -193,11 +195,20 @@ void main() {
     // Verify mm:ss stays LTR with Latin digits inside RTL and LTR.
     final countdown = find.byKey(kFocusCountdownKey);
     expect(countdown, findsOneWidget);
-    expect(find.text('25:00'), findsOneWidget);
+    expect(findCountdown('25:00'), findsOneWidget);
     expect(
       Directionality.of(
         tester.element(
-          find.descendant(of: countdown, matching: find.text('25:00')),
+          find
+              .descendant(
+                of: find.descendant(
+                  of: countdown,
+                  matching: findCountdown('25:00'),
+                  matchRoot: true,
+                ),
+                matching: find.byType(Text),
+              )
+              .first,
         ),
       ),
       TextDirection.ltr,
@@ -219,16 +230,24 @@ void main() {
     );
     final runningDigits = find.descendant(
       of: countdown,
-      matching: find.byWidgetPredicate(
-        // Any value of a running 25-minute timer started moments ago: a slow
-        // first frame on a busy machine can take tens of seconds.
-        (w) =>
-            w is Text &&
-            RegExp(r'^(25:00|2[0-4]:[0-5]\d)$').hasMatch(w.data ?? ''),
-      ),
+      matching: find.byType(FocusCountdownText),
+      matchRoot: true,
     );
     expect(runningDigits, findsOneWidget);
-    expect(Directionality.of(tester.element(runningDigits)), TextDirection.ltr);
+    // Any value of a running 25-minute timer started moments ago: a slow
+    // first frame on a busy machine can take tens of seconds.
+    expect(
+      tester.widget<FocusCountdownText>(runningDigits).text,
+      matches(RegExp(r'^(25:00|2[0-4]:[0-5]\d)$')),
+    );
+    expect(
+      Directionality.of(
+        tester.element(
+          find.descendant(of: runningDigits, matching: find.byType(Text)).first,
+        ),
+      ),
+      TextDirection.ltr,
+    );
 
     // Device back returns Home cleanly.
     await tester.binding.handlePopRoute();

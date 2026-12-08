@@ -79,6 +79,11 @@ abstract interface class FocusStrings {
   String get floatingTimerHint;
   String floatingSemantics(FocusMode mode, String time, {required bool paused});
 
+  String get fullscreenEnter;
+  String get fullscreenExit;
+  String get fullscreenEscHint;
+  String fullscreenSemantics(FocusMode mode, int wholeMinutes);
+
   String get customTitle;
   String get customLead;
   String get customUnit;

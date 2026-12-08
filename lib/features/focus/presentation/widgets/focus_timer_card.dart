@@ -16,6 +16,8 @@ import '../../domain/focus_timer.dart';
 import '../focus_state.dart';
 import '../focus_strings.dart';
 import 'focus_controls.dart';
+import 'focus_countdown_text.dart';
+import 'focus_fullscreen_entry_button.dart';
 import 'focus_mode_selector.dart';
 
 export 'focus_controls.dart'
@@ -26,6 +28,7 @@ export 'focus_controls.dart'
         kFocusResetKey,
         kFocusSkipKey,
         kFocusStartPauseKey;
+export 'focus_fullscreen_entry_button.dart' show kFocusFullscreenEntryKey;
 export 'focus_mode_selector.dart'
     show
         kFocusModeFocusKey,
@@ -80,6 +83,8 @@ class FocusTimerCard extends StatelessWidget {
     required this.onReset,
     required this.onSkip,
     required this.onToggleChime,
+    required this.onEnterFullscreen,
+    this.fullscreenFocusNode,
   });
 
   final FocusState state;
@@ -94,6 +99,12 @@ class FocusTimerCard extends StatelessWidget {
   final VoidCallback onReset;
   final VoidCallback onSkip;
   final VoidCallback onToggleChime;
+
+  /// Opens the full-screen timer; the entry button never changes the timer.
+  final VoidCallback onEnterFullscreen;
+
+  /// Lets the page return the focus to the entry button on exit.
+  final FocusNode? fullscreenFocusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -152,63 +163,90 @@ class FocusTimerCard extends StatelessWidget {
                   onSelectMode: onSelectMode,
                 ),
                 const SizedBox(height: AppSpacing.s4),
-                SizedBox.square(
-                  dimension: ring.diameter,
+                // The full-screen button sits at the end corner of the ring's
+                // row (left in Arabic, right in English), clear of the mode
+                // chips above and of the ring itself.
+                SizedBox(
+                  width: double.infinity,
                   child: Stack(
-                    alignment: Alignment.center,
+                    alignment: Alignment.topCenter,
                     children: [
-                      ExcludeSemantics(
-                        child: AppProgressRing(
-                          size: ring.diameter,
-                          progress: progress,
-                          strokeWidth: ring.strokeWidth,
-                          strokeCap: StrokeCap.round,
-                          fill: paused ? colors.textSecondary : null,
-                        ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.all(ring.strokeWidth),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            MediaQuery.withNoTextScaling(
-                              child: AppCountdownText.still(
-                                key: kFocusCountdownKey,
-                                remaining: remaining,
-                                style: digitStyle,
-                                semanticsLabel: (minutes) => strings
-                                    .countdownSemantics(timer.mode, minutes),
+                      Center(
+                        child: SizedBox.square(
+                          dimension: ring.diameter,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              ExcludeSemantics(
+                                child: AppProgressRing(
+                                  size: ring.diameter,
+                                  progress: progress,
+                                  strokeWidth: ring.strokeWidth,
+                                  strokeCap: StrokeCap.round,
+                                  fill: paused ? colors.textSecondary : null,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: AppSpacing.s1),
-                            ExcludeSemantics(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    modeIcon,
-                                    size: AppSizes.iconSm,
-                                    color: colors.textSecondary,
-                                  ),
-                                  const SizedBox(width: AppSpacing.s1),
-                                  Flexible(
-                                    child: Text(
-                                      modeName,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.center,
-                                      style: AppTypography.role(
-                                        AppTextRole.labelStrong,
-                                        colors.textSecondary,
+                              Padding(
+                                padding: EdgeInsets.all(ring.strokeWidth),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    MediaQuery.withNoTextScaling(
+                                      child: FocusCountdownText(
+                                        key: kFocusCountdownKey,
+                                        remaining: remaining,
+                                        style: digitStyle,
+                                        semanticsLabel: (minutes) =>
+                                            strings.countdownSemantics(
+                                              timer.mode,
+                                              minutes,
+                                            ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: AppSpacing.s1),
+                                    ExcludeSemantics(
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            modeIcon,
+                                            size: AppSizes.iconSm,
+                                            color: colors.textSecondary,
+                                          ),
+                                          const SizedBox(width: AppSpacing.s1),
+                                          Flexible(
+                                            child: Text(
+                                              modeName,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                              style: AppTypography.role(
+                                                AppTextRole.labelStrong,
+                                                colors.textSecondary,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                        ),
+                      ),
+                      PositionedDirectional(
+                        top: 0,
+                        end: 0,
+                        child: FocusFullscreenEntryButton(
+                          key: kFocusFullscreenEntryKey,
+                          label: strings.fullscreenEnter,
+                          focusNode: fullscreenFocusNode,
+                          onTap: onEnterFullscreen,
                         ),
                       ),
                     ],

@@ -103,6 +103,7 @@ import 'package:namma_project/features/focus/application/focus_alert_port.dart';
 import 'package:namma_project/features/focus/application/focus_chime_port.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
+import 'package:namma_project/features/focus/application/focus_display_port.dart';
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
 import 'package:namma_project/features/focus/application/focus_inbound_sync_port.dart';
 import 'package:namma_project/features/focus/application/focus_session_repository.dart';
@@ -119,6 +120,7 @@ import 'package:namma_project/features/focus/data/supabase_focus_gateway.dart';
 import 'package:namma_project/features/focus/data/supabase_focus_reader.dart';
 import 'package:namma_project/features/focus/data/supabase_focus_sync_adapter.dart';
 import 'package:namma_project/features/focus/data/system_focus_clock.dart';
+import 'package:namma_project/features/focus/data/system_focus_display.dart';
 import 'package:namma_project/features/focus/data/tasks_focus_adapter.dart';
 import 'package:namma_project/features/focus/data/uuid_focus_identity.dart';
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
@@ -252,6 +254,7 @@ Future<void> configureDependencies({
   SecureKeyValueStore? secureStoreOverride,
   String? databasePathOverride,
   @visibleForTesting FocusNotificationsClient? focusNotificationsClientOverride,
+  @visibleForTesting FocusDisplayPort? focusDisplayOverride,
 }) async {
   useLatinDigits();
   final getIt = GetIt.instance;
@@ -785,6 +788,15 @@ Future<void> configureDependencies({
       dispose: (alerts) => alerts.dispose(),
     );
     getIt.registerSingleton<FocusAlertPort>(focusAlerts);
+    // The full-screen timer changes the real window, so automated tests keep
+    // the no-op unless a test supplies its own.
+    getIt.registerSingleton<FocusDisplayPort>(
+      focusDisplayOverride ??
+          (environment == FoundationEnvironment.test ||
+                  Platform.environment.containsKey('FLUTTER_TEST')
+              ? const NoopFocusDisplay()
+              : SystemFocusDisplay()),
+    );
 
     getIt.registerSingleton<FocusTimerService>(
       FocusTimerService(
@@ -808,6 +820,7 @@ Future<void> configureDependencies({
         clock: getIt<FocusClockPort>(),
         tasks: getIt<FocusTasksPort>(),
         sessions: getIt<FocusSessionRepository>(),
+        display: getIt<FocusDisplayPort>(),
       ),
     );
     getIt.registerLazySingleton<TodayTasksPort>(

@@ -13,7 +13,6 @@ import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/app/theme/app_world.dart';
 import 'package:namma_project/app/theme/app_world_theme.dart';
-import 'package:namma_project/app/widgets/app_countdown_text.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
 import 'package:namma_project/app/widgets/app_pill.dart';
 import 'package:namma_project/app/widgets/app_progress_ring.dart';
@@ -39,6 +38,7 @@ import 'package:namma_project/features/focus/domain/focus_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
 import 'package:namma_project/features/focus/presentation/focus_state.dart';
+import 'package:namma_project/features/focus/presentation/widgets/focus_countdown_text.dart';
 import 'package:namma_project/features/focus/presentation/widgets/focus_history_row.dart';
 import 'package:namma_project/features/focus/presentation/widgets/focus_timer_card.dart';
 
@@ -376,7 +376,7 @@ void main() {
           final colors = AppColors.forWorld(AppWorld.achieve);
 
           // Idle state.
-          expect(find.text('25:00'), findsOneWidget);
+          expect(findCountdown('25:00'), findsOneWidget);
           final ringStack = find
               .ancestor(
                 of: find.byKey(kFocusCountdownKey),
@@ -484,7 +484,7 @@ void main() {
 
           h.clock.advance(const Duration(minutes: 5));
           await tester.pump(const Duration(minutes: 5));
-          expect(find.text('20:00'), findsOneWidget);
+          expect(findCountdown('20:00'), findsOneWidget);
           final runningRing = tester.widget<AppProgressRing>(
             find.byType(AppProgressRing),
           );
@@ -513,7 +513,7 @@ void main() {
             find.byType(AppProgressRing),
           );
           expect(pausedRing.fill, colors.textSecondary);
-          final pausedCountdown = tester.widget<AppCountdownText>(
+          final pausedCountdown = tester.widget<FocusCountdownText>(
             find.byKey(kFocusCountdownKey),
           );
           expect(pausedCountdown.style.color, colors.textSecondary);
@@ -547,7 +547,7 @@ void main() {
         h.clock.advance(const Duration(minutes: 25));
         await tester.pump(const Duration(minutes: 25));
 
-        expect(find.text('00:00'), findsOneWidget);
+        expect(findCountdown('00:00'), findsOneWidget);
         final busyBtn = find.byKey(kFocusStartPauseKey);
         expect(busyBtn, findsOneWidget);
         expect(
@@ -604,7 +604,7 @@ void main() {
 
         expect(cubit2.state.saveFailed, isTrue);
         expect(find.text('حاول مرة أخرى'), findsOneWidget);
-        expect(find.text('00:00'), findsOneWidget);
+        expect(findCountdown('00:00'), findsOneWidget);
 
         // Retry succeeds -> moves to shortBreak idle.
         await tester.tap(find.byKey(kFocusStartPauseKey));
@@ -614,7 +614,7 @@ void main() {
         expect(cubit2.state.saveFailed, isFalse);
         expect(cubit2.state.timer.mode, FocusMode.shortBreak);
         expect(cubit2.state.timer.status, FocusTimerStatus.idle);
-        expect(find.text('05:00'), findsOneWidget);
+        expect(findCountdown('05:00'), findsOneWidget);
       },
     );
 
@@ -779,7 +779,7 @@ void main() {
             c.stroke,
             reason: 'stroke at ${c.width}',
           );
-          final countdown = tester.widget<AppCountdownText>(
+          final countdown = tester.widget<FocusCountdownText>(
             find.byKey(kFocusCountdownKey),
           );
           expect(countdown.style.fontSize, (c.ring * 0.25).roundToDouble());
@@ -884,7 +884,7 @@ void main() {
                 size: Size(width, 900),
                 textScale: scale,
               );
-              expect(find.text('1:05:00'), findsOneWidget);
+              expect(findCountdown('1:05:00'), findsOneWidget);
               final ringStack = find
                   .ancestor(
                     of: find.byKey(kFocusCountdownKey),
@@ -943,10 +943,25 @@ void main() {
         }
 
         // Reading order when idle (Reset & Custom preset disabled, skipped by Tab):
-        // Modes -> -1 -> Primary -> +1 -> Skip -> Chime -> 25/5 -> 50/10.
+        // Modes -> Full screen -> -1 -> Primary -> +1 -> Skip -> Chime ->
+        // 25/5 -> 50/10.
         await expectFocusedKey(kFocusModeFocusKey);
         await expectFocusedKey(kFocusModeShortBreakKey);
         await expectFocusedKey(kFocusModeLongBreakKey);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(
+          Focus.of(
+            tester.element(
+              find.descendant(
+                of: find.byKey(kFocusFullscreenEntryKey),
+                matching: find.byType(Icon),
+              ),
+            ),
+          ).hasPrimaryFocus,
+          isTrue,
+          reason: 'Expected focus on the full-screen entry button',
+        );
         await expectFocusedKey(kFocusMinusMinuteKey);
         await expectFocusedKey(kFocusStartPauseKey);
         final primaryButtonNode = FocusManager.instance.primaryFocus;
@@ -1133,7 +1148,7 @@ void main() {
         await tester.pump();
         await tester.pump();
         expect(cubit.state.timer.mode, FocusMode.shortBreak);
-        expect(find.text('05:00'), findsOneWidget);
+        expect(findCountdown('05:00'), findsOneWidget);
         expect(announcements, ['تم اختيار الاستراحة القصيرة، 5 دقائق']);
         announcements.clear();
 
@@ -1142,7 +1157,7 @@ void main() {
         await tester.pump();
         await tester.pump();
         expect(cubit.state.timer.mode, FocusMode.longBreak);
-        expect(find.text('15:00'), findsOneWidget);
+        expect(findCountdown('15:00'), findsOneWidget);
         expect(announcements, ['تم اختيار الاستراحة الطويلة، 15 دقيقة']);
         announcements.clear();
 
@@ -1230,7 +1245,7 @@ void main() {
           await tester.pump();
           await tester.pump();
           expect(cubit.state.timer.preset, FocusPreset.p50x10);
-          expect(find.text('50:00'), findsOneWidget);
+          expect(findCountdown('50:00'), findsOneWidget);
           expect(
             find.descendant(
               of: find.byKey(kFocusPreset50Key),
@@ -1244,7 +1259,7 @@ void main() {
           await tester.pump();
           await tester.pump();
           expect(cubit.state.timer.preset, FocusPreset.custom);
-          expect(find.text('51:00'), findsOneWidget);
+          expect(findCountdown('51:00'), findsOneWidget);
           expect(
             find.descendant(
               of: find.byKey(kFocusPresetCustomKey),
@@ -1263,7 +1278,7 @@ void main() {
           await tester.pump();
           await tester.pump();
           expect(cubit.state.timer.preset, FocusPreset.p25x5);
-          expect(find.text('25:00'), findsOneWidget);
+          expect(findCountdown('25:00'), findsOneWidget);
           final customAfter = tester
               .getSemantics(find.byKey(kFocusPresetCustomKey))
               .flagsCollection;
@@ -1313,7 +1328,7 @@ void main() {
           }
           await tester.pump();
           await tester.pump();
-          expect(find.text('01:00'), findsOneWidget);
+          expect(findCountdown('01:00'), findsOneWidget);
           expect(
             tester
                 .getSemantics(find.byKey(kFocusMinusMinuteKey))
@@ -1346,7 +1361,7 @@ void main() {
 
           h.clock.advance(const Duration(seconds: 55)); // 2:05 left
           await tester.pump(const Duration(seconds: 55));
-          expect(find.text('02:05'), findsOneWidget);
+          expect(findCountdown('02:05'), findsOneWidget);
           expect(
             tester
                 .getSemantics(find.byKey(kFocusMinusMinuteKey))
@@ -1359,7 +1374,7 @@ void main() {
             const Duration(seconds: 10),
           ); // 1:55 left (no new state!)
           await tester.pump(const Duration(seconds: 10));
-          expect(find.text('01:55'), findsOneWidget);
+          expect(findCountdown('01:55'), findsOneWidget);
           expect(
             tester
                 .getSemantics(find.byKey(kFocusMinusMinuteKey))
@@ -1373,7 +1388,7 @@ void main() {
           await tester.pump();
           await tester.pump();
           expect(cubit.state.timer.status, FocusTimerStatus.idle);
-          expect(find.text('03:00'), findsOneWidget);
+          expect(findCountdown('03:00'), findsOneWidget);
           expect(
             tester
                 .getSemantics(find.byKey(kFocusResetKey))
@@ -1388,14 +1403,14 @@ void main() {
           await tester.pump();
           expect(cubit.state.timer.mode, FocusMode.shortBreak);
           expect(cubit.state.timer.status, FocusTimerStatus.idle);
-          expect(find.text('05:00'), findsOneWidget);
+          expect(findCountdown('05:00'), findsOneWidget);
 
           await tester.tap(find.byKey(kFocusSkipKey));
           await tester.pump();
           await tester.pump();
           expect(cubit.state.timer.mode, FocusMode.focus);
           expect(cubit.state.timer.status, FocusTimerStatus.idle);
-          expect(find.text('03:00'), findsOneWidget);
+          expect(findCountdown('03:00'), findsOneWidget);
 
           // At 180 min -> +1 disabled, -1 enabled.
           await h.service.selectPreset(FocusPreset.p50x10);
@@ -1404,7 +1419,7 @@ void main() {
           }
           await tester.pump();
           await tester.pump();
-          expect(find.text('3:00:00'), findsOneWidget);
+          expect(findCountdown('3:00:00'), findsOneWidget);
           expect(
             tester
                 .getSemantics(find.byKey(kFocusPlusMinuteKey))
@@ -1447,7 +1462,7 @@ void main() {
           h.commit.blockedCommit = blocked;
           h.clock.advance(const Duration(minutes: 25));
           await tester.pump(const Duration(minutes: 25));
-          expect(find.text('00:00'), findsOneWidget);
+          expect(findCountdown('00:00'), findsOneWidget);
 
           final allControlKeys = [
             kFocusModeFocusKey,
@@ -1612,7 +1627,7 @@ void main() {
             textScale: 2.0,
           );
 
-          expect(find.text('3:00:00'), findsOneWidget);
+          expect(findCountdown('3:00:00'), findsOneWidget);
           expect(tester.takeException(), isNull);
 
           // Mode selector stacks vertically at 320 px 200% text.

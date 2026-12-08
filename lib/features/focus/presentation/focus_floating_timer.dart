@@ -16,6 +16,7 @@ import 'package:namma_project/features/focus/domain/focus_mode.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
 
 import 'focus_strings.dart';
+import 'widgets/focus_countdown_text.dart';
 
 const Key kFocusFloatingTimerKey = Key('focus_floating_timer');
 
@@ -183,7 +184,7 @@ class FocusFloatingTimer extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: AppSpacing.s2),
-                      AppCountdownText.still(
+                      FocusCountdownText(
                         remaining: remaining,
                         style: AppTypography.role(
                           AppTextRole.bodyStrong,

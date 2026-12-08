@@ -15,6 +15,7 @@
 ### Session 2026-12-07
 
 - Q: How does the user set a length other than 25/5, 50/10 or a ±1-minute nudge? → A: Tapping «مخصص» opens a sheet to set the three lengths directly, 1–180 minutes each (FR-024). Added to 010 before closing, by the owner.
+- Q: Which controls does the full-screen timer offer, how does it behave on desktop, and what does it do to the screen? → A: Two controls only, pause or resume and exit (no reset, skip or mute); on desktop the app window itself goes full screen and Esc exits; the screen stays awake while it is open; on the phone it follows the device's rotation (FR-025). Added to 010 before closing, by the owner.
 
 ### Session 2026-11-24
 
@@ -39,6 +40,7 @@ From the «التركيز» tab in «إنجاز», the user starts a focus sessi
 2. **Given** a focus session is running, **When** the user pauses, **Then** the countdown stops and resumes from the same time when the user continues.
 3. **Given** a focus session reaches 00:00, **When** it completes, **Then** one completed focus session is recorded with its length, and XP is awarded exactly once for it. The chime plays if sound is on, and the timer switches to a short break ready to start.
 4. **Given** a focus session was completed, **When** the app is restarted or the session's sync is retried, **Then** the session appears once and its XP is not awarded again.
+5. **Given** a running or paused timer on the Focus page, **When** the user taps «ملء الشاشة» on the timer card, **Then** the timer fills the screen with the same ring, countdown, mode and linked task; the primary control pauses and resumes it; and Esc, the exit button or device back returns to the Focus page with the timer unchanged and the window, the screen lock and the system bars restored (FR-025).
 
 ---
 
@@ -168,6 +170,15 @@ Below the timer, the user sees their completed focus sessions, newest first, eac
   - Tapping «مخصص» opens a sheet with the focus, short-break and long-break lengths in whole minutes, each 1–180, filled with the current lengths. Each can be typed or changed with −/+ buttons.
   - Save applies them as the custom preset and, like choosing a preset, stops a running or paused timer at the full length of the current mode, recording nothing. While a timer runs or is paused, the sheet says so before Save. Cancel changes nothing.
   - The custom lengths are kept on the device with the timer state, like the presets. The ±1-minute nudges (FR-004) stay as they are.
+- **FR-025**: The Focus page MUST offer a full-screen timer (owner, 2026-12-07; boards `FocusFullscreenEntry` and `FocusFullscreen`).
+  - **Entry.** A 48×48 icon button («ملء الشاشة», tooltip and screen-reader name) sits at the end corner of the timer card's ring row (left in Arabic, right in English), on the page buttons' surface and border, with radius 12. It is enabled in every state and never changes the timer. Keyboard order: after the mode chips, before the ring; its focus ring is the page buttons'.
+  - **Page.** It hides the app frame's navigation and the floating timer (as the Adhkar reader does) and uses the «إنجاز» world's atmosphere as its background. The countdown (`mm:ss`, `h:mm:ss` from an hour, always left-to-right with Latin digits) sits in the same progress ring as the Focus page, scaled to fill it and to shrink for hours and for 200% text, with the mode name under the digits. The linked task's title shows on one line, ellipsized, only when a task is linked.
+  - **Controls.** Only two: the primary control («إيقاف مؤقت» / «استئناف», «ابدأ» when idle) and «خروج من ملء الشاشة». There is no reset, skip or mute. The controls fade after 5 seconds without input and return on any pointer move, tap or key; the ring and the countdown never fade. With reduced motion they switch with no transition.
+  - **Desktop.** The app window itself goes full screen on entry and leaves it on exit. Esc exits. The hint «اضغط Esc للخروج» shows on entry and then fades; it never shows on a phone.
+  - **Screen.** The screen stays awake while the page is open. On a phone the page follows the device's rotation; the app locks the orientation nowhere, so nothing is changed or restored for it, and the system bars are hidden while open (immersive).
+  - **Completion.** At 00:00 the page does what the Focus page does (the mode switches to the break, stopped, with the same completion feedback); the user stays in full screen and the primary control reads «ابدأ».
+  - **Accessibility.** The countdown is one status node named «{mode}، {time} متبقية», updated each minute like the page's. Focus lands on the primary control on entry and returns to the entry button on exit.
+  - **Exit.** Every way out (the button, Esc, device back, leaving the page) restores the window, the wake lock and the system bars.
 
 ### Key Entities
 

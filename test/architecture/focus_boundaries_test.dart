@@ -34,7 +34,9 @@ List<String> _violations(String path, String source) {
             target.startsWith('package:supabase_') ||
             target.startsWith('package:uuid/') ||
             target.startsWith('package:flutter_local_notifications/') ||
-            target.startsWith('package:audioplayers/'))) {
+            target.startsWith('package:audioplayers/') ||
+            target.startsWith('package:wakelock_plus/') ||
+            target.startsWith('package:window_manager/'))) {
       violations.add('$path imports infrastructure: $reference');
     }
     if (_inFocus(path) &&
@@ -65,6 +67,8 @@ void main() {
       'package:uuid/uuid.dart',
       'package:flutter_local_notifications/flutter_local_notifications.dart',
       'package:audioplayers/audioplayers.dart',
+      'package:wakelock_plus/wakelock_plus.dart',
+      'package:window_manager/window_manager.dart',
     ]) {
       for (final layer in ['domain', 'application']) {
         expect(

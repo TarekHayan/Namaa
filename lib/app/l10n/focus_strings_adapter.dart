@@ -270,6 +270,22 @@ final class FocusStringsAdapter implements FocusStrings {
       : _l10n.focusFloatingSemantics(modeName(mode), time);
 
   @override
+  String get fullscreenEnter => _l10n.focusFullscreenEnter;
+
+  @override
+  String get fullscreenExit => _l10n.focusFullscreenExit;
+
+  @override
+  String get fullscreenEscHint => _l10n.focusFullscreenEscHint;
+
+  @override
+  String fullscreenSemantics(FocusMode mode, int wholeMinutes) =>
+      _l10n.focusFullscreenSemantics(
+        modeName(mode),
+        _l10n.focusMinutes(wholeMinutes),
+      );
+
+  @override
   String get customTitle => _l10n.focusCustomTitle;
 
   @override

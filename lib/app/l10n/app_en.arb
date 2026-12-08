@@ -1406,6 +1406,13 @@
   "@focusCustomFieldSemantics": {
     "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
   },
+  "focusFullscreenEnter": "Full screen",
+  "focusFullscreenExit": "Exit full screen",
+  "focusFullscreenEscHint": "Press Esc to exit",
+  "focusFullscreenSemantics": "{mode}, {time} left",
+  "@focusFullscreenSemantics": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
   "overviewFocusNone": "No focus sessions today",
   "overviewFocusToday": "{sessions, plural, =1{1 session} other{{sessions} sessions}} · {minutes, plural, =1{1 minute} other{{minutes} minutes}} today",
   "@overviewFocusToday": {
