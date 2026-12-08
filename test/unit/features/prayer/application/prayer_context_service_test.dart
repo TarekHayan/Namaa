@@ -153,6 +153,14 @@ PrayerReport _report(PrayerStatus status, DateTime at) => PrayerReport(
   updatedAt: at,
 );
 
+/// Waits (bounded) until [ready] holds, so a busy machine does not miss a
+/// clock tick that a fixed short delay would assume.
+Future<void> _until(bool Function() ready) async {
+  for (var i = 0; i < 200 && !ready(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
+
 void main() {
   testWidgets('foreground second updates countdown without refetching data', (
     tester,
@@ -275,7 +283,7 @@ void main() {
         startsWith('Local calculation'),
       );
       now = DateTime.utc(2026, 12, 31, 22, 1);
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await _until(() => snapshots.last.localDate?.value == '2027-01-01');
       expect(snapshots.last.localDate?.value, '2027-01-01');
       expect(
         snapshots.last.schedule!.provenance,
@@ -335,7 +343,7 @@ void main() {
         reason: 'countdown only projects time',
       );
       now = DateTime.utc(2026, 3, 20, 22, 0, 1);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await _until(() => snapshots.last.localDate?.value == '2026-03-21');
       expect(snapshots.last.localDate?.value, '2026-03-21');
       expect(reports.days, contains('owner/2026-03-21'));
       expect(calculator.calls, beforeTick + 2);
