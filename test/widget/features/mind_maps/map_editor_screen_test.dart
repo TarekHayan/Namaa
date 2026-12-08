@@ -199,31 +199,29 @@ void main() {
       expect(find.text('Add main idea'), findsOneWidget);
       expect(find.byKey(kMindMapEditKey), findsOneWidget);
       expect(find.byKey(kMindMapLinkKey), findsOneWidget);
-      expect(find.byKey(kMindMapBarMoreKey), findsNothing);
+      expect(find.byIcon(AppIcons.more), findsNothing);
     });
 
-    testWidgets('phone: another idea gets «add branch» and the ⋮ menu', (
+    testWidgets('phone: another idea gets «add branch» and no ⋮ menu', (
       tester,
     ) async {
       await fx.mount(tester);
       await tester.tap(fx.node(fx.site.designId));
       await tester.pumpAndSettle();
       expect(find.text('Add branch'), findsOneWidget);
-      await tester.tap(find.byKey(kMindMapBarMoreKey));
-      await tester.pumpAndSettle();
-      expect(find.text('Add sibling'), findsOneWidget);
-      expect(find.text('Delete idea'), findsOneWidget);
+      expect(find.byKey(kMindMapEditKey), findsOneWidget);
+      expect(find.byKey(kMindMapLinkKey), findsOneWidget);
+      expect(find.byIcon(AppIcons.more), findsNothing);
+      expect(find.text('Add sibling'), findsNothing);
     });
 
-    testWidgets('phone: deleting asks inside the bar and then deletes', (
+    testWidgets('phone: the Delete key asks inside the bar and then deletes', (
       tester,
     ) async {
       await fx.mount(tester);
       await tester.tap(fx.node(fx.site.contentId));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(kMindMapBarMoreKey));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(kMindMapDeleteNodeKey));
+      await tester.sendKeyEvent(LogicalKeyboardKey.delete);
       await tester.pumpAndSettle();
       expect(
         find.text('Delete this idea? Its children stay as independent ideas.'),
@@ -233,9 +231,7 @@ void main() {
       await tester.tap(find.byKey(kMindMapDeleteCancelKey));
       await tester.pumpAndSettle();
       expect(fx.state.graph.nodes, hasLength(4));
-      await tester.tap(find.byKey(kMindMapBarMoreKey));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(kMindMapDeleteNodeKey));
+      await tester.sendKeyEvent(LogicalKeyboardKey.delete);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(kMindMapDeleteConfirmKey));
       await tester.pumpAndSettle();
@@ -271,6 +267,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(kMindMapQuickAddCardKey), findsOneWidget);
       expect(find.byKey(kMindMapToolbarKey), findsNothing);
+    });
+
+    testWidgets('wide: the toolbar has no ⋮ menu; the Delete key confirms', (
+      tester,
+    ) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      await tester.tap(fx.node(fx.site.designId));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapToolbarKey), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(kMindMapToolbarKey),
+          matching: find.byIcon(AppIcons.more),
+        ),
+        findsNothing,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMindMapDeleteConfirmKey));
+      await tester.pumpAndSettle();
+      expect(fx.state.graph.nodes, hasLength(3));
     });
 
     testWidgets('wide: the handle is on the other side in Arabic', (

@@ -433,15 +433,6 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     await _cubit.deleteNode(id);
   }
 
-  void _onAction(MapIdeaAction action) {
-    switch (action) {
-      case MapIdeaAction.addSibling:
-        _addSibling();
-      case MapIdeaAction.delete:
-        setState(() => _confirmDelete = true);
-    }
-  }
-
   void _onCommand(MapKeyCommand command) {
     final ready = _ready;
     if (ready == null) return;
@@ -802,7 +793,6 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
               wide: wide,
               panel: panelMode && _panelOpen,
               addLabel: addLabel,
-              central: central,
               slot: slot,
               linkTitle: linkSource?.title,
             ),
@@ -820,13 +810,11 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
           MapSelectionBar(
             strings: strings,
             hasSelection: selected != null,
-            central: central,
             addLabel: addLabel,
             confirmingDelete: _confirmDelete,
             onAdd: _addFromSelection,
             onEdit: () => unawaited(_openSheet(selected!)),
             onLink: () => _enterLink(selected!),
-            onAction: _onAction,
             onConfirmDelete: () => unawaited(_deleteSelected()),
             onCancelDelete: () => setState(() => _confirmDelete = false),
           ),
@@ -909,7 +897,6 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     required bool wide,
     required bool panel,
     required String addLabel,
-    required bool central,
     required MapPoint? slot,
     required String? linkTitle,
   }) {
@@ -957,12 +944,10 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
             strings: strings,
             anchor: anchor,
             addLabel: addLabel,
-            central: central,
             confirmingDelete: _confirmDelete,
             onAdd: _addFromSelection,
             onEdit: () => unawaited(_openSheet(selected!)),
             onLink: () => _enterLink(selected!),
-            onAction: _onAction,
             onConfirmDelete: () => unawaited(_deleteSelected()),
             onCancelDelete: () => setState(() => _confirmDelete = false),
           ),

@@ -6,7 +6,6 @@ import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_confirmation.dart';
-import 'package:namma_project/app/widgets/app_menu_button.dart';
 
 import '../mind_maps_strings.dart';
 
@@ -14,14 +13,8 @@ const Key kMindMapSelectionBarKey = Key('mind_map_selection_bar');
 const Key kMindMapAddNodeKey = Key('mind_map_add_node');
 const Key kMindMapEditKey = Key('mind_map_edit');
 const Key kMindMapLinkKey = Key('mind_map_link');
-const Key kMindMapBarMoreKey = Key('mind_map_bar_more');
-const Key kMindMapAddSiblingKey = Key('mind_map_add_sibling');
-const Key kMindMapDeleteNodeKey = Key('mind_map_delete_node');
 const Key kMindMapDeleteConfirmKey = Key('mind_map_delete_confirm');
 const Key kMindMapDeleteCancelKey = Key('mind_map_delete_cancel');
-
-/// What a toolbar or bar offers for the selection.
-enum MapIdeaAction { addSibling, delete }
 
 /// The «حذف هذه العقدة؟» question with its two answers, drawn in place of the
 /// bar or toolbar that asked it.
@@ -51,33 +44,28 @@ class MapDeleteConfirm extends StatelessWidget {
 
 /// The phone's selection bar, always shown under the canvas: the add button
 /// (a branch under the selected idea, or a main idea under the central one),
-/// «تعديل», «ربط» and «⋮» with «إضافة أخ» and «حذف العقدة» (not for the
-/// central idea). The delete asks inside the bar.
+/// «تعديل» and «ربط». The keyboard Delete asks inside the bar.
 class MapSelectionBar extends StatelessWidget {
   const MapSelectionBar({
     super.key,
     required this.strings,
     required this.hasSelection,
-    required this.central,
     required this.addLabel,
     required this.confirmingDelete,
     required this.onAdd,
     required this.onEdit,
     required this.onLink,
-    required this.onAction,
     required this.onConfirmDelete,
     required this.onCancelDelete,
   });
 
   final MindMapsStrings strings;
   final bool hasSelection;
-  final bool central;
   final String addLabel;
   final bool confirmingDelete;
   final VoidCallback onAdd;
   final VoidCallback onEdit;
   final VoidCallback onLink;
-  final ValueChanged<MapIdeaAction> onAction;
   final VoidCallback onConfirmDelete;
   final VoidCallback onCancelDelete;
 
@@ -139,27 +127,6 @@ class MapSelectionBar extends StatelessWidget {
                             onTap: onLink,
                           ),
                         ),
-                        if (!central)
-                          AppMenuButton<MapIdeaAction>(
-                            key: kMindMapBarMoreKey,
-                            tooltip: strings.moreOptions,
-                            onSelected: onAction,
-                            entries: [
-                              AppMenuEntry(
-                                key: kMindMapAddSiblingKey,
-                                value: MapIdeaAction.addSibling,
-                                label: strings.addSibling,
-                                icon: AppIcons.add,
-                              ),
-                              AppMenuEntry(
-                                key: kMindMapDeleteNodeKey,
-                                value: MapIdeaAction.delete,
-                                label: strings.deleteIdea,
-                                icon: AppIcons.delete,
-                                destructive: true,
-                              ),
-                            ],
-                          ),
                       ],
                     ],
                   ),

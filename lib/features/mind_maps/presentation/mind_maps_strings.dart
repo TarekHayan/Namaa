@@ -78,7 +78,6 @@ abstract interface class MindMapsStrings {
   String get addBranch;
   String get edit;
   String get link;
-  String get addSibling;
   String get deleteIdea;
   String get deleteIdeaQuestion;
   String get add;

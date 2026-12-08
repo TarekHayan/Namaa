@@ -163,8 +163,6 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get link => _l10n.mindMapLink;
   @override
-  String get addSibling => _l10n.mindMapAddSibling;
-  @override
   String get deleteIdea => _l10n.mindMapDeleteIdea;
   @override
   String get deleteIdeaQuestion => _l10n.mindMapDeleteIdeaQuestion;

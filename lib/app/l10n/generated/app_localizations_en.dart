@@ -1131,9 +1131,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapLink => 'Link';
 
   @override
-  String get mindMapAddSibling => 'Add sibling';
-
-  @override
   String get mindMapDeleteIdea => 'Delete idea';
 
   @override

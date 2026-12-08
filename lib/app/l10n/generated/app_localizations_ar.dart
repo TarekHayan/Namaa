@@ -1132,9 +1132,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapLink => 'ربط';
 
   @override
-  String get mindMapAddSibling => 'إضافة أخ';
-
-  @override
   String get mindMapDeleteIdea => 'حذف العقدة';
 
   @override

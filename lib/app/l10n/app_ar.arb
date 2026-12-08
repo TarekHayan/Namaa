@@ -535,7 +535,6 @@
   "mindMapAddBranch": "إضافة فرع",
   "mindMapEdit": "تعديل",
   "mindMapLink": "ربط",
-  "mindMapAddSibling": "إضافة أخ",
   "mindMapDeleteIdea": "حذف العقدة",
   "mindMapDeleteIdeaQuestion": "حذف هذه العقدة؟ سيبقى أبناؤها عقدًا مستقلة.",
   "mindMapAdd": "إضافة",

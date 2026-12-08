@@ -6,7 +6,6 @@ import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
-import 'package:namma_project/app/widgets/app_menu_button.dart';
 
 import '../mind_maps_strings.dart';
 import 'map_selection_bar.dart';
@@ -15,20 +14,18 @@ const Key kMindMapToolbarKey = Key('mind_map_toolbar');
 const Key kMindMapHandleKey = Key('mind_map_handle');
 
 /// The floating toolbar above the selected idea on tablet and desktop (it
-/// flips below the idea near the top edge): the add button, «تعديل», «ربط» and
-/// «⋮», or the delete question in their place.
+/// flips below the idea near the top edge): the add button, «تعديل» and «ربط», or
+/// the delete question (keyboard Delete) in their place.
 class MapFloatingToolbar extends StatelessWidget {
   const MapFloatingToolbar({
     super.key,
     required this.strings,
     required this.anchor,
     required this.addLabel,
-    required this.central,
     required this.confirmingDelete,
     required this.onAdd,
     required this.onEdit,
     required this.onLink,
-    required this.onAction,
     required this.onConfirmDelete,
     required this.onCancelDelete,
   });
@@ -38,12 +35,10 @@ class MapFloatingToolbar extends StatelessWidget {
   /// The selected idea's box on the viewport.
   final Rect anchor;
   final String addLabel;
-  final bool central;
   final bool confirmingDelete;
   final VoidCallback onAdd;
   final VoidCallback onEdit;
   final VoidCallback onLink;
-  final ValueChanged<MapIdeaAction> onAction;
   final VoidCallback onConfirmDelete;
   final VoidCallback onCancelDelete;
 
@@ -94,27 +89,6 @@ class MapFloatingToolbar extends StatelessWidget {
                     label: strings.link,
                     onTap: onLink,
                   ),
-                  if (!central)
-                    AppMenuButton<MapIdeaAction>(
-                      key: kMindMapBarMoreKey,
-                      tooltip: strings.moreOptions,
-                      onSelected: onAction,
-                      entries: [
-                        AppMenuEntry(
-                          key: kMindMapAddSiblingKey,
-                          value: MapIdeaAction.addSibling,
-                          label: strings.addSibling,
-                          icon: AppIcons.add,
-                        ),
-                        AppMenuEntry(
-                          key: kMindMapDeleteNodeKey,
-                          value: MapIdeaAction.delete,
-                          label: strings.deleteIdea,
-                          icon: AppIcons.delete,
-                          destructive: true,
-                        ),
-                      ],
-                    ),
                 ],
               ),
       ),

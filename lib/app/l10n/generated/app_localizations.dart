@@ -2003,12 +2003,6 @@ abstract class FoundationLocalizations {
   /// **'Link'**
   String get mindMapLink;
 
-  /// No description provided for @mindMapAddSibling.
-  ///
-  /// In en, this message translates to:
-  /// **'Add sibling'**
-  String get mindMapAddSibling;
-
   /// No description provided for @mindMapDeleteIdea.
   ///
   /// In en, this message translates to:
