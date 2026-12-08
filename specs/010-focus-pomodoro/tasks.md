@@ -11,7 +11,7 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 
 **Tests**: Included. The constitution (VIII) and the plan's verification mapping require unit, widget, migration, SQL (pgTAP), architecture and device evidence. Every test task is written first and must fail before its implementation task.
 
-**Organization**: 127 tasks in 8 phases plus Phase 7b (FR-024, custom lengths) and Phase 7c (FR-025, the full-screen timer), both added 2026-12-07, and Phase 7d (FR-026–FR-044, Mind Maps structure and look), added 2026-12-08. Each task names its exact paths, the tasks it depends on, and a completion condition you can check. Phase 7 extends User Story 1 with the parts of a running session that live outside the Focus page (FR-021 notification, FR-022 overview card, FR-023 floating timer); it is kept apart so the MVP stays small.
+**Organization**: 128 tasks in 8 phases plus Phase 7b (FR-024, custom lengths) and Phase 7c (FR-025, the full-screen timer), both added 2026-12-07, and Phase 7d (FR-026–FR-044, Mind Maps structure and look), added 2026-12-08. Each task names its exact paths, the tasks it depends on, and a completion condition you can check. Phase 7 extends User Story 1 with the parts of a running session that live outside the Focus page (FR-021 notification, FR-022 overview card, FR-023 floating timer); it is kept apart so the MVP stays small.
 
 ## Instructions for the implementing model
 
@@ -624,13 +624,16 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 - [x] T124 [US5] [US6] [US7] Implement the node looks, the shape picker and the line-style setting from the approved boards: `map_node_view.dart`, `map_node_metrics.dart`, `map_scene.dart`, `map_appearance_sheet.dart`, `map_appearance_pickers.dart` and `map_idea_sheet.dart`, with the shared `App*` widgets and `AppColors` tokens (FR-034–FR-036, FR-038, FR-044).
   - **Depends**: T113, T115, T119, T120, T122, T123.
   - **Done**: T123 passes and the existing Mind Maps widget tests pass; renders match the approved boards (owner rule), with any difference recorded in verification.md; no new generic widget outside lib/app/widgets/; the old shape strings and widgets this replaces are removed.
-- [ ] T125 [US5] [US6] [US7] Extend the existing Mind Maps integration files (integration_test/mind_maps_editor_test.dart for the layouts, the level looks and the line style; mind_maps_offline_sync_test.dart for the line style and a shape choice made offline and synced to a second state; mind_maps_localized_route_test.dart for Arabic and English), with no new CI registration needed.
+- [x] T128 [US5] [US6] Shape by kind, remove the per-node shape picker (owner, 2026-12-09): the shape follows the node kind (central circle, main idea sharp rectangle, branch pill, task rounded rectangle, note rounded rectangle with a dashed border) while size, title size, fill and border still follow the level; remove the shape and size pickers, `setNodeShape`, `resetNodeShape` and their strings and tests; keep the stored `shape` and `shapeFollowsLevel` values in the codec untouched (FR-035–FR-037, FR-042–FR-044).
   - **Depends**: T124.
+  - **Done**: The Mind Maps unit, widget and architecture tests pass, including a test that the five kinds draw distinguishable shapes and that size still changes by level; format and analyze are clean; no code or string of the removed pickers remains.
+- [ ] T125 [US5] [US6] [US7] Extend the existing Mind Maps integration files (integration_test/mind_maps_editor_test.dart for the layouts, the level looks and the line style; mind_maps_offline_sync_test.dart for the line style made offline and synced to a second state; mind_maps_localized_route_test.dart for Arabic and English), with no new CI registration needed.
+  - **Depends**: T128.
   - **Done**: They pass on Windows locally and the local-Supabase offline sync case passes; the three files are already in the CI lists.
 - [ ] T126 Rerun the parts of the local gate the change touches (format, analyze, the Mind Maps unit and widget folders, the architecture folder, and the Mind Maps integration files on Windows) and record them in verification.md.
   - **Depends**: T125.
   - **Done**: All green; the full `flutter test` and the PR gate (T091) cover the rest.
-- [ ] T127 The product owner checks the Mind Maps rework on Windows and on the iPhone: the four layouts on a real map (SC-007), the level looks identified at a glance (SC-008), the shape picker and reset, the three line styles and their sync to a second device (SC-009), an existing map opening unchanged (SC-010), and the look against the approved boards.
+- [ ] T127 The product owner checks the Mind Maps rework on Windows and on the iPhone: the four layouts on a real map (SC-007), the level looks identified at a glance (SC-008), the shape by kind (task and note told apart at a glance), the three line styles and their sync to a second device (SC-009), an existing map opening unchanged (SC-010), and the look against the approved boards.
   - **Depends**: T126.
   - **Done**: The owner's reported results are recorded in verification.md. Nothing is claimed without them; agents never mark this task.
 
@@ -704,7 +707,7 @@ Phase 1 Setup (T001–T006)
               │     └─> US3 (T052–T058)  task link; needs the US2 service methods (T046)
               ├─> US4 (T059–T069)  history, totals and sync; needs T026, T047 and T017
               └─> Phase 7 (T070–T077)  notification, floating timer, overview card; needs T046 and T060
-                    └─> Phase 7d (T110–T127)  Mind Maps structure and look; independent of Focus code
+                    └─> Phase 7d (T110–T128)  Mind Maps structure and look; independent of Focus code
                           └─> Phase 8 (T078–T092)  D5 removals, architecture, CI, evidence, staging, gate
 ```
 
@@ -760,6 +763,6 @@ After T030:
 - **Polish, verification and handoff:** 15 (T078–T092), of which T088 is the owner's and T089 needs the owner's approval.
 - **Custom lengths (Phase 7b):** 7 (T093–T099).
 - **Full-screen timer (Phase 7c):** 10 (T100–T109), of which T109 is the owner's.
-- **Mind Maps structure and look (Phase 7d):** 18 (T110–T127), of which the board approval in T110 and the check T127 are the owner's. T091 and T092 are reopened (2026-12-08) and rerun after T126.
+- **Mind Maps structure and look (Phase 7d):** 19 (T110–T128), of which the board approval in T110 and the check T127 are the owner's. T091 and T092 are reopened (2026-12-08) and rerun after T126.
 
-The total is 127 tasks.
+The total is 128 tasks.

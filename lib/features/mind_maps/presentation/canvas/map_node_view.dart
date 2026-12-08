@@ -34,22 +34,17 @@ enum MapNodeLink { none, linked, unavailable }
 /// The colors of an idea: its accent, its fill and its outline, resolved in
 /// the active theme.
 final class MapNodePalette {
-  MapNodePalette(AppColors colors, int argb, MapNodeShape shape, int level)
-    : accent = AppMapColors.resolve(argb, colors),
-      glass = shape == MapNodeShape.glass {
-    final base = glass ? colors.background : colors.surface;
-    final tint = glass
-        ? AppMapSizes.glassTint
-        : AppMapLevelLooks.fillShare(level);
-    fill = Color.alphaBlend(accent.withValues(alpha: tint), base);
-    outline = glass ? colors.borderStrong : accent;
-    outlineWidth = glass
-        ? AppMapSizes.glassOutline
-        : AppMapLevelLooks.borderWidth(level);
+  MapNodePalette(AppColors colors, int argb, int level)
+    : accent = AppMapColors.resolve(argb, colors) {
+    fill = Color.alphaBlend(
+      accent.withValues(alpha: AppMapLevelLooks.fillShare(level)),
+      colors.surface,
+    );
+    outline = accent;
+    outlineWidth = AppMapLevelLooks.borderWidth(level);
   }
 
   final Color accent;
-  final bool glass;
   late final Color fill;
   late final Color outline;
   late final double outlineWidth;
@@ -123,7 +118,7 @@ class MapNodeView extends StatelessWidget {
     final spec = style.spec;
     final shape = style.shape;
     final central = style.central;
-    final palette = MapNodePalette(colors, node.appearance.argb, shape, level);
+    final palette = MapNodePalette(colors, node.appearance.argb, level);
     final round = style.round;
     final done = status == MindMapNodeStatus.completed;
     final dropping =
@@ -131,10 +126,9 @@ class MapNodeView extends StatelessWidget {
         dragState == MapNodeDragState.dropInvalid;
     final radius = switch (shape) {
       MapNodeShape.rectangle => AppMapSizes.rectangleRadius,
-      MapNodeShape.square => AppMapSizes.squareRadius,
       MapNodeShape.pill => size.height / 2,
       MapNodeShape.circle => size.shortestSide / 2,
-      _ => AppMapSizes.roundedRadius,
+      _ => AppMapSizes.kindRoundedRadius,
     };
     final fill = central
         ? colors.primary
@@ -147,7 +141,11 @@ class MapNodeView extends StatelessWidget {
     final decoration = BoxDecoration(
       color: fill,
       borderRadius: BorderRadius.circular(radius),
-      border: central || dropping || dragState == MapNodeDragState.dragging
+      border:
+          central ||
+              style.dashed ||
+              dropping ||
+              dragState == MapNodeDragState.dragging
           ? null
           : Border.all(color: palette.outline, width: palette.outlineWidth),
       boxShadow: [
@@ -312,6 +310,15 @@ class MapNodeView extends StatelessWidget {
             : colors.textMuted,
         radius: radius,
         width: AppMapSizes.dropOutline,
+        child: node0,
+      );
+    } else if (style.dashed && !central) {
+      node0 = AppDashedBorder(
+        color: palette.outline,
+        radius: radius,
+        width: palette.outlineWidth,
+        dashLength: AppMapSizes.noteDashLength,
+        dashGap: AppMapSizes.noteDashGap,
         child: node0,
       );
     }

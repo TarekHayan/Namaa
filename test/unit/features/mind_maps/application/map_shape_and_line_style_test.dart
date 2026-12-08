@@ -22,7 +22,6 @@ void main() {
   late MapEditorHistory history;
   late String mapId;
   late String otherMapId;
-  late String nodeId;
 
   Future<dynamic> read([String? id]) async => (await repo.readGraph(
     ownerId: kMindMapsTestAccountA,
@@ -68,12 +67,12 @@ void main() {
       nowUtc: clock.nextVersion,
     );
     final center = (await read()).map.centralNodeId as String;
-    nodeId = (await graph.addNode(
+    await graph.addNode(
       mapId: mapId,
       kind: MindMapNodeKind.branch,
       title: 'A',
       parentId: center,
-    )).valueOrNull!.nodes.single.after.id;
+    );
   });
   tearDown(() async {
     await session.dispose();
@@ -81,66 +80,8 @@ void main() {
     temp.dispose();
   });
 
-  Future<MapNodeShape?> shapeOf() async =>
-      ((await read()).nodes as List<MindMapNode>)
-          .singleWhere((n) => n.id == nodeId)
-          .appearance
-          .shape;
-
   Future<int> pending() async =>
       (await db.rawScalar('SELECT count(*) FROM pending_changes')) as int;
-
-  test('a new node follows its level (no shape saved)', () async {
-    expect(await shapeOf(), isNull);
-  });
-
-  test('choosing and resetting a shape is one local queued batch', () async {
-    final before = await pending();
-    final edit = (await graph.setNodeShape(
-      mapId: mapId,
-      nodeId: nodeId,
-      shape: MapNodeShape.hexagon,
-    )).valueOrNull!;
-    expect(edit.nodes, hasLength(1));
-    expect(edit.maps, isEmpty);
-    expect(await shapeOf(), MapNodeShape.hexagon);
-    expect(await pending(), before + 1);
-    expect(
-      (await graph.resetNodeShape(mapId: mapId, nodeId: nodeId)).failureOrNull,
-      isNull,
-    );
-    expect(await shapeOf(), isNull);
-    expect(await pending(), before + 2);
-  });
-
-  test('a shape change keeps colors, icon, sizes and the node link', () async {
-    final old = ((await read()).nodes as List<MindMapNode>).singleWhere(
-      (n) => n.id == nodeId,
-    );
-    await graph.setNodeShape(
-      mapId: mapId,
-      nodeId: nodeId,
-      shape: MapNodeShape.square,
-    );
-    final now = ((await read()).nodes as List<MindMapNode>).singleWhere(
-      (n) => n.id == nodeId,
-    );
-    expect(now.appearance.argb, old.appearance.argb);
-    expect(now.appearance.icon, old.appearance.icon);
-    expect(now.appearance.nodeSize, old.appearance.nodeSize);
-    expect(now.taskId, old.taskId);
-  });
-
-  test('a missing node is rejected', () async {
-    expect(
-      (await graph.setNodeShape(
-        mapId: mapId,
-        nodeId: 'nope',
-        shape: MapNodeShape.pill,
-      )).failureOrNull,
-      isNotNull,
-    );
-  });
 
   test('line style defaults to curved and saves each style per map', () async {
     expect((await read()).map.settings.lineStyle, MapLineStyle.curved);
@@ -191,17 +132,7 @@ void main() {
     expect(g.map.settings.lineStyle, MapLineStyle.straight);
   });
 
-  test('undo and redo shape change, reset and line style', () async {
-    history.record(
-      (await graph.setNodeShape(
-        mapId: mapId,
-        nodeId: nodeId,
-        shape: MapNodeShape.circle,
-      )).valueOrNull!,
-    );
-    history.record(
-      (await graph.resetNodeShape(mapId: mapId, nodeId: nodeId)).valueOrNull!,
-    );
+  test('undo and redo the line style', () async {
     history.record(
       (await settings.setLineStyle(
         mapId: mapId,
@@ -210,14 +141,6 @@ void main() {
     );
     expect((await history.undo()).failureOrNull, isNull);
     expect((await read()).map.settings.lineStyle, MapLineStyle.curved);
-    expect((await history.undo()).failureOrNull, isNull);
-    expect(await shapeOf(), MapNodeShape.circle);
-    expect((await history.undo()).failureOrNull, isNull);
-    expect(await shapeOf(), isNull);
-    expect((await history.redo()).failureOrNull, isNull);
-    expect(await shapeOf(), MapNodeShape.circle);
-    expect((await history.redo()).failureOrNull, isNull);
-    expect(await shapeOf(), isNull);
     expect((await history.redo()).failureOrNull, isNull);
     expect((await read()).map.settings.lineStyle, MapLineStyle.elbow);
   });

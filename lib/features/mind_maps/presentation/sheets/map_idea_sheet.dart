@@ -764,32 +764,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
             ),
             const SizedBox(height: AppSpacing.s3),
             _section(
-              _s.shapeLabel,
-              MapShapePicker(
-                strings: _s,
-                shape: _appearance.shape,
-                onChanged: (shape) => setState(
-                  () => _appearance = _with(
-                    shape: shape,
-                    followLevel: shape == null,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s3),
-            _section(
-              _s.sizeLabel,
-              MapSizePicker(
-                strings: _s,
-                size: _appearance.nodeSize,
-                onChanged: (size) => setState(
-                  () => _appearance = _with(nodeSize: size, textSize: size),
-                ),
-              ),
-              hint: _appearance.shape == null ? _s.sizeFollowsLevel : null,
-            ),
-            const SizedBox(height: AppSpacing.s3),
-            _section(
               _s.iconLabel,
               MapIconPicker(
                 strings: _s,
@@ -804,19 +778,12 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     );
   }
 
-  MapNodeAppearance _with({
-    int? argb,
-    String? icon,
-    MapNodeShape? shape,
-    bool followLevel = false,
-    MapSize? nodeSize,
-    MapSize? textSize,
-  }) => MapNodeAppearance(
+  MapNodeAppearance _with({int? argb, String? icon}) => MapNodeAppearance(
     argb: argb ?? _appearance.argb,
     icon: icon ?? _appearance.icon,
-    shape: followLevel ? null : shape ?? _appearance.shape,
-    nodeSize: nodeSize ?? _appearance.nodeSize,
-    textSize: textSize ?? _appearance.textSize,
+    shape: _appearance.shape,
+    nodeSize: _appearance.nodeSize,
+    textSize: _appearance.textSize,
   );
 
   Widget _deleteBlock(AppColors colors) {

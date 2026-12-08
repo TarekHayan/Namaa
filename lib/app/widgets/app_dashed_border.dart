@@ -14,6 +14,8 @@ class AppDashedBorder extends StatelessWidget {
     required this.color,
     this.radius = AppRadii.lg,
     this.width = AppSizes.dashedOutline,
+    this.dashLength = AppSizes.dashLength,
+    this.dashGap = AppSizes.dashGap,
     this.child,
   });
 
@@ -21,6 +23,8 @@ class AppDashedBorder extends StatelessWidget {
   final Color color;
   final double radius;
   final double width;
+  final double dashLength;
+  final double dashGap;
   final Widget? child;
 
   @override
@@ -29,6 +33,8 @@ class AppDashedBorder extends StatelessWidget {
       color: color,
       radius: radius,
       width: width,
+      dashLength: dashLength,
+      dashGap: dashGap,
     ),
     child: child,
   );
@@ -39,11 +45,15 @@ class _DashedBorderPainter extends CustomPainter {
     required this.color,
     required this.radius,
     required this.width,
+    required this.dashLength,
+    required this.dashGap,
   });
 
   final Color color;
   final double radius;
   final double width;
+  final double dashLength;
+  final double dashGap;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -58,12 +68,12 @@ class _DashedBorderPainter extends CustomPainter {
     for (final metric in outline.computeMetrics()) {
       var distance = 0.0;
       while (distance < metric.length) {
-        final end = distance + AppSizes.dashLength;
+        final end = distance + dashLength;
         canvas.drawPath(
           metric.extractPath(distance, math.min(end, metric.length)),
           paint,
         );
-        distance = end + AppSizes.dashGap;
+        distance = end + dashGap;
       }
     }
   }
@@ -72,7 +82,9 @@ class _DashedBorderPainter extends CustomPainter {
   bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
       oldDelegate.color != color ||
       oldDelegate.radius != radius ||
-      oldDelegate.width != width;
+      oldDelegate.width != width ||
+      oldDelegate.dashLength != dashLength ||
+      oldDelegate.dashGap != dashGap;
 }
 
 /// The gap a dragged row leaves behind: a dashed rounded box of the row's

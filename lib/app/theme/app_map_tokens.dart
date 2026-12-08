@@ -141,10 +141,9 @@ abstract final class AppMapLevelLooks {
   static const double roundRowGap = 6;
   static const double roundRowBottom = 3;
 
-  /// The share of a circle's (and a square's) width and height its text may
+  /// The share of a circle's width and height its text may
   /// take before the shape grows.
   static const double circleTextShare = 0.72;
-  static const double squareTextShare = 0.86;
 
   /// The shape grows by this factor, at most this many times, until the text
   /// fits.
@@ -195,10 +194,10 @@ abstract final class AppMapSizes {
     circleDiameter: 110,
   );
 
-  /// The corners of an idea by shape.
-  static const double roundedRadius = 14;
+  /// The corners of an idea by shape (a task and a note share the rounded
+  /// rectangle).
+  static const double kindRoundedRadius = 12;
   static const double rectangleRadius = 4;
-  static const double squareRadius = 6;
 
   /// The status mark of an idea, its check and the gap that follows it.
   static const double statusMark = 18;
@@ -209,17 +208,16 @@ abstract final class AppMapSizes {
   /// The link mark at the end of a linked idea.
   static const double linkMark = 15;
 
-  /// The outline of an idea, of a glass idea, and of a drop target.
-  static const double nodeOutline = 1.5;
-  static const double glassOutline = 1;
+  /// The outline of an idea and of a drop target.
   static const double dropOutline = 2;
 
   /// The selected ring: a gap in the page color, then the ring.
   static const double selectionGap = 2;
   static const double selectionRing = 3;
 
-  /// A glass idea's tint.
-  static const double glassTint = 0.08;
+  /// The dashes of a note's border.
+  static const double noteDashLength = 5;
+  static const double noteDashGap = 3;
 
   /// The opacity of a finished idea, of the idea being dragged and of a
   /// parent line.
@@ -319,8 +317,6 @@ abstract final class AppMapSizes {
 
   /// An icon choice in the idea sheet and its grid width.
   static const double iconChoice = 44;
-  static const double shapeSample = 22;
-  static const double shapeSampleHeight = 14;
 
   /// The live preview of an idea in the sheet.
   static const double previewMaxWidth = 220;
@@ -334,9 +330,6 @@ abstract final class AppMapSizes {
 
   /// The tiny preview of a line shape in the map appearance sheet.
   static const double lineShapePreviewHeight = 36;
-  static const double sampleRectangleRadius = 2;
-  static const double sampleSquareRadius = 3;
-  static const double sampleGap = 4;
 
   /// The smallest and largest spacing the map can have, and its step.
   static const double spacingMin = 120;

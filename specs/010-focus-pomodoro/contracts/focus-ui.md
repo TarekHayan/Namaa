@@ -158,6 +158,8 @@ The exact wording is confirmed with the canvas; plurals use ICU `plural` in both
 
 **Approved boards (2026-12-08).** The owner approved the Claude Design boards in conversation on 2026-12-08: `MapLevelLooks`, `MapShapePicker`, `MapLineStyle`, `MapArrangements` and `MapStructCopy` (local copies in `docs/explainers/claude-design/mindmaps-design/structure/`, not tracked). No widget is built from anything else (FR-044). Colors come from `AppColors`, never from the boards' literals.
 
+**Changed 2026-12-09 (owner).** The shape follows the node's KIND, not its level, and there is no per-node shape picker. The level still decides size, title size, fill strength and border width. The table below gives the level numbers; the shape column there is superseded by the kind table that follows it. Stored `appearance.shape` and `shapeFollowsLevel` values stay in the data (no migration) but the canvas and layout ignore them.
+
 **Level looks** (size grows with the title, then the title ellipsizes at the line limit):
 
 | Level | Shape | Size (min → max width) | Title | Fill and border |
@@ -166,9 +168,17 @@ The exact wording is confirmed with the canvas; plurals use ICU `plural` in both
 | 1 | rectangle, radius 4 | min height 48, width 96 → 180 | 15 / 700, max 2 lines | 14% of the idea color, 2 px border in the idea color |
 | 2 and deeper | pill | min height 36, width 72 → 150 | 13 / 600, max 2 lines | 7% fill, 1.5 px border; touch target expanded transparently to 48 px |
 
-A circle or a square grows to keep text readable: 96 → 156 at level 1 and 76 → 128 at level 2 and deeper, then ellipsizes.
+The central circle grows to keep text readable (148 → 214 px), then ellipsizes. Every other kind uses its level's box limits.
 
-**Shapes offered in the picker, in order:** «حسب المستوى» (level default, first, selected by default; stored as no shape), مستدير, مستطيل, مربع (new, radius 6), دائرة, كبسولة, زجاجي. Choosing a specific shape stops the size following the level; picking «حسب المستوى» again resets both.
+**Shape by kind (2026-12-09, fixed, no picker):**
+
+| Kind | Shape |
+|---|---|
+| central | circle, full accent fill |
+| mainIdea | sharp rectangle, radius 4 |
+| branch | pill |
+| task | rounded rectangle, radius 12 (token `kindRoundedRadius`), keeps the status circle |
+| note | rounded rectangle with a dashed border (tokens `noteDashLength`, `noteDashGap`) |
 
 **Line shape (per map):** منحنية (curved, today's look and the default), مستقيمة (straight), زوايا (elbow). One choice restyles every parent line of the map at once.
 
@@ -176,10 +186,6 @@ A circle or a square grows to keep text readable: 96 → 156 at level 1 and 76 �
 
 | Key | Arabic | English |
 |---|---|---|
-| mapShapeLevelDefault | حسب المستوى | Level default |
-| mapShapeLevelDefaultSub | يتبع شكل مستواه وحجمه | Follows the shape and size of its level |
-| mapShapeSquare | مربع | Square |
-| mapSizeFollowsLevel | الحجم يتبع المستوى حتى تختار شكلًا محددًا. | Size follows the level until you pick a specific shape. |
 | mapLineShape | شكل الخطوط | Line shape |
 | mapLineShapeCurved | منحنية | Curved |
 | mapLineShapeStraight | مستقيمة | Straight |

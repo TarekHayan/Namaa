@@ -14,7 +14,6 @@ import 'mind_map_node.dart';
 final class MapLevelLook {
   const MapLevelLook._({
     required this.level,
-    required this.shape,
     required this.minWidth,
     required this.maxWidth,
     required this.minHeight,
@@ -25,12 +24,11 @@ final class MapLevelLook {
 
   /// 0, 1 or 2 (2 stands for "2 and deeper").
   final int level;
-  final MapNodeShape shape;
   final double minWidth;
   final double maxWidth;
   final double minHeight;
 
-  /// Min and max side of a circle or square at this level.
+  /// Min and max side of the central circle at this level.
   final (double, double) squareRange;
   final double titleSize;
 
@@ -38,7 +36,6 @@ final class MapLevelLook {
 
   static const _center = MapLevelLook._(
     level: 0,
-    shape: MapNodeShape.circle,
     minWidth: 148,
     maxWidth: 214,
     minHeight: 148,
@@ -48,7 +45,6 @@ final class MapLevelLook {
   );
   static const _branch = MapLevelLook._(
     level: 1,
-    shape: MapNodeShape.rectangle,
     minWidth: 96,
     maxWidth: 180,
     minHeight: 48,
@@ -58,7 +54,6 @@ final class MapLevelLook {
   );
   static const _deep = MapLevelLook._(
     level: 2,
-    shape: MapNodeShape.pill,
     minWidth: 72,
     maxWidth: 150,
     minHeight: 36,
@@ -103,33 +98,36 @@ final class MapLevelLook {
     };
   }
 
-  /// What to draw for [node] at [level]: its chosen shape, or its level's.
-  static MapNodeLook effective(MindMapNode node, int level) {
-    final chosen = node.appearance.shape;
-    final look = forLevel(level);
-    return MapNodeLook(
-      level: level,
-      shape: chosen ?? look.shape,
-      followsLevel: chosen == null,
-      look: look,
-    );
-  }
+  /// The shape of an idea comes from its kind and never from the level or
+  /// from the stored `appearance.shape` (owner, 2026-12-09): the central idea
+  /// is a circle, a main idea a sharp rectangle, a branch a pill, a task and
+  /// a note a rounded rectangle (the note is told apart by its dashed border).
+  static MapNodeShape shapeOfKind(MindMapNodeKind kind) => switch (kind) {
+    MindMapNodeKind.central => MapNodeShape.circle,
+    MindMapNodeKind.mainIdea => MapNodeShape.rectangle,
+    MindMapNodeKind.branch => MapNodeShape.pill,
+    MindMapNodeKind.task ||
+    MindMapNodeKind.note => MapNodeShape.roundedRectangle,
+  };
+
+  /// What to draw for [node] at [level]: the shape of its kind and the size
+  /// limits of its level.
+  static MapNodeLook effective(MindMapNode node, int level) => MapNodeLook(
+    level: level,
+    shape: shapeOfKind(node.kind),
+    look: forLevel(level),
+  );
 }
 
-/// The effective shape of a node and the level look it may follow.
+/// The shape of a node (by its kind) and the level look that sizes it.
 final class MapNodeLook {
   const MapNodeLook({
     required this.level,
     required this.shape,
-    required this.followsLevel,
     required this.look,
   });
 
   final int level;
   final MapNodeShape shape;
-
-  /// When false the user chose the shape and the size no longer follows the
-  /// level.
-  final bool followsLevel;
   final MapLevelLook look;
 }

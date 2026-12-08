@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/features/mind_maps/domain/map_graph_rules.dart';
-import 'package:namma_project/features/mind_maps/domain/mind_map.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 
@@ -328,8 +327,6 @@ void main() {
         find.byKey(const ValueKey('mind_map_color_3')),
       );
       await tester.tap(find.byKey(const ValueKey('mind_map_color_3')));
-      await tester.tap(find.byKey(const ValueKey('mind_map_shape_pill')));
-      await tester.tap(find.byKey(const ValueKey('mind_map_size_large')));
       await tester.ensureVisible(
         find.byKey(const ValueKey('mind_map_icon_moon')),
       );
@@ -339,8 +336,8 @@ void main() {
       await save(tester);
       final appearance = saved(fx.site.contentId).appearance;
       expect(appearance.argb, AppMapColors.storedArgb(3));
-      expect(appearance.shape, MapNodeShape.pill);
-      expect(appearance.nodeSize, MapSize.large);
+      expect(find.byKey(const ValueKey('mind_map_shape_pill')), findsNothing);
+      expect(find.byKey(const ValueKey('mind_map_size_large')), findsNothing);
       expect(appearance.icon, 'moon');
     });
 

@@ -28,31 +28,22 @@ abstract final class MapNodeSizing {
     final effective = MapLevelLook.effective(node, level);
     final look = effective.look;
     final text = node.title.trim().length * look.titleSize * _glyphWidth;
-    switch (effective.shape) {
-      case MapNodeShape.circle:
-      case MapNodeShape.square:
-      case MapNodeShape.ellipse:
-      case MapNodeShape.diamond:
-      case MapNodeShape.hexagon:
-        final (low, high) = look.squareRange;
-        final side = (text * 0.6 + _padding * 2).clamp(low, high).toDouble();
-        return MapNodeBox(side, side);
-      case MapNodeShape.rectangle:
-      case MapNodeShape.roundedRectangle:
-      case MapNodeShape.pill:
-      case MapNodeShape.glass:
-        final width = (text + _padding * 2)
-            .clamp(look.minWidth, look.maxWidth)
-            .toDouble();
-        final lines = math.min(
-          look.titleMaxLines,
-          math.max(1, (text / (width - _padding * 2)).ceil()),
-        );
-        final height = math.max(
-          look.minHeight,
-          lines * look.titleSize * _lineHeight + 16,
-        );
-        return MapNodeBox(width, height);
+    if (effective.shape == MapNodeShape.circle) {
+      final (low, high) = look.squareRange;
+      final side = (text * 0.6 + _padding * 2).clamp(low, high).toDouble();
+      return MapNodeBox(side, side);
     }
+    final width = (text + _padding * 2)
+        .clamp(look.minWidth, look.maxWidth)
+        .toDouble();
+    final lines = math.min(
+      look.titleMaxLines,
+      math.max(1, (text / (width - _padding * 2)).ceil()),
+    );
+    final height = math.max(
+      look.minHeight,
+      lines * look.titleSize * _lineHeight + 16,
+    );
+    return MapNodeBox(width, height);
   }
 }

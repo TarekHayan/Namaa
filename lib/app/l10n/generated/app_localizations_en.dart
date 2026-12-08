@@ -1348,54 +1348,10 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapColorLabel => 'Color';
 
   @override
-  String get mindMapShapeLabel => 'Shape';
-
-  @override
-  String get mindMapSizeLabel => 'Size';
-
-  @override
   String get mindMapIconLabel => 'Icon';
 
   @override
   String get mindMapIconNone => 'None';
-
-  @override
-  String get mindMapSizeSmall => 'Small';
-
-  @override
-  String get mindMapSizeMedium => 'Medium';
-
-  @override
-  String get mindMapSizeLarge => 'Large';
-
-  @override
-  String get mindMapShapeRounded => 'Rounded';
-
-  @override
-  String get mindMapShapeRectangle => 'Rectangle';
-
-  @override
-  String get mindMapShapeCircle => 'Circle';
-
-  @override
-  String get mindMapShapePill => 'Pill';
-
-  @override
-  String get mindMapShapeGlass => 'Glass';
-
-  @override
-  String get mindMapShapeLevelDefault => 'Level default';
-
-  @override
-  String get mindMapShapeLevelDefaultSub =>
-      'Follows the shape and size of its level';
-
-  @override
-  String get mindMapShapeSquare => 'Square';
-
-  @override
-  String get mindMapSizeFollowsLevel =>
-      'Size follows the level until you pick a specific shape.';
 
   @override
   String get mindMapLineShape => 'Line shape';

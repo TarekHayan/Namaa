@@ -148,48 +148,6 @@ final class MapGraphCommands {
     );
   });
 
-  /// Chooses [shape] for one node; null resets it to follow its level
-  /// (FR-036). One node record changes, so it is one queued batch.
-  Future<AppResult<GraphEdit>> setNodeShape({
-    required String mapId,
-    required String nodeId,
-    required MapNodeShape? shape,
-    String? expectedOwnerId,
-  }) => _run(mapId, expectedOwnerId, (graph, now) {
-    final old = MapGraphRules(graph).node(nodeId);
-    if (old == null) throw const _InvalidGraph();
-    final a = old.appearance;
-    final updated = copyMapNode(
-      old,
-      revisionId: _nextId(),
-      updatedAt: _after(now, old.updatedAt),
-      appearance: MapNodeAppearance(
-        argb: a.argb,
-        icon: a.icon,
-        shape: shape,
-        nodeSize: a.nodeSize,
-        textSize: a.textSize,
-      ),
-    );
-    return GraphEdit(
-      ownerId: old.ownerId,
-      mapId: mapId,
-      nodes: [GraphDelta(old, updated)],
-    );
-  });
-
-  /// Makes a node follow the shape and size of its level again.
-  Future<AppResult<GraphEdit>> resetNodeShape({
-    required String mapId,
-    required String nodeId,
-    String? expectedOwnerId,
-  }) => setNodeShape(
-    mapId: mapId,
-    nodeId: nodeId,
-    shape: null,
-    expectedOwnerId: expectedOwnerId,
-  );
-
   Future<AppResult<GraphEdit>> deleteNode({
     required String mapId,
     required String nodeId,

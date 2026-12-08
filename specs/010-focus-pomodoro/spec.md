@@ -16,7 +16,8 @@
 
 ### Session 2026-12-08
 
-- Q: How is a node's shape decided? → A: Both. Every level gets its own shape automatically, and the user can override the shape of any single node (FR-035, FR-036).
+- Q: Should the shape follow the level or the kind? → A: The kind; size stays by level; no per-node shape choice (owner, 2026-12-09). This replaces the 2026-12-08 answer below on shape.
+- Q: How is a node's shape decided? → A: (Replaced 2026-12-09, see above.) Both. Every level gets its own shape automatically, and the user can override the shape of any single node (FR-035, FR-036).
 - Q: Which connector line styles are offered? → A: Curved, straight, and elbow (right-angle, org-chart style), chosen per map in the map's settings (FR-038).
 - Q: When is it built? → A: In 010 as Phase 7d, in PR #13, after the owner approves the Claude Design boards. It is not a separate feature 011.
 
@@ -304,16 +305,16 @@ As a user, I open my map's settings and choose whether the lines between nodes a
   - the main idea is the largest;
   - first-level branches are smaller;
   - deeper nodes are smaller still, down to a readable minimum.
-- **FR-035**: Each of at least the first three levels (main idea, first-level branch, deeper node) MUST have its own default shape, distinguishable at a glance. Levels below the third MUST use the third level's look.
-- **FR-036**: Users MUST be able to choose a shape for any individual node from the available shapes, overriding its level's shape, and MUST be able to reset it to follow its level again.
-- **FR-037**: A node that follows its level's look MUST update its shape and size when it moves to a different level. A node with a user-chosen shape MUST keep that shape.
+- **FR-035**: Each node kind MUST have its own fixed shape, distinguishable at a glance: central idea a circle, main idea a sharp rectangle, branch a pill, task a rounded rectangle, and note a rounded rectangle with a dashed border. The shape comes from the kind only (owner, 2026-12-09).
+- **FR-036**: There MUST be no per-node shape picker. Shape values stored by earlier versions are kept in the data but are not shown or used for drawing.
+- **FR-037**: A node MUST update its size, title size, fill strength and border width when it moves to a different level (the first three levels have their own look, deeper levels use the third). Its shape MUST stay the one of its kind.
 - **FR-038**: Each map MUST have a connector line style setting with three options: curved, straight and elbow. It MUST apply to all of that map's parent-child lines, and it MUST NOT affect other maps.
 - **FR-039**: Visual side links MUST remain visible and distinguishable from parent-child lines under every line style.
-- **FR-040**: The line style, per-node shape choices and resets MUST be saved locally first, work offline, sync to the user's other devices, and keep only the account owner's data. This follows the existing Mind Maps sync rules: a conflict keeps the newest version, the losing one stays visible, and a repeated operation applies once.
-- **FR-041**: Existing maps MUST open and sync without losing nodes, connections, statuses, Task links, colors or icons. Node shapes the user explicitly chose MUST be kept.
-- **FR-042**: Shape changes, resets and line-style changes MUST be included in the editor's undo and redo.
-- **FR-043**: All new labels (shape names, "level default", the line style options) MUST be available in Arabic and English. Layouts and elbow lines MUST render correctly in RTL and LTR.
-- **FR-044**: The new node looks, shape picker and line-style setting MUST follow the approved Claude Design boards, use the app's shared design tokens and components, and be approved by the owner before they are built.
+- **FR-040**: The line style, per-map line style MUST be saved locally first, work offline, sync to the user's other devices, and keep only the account owner's data. This follows the existing Mind Maps sync rules: a conflict keeps the newest version, the losing one stays visible, and a repeated operation applies once.
+- **FR-041**: Existing maps MUST open and sync without losing nodes, connections, statuses, Task links, colors or icons. Shape values stored in the data MUST be kept (not shown or used for drawing).
+- **FR-042**: Line-style changes MUST be included in the editor's undo and redo.
+- **FR-043**: All new labels (the line style options) MUST be available in Arabic and English. Layouts and elbow lines MUST render correctly in RTL and LTR.
+- **FR-044**: The new node looks and line-style setting MUST follow the approved Claude Design boards, use the app's shared design tokens and components, and be approved by the owner before they are built.
 
 ### Key Entities
 
@@ -345,8 +346,8 @@ As a user, I open my map's settings and choose whether the lines between nodes a
 - **SC-007**: For a reference map (1 main idea, 6 first-level branches, 3–8 children each, one detached node), every automatic layout places all nodes with zero overlaps and every child adjacent to its own parent's subtree. This holds in Arabic and English at 390 px and 1440 px (Phase 7d, owner 2026-12-08).
 - **SC-008**: In a first-use check, the owner identifies the main idea, the first-level branches and the deeper nodes of a new map from their look alone, with no labels, in under 5 seconds.
 - **SC-009**: Switching the line style redraws every parent-child line of a 50-node map in the chosen style within 1 second, and the choice appears on a second device after one sync.
-- **SC-010**: Every existing map opened after the update keeps 100% of its nodes, connections, statuses, Task links and explicitly chosen shapes.
-- **SC-011**: Shape changes, resets and line-style changes each undo and redo correctly in the same editing session, and survive an offline restart.
+- **SC-010**: Every existing map opened after the update keeps 100% of its nodes, connections, statuses and Task links, and the stored shape values stay in the data.
+- **SC-011**: Line-style changes undo and redo correctly in the same editing session, and survive an offline restart.
 
 ## Assumptions
 

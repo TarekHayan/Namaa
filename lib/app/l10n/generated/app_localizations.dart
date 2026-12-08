@@ -2392,18 +2392,6 @@ abstract class FoundationLocalizations {
   /// **'Color'**
   String get mindMapColorLabel;
 
-  /// No description provided for @mindMapShapeLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Shape'**
-  String get mindMapShapeLabel;
-
-  /// No description provided for @mindMapSizeLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Size'**
-  String get mindMapSizeLabel;
-
   /// No description provided for @mindMapIconLabel.
   ///
   /// In en, this message translates to:
@@ -2415,78 +2403,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'None'**
   String get mindMapIconNone;
-
-  /// No description provided for @mindMapSizeSmall.
-  ///
-  /// In en, this message translates to:
-  /// **'Small'**
-  String get mindMapSizeSmall;
-
-  /// No description provided for @mindMapSizeMedium.
-  ///
-  /// In en, this message translates to:
-  /// **'Medium'**
-  String get mindMapSizeMedium;
-
-  /// No description provided for @mindMapSizeLarge.
-  ///
-  /// In en, this message translates to:
-  /// **'Large'**
-  String get mindMapSizeLarge;
-
-  /// No description provided for @mindMapShapeRounded.
-  ///
-  /// In en, this message translates to:
-  /// **'Rounded'**
-  String get mindMapShapeRounded;
-
-  /// No description provided for @mindMapShapeRectangle.
-  ///
-  /// In en, this message translates to:
-  /// **'Rectangle'**
-  String get mindMapShapeRectangle;
-
-  /// No description provided for @mindMapShapeCircle.
-  ///
-  /// In en, this message translates to:
-  /// **'Circle'**
-  String get mindMapShapeCircle;
-
-  /// No description provided for @mindMapShapePill.
-  ///
-  /// In en, this message translates to:
-  /// **'Pill'**
-  String get mindMapShapePill;
-
-  /// No description provided for @mindMapShapeGlass.
-  ///
-  /// In en, this message translates to:
-  /// **'Glass'**
-  String get mindMapShapeGlass;
-
-  /// No description provided for @mindMapShapeLevelDefault.
-  ///
-  /// In en, this message translates to:
-  /// **'Level default'**
-  String get mindMapShapeLevelDefault;
-
-  /// No description provided for @mindMapShapeLevelDefaultSub.
-  ///
-  /// In en, this message translates to:
-  /// **'Follows the shape and size of its level'**
-  String get mindMapShapeLevelDefaultSub;
-
-  /// No description provided for @mindMapShapeSquare.
-  ///
-  /// In en, this message translates to:
-  /// **'Square'**
-  String get mindMapShapeSquare;
-
-  /// No description provided for @mindMapSizeFollowsLevel.
-  ///
-  /// In en, this message translates to:
-  /// **'Size follows the level until you pick a specific shape.'**
-  String get mindMapSizeFollowsLevel;
 
   /// No description provided for @mindMapLineShape.
   ///

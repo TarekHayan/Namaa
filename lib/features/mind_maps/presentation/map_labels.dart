@@ -37,27 +37,10 @@ extension MapLabels on MindMapsStrings {
     MindMapNodePriority.high => priorityHigh,
   };
 
-  String shapeName(MapNodeShape shape) => switch (shape) {
-    MapNodeShape.rectangle => shapeRectangle,
-    MapNodeShape.square => shapeSquare,
-    MapNodeShape.circle || MapNodeShape.ellipse => shapeCircle,
-    MapNodeShape.pill => shapePill,
-    MapNodeShape.glass => shapeGlass,
-    MapNodeShape.roundedRectangle ||
-    MapNodeShape.diamond ||
-    MapNodeShape.hexagon => shapeRounded,
-  };
-
   String lineShapeName(MapLineStyle style) => switch (style) {
     MapLineStyle.curved => lineShapeCurved,
     MapLineStyle.straight => lineShapeStraight,
     MapLineStyle.elbow => lineShapeElbow,
-  };
-
-  String sizeName(MapSize size) => switch (size) {
-    MapSize.small => sizeSmall,
-    MapSize.medium => sizeMedium,
-    MapSize.large => sizeLarge,
   };
 
   String lineName(MapLinePattern pattern) => switch (pattern) {

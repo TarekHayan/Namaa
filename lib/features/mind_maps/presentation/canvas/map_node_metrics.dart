@@ -10,9 +10,7 @@ import '../../domain/mind_map.dart';
 import '../../domain/mind_map_node.dart';
 import '../map_icons.dart';
 
-/// How big an idea may get and how its text is set: the spec of an idea that
-/// follows its level (from the level look), or of one with a chosen shape
-/// (from its small, medium or large size).
+/// How big an idea may get and how its text is set (from its level look).
 @immutable
 final class MapNodeSpec {
   const MapNodeSpec({
@@ -45,7 +43,7 @@ final class MapNodeSpec {
   final double verticalPadding;
   final double iconSize;
 
-  /// The side a circle or square starts at, and the largest it grows to
+  /// The side a circle starts at, and the largest it grows to
   /// (null: no limit).
   final double roundMin;
   final double? roundMax;
@@ -54,76 +52,47 @@ final class MapNodeSpec {
   double get descriptionSize => titleSize - 3 < 11 ? 11 : titleSize - 3;
 }
 
-/// What is drawn for one idea: its level, the shape it is drawn in (the
-/// stored shape or its level's), whether it follows its level, and its spec.
+/// What is drawn for one idea: its level, the shape of its kind, whether it is
+/// a note (dashed border) and its spec. The size limits come from the level.
 final class MapNodeStyle {
-  const MapNodeStyle._(this.level, this.shape, this.followsLevel, this.spec);
+  const MapNodeStyle._(this.level, this.shape, this.dashed, this.spec);
 
   factory MapNodeStyle.of(MindMapNode node, int level) {
     final look = MapLevelLook.effective(node, level);
-    final MapNodeSpec spec;
-    if (look.followsLevel) {
-      final base = look.look;
-      spec = MapNodeSpec(
-        titleSize: base.titleSize,
-        titleWeight: AppMapLevelLooks.titleWeight(level),
-        titleMaxLines: base.titleMaxLines,
-        lineHeight: AppMapLevelLooks.lineHeight(level),
-        minWidth: base.minWidth,
-        maxWidth: base.maxWidth,
-        minHeight: base.minHeight,
-        horizontalPadding: AppMapLevelLooks.horizontalPadding,
-        verticalPadding: AppMapLevelLooks.verticalPadding(level),
-        iconSize: AppMapLevelLooks.iconSize(level),
-        roundMin: base.squareRange.$1,
-        roundMax: base.squareRange.$2,
-      );
-    } else {
-      final sized = level <= 0
-          ? AppMapSizes.central
-          : AppMapSizes.nodes[node.appearance.nodeSize.index];
-      spec = MapNodeSpec(
-        titleSize: sized.titleSize,
-        titleWeight: null,
-        titleMaxLines: null,
-        lineHeight: null,
-        minWidth: 0,
-        maxWidth: sized.maxWidth,
-        minHeight: sized.minHeight,
-        horizontalPadding: sized.horizontalPadding,
-        verticalPadding: sized.verticalPadding,
-        iconSize: sized.iconSize,
-        roundMin: sized.circleDiameter,
-        roundMax: null,
-      );
-    }
+    final base = look.look;
+    final spec = MapNodeSpec(
+      titleSize: base.titleSize,
+      titleWeight: AppMapLevelLooks.titleWeight(level),
+      titleMaxLines: base.titleMaxLines,
+      lineHeight: AppMapLevelLooks.lineHeight(level),
+      minWidth: base.minWidth,
+      maxWidth: base.maxWidth,
+      minHeight: base.minHeight,
+      horizontalPadding: AppMapLevelLooks.horizontalPadding,
+      verticalPadding: AppMapLevelLooks.verticalPadding(level),
+      iconSize: AppMapLevelLooks.iconSize(level),
+      roundMin: base.squareRange.$1,
+      roundMax: base.squareRange.$2,
+    );
     return MapNodeStyle._(
       level,
-      drawnShape(look.shape),
-      look.followsLevel,
+      look.shape,
+      node.kind == MindMapNodeKind.note,
       spec,
     );
   }
 
   final int level;
   final MapNodeShape shape;
-  final bool followsLevel;
+
+  /// A note is drawn with a dashed border.
+  final bool dashed;
   final MapNodeSpec spec;
 
   bool get central => level <= 0;
 
-  /// A circle or a square: their marks sit in a small row above the title.
-  bool get round =>
-      shape == MapNodeShape.circle || shape == MapNodeShape.square;
-
-  /// The shapes older maps stored and the picker no longer offers draw as the
-  /// shape they stood for.
-  static MapNodeShape drawnShape(MapNodeShape stored) => switch (stored) {
-    MapNodeShape.ellipse => MapNodeShape.circle,
-    MapNodeShape.diamond ||
-    MapNodeShape.hexagon => MapNodeShape.roundedRectangle,
-    _ => stored,
-  };
+  /// A circle: its marks sit in a small row above the title.
+  bool get round => shape == MapNodeShape.circle;
 }
 
 /// How an idea's text is set, and how big the idea is. The drawing, the hit
@@ -251,7 +220,7 @@ final class MapTextMetrics {
     return Size(width, height);
   }
 
-  /// A circle or square grows until its text fits, up to its largest side;
+  /// A circle grows until its text fits, up to its largest side;
   /// past that the title ellipsizes at the line limit.
   double _roundSide(
     String title,
@@ -260,9 +229,7 @@ final class MapTextMetrics {
     required bool hasRow,
   }) {
     final spec = style.spec;
-    final share = style.shape == MapNodeShape.square
-        ? AppMapLevelLooks.squareTextShare
-        : AppMapLevelLooks.circleTextShare;
+    const share = AppMapLevelLooks.circleTextShare;
     final rowHeight = hasRow
         ? AppMapSizes.statusMark + AppMapLevelLooks.roundRowBottom
         : 0.0;

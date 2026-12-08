@@ -1349,53 +1349,10 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapColorLabel => 'اللون';
 
   @override
-  String get mindMapShapeLabel => 'الشكل';
-
-  @override
-  String get mindMapSizeLabel => 'الحجم';
-
-  @override
   String get mindMapIconLabel => 'الأيقونة';
 
   @override
   String get mindMapIconNone => 'بدون';
-
-  @override
-  String get mindMapSizeSmall => 'صغير';
-
-  @override
-  String get mindMapSizeMedium => 'متوسط';
-
-  @override
-  String get mindMapSizeLarge => 'كبير';
-
-  @override
-  String get mindMapShapeRounded => 'مستدير';
-
-  @override
-  String get mindMapShapeRectangle => 'مستطيل';
-
-  @override
-  String get mindMapShapeCircle => 'دائرة';
-
-  @override
-  String get mindMapShapePill => 'كبسولة';
-
-  @override
-  String get mindMapShapeGlass => 'زجاجي';
-
-  @override
-  String get mindMapShapeLevelDefault => 'حسب المستوى';
-
-  @override
-  String get mindMapShapeLevelDefaultSub => 'يتبع شكل مستواه وحجمه';
-
-  @override
-  String get mindMapShapeSquare => 'مربع';
-
-  @override
-  String get mindMapSizeFollowsLevel =>
-      'الحجم يتبع المستوى حتى تختار شكلًا محددًا.';
 
   @override
   String get mindMapLineShape => 'شكل الخطوط';

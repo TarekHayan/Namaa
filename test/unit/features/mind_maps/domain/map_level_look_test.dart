@@ -96,10 +96,6 @@ void main() {
       final l1 = MapLevelLook.forLevel(1);
       final l2 = MapLevelLook.forLevel(2);
       final l5 = MapLevelLook.forLevel(5);
-      expect(l0.shape, MapNodeShape.circle);
-      expect(l1.shape, MapNodeShape.rectangle);
-      expect(l2.shape, MapNodeShape.pill);
-      expect(l5.shape, l2.shape);
       expect(l5.maxWidth, l2.maxWidth);
       expect(l0.maxWidth, 214);
       expect(l0.minWidth, 148);
@@ -118,62 +114,70 @@ void main() {
     expect(MapLevelLook.forLevel(4).squareRange, (76.0, 128.0));
   });
 
-  test('chosen shape wins; null follows the level', () {
-    final follower = node('a');
-    final chosen = node('b', shape: MapNodeShape.glass);
-    final l1 = MapLevelLook.effective(follower, 1);
-    expect(l1.shape, MapNodeShape.rectangle);
-    expect(l1.followsLevel, true);
-    final l2 = MapLevelLook.effective(follower, 2);
-    expect(l2.shape, MapNodeShape.pill);
-    final c = MapLevelLook.effective(chosen, 2);
-    expect(c.shape, MapNodeShape.glass);
-    expect(c.followsLevel, false);
-    expect(MapLevelLook.effective(center, 0).shape, MapNodeShape.circle);
+  test('the shape comes from the kind, whatever the level', () {
+    const expected = {
+      MindMapNodeKind.central: MapNodeShape.circle,
+      MindMapNodeKind.mainIdea: MapNodeShape.rectangle,
+      MindMapNodeKind.branch: MapNodeShape.pill,
+      MindMapNodeKind.task: MapNodeShape.roundedRectangle,
+      MindMapNodeKind.note: MapNodeShape.roundedRectangle,
+    };
+    for (final entry in expected.entries) {
+      for (final level in [0, 1, 2, 5]) {
+        final n = node('n', kind: entry.key);
+        expect(MapLevelLook.effective(n, level).shape, entry.value);
+      }
+    }
   });
 
-  test('moving under another parent changes only followers', () {
+  test('a stored shape is ignored; the level only sizes the node', () {
+    final stored = node('s', shape: MapNodeShape.glass);
+    final l2 = MapLevelLook.effective(stored, 2);
+    expect(l2.shape, MapNodeShape.pill);
+    expect(l2.look.maxWidth, MapLevelLook.forLevel(2).maxWidth);
+    final l1 = MapLevelLook.effective(stored, 1);
+    expect(l1.shape, MapNodeShape.pill);
+    expect(l1.look.maxWidth, MapLevelLook.forLevel(1).maxWidth);
+  });
+
+  test('moving under another parent changes the size, not the shape', () {
     final nodes = [
       center,
       node('a'),
       node('b'),
-      node('follow'),
-      node('keep', shape: MapNodeShape.hexagon),
-      node('other'),
+      node('t', kind: MindMapNodeKind.task),
     ];
-    MapNodeShape shapeOf(MapGraph g, String id) {
-      final levels = MapLevelLook.levelsOf(g);
-      return MapLevelLook.effective(
-        g.nodes.singleWhere((n) => n.id == id),
-        levels[id]!,
-      ).shape;
-    }
-
     final before = graph(nodes, [
       slot('a', 'c'),
       slot('b', 'c'),
-      slot('follow', 'c'),
-      slot('keep', 'c'),
-      slot('other', 'c'),
+      slot('t', 'c'),
     ]);
     final after = graph(nodes, [
       slot('a', 'c'),
       slot('b', 'c'),
-      slot('follow', 'a'),
-      slot('keep', 'a'),
-      slot('other', 'c'),
+      slot('t', 'a'),
     ]);
-    expect(shapeOf(before, 'follow'), MapNodeShape.rectangle);
-    expect(shapeOf(after, 'follow'), MapNodeShape.pill);
-    expect(shapeOf(before, 'keep'), MapNodeShape.hexagon);
-    expect(shapeOf(after, 'keep'), MapNodeShape.hexagon);
-    expect(shapeOf(after, 'other'), MapNodeShape.rectangle);
+    MapNodeLook lookOf(MapGraph g, String id) {
+      final levels = MapLevelLook.levelsOf(g);
+      return MapLevelLook.effective(
+        g.nodes.singleWhere((n) => n.id == id),
+        levels[id]!,
+      );
+    }
+
+    expect(lookOf(before, 't').shape, MapNodeShape.roundedRectangle);
+    expect(lookOf(after, 't').shape, MapNodeShape.roundedRectangle);
+    expect(lookOf(before, 't').look.level, 1);
+    expect(lookOf(after, 't').look.level, 2);
   });
 
-  test('a Task-linked node keeps its link in every shape', () {
-    for (final shape in [null, ...MapNodeShape.values]) {
-      final n = node('t', shape: shape, taskId: 'task-1');
-      expect(MapLevelLook.effective(n, 2).shape, shape ?? MapNodeShape.pill);
+  test('a Task-linked node keeps its link whatever its kind', () {
+    for (final kind in MindMapNodeKind.values) {
+      final n = node('t', kind: kind, taskId: 'task-1');
+      expect(
+        MapLevelLook.effective(n, 2).shape,
+        MapLevelLook.shapeOfKind(kind),
+      );
       expect(n.taskId, 'task-1');
     }
   });

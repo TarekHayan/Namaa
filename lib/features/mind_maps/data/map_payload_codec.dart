@@ -183,6 +183,8 @@ final class MapPayloadCodec {
     )!,
   );
 
+  // `shape` and `shapeFollowsLevel` are kept in the stored data so it round-trips,
+  // but the canvas and layout ignore them: the shape comes from the node kind.
   Map<String, dynamic> _nodeAppearance(MapNodeAppearance value) => {
     'argb': value.argb,
     'icon': value.icon,

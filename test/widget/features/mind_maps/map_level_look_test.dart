@@ -1,15 +1,13 @@
-import 'dart:ui' show Tristate;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/widgets/app_dashed_border.dart';
 import 'package:namma_project/features/mind_maps/domain/map_level_look.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/canvas/map_node_metrics.dart';
 import 'package:namma_project/features/mind_maps/presentation/canvas/map_node_view.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
-import 'package:namma_project/features/mind_maps/presentation/sheets/map_appearance_pickers.dart';
 
 import '../../../support/mind_maps_editor_fixture.dart';
 import '../../../support/mind_maps_widget_harness.dart';
@@ -78,128 +76,134 @@ void main() {
       );
     });
 
-    testWidgets('a square is its own shape, radius 6, and grows with its '
-        'title', (tester) async {
-      await fx.mount(tester, size: const Size(1440, 900));
-      await fx.cubit.setNodeShape(fx.site.designId, MapNodeShape.square);
-      await tester.pumpAndSettle();
-      final size = tester.getSize(viewOf(fx.site.designId));
-      expect(size.width, size.height);
-      expect(size.width, inInclusiveRange(96, 156));
-      final deco = decorationOf(tester, viewOf(fx.site.designId));
-      expect(deco.borderRadius, BorderRadius.circular(6));
-    });
-
-    testWidgets('a node reset to its level draws as its level again', (
+    testWidgets('the five kinds draw five distinguishable shapes', (
       tester,
     ) async {
-      await fx.mount(tester, size: const Size(1440, 900));
-      await fx.cubit.setNodeShape(fx.site.designId, MapNodeShape.circle);
-      await tester.pumpAndSettle();
-      expect(
-        tester.getSize(viewOf(fx.site.designId)).width,
-        tester.getSize(viewOf(fx.site.designId)).height,
+      await fx.seed();
+      final task = await fx.harness.addNode(
+        fx.site.mapId,
+        'Task idea',
+        kind: MindMapNodeKind.task,
+        parentId: fx.site.designId,
+        x: 500,
       );
-      await fx.cubit.resetNodeShape(fx.site.designId);
-      await tester.pumpAndSettle();
+      final note = await fx.harness.addNode(
+        fx.site.mapId,
+        'Note idea',
+        kind: MindMapNodeKind.note,
+        parentId: fx.site.designId,
+        x: 500,
+        y: 160,
+      );
+      await fx.mount(tester, size: const Size(1440, 900));
+
+      final taskDeco = decorationOf(tester, viewOf(task.id));
+      final taskSize = tester.getSize(viewOf(task.id));
+      expect(taskDeco.borderRadius, BorderRadius.circular(12));
+      expect(taskDeco.border, isNotNull, reason: 'a task has a solid border');
+      expect(tester.getSize(viewOf(task.id)).height, greaterThanOrEqualTo(36));
+      expect(taskSize.width, inInclusiveRange(72, 150), reason: 'level 2');
+
+      final noteDeco = decorationOf(tester, viewOf(note.id));
+      expect(noteDeco.borderRadius, BorderRadius.circular(12));
+      expect(noteDeco.border, isNull, reason: 'a note paints dashes instead');
+      expect(
+        find.descendant(
+          of: viewOf(note.id),
+          matching: find.byType(AppDashedBorder),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: viewOf(task.id),
+          matching: find.byType(AppDashedBorder),
+        ),
+        findsNothing,
+      );
+
+      // Main idea: sharp rectangle; branch: pill; central: circle.
       expect(
         decorationOf(tester, viewOf(fx.site.designId)).borderRadius,
         BorderRadius.circular(4),
       );
+      final home = tester.getSize(viewOf(fx.site.homeId));
+      expect(
+        decorationOf(tester, viewOf(fx.site.homeId)).borderRadius,
+        BorderRadius.circular(home.height / 2),
+      );
+      final central = tester.getSize(viewOf(fx.site.centralId));
+      expect(central.width, central.height);
+    });
+
+    testWidgets('size follows the level, not the kind', (tester) async {
+      await fx.seed();
+      final deepTask = await fx.harness.addNode(
+        fx.site.mapId,
+        'Deep task',
+        kind: MindMapNodeKind.task,
+        parentId: fx.site.designId,
+        x: 500,
+      );
+      final mainTask = await fx.harness.addNode(
+        fx.site.mapId,
+        'Main task',
+        kind: MindMapNodeKind.task,
+        parentId: fx.site.centralId,
+        x: 250,
+        y: 300,
+      );
+      await fx.mount(tester, size: const Size(1440, 900));
+      final deep = tester.getSize(viewOf(deepTask.id));
+      final main = tester.getSize(viewOf(mainTask.id));
+      expect(main.height, greaterThanOrEqualTo(48));
+      expect(deep.height, lessThan(main.height));
+      expect(
+        (decorationOf(tester, viewOf(mainTask.id)).border! as Border).top.width,
+        2,
+      );
+      expect(
+        (decorationOf(tester, viewOf(deepTask.id)).border! as Border).top.width,
+        1.5,
+      );
     });
   });
 
-  group('shape picker', () {
-    Future<void> openAppearance(WidgetTester tester, String id) async {
-      await tester.tap(fx.node(id));
+  group('no per-node shape choice', () {
+    testWidgets('the idea sheet has no shape or size picker', (tester) async {
+      await fx.mount(tester);
+      await tester.tap(fx.node(fx.site.contentId));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(kMindMapEditKey));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(kMindMapAppearanceToggleKey));
       await tester.tap(find.byKey(kMindMapAppearanceToggleKey));
       await tester.pumpAndSettle();
-    }
-
-    bool selected(WidgetTester tester, Key key) =>
-        tester
-            .getSemantics(find.byKey(key))
-            .getSemanticsData()
-            .flagsCollection
-            .isSelected ==
-        Tristate.isTrue;
-
-    MindMapNode saved(String id) =>
-        fx.state.graph.nodes.firstWhere((node) => node.id == id);
-
-    testWidgets('«Level default» comes first and is selected by default, '
-        'choosing a shape and resetting', (tester) async {
-      await fx.mount(tester);
-      await openAppearance(tester, fx.site.contentId);
-      expect(find.text('Level default'), findsOneWidget);
-      expect(
-        find.text('Follows the shape and size of its level'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Size follows the level until you pick a specific shape.'),
-        findsOneWidget,
-      );
-      // The first choice in the picker.
-      final levelRect = tester.getRect(
-        find.byKey(MapShapePicker.levelDefaultKey),
-      );
-      for (final shape in MapShapePicker.shapes) {
-        expect(
-          tester
-              .getRect(find.byKey(ValueKey('mind_map_shape_${shape.name}')))
-              .top,
-          greaterThanOrEqualTo(levelRect.bottom - 0.5),
-        );
-      }
-      expect(selected(tester, MapShapePicker.levelDefaultKey), isTrue);
-
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('mind_map_shape_square')),
-      );
-      await tester.tap(find.byKey(const ValueKey('mind_map_shape_square')));
-      await tester.pumpAndSettle();
-      expect(selected(tester, MapShapePicker.levelDefaultKey), isFalse);
-      expect(
-        find.text('Size follows the level until you pick a specific shape.'),
-        findsNothing,
-      );
-      await tester.ensureVisible(find.byKey(kMindMapNodeSaveKey));
-      await tester.tap(find.byKey(kMindMapNodeSaveKey));
-      await tester.pumpAndSettle();
-      expect(saved(fx.site.contentId).appearance.shape, MapNodeShape.square);
-
-      await openAppearance(tester, fx.site.contentId);
-      expect(selected(tester, MapShapePicker.levelDefaultKey), isFalse);
-      await tester.ensureVisible(find.byKey(MapShapePicker.levelDefaultKey));
-      await tester.tap(find.byKey(MapShapePicker.levelDefaultKey));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(kMindMapNodeSaveKey));
-      await tester.tap(find.byKey(kMindMapNodeSaveKey));
-      await tester.pumpAndSettle();
-      expect(saved(fx.site.contentId).appearance.shape, isNull);
+      expect(find.byKey(const ValueKey('mind_map_color_0')), findsOneWidget);
+      expect(find.text('Level default'), findsNothing);
+      expect(find.byKey(const ValueKey('mind_map_shape_square')), findsNothing);
+      expect(find.byKey(const ValueKey('mind_map_size_large')), findsNothing);
     });
 
-    testWidgets('the picker has the names in Arabic, in the board order', (
-      tester,
-    ) async {
-      await fx.mount(tester, locale: const Locale('ar'));
-      await openAppearance(tester, fx.site.contentId);
-      for (final label in const [
-        'حسب المستوى',
-        'مستدير',
-        'مستطيل',
-        'مربع',
-        'دائرة',
-        'كبسولة',
-        'زجاجي',
-      ]) {
-        expect(find.text(label), findsOneWidget, reason: label);
-      }
+    testWidgets('a stored shape is ignored on the canvas', (tester) async {
+      await fx.seed();
+      final stored = await fx.harness.addNode(
+        fx.site.mapId,
+        'Stored',
+        parentId: fx.site.designId,
+        x: 500,
+        appearance: const MapNodeAppearance(
+          shape: MapNodeShape.circle,
+          nodeSize: MapSize.large,
+        ),
+      );
+      await fx.mount(tester, size: const Size(1440, 900));
+      final size = tester.getSize(viewOf(stored.id));
+      expect(size.width, isNot(size.height));
+      expect(
+        decorationOf(tester, viewOf(stored.id)).borderRadius,
+        BorderRadius.circular(size.height / 2),
+      );
     });
   });
 
@@ -235,7 +239,7 @@ void main() {
     });
   });
 
-  group('every shape holds its title', () {
+  group('every kind holds its title', () {
     const viewports = [
       (Size(390, 844), 1.0),
       (Size(1440, 900), 1.0),
@@ -243,12 +247,12 @@ void main() {
     ];
     final stamp = DateTime.utc(2026, 12, 8);
 
-    MindMapNode node(String title, MapNodeShape? shape, int level) =>
+    MindMapNode node(String title, MindMapNodeKind kind, int level) =>
         MindMapNode(
           ownerId: 'o',
           mapId: 'm',
           id: 'n',
-          kind: level == 0 ? MindMapNodeKind.central : MindMapNodeKind.branch,
+          kind: level == 0 ? MindMapNodeKind.central : kind,
           title: title,
           x: 0,
           y: 0,
@@ -256,7 +260,6 @@ void main() {
           createdAt: stamp,
           updatedAt: stamp,
           taskId: level == 0 ? null : 't',
-          appearance: MapNodeAppearance(shape: shape),
         );
 
     for (final locale in const [Locale('en'), Locale('ar')]) {
@@ -273,19 +276,16 @@ void main() {
                   'Write the services pages and the about page in a clear, '
                       'short style for every reader',
                 ];
-          final shapes = <MapNodeShape?>[
-            null,
-            MapNodeShape.roundedRectangle,
-            MapNodeShape.rectangle,
-            MapNodeShape.square,
-            MapNodeShape.circle,
-            MapNodeShape.pill,
-            MapNodeShape.glass,
+          const kinds = [
+            MindMapNodeKind.mainIdea,
+            MindMapNodeKind.branch,
+            MindMapNodeKind.task,
+            MindMapNodeKind.note,
           ];
           final cases = [
             for (final level in [0, 1, 2])
-              for (final shape in shapes)
-                for (final title in titles) (level, shape, title),
+              for (final kind in kinds)
+                for (final title in titles) (level, kind, title),
           ];
           await pumpMapsApp(
             tester,
@@ -302,10 +302,10 @@ void main() {
                       spacing: 24,
                       runSpacing: 24,
                       children: [
-                        for (final (level, shape, title) in cases)
+                        for (final (level, kind, title) in cases)
                           Builder(
                             builder: (context) {
-                              final n = node(title, shape, level);
+                              final n = node(title, kind, level);
                               final style = MapNodeStyle.of(n, level);
                               final metrics = MapTextMetrics.forSize(
                                 spec: style.spec,
@@ -321,7 +321,7 @@ void main() {
                                 hasLink: level != 0,
                               );
                               return MapNodeView(
-                                key: ValueKey('case-$level-$shape-$title'),
+                                key: ValueKey('case-$level-$kind-$title'),
                                 node: n,
                                 size: size,
                                 colors: colors,
@@ -348,8 +348,8 @@ void main() {
             textScale: scale,
           );
           expect(tester.takeException(), isNull);
-          for (final (level, shape, title) in cases) {
-            final view = find.byKey(ValueKey('case-$level-$shape-$title'));
+          for (final (level, kind, title) in cases) {
+            final view = find.byKey(ValueKey('case-$level-$kind-$title'));
             final box = tester.getRect(view);
             final text = tester.getRect(
               find.descendant(of: view, matching: find.text(title)),
@@ -358,70 +358,48 @@ void main() {
               box.inflate(0.5).contains(text.topLeft) &&
                   box.inflate(0.5).contains(text.bottomRight),
               isTrue,
-              reason: 'level $level $shape: "$title" $text outside $box',
+              reason: 'level $level $kind: "$title" $text outside $box',
             );
             final effective = MapLevelLook.effective(
-              node(title, shape, level),
+              node(title, kind, level),
               level,
             );
             final look = effective.look;
-            if (effective.followsLevel) {
-              switch (MapNodeStyle.drawnShape(effective.shape)) {
-                case MapNodeShape.circle || MapNodeShape.square:
-                  expect(box.width, closeTo(box.height, 0.01));
-                  expect(
-                    box.width,
-                    inInclusiveRange(look.squareRange.$1, look.squareRange.$2),
-                  );
-                default:
-                  expect(
-                    box.width,
-                    inInclusiveRange(look.minWidth, look.maxWidth),
-                  );
-                  expect(box.height, greaterThanOrEqualTo(look.minHeight));
-              }
+            if (effective.shape == MapNodeShape.circle) {
+              expect(box.width, closeTo(box.height, 0.01));
+              expect(
+                box.width,
+                inInclusiveRange(look.squareRange.$1, look.squareRange.$2),
+              );
+            } else {
+              expect(box.width, inInclusiveRange(look.minWidth, look.maxWidth));
+              expect(box.height, greaterThanOrEqualTo(look.minHeight));
             }
           }
         });
       }
     }
 
-    testWidgets('Task-linked ideas show the link mark and status in every '
-        'shape, with the screen-reader label', (tester) async {
+    testWidgets('Task-linked ideas show the status in every kind, with the '
+        'screen-reader label', (tester) async {
       await fx.mount(tester, size: const Size(1440, 900));
       await fx.harness.link(fx.site.mapId, fx.site.contentId, 'task-1');
       await tester.pumpAndSettle();
-      for (final shape in [
-        null,
-        MapNodeShape.rectangle,
-        MapNodeShape.square,
-        MapNodeShape.circle,
-        MapNodeShape.pill,
-        MapNodeShape.glass,
-      ]) {
-        if (shape == null) {
-          await fx.cubit.resetNodeShape(fx.site.contentId);
-        } else {
-          await fx.cubit.setNodeShape(fx.site.contentId, shape);
-        }
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        final view = find.descendant(
-          of: fx.node(fx.site.contentId),
-          matching: find.byType(MapNodeView),
-        );
-        expect(view, findsOneWidget);
-        expect(
-          find.descendant(
-            of: view,
-            matching: find.byKey(
-              ValueKey('mind-map-node-status-badge-${fx.site.contentId}'),
-            ),
+      expect(tester.takeException(), isNull);
+      final view = find.descendant(
+        of: fx.node(fx.site.contentId),
+        matching: find.byType(MapNodeView),
+      );
+      expect(view, findsOneWidget);
+      expect(
+        find.descendant(
+          of: view,
+          matching: find.byKey(
+            ValueKey('mind-map-node-status-badge-${fx.site.contentId}'),
           ),
-          findsOneWidget,
-          reason: '$shape',
-        );
-      }
+        ),
+        findsOneWidget,
+      );
     });
   });
 }
