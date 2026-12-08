@@ -9,28 +9,60 @@ void main() {
   group('idea colors', () {
     final colors = AppColors.home;
 
-    test('there are ten, each stored once and drawn by the theme', () {
-      expect(AppMapColors.stored, hasLength(10));
-      expect(AppMapColors.stored.toSet(), hasLength(10));
-      expect(AppMapColors.legacyArgb, hasLength(10));
-      expect(colors.mapNodes, hasLength(10));
-      expect(colors.mapNodes.toSet(), hasLength(10));
-    });
-
     test(
-      'an old palette color draws as the idea color at the same position',
+      'there are six distinct ones, each stored once and drawn by the theme',
       () {
-        for (var i = 0; i < 10; i++) {
-          final legacy = AppMapColors.legacyArgb[i];
-          expect(AppMapColors.indexOf(legacy), i);
-          expect(AppMapColors.resolve(legacy, colors), colors.mapNodes[i]);
-        }
+        expect(AppMapColors.stored, hasLength(6));
+        expect(AppMapColors.stored.toSet(), hasLength(6));
+        expect(colors.mapNodes, hasLength(6));
+        expect(colors.mapNodes.toSet(), hasLength(6));
+        expect(colors.mapNodes, const [
+          Color(0xFF4DA3FF),
+          Color(0xFFA57BFF),
+          Color(0xFFFF5C5C),
+          Color(0xFFFF9F43),
+          Color(0xFFFFD43B),
+          Color(0xFF3DDC84),
+        ]);
       },
     );
 
-    test('the stored values map to themselves', () {
+    // Blue, purple, yellow, orange, green, blue, red, green, purple, orange.
+    const earlierToNow = [0, 1, 4, 3, 5, 0, 2, 5, 1, 3];
+
+    test('an earlier stored or legacy value draws as its mapped color', () {
+      expect(AppMapColors.earlierStored, hasLength(10));
+      expect(AppMapColors.legacyArgb, hasLength(10));
       for (var i = 0; i < 10; i++) {
+        for (final value in [
+          AppMapColors.earlierStored[i],
+          AppMapColors.legacyArgb[i],
+        ]) {
+          expect(AppMapColors.indexOf(value), earlierToNow[i]);
+          expect(
+            AppMapColors.resolve(value, colors),
+            colors.mapNodes[earlierToNow[i]],
+          );
+        }
+      }
+    });
+
+    test('the default appearance color is blue', () {
+      expect(AppMapColors.indexOf(0xff10b981), 0);
+    });
+
+    test('a pick stores the value maps already saved for that color', () {
+      const expected = [
+        0xFF336A88,
+        0xFF76557E,
+        0xFF8A4F62,
+        0xFF885346,
+        0xFF77602D,
+        0xFF397054,
+      ];
+      for (var i = 0; i < 6; i++) {
         final stored = AppMapColors.storedArgb(i);
+        expect(stored, expected[i]);
         expect(AppMapColors.indexOf(stored), i);
         expect(AppMapColors.resolve(stored, colors), colors.mapNodes[i]);
       }

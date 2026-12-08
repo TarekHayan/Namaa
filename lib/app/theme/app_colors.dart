@@ -229,7 +229,8 @@ final class AppColors extends ThemeExtension<AppColors> {
   /// Elevation 3 (sheets, dialogs, drawers).
   final List<BoxShadow> overlayShadow;
 
-  /// The ten idea colors of a mind map, in their fixed order.
+  /// The six idea colors of a mind map, in their fixed order: blue, purple,
+  /// red, orange, yellow, green.
   final List<Color> mapNodes;
 
   /// The theme's atmosphere parameters (symbols, strengths, reach).

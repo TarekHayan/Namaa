@@ -40,8 +40,8 @@ void main() {
         expect(accent.track.a, lessThan(1));
         expect(theme.atmosphere.symbols[world], hasLength(4));
       }
-      expect(theme.mapNodes, hasLength(10));
-      expect(theme.mapNodes.toSet(), hasLength(10));
+      expect(theme.mapNodes, hasLength(6));
+      expect(theme.mapNodes.toSet(), hasLength(6));
     });
 
     test('every world has its own deep base and the surfaces step up', () {

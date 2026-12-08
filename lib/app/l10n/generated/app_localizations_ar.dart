@@ -1367,34 +1367,22 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapLineShapeHint => 'يتغير شكل كل خطوط الخريطة';
 
   @override
-  String get mindMapColorSea => 'بحري';
+  String get mindMapColorBlue => 'أزرق';
 
   @override
-  String get mindMapColorPlum => 'برقوقي';
+  String get mindMapColorPurple => 'بنفسجي';
 
   @override
-  String get mindMapColorSand => 'رملي';
+  String get mindMapColorRed => 'أحمر';
 
   @override
-  String get mindMapColorClay => 'طيني';
+  String get mindMapColorOrange => 'برتقالي';
+
+  @override
+  String get mindMapColorYellow => 'أصفر';
 
   @override
   String get mindMapColorGreen => 'أخضر';
-
-  @override
-  String get mindMapColorSlate => 'رمادي';
-
-  @override
-  String get mindMapColorRose => 'وردي';
-
-  @override
-  String get mindMapColorMoss => 'زيتي';
-
-  @override
-  String get mindMapColorIndigo => 'نيلي';
-
-  @override
-  String get mindMapColorUmber => 'بني';
 
   @override
   String get mindMapIconTarget => 'هدف';

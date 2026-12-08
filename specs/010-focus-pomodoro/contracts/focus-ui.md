@@ -160,6 +160,8 @@ The exact wording is confirmed with the canvas; plurals use ICU `plural` in both
 
 **Changed 2026-12-09 (owner).** The shape follows the node's KIND, not its level, and there is no per-node shape picker. The level still decides size, title size, fill strength and border width. The table below gives the level numbers; the shape column there is superseded by the kind table that follows it. Stored `appearance.shape` and `shapeFollowsLevel` values stay in the data (no migration) but the canvas and layout ignore them.
 
+**Idea colors (owner, 2026-12-09).** Six distinct colors, in this order: blue `0xFF4DA3FF`, purple `0xFFA57BFF`, red `0xFFFF5C5C`, orange `0xFFFF9F43`, yellow `0xFFFFD43B`, green `0xFF3DDC84`. Saved values are never rewritten; the old ten positions now draw as blue, purple, yellow, orange, green, blue, red, green, purple, orange (the default emerald and the old slate connection color draw as blue).
+
 **Level looks** (size grows with the title, then the title ellipsizes at the line limit):
 
 | Level | Shape | Size (min → max width) | Title | Fill and border |

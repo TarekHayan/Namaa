@@ -1,7 +1,7 @@
 /// The mind map canvas tokens: how a saved idea color resolves to one of the
-/// ten idea colors, and the canvas sizes.
+/// six idea colors, and the canvas sizes.
 ///
-/// The ten colors themselves belong to the theme (`NamaaTheme.mapNodes`, read
+/// The six colors themselves belong to the theme (`NamaaTheme.mapNodes`, read
 /// through `AppColors.mapNodes`). Like the other theme files, this is the only
 /// place the rest of these values is written; the canvas and the sheets use
 /// them by name.
@@ -11,14 +11,29 @@ import 'package:flutter/widgets.dart';
 
 import 'app_colors.dart';
 
-/// The ten idea colors' identities in their fixed order: sea, plum, sand, clay,
-/// green, slate, rose, moss, indigo and umber. The order is the contract with
-/// the palette of earlier maps ([legacyArgb]), with the picker and with the
-/// theme's `mapNodes`.
+/// The six idea colors' identities in their fixed order: blue, purple, red,
+/// orange, yellow and green. The order is the contract with the picker and
+/// with the theme's `mapNodes`.
+///
+/// Saved values are never rewritten. Every value an earlier palette stored
+/// ([earlierStored], [legacyArgb], [legacyConnectionSlate]) keeps working: it
+/// stands for one of the six colors through [_earlierPosition].
 abstract final class AppMapColors {
-  /// The value a pick of each idea color stores. It is the value maps have
-  /// always saved for the color; the theme decides how it is drawn.
+  /// The value a pick of each of the six idea colors stores: blue, purple,
+  /// red, orange, yellow, green. Each is the value maps already saved for
+  /// that color, so existing saves stay identical.
   static const List<int> stored = [
+    0xFF336A88,
+    0xFF76557E,
+    0xFF8A4F62,
+    0xFF885346,
+    0xFF77602D,
+    0xFF397054,
+  ];
+
+  /// The ten values the previous (pastel) palette stored, by position: sea,
+  /// plum, sand, clay, green, slate, rose, moss, indigo and umber.
+  static const List<int> earlierStored = [
     0xFF336A88,
     0xFF76557E,
     0xFF77602D,
@@ -31,9 +46,9 @@ abstract final class AppMapColors {
     0xFF6F5F4B,
   ];
 
-  /// The ten colors earlier maps stored (emerald, forest, sage, mint, teal,
-  /// blue, purple, amber, rose, neutral). Each draws as the idea color at the
-  /// same position; the saved value is never rewritten.
+  /// The ten colors the first maps stored (emerald, forest, sage, mint, teal,
+  /// blue, purple, amber, rose, neutral), at the same positions as
+  /// [earlierStored].
   static const List<int> legacyArgb = [
     0xff10b981,
     0xff059669,
@@ -47,18 +62,25 @@ abstract final class AppMapColors {
     0xff94a3b8,
   ];
 
+  /// The six colors that each of the ten earlier positions now draws as:
+  /// blue, purple, yellow, orange, green, blue, red, green, purple, orange.
+  static const List<int> _earlierPosition = [0, 1, 4, 3, 5, 0, 2, 5, 1, 3];
+
   /// The slate that older maps stored as their default connection color; it
-  /// draws as the first idea color, like the first legacy color.
+  /// draws as the first idea color (blue), like the first legacy color.
   static const int legacyConnectionSlate = 0xff64748b;
 
-  /// The position (0 to 9) of the idea color a saved [argb] stands for, or
+  /// The position (0 to 5) of the idea color a saved [argb] stands for, or
   /// null for a color this palette does not know.
   static int? indexOf(int argb) {
-    final legacy = legacyArgb.indexOf(argb);
-    if (legacy >= 0) return legacy;
-    if (argb == legacyConnectionSlate) return 0;
     final current = stored.indexOf(argb);
-    return current >= 0 ? current : null;
+    if (current >= 0) return current;
+    final earlier = earlierStored.indexOf(argb);
+    if (earlier >= 0) return _earlierPosition[earlier];
+    final legacy = legacyArgb.indexOf(argb);
+    if (legacy >= 0) return _earlierPosition[legacy];
+    if (argb == legacyConnectionSlate) return 0;
+    return null;
   }
 
   /// The color to draw for a saved [argb] in the theme of [colors]. A color

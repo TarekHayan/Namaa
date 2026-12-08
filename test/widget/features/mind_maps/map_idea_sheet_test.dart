@@ -314,6 +314,33 @@ void main() {
   });
 
   group('appearance', () {
+    testWidgets('picking each of the six colors stores its value', (
+      tester,
+    ) async {
+      const expected = [
+        0xFF336A88,
+        0xFF76557E,
+        0xFF8A4F62,
+        0xFF885346,
+        0xFF77602D,
+        0xFF397054,
+      ];
+      for (var i = 0; i < 6; i++) {
+        await fx.mount(tester);
+        await openSheet(tester, fx.site.contentId);
+        await tester.ensureVisible(find.byKey(kMindMapAppearanceToggleKey));
+        await tester.tap(find.byKey(kMindMapAppearanceToggleKey));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('mind_map_color_6')), findsNothing);
+        final swatch = find.byKey(ValueKey('mind_map_color_$i'));
+        await tester.ensureVisible(swatch);
+        await tester.tap(swatch);
+        await tester.pumpAndSettle();
+        await save(tester);
+        expect(saved(fx.site.contentId).appearance.argb, expected[i]);
+      }
+    });
+
     testWidgets('is collapsed, previews live and saves the choices', (
       tester,
     ) async {

@@ -1366,34 +1366,22 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapLineShapeHint => 'Changes every line in this map';
 
   @override
-  String get mindMapColorSea => 'Sea';
+  String get mindMapColorBlue => 'Blue';
 
   @override
-  String get mindMapColorPlum => 'Plum';
+  String get mindMapColorPurple => 'Purple';
 
   @override
-  String get mindMapColorSand => 'Sand';
+  String get mindMapColorRed => 'Red';
 
   @override
-  String get mindMapColorClay => 'Clay';
+  String get mindMapColorOrange => 'Orange';
+
+  @override
+  String get mindMapColorYellow => 'Yellow';
 
   @override
   String get mindMapColorGreen => 'Green';
-
-  @override
-  String get mindMapColorSlate => 'Slate';
-
-  @override
-  String get mindMapColorRose => 'Rose';
-
-  @override
-  String get mindMapColorMoss => 'Moss';
-
-  @override
-  String get mindMapColorIndigo => 'Indigo';
-
-  @override
-  String get mindMapColorUmber => 'Umber';
 
   @override
   String get mindMapIconTarget => 'Target';

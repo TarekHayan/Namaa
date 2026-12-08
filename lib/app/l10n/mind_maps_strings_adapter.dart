@@ -312,25 +312,17 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get lineShapeHint => _l10n.mindMapLineShapeHint;
   @override
-  String get colorSea => _l10n.mindMapColorSea;
+  String get colorBlue => _l10n.mindMapColorBlue;
   @override
-  String get colorPlum => _l10n.mindMapColorPlum;
+  String get colorPurple => _l10n.mindMapColorPurple;
   @override
-  String get colorSand => _l10n.mindMapColorSand;
+  String get colorRed => _l10n.mindMapColorRed;
   @override
-  String get colorClay => _l10n.mindMapColorClay;
+  String get colorOrange => _l10n.mindMapColorOrange;
+  @override
+  String get colorYellow => _l10n.mindMapColorYellow;
   @override
   String get colorGreen => _l10n.mindMapColorGreen;
-  @override
-  String get colorSlate => _l10n.mindMapColorSlate;
-  @override
-  String get colorRose => _l10n.mindMapColorRose;
-  @override
-  String get colorMoss => _l10n.mindMapColorMoss;
-  @override
-  String get colorIndigo => _l10n.mindMapColorIndigo;
-  @override
-  String get colorUmber => _l10n.mindMapColorUmber;
   @override
   String get iconTarget => _l10n.mindMapIconTarget;
   @override

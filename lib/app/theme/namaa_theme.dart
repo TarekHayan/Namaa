@@ -172,7 +172,8 @@ final class NamaaTheme extends ThemeExtension<NamaaTheme> {
   final AppSemanticColors semantic;
   final AppElevations elevations;
 
-  /// The ten idea colors of a mind map, in their fixed order.
+  /// The six idea colors of a mind map, in their fixed order: blue, purple,
+  /// red, orange, yellow, green.
   final List<Color> mapNodes;
   final AppAtmosphere atmosphere;
 
@@ -326,16 +327,12 @@ final NamaaTheme _namaa = NamaaTheme(
     ],
   ),
   mapNodes: const [
-    Color(0xFF92C6E5),
-    Color(0xFFD2B0DA),
-    Color(0xFFD3BB8A),
-    Color(0xFFE7AEA0),
-    Color(0xFF97CCAE),
-    Color(0xFFA9B8C6),
-    Color(0xFFE3A9BB),
-    Color(0xFFBFCB8F),
-    Color(0xFFAEB4E6),
-    Color(0xFFCDBBA3),
+    Color(0xFF4DA3FF),
+    Color(0xFFA57BFF),
+    Color(0xFFFF5C5C),
+    Color(0xFFFF9F43),
+    Color(0xFFFFD43B),
+    Color(0xFF3DDC84),
   ],
   atmosphere: const AppAtmosphere(
     symbols: {

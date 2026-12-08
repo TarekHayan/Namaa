@@ -11,7 +11,7 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 
 **Tests**: Included. The constitution (VIII) and the plan's verification mapping require unit, widget, migration, SQL (pgTAP), architecture and device evidence. Every test task is written first and must fail before its implementation task.
 
-**Organization**: 129 tasks in 8 phases plus Phase 7b (FR-024, custom lengths) and Phase 7c (FR-025, the full-screen timer), both added 2026-12-07, and Phase 7d (FR-026–FR-044, Mind Maps structure and look), added 2026-12-08. Each task names its exact paths, the tasks it depends on, and a completion condition you can check. Phase 7 extends User Story 1 with the parts of a running session that live outside the Focus page (FR-021 notification, FR-022 overview card, FR-023 floating timer); it is kept apart so the MVP stays small.
+**Organization**: 130 tasks in 8 phases plus Phase 7b (FR-024, custom lengths) and Phase 7c (FR-025, the full-screen timer), both added 2026-12-07, and Phase 7d (FR-026–FR-044, Mind Maps structure and look), added 2026-12-08. Each task names its exact paths, the tasks it depends on, and a completion condition you can check. Phase 7 extends User Story 1 with the parts of a running session that live outside the Focus page (FR-021 notification, FR-022 overview card, FR-023 floating timer); it is kept apart so the MVP stays small.
 
 ## Instructions for the implementing model
 
@@ -628,6 +628,7 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
   - **Depends**: T124.
   - **Done**: The Mind Maps unit, widget and architecture tests pass, including a test that the five kinds draw distinguishable shapes and that size still changes by level; format and analyze are clean; no code or string of the removed pickers remains.
 - [x] T129 [US5] [US6] Remove the selection overflow menu; delete from the edit sheet (owner, 2026-12-09): the «⋮» menu («إضافة أخ», «حذف العقدة») is gone from the phone bar and the wide toolbar; the idea sheet keeps its delete, and the keyboard Enter and Delete shortcuts keep working (Delete asks inside the bar).
+- [x] T130 [US5] [US6] Central idea shows its color and icon; six distinct idea colors (owner, 2026-12-09): the palette is blue, purple, red, orange, yellow, green; every older saved value still draws as one of them.
   - **Depends**: T128.
   - **Done**: The Mind Maps widget tests assert no «⋮» on the bar or toolbar and that Delete asks and deletes; the unused keys and the «إضافة أخ» string are removed.
 - [ ] T125 [US5] [US6] [US7] Extend the existing Mind Maps integration files (integration_test/mind_maps_editor_test.dart for the layouts, the level looks and the line style; mind_maps_offline_sync_test.dart for the line style made offline and synced to a second state; mind_maps_localized_route_test.dart for Arabic and English), with no new CI registration needed.
@@ -710,7 +711,7 @@ Phase 1 Setup (T001–T006)
               │     └─> US3 (T052–T058)  task link; needs the US2 service methods (T046)
               ├─> US4 (T059–T069)  history, totals and sync; needs T026, T047 and T017
               └─> Phase 7 (T070–T077)  notification, floating timer, overview card; needs T046 and T060
-                    └─> Phase 7d (T110–T129)  Mind Maps structure and look; independent of Focus code
+                    └─> Phase 7d (T110–T130)  Mind Maps structure and look; independent of Focus code
                           └─> Phase 8 (T078–T092)  D5 removals, architecture, CI, evidence, staging, gate
 ```
 
@@ -766,6 +767,6 @@ After T030:
 - **Polish, verification and handoff:** 15 (T078–T092), of which T088 is the owner's and T089 needs the owner's approval.
 - **Custom lengths (Phase 7b):** 7 (T093–T099).
 - **Full-screen timer (Phase 7c):** 10 (T100–T109), of which T109 is the owner's.
-- **Mind Maps structure and look (Phase 7d):** 19 (T110–T129), of which the board approval in T110 and the check T127 are the owner's. T091 and T092 are reopened (2026-12-08) and rerun after T126.
+- **Mind Maps structure and look (Phase 7d):** 21 (T110–T130), of which the board approval in T110 and the check T127 are the owner's. T091 and T092 are reopened (2026-12-08) and rerun after T126.
 
-The total is 129 tasks.
+The total is 130 tasks.

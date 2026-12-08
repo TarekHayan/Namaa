@@ -182,7 +182,10 @@ void main() {
       await tester.ensureVisible(find.byKey(kMindMapAppearanceToggleKey));
       await tester.tap(find.byKey(kMindMapAppearanceToggleKey));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('mind_map_color_0')), findsOneWidget);
+      for (var i = 0; i < 6; i++) {
+        expect(find.byKey(ValueKey('mind_map_color_$i')), findsOneWidget);
+      }
+      expect(find.byKey(const ValueKey('mind_map_color_6')), findsNothing);
       expect(find.text('Level default'), findsNothing);
       expect(find.byKey(const ValueKey('mind_map_shape_square')), findsNothing);
       expect(find.byKey(const ValueKey('mind_map_size_large')), findsNothing);

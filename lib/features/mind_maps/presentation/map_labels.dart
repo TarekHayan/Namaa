@@ -57,18 +57,14 @@ extension MapLabels on MindMapsStrings {
     MapCanvasPattern.plain => backgroundPlain,
   };
 
-  /// The name of the swatch at [index] (0 to 9).
+  /// The name of the swatch at [index] (0 to 5).
   String colorName(int index) => switch (index) {
-    0 => colorSea,
-    1 => colorPlum,
-    2 => colorSand,
-    3 => colorClay,
-    4 => colorGreen,
-    5 => colorSlate,
-    6 => colorRose,
-    7 => colorMoss,
-    8 => colorIndigo,
-    _ => colorUmber,
+    0 => colorBlue,
+    1 => colorPurple,
+    2 => colorRed,
+    3 => colorOrange,
+    4 => colorYellow,
+    _ => colorGreen,
   };
 
   /// The name of a stored icon id, [iconNone] for no icon.

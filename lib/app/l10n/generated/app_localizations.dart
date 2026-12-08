@@ -2428,65 +2428,41 @@ abstract class FoundationLocalizations {
   /// **'Changes every line in this map'**
   String get mindMapLineShapeHint;
 
-  /// No description provided for @mindMapColorSea.
+  /// No description provided for @mindMapColorBlue.
   ///
   /// In en, this message translates to:
-  /// **'Sea'**
-  String get mindMapColorSea;
+  /// **'Blue'**
+  String get mindMapColorBlue;
 
-  /// No description provided for @mindMapColorPlum.
+  /// No description provided for @mindMapColorPurple.
   ///
   /// In en, this message translates to:
-  /// **'Plum'**
-  String get mindMapColorPlum;
+  /// **'Purple'**
+  String get mindMapColorPurple;
 
-  /// No description provided for @mindMapColorSand.
+  /// No description provided for @mindMapColorRed.
   ///
   /// In en, this message translates to:
-  /// **'Sand'**
-  String get mindMapColorSand;
+  /// **'Red'**
+  String get mindMapColorRed;
 
-  /// No description provided for @mindMapColorClay.
+  /// No description provided for @mindMapColorOrange.
   ///
   /// In en, this message translates to:
-  /// **'Clay'**
-  String get mindMapColorClay;
+  /// **'Orange'**
+  String get mindMapColorOrange;
+
+  /// No description provided for @mindMapColorYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get mindMapColorYellow;
 
   /// No description provided for @mindMapColorGreen.
   ///
   /// In en, this message translates to:
   /// **'Green'**
   String get mindMapColorGreen;
-
-  /// No description provided for @mindMapColorSlate.
-  ///
-  /// In en, this message translates to:
-  /// **'Slate'**
-  String get mindMapColorSlate;
-
-  /// No description provided for @mindMapColorRose.
-  ///
-  /// In en, this message translates to:
-  /// **'Rose'**
-  String get mindMapColorRose;
-
-  /// No description provided for @mindMapColorMoss.
-  ///
-  /// In en, this message translates to:
-  /// **'Moss'**
-  String get mindMapColorMoss;
-
-  /// No description provided for @mindMapColorIndigo.
-  ///
-  /// In en, this message translates to:
-  /// **'Indigo'**
-  String get mindMapColorIndigo;
-
-  /// No description provided for @mindMapColorUmber.
-  ///
-  /// In en, this message translates to:
-  /// **'Umber'**
-  String get mindMapColorUmber;
 
   /// No description provided for @mindMapIconTarget.
   ///

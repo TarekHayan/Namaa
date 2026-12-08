@@ -13,7 +13,7 @@ import '../map_icons.dart';
 import '../map_labels.dart';
 import '../mind_maps_strings.dart';
 
-/// The ten idea colors as a swatch picker; [argb] is what is saved (an old or
+/// The six idea colors as a swatch picker; [argb] is what is saved (an old or
 /// unknown color marks nothing as chosen unless it stands for a swatch).
 class MapColorPicker extends StatelessWidget {
   const MapColorPicker({
