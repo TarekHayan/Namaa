@@ -45,7 +45,12 @@ abstract final class HabitQueries {
     final allHabits = habits.toList();
     final allDays = days.toList();
     final byHabit = <String, HabitDay>{};
+    // Days are grouped by habit once, so each projection reads only its own.
+    final daysByHabit = <String, List<HabitDay>>{};
     for (final day in allDays) {
+      if (day.accountId == accountId) {
+        (daysByHabit[day.habitId] ??= []).add(day);
+      }
       if (day.accountId == accountId && day.localDate == localDate) {
         final previous = byHabit[day.habitId];
         if (previous == null || day.updatedAt.isAfter(previous.updatedAt)) {
@@ -65,7 +70,7 @@ abstract final class HabitQueries {
               habitId: habit.id,
               localDate: localDate,
               habits: [habit],
-              days: allDays,
+              days: daysByHabit[habit.id] ?? const <HabitDay>[],
             )!,
           ),
     ]);

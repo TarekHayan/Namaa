@@ -53,6 +53,9 @@ final class HabitsOverviewAdapter implements OverviewHabitsPort {
 
     controller = StreamController<OverviewHabitSnapshot>(
       onListen: () {
+        // Entering the overview refreshes habits from the cloud, like the
+        // Habits tab does on entry.
+        unawaited(_syncService?.synchronizeOnHabitsEntry());
         habitSub = _repository.watchHabits(ownerId).listen((value) {
           habits = value;
           emitPair();

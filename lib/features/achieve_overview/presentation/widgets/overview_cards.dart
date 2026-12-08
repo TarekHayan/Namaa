@@ -572,7 +572,7 @@ class OverviewFocusCard extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.s4,
-                vertical: 14,
+                vertical: AppSpacing.s3,
               ),
               child: Row(
                 children: [
@@ -581,7 +581,7 @@ class OverviewFocusCard extends StatelessWidget {
                     height: AppSizes.worldTile,
                     decoration: BoxDecoration(
                       color: colors.accentSoft,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: AppRadii.smAll,
                     ),
                     child: Icon(
                       AppIcons.focusTimer,
@@ -619,7 +619,7 @@ class OverviewFocusCard extends StatelessWidget {
                           ],
                         ),
                         if (liveLine != null) ...[
-                          const SizedBox(height: 2),
+                          const SizedBox(height: AppSpacing.s1),
                           Row(
                             children: [
                               Icon(
@@ -647,7 +647,7 @@ class OverviewFocusCard extends StatelessWidget {
                             ],
                           ),
                         ],
-                        const SizedBox(height: 2),
+                        const SizedBox(height: AppSpacing.s1),
                         Text(summaryText, style: summaryStyle),
                       ],
                     ),

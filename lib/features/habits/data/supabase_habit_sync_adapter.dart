@@ -103,21 +103,19 @@ final class SupabaseHabitGatewayImpl implements SupabaseHabitGateway {
     String? cursor,
   }) async {
     _checkAccount(expectedAccountId);
-    final offset = cursor == null ? 0 : int.parse(cursor);
-    if (offset < 0) throw const FormatException('Invalid Habit cursor');
-    final response = await _client
-        .from('habits')
-        .select()
-        .eq('owner', expectedAccountId)
-        .order('id')
-        .range(offset, offset + pageSize - 1);
+    final lastId = cursor == null ? null : parseHabitCursor(cursor);
+    var query = _client.from('habits').select().eq('owner', expectedAccountId);
+    if (lastId != null) query = query.gt('id', lastId);
+    // Keyset pages stay stable while rows are written during the scan. Order
+    // is explicitly ascending (postgrest defaults to descending).
+    final response = await query.order('id', ascending: true).limit(pageSize);
     _checkAccount(expectedAccountId);
     final rows = [
       for (final row in response) Map<String, dynamic>.from(row as Map),
     ];
     return HabitRemotePage(
       rows: rows,
-      nextCursor: rows.length == pageSize ? '${offset + rows.length}' : null,
+      nextCursor: rows.length == pageSize ? '${rows.last['id']}' : null,
     );
   }
 
@@ -128,24 +126,55 @@ final class SupabaseHabitGatewayImpl implements SupabaseHabitGateway {
     String? cursor,
   }) async {
     _checkAccount(expectedAccountId);
-    final offset = cursor == null ? 0 : int.parse(cursor);
-    if (offset < 0) throw const FormatException('Invalid HabitDay cursor');
-    final response = await _client
+    final last = cursor == null ? null : parseHabitDayCursor(cursor);
+    var query = _client
         .from('habit_days')
         .select()
-        .eq('owner', expectedAccountId)
-        .order('habit_id')
-        .order('local_date')
-        .range(offset, offset + pageSize - 1);
+        .eq('owner', expectedAccountId);
+    if (last != null) {
+      query = query.or(
+        'habit_id.gt.${last.habitId},'
+        'and(habit_id.eq.${last.habitId},local_date.gt.${last.localDate})',
+      );
+    }
+    final response = await query
+        .order('habit_id', ascending: true)
+        .order('local_date', ascending: true)
+        .limit(pageSize);
     _checkAccount(expectedAccountId);
     final rows = [
       for (final row in response) Map<String, dynamic>.from(row as Map),
     ];
     return HabitRemotePage(
       rows: rows,
-      nextCursor: rows.length == pageSize ? '${offset + rows.length}' : null,
+      nextCursor: rows.length == pageSize ? habitDayCursorOf(rows.last) : null,
     );
   }
+}
+
+final RegExp _cursorIdPattern = RegExp(r'^[A-Za-z0-9_-]+$');
+final RegExp _cursorDatePattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+/// The keyset cursor of a Habit page is the last row's id.
+String parseHabitCursor(String cursor) {
+  if (!_cursorIdPattern.hasMatch(cursor)) {
+    throw const FormatException('Invalid Habit cursor');
+  }
+  return cursor;
+}
+
+/// The keyset cursor of a HabitDay page is `habitId|localDate` of the last row.
+String habitDayCursorOf(Map<String, dynamic> row) =>
+    '${row['habit_id']}|${row['local_date']}';
+
+({String habitId, String localDate}) parseHabitDayCursor(String cursor) {
+  final parts = cursor.split('|');
+  if (parts.length != 2 ||
+      !_cursorIdPattern.hasMatch(parts[0]) ||
+      !_cursorDatePattern.hasMatch(parts[1])) {
+    throw const FormatException('Invalid HabitDay cursor');
+  }
+  return (habitId: parts[0], localDate: parts[1]);
 }
 
 final class SupabaseHabitSyncAdapter implements CloudSyncPort {

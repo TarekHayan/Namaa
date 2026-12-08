@@ -282,49 +282,18 @@ final class HabitCommands {
     String habitId, {
     String? expectedAccountId,
     String? expectedLocalDate,
-  }) async {
-    final account = await _account(expectedAccountId);
-    if (account.failureOrNull case final failure?) {
-      return AppResult.failure(failure);
-    }
-    final owner = account.valueOrNull!;
-    final calendar = _localCalendar();
-    if (expectedLocalDate != null && expectedLocalDate != calendar.localDate) {
-      return AppResult.failure(_staleDay());
-    }
-    return _repository.runInTransaction(() async {
-      final habitResult = await _repository.readHabit(
-        accountId: owner,
-        habitId: habitId,
-      );
-      if (habitResult.failureOrNull case final failure?) {
-        return AppResult.failure(failure);
-      }
-      final habit = habitResult.valueOrNull;
-      if (habit == null || habit.isDeleted) {
-        return AppResult.failure(
-          _error(AppFailureCategory.notFound, 'habits.error.not_found'),
-        );
-      }
-      final previous = await _repository.readDay(
-        accountId: owner,
-        habitId: habitId,
-        localDate: calendar.localDate,
-      );
-      if (previous.failureOrNull case final failure?) {
-        return AppResult.failure(failure);
-      }
-      final checked = await _account(expectedAccountId);
-      if (checked.valueOrNull != owner) {
-        return AppResult.failure(
-          _error(AppFailureCategory.authorization, 'habits.error.account'),
-        );
-      }
-      if (_localCalendar().localDate != calendar.localDate) {
-        return AppResult.failure(_staleDay());
-      }
-      if (previous.valueOrNull case final day? when day.isCompleted) {
-        return AppResult.success(day);
+  }) => _writeToday(
+    habitId,
+    expectedAccountId: expectedAccountId,
+    expectedLocalDate: expectedLocalDate,
+    body: (context) async {
+      final habit = context.habit;
+      final calendar = context.calendar;
+      final previous = context.previous;
+      final stale = await _recheck(context, expectedAccountId);
+      if (stale != null) return AppResult.failure(stale);
+      if (previous != null && previous.isCompleted) {
+        return AppResult.success(previous);
       }
       if (!habit.isDueOn(calendar.localDate)) {
         return AppResult.failure(
@@ -332,13 +301,12 @@ final class HabitCommands {
         );
       }
       final requested = _nowUtc();
-      final prior = previous.valueOrNull;
-      final now = prior != null && !requested.isAfter(prior.updatedAt)
-          ? prior.updatedAt.add(const Duration(microseconds: 1))
+      final now = previous != null && !requested.isAfter(previous.updatedAt)
+          ? previous.updatedAt.add(const Duration(microseconds: 1))
           : requested;
       final day = HabitDay.completed(
-        accountId: owner,
-        habitId: habitId,
+        accountId: context.owner,
+        habitId: habit.id,
         localDate: calendar.localDate,
         completedAt: now,
         earnedAgainstRevisionId: habit
@@ -347,22 +315,13 @@ final class HabitCommands {
         recordedUtcOffsetMinutes: calendar.utcOffsetMinutes,
         count: habit.dailyTarget,
       );
-      final commit = await _repository.commitDay(
-        HabitDayWriteRequest(
-          day: day,
-          operationId: _nextOperationId(),
-          kind: previous.valueOrNull == null
-              ? ChangeKind.create
-              : ChangeKind.update,
-          queuedAt: now,
-        ),
+      return _commitDay(
+        day,
+        previous == null ? ChangeKind.create : ChangeKind.update,
+        now,
       );
-      final failure = commit.failureOrNull;
-      return failure == null
-          ? AppResult.success(day)
-          : AppResult.failure(failure);
-    });
-  }
+    },
+  );
 
   /// Changes only today's count. Reaching the target earns today's completion.
   Future<AppResult<HabitDay>> adjustHabitToday(
@@ -376,6 +335,106 @@ final class HabitCommands {
         _error(AppFailureCategory.validation, 'habits.validation.daily_target'),
       );
     }
+    return _writeToday(
+      habitId,
+      expectedAccountId: expectedAccountId,
+      expectedLocalDate: expectedLocalDate,
+      body: (context) async {
+        final habit = context.habit;
+        final calendar = context.calendar;
+        final prior = context.previous;
+        if (delta > 0 && !habit.isDueOn(calendar.localDate)) {
+          return AppResult.failure(
+            _error(AppFailureCategory.validation, 'habits.validation.not_due'),
+          );
+        }
+        final target = habit.dailyTarget;
+        final currentCount = prior?.count ?? 0;
+        final nextCount = (currentCount + delta).clamp(0, target);
+        if (nextCount == currentCount && prior != null) {
+          return AppResult.success(prior);
+        }
+        if (nextCount == 0 && prior == null) {
+          return AppResult.failure(
+            _error(
+              AppFailureCategory.validation,
+              'habits.validation.not_completed',
+            ),
+          );
+        }
+        final stale = await _recheck(context, expectedAccountId);
+        if (stale != null) return AppResult.failure(stale);
+        final requested = _nowUtc();
+        final now = prior != null && !requested.isAfter(prior.updatedAt)
+            ? prior.updatedAt.add(const Duration(microseconds: 1))
+            : requested;
+        final base =
+            prior ??
+            HabitDay.restore(
+              accountId: context.owner,
+              habitId: habit.id,
+              localDate: calendar.localDate,
+              completedAt: null,
+              count: 0,
+              earnedWhileDue: false,
+              earnedAgainstRevisionId: null,
+              recordedUtcOffsetMinutes: calendar.utcOffsetMinutes,
+              updatedAt: now,
+            );
+        final day = base.changeCount(
+          count: nextCount,
+          target: target,
+          at: now,
+          utcOffsetMinutes: calendar.utcOffsetMinutes,
+          revisionId: habit.revisionOn(calendar.localDate)!.revisionId,
+        );
+        return _commitDay(
+          day,
+          prior == null ? ChangeKind.create : ChangeKind.update,
+          now,
+        );
+      },
+    );
+  }
+
+  Future<AppResult<HabitDay>> undoHabitToday(
+    String habitId, {
+    String? expectedAccountId,
+    String? expectedLocalDate,
+  }) => _writeToday(
+    habitId,
+    expectedAccountId: expectedAccountId,
+    expectedLocalDate: expectedLocalDate,
+    body: (context) async {
+      final current = context.previous;
+      if (current == null || current.count == 0) {
+        return AppResult.failure(
+          _error(
+            AppFailureCategory.validation,
+            'habits.validation.not_completed',
+          ),
+        );
+      }
+      final requested = _nowUtc();
+      final now = requested.isAfter(current.updatedAt)
+          ? requested
+          : current.updatedAt.add(const Duration(microseconds: 1));
+      final day = current.undo(now, context.calendar.utcOffsetMinutes);
+      final stale = await _recheck(context, expectedAccountId);
+      if (stale != null) return AppResult.failure(stale);
+      return _commitDay(day, ChangeKind.update, now);
+    },
+  );
+
+  /// The shared scaffold of the three "today" writes: the account check, the
+  /// stale-day check, then in one transaction the habit read (it must exist and
+  /// not be deleted) and today's day read, before [body] decides and commits.
+  Future<AppResult<HabitDay>> _writeToday(
+    String habitId, {
+    required String? expectedAccountId,
+    required String? expectedLocalDate,
+    required Future<AppResult<HabitDay>> Function(_TodayWrite context) body,
+  }) async {
     final account = await _account(expectedAccountId);
     if (account.failureOrNull case final failure?) {
       return AppResult.failure(failure);
@@ -407,146 +466,50 @@ final class HabitCommands {
       if (previous.failureOrNull case final failure?) {
         return AppResult.failure(failure);
       }
-      final prior = previous.valueOrNull;
-      if (delta > 0 && !habit.isDueOn(calendar.localDate)) {
-        return AppResult.failure(
-          _error(AppFailureCategory.validation, 'habits.validation.not_due'),
-        );
-      }
-      final target = habit.dailyTarget;
-      final currentCount = prior?.count ?? 0;
-      final nextCount = (currentCount + delta).clamp(0, target);
-      if (nextCount == currentCount && prior != null) {
-        return AppResult.success(prior);
-      }
-      if (nextCount == 0 && prior == null) {
-        return AppResult.failure(
-          _error(
-            AppFailureCategory.validation,
-            'habits.validation.not_completed',
-          ),
-        );
-      }
-      final checked = await _account(expectedAccountId);
-      if (checked.valueOrNull != owner) {
-        return AppResult.failure(
-          _error(AppFailureCategory.authorization, 'habits.error.account'),
-        );
-      }
-      if (_localCalendar().localDate != calendar.localDate) {
-        return AppResult.failure(_staleDay());
-      }
-      final requested = _nowUtc();
-      final now = prior != null && !requested.isAfter(prior.updatedAt)
-          ? prior.updatedAt.add(const Duration(microseconds: 1))
-          : requested;
-      final base =
-          prior ??
-          HabitDay.restore(
-            accountId: owner,
-            habitId: habitId,
-            localDate: calendar.localDate,
-            completedAt: null,
-            count: 0,
-            earnedWhileDue: false,
-            earnedAgainstRevisionId: null,
-            recordedUtcOffsetMinutes: calendar.utcOffsetMinutes,
-            updatedAt: now,
-          );
-      final day = base.changeCount(
-        count: nextCount,
-        target: target,
-        at: now,
-        utcOffsetMinutes: calendar.utcOffsetMinutes,
-        revisionId: habit.revisionOn(calendar.localDate)!.revisionId,
-      );
-      final commit = await _repository.commitDay(
-        HabitDayWriteRequest(
-          day: day,
-          operationId: _nextOperationId(),
-          kind: prior == null ? ChangeKind.create : ChangeKind.update,
-          queuedAt: now,
+      return body(
+        _TodayWrite(
+          owner: owner,
+          calendar: calendar,
+          habit: habit,
+          previous: previous.valueOrNull,
         ),
       );
-      final failure = commit.failureOrNull;
-      return failure == null
-          ? AppResult.success(day)
-          : AppResult.failure(failure);
     });
   }
 
-  Future<AppResult<HabitDay>> undoHabitToday(
-    String habitId, {
+  /// A failure when the account or the local day changed while the write was
+  /// being prepared; null when it is still safe to commit.
+  Future<AppFailure?> _recheck(
+    _TodayWrite context,
     String? expectedAccountId,
-    String? expectedLocalDate,
-  }) async {
-    final account = await _account(expectedAccountId);
-    if (account.failureOrNull case final failure?) {
-      return AppResult.failure(failure);
+  ) async {
+    final checked = await _account(expectedAccountId);
+    if (checked.valueOrNull != context.owner) {
+      return _error(AppFailureCategory.authorization, 'habits.error.account');
     }
-    final owner = account.valueOrNull!;
-    final calendar = _localCalendar();
-    if (expectedLocalDate != null && expectedLocalDate != calendar.localDate) {
-      return AppResult.failure(_staleDay());
+    if (_localCalendar().localDate != context.calendar.localDate) {
+      return _staleDay();
     }
-    return _repository.runInTransaction(() async {
-      final habitResult = await _repository.readHabit(
-        accountId: owner,
-        habitId: habitId,
-      );
-      if (habitResult.failureOrNull case final failure?) {
-        return AppResult.failure(failure);
-      }
-      if (habitResult.valueOrNull == null ||
-          habitResult.valueOrNull!.isDeleted) {
-        return AppResult.failure(
-          _error(AppFailureCategory.notFound, 'habits.error.not_found'),
-        );
-      }
-      final previous = await _repository.readDay(
-        accountId: owner,
-        habitId: habitId,
-        localDate: calendar.localDate,
-      );
-      if (previous.failureOrNull case final failure?) {
-        return AppResult.failure(failure);
-      }
-      final current = previous.valueOrNull;
-      if (current == null || current.count == 0) {
-        return AppResult.failure(
-          _error(
-            AppFailureCategory.validation,
-            'habits.validation.not_completed',
-          ),
-        );
-      }
-      final requested = _nowUtc();
-      final now = requested.isAfter(current.updatedAt)
-          ? requested
-          : current.updatedAt.add(const Duration(microseconds: 1));
-      final day = current.undo(now, calendar.utcOffsetMinutes);
-      final checked = await _account(expectedAccountId);
-      if (checked.valueOrNull != owner) {
-        return AppResult.failure(
-          _error(AppFailureCategory.authorization, 'habits.error.account'),
-        );
-      }
-      if (_localCalendar().localDate != calendar.localDate) {
-        return AppResult.failure(_staleDay());
-      }
-      final commit = await _repository.commitDay(
-        HabitDayWriteRequest(
-          day: day,
-          operationId: _nextOperationId(),
-          kind: ChangeKind.update,
-          queuedAt: now,
-        ),
-      );
-      final failure = commit.failureOrNull;
-      return failure == null
-          ? AppResult.success(day)
-          : AppResult.failure(failure);
-    });
+    return null;
+  }
+
+  Future<AppResult<HabitDay>> _commitDay(
+    HabitDay day,
+    ChangeKind kind,
+    DateTime queuedAt,
+  ) async {
+    final commit = await _repository.commitDay(
+      HabitDayWriteRequest(
+        day: day,
+        operationId: _nextOperationId(),
+        kind: kind,
+        queuedAt: queuedAt,
+      ),
+    );
+    final failure = commit.failureOrNull;
+    return failure == null
+        ? AppResult.success(day)
+        : AppResult.failure(failure);
   }
 
   AppFailure _staleDay() =>
@@ -591,4 +554,19 @@ final class HabitCommands {
     return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
         '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
   }
+}
+
+/// What a "today" write has read before it decides: the owner, the local
+/// calendar it started on, the live habit and today's day record (if any).
+final class _TodayWrite {
+  const _TodayWrite({
+    required this.owner,
+    required this.calendar,
+    required this.habit,
+    required this.previous,
+  });
+  final String owner;
+  final ({String localDate, int utcOffsetMinutes}) calendar;
+  final Habit habit;
+  final HabitDay? previous;
 }

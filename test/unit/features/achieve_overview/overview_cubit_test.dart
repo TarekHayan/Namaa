@@ -299,6 +299,52 @@ void main() {
     );
   });
 
+  test('resume after pause projects the new day and restarts the timer', () {
+    fakeAsync((async) {
+      var now = DateTime(2026, 11, 19, 23);
+      final cubit = OverviewCubit(
+        tasks: h.tasks,
+        habits: h.habits,
+        maps: h.maps,
+        focus: h.focus,
+        now: () => now,
+      );
+      h.tasks.emit([
+        overviewTask('today'),
+        overviewTask('tomorrow', day: DateTime(2026, 11, 20)),
+        overviewTask('after', day: DateTime(2026, 11, 21)),
+      ]);
+      h.habits.emit(const []);
+      h.maps.emit(null);
+      h.focus.byDay['2026-11-19'] = OverviewFocus.empty;
+      h.focus.byDay['2026-11-20'] = OverviewFocus.empty;
+      h.focus.byDay['2026-11-21'] = OverviewFocus.empty;
+      cubit.load(kOverviewTestScope);
+      async.flushMicrotasks();
+      cubit.pause();
+      now = DateTime(2026, 11, 20, 8);
+      async.elapse(const Duration(hours: 9));
+      expect(
+        [for (final t in (cubit.state as OverviewReady).todayTasks) t.id],
+        ['today'],
+      );
+      cubit.resume();
+      async.flushMicrotasks();
+      expect(
+        [for (final t in (cubit.state as OverviewReady).todayTasks) t.id],
+        ['tomorrow'],
+      );
+      now = DateTime(2026, 11, 21, 0, 0, 40);
+      async.elapse(const Duration(days: 1));
+      expect(
+        [for (final t in (cubit.state as OverviewReady).todayTasks) t.id],
+        ['after'],
+      );
+      cubit.close();
+      async.flushMicrotasks();
+    });
+  });
+
   test('a new day projects again at midnight', () {
     fakeAsync((async) {
       var now = DateTime(2026, 11, 19, 23, 59, 30);

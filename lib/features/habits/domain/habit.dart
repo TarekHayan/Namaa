@@ -241,12 +241,25 @@ final class Habit {
 
   HabitScheduleRevision? revisionOn(String localDate) {
     parseHabitLocalDate(localDate);
-    for (final revision in scheduleRevisions.reversed) {
-      if (revision.effectiveLocalDate.compareTo(localDate) <= 0) {
-        return revision;
+    // The latest revision by effective local date, then by creation instant: a
+    // newer edit made after travelling west can carry an earlier local date
+    // and must not apply to days before it.
+    HabitScheduleRevision? best;
+    for (final revision in scheduleRevisions) {
+      if (revision.effectiveLocalDate.compareTo(localDate) > 0) continue;
+      if (best == null) {
+        best = revision;
+        continue;
+      }
+      final byDate = revision.effectiveLocalDate.compareTo(
+        best.effectiveLocalDate,
+      );
+      if (byDate > 0 ||
+          (byDate == 0 && !revision.effectiveAt.isBefore(best.effectiveAt))) {
+        best = revision;
       }
     }
-    return null;
+    return best;
   }
 
   bool isDueOn(String localDate) =>

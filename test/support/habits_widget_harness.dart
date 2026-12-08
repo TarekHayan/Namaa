@@ -270,6 +270,8 @@ final class FakeHabitConflictReader implements HabitConflictReaderPort {
 
   void emit(List<HabitConflictView> conflicts) => _controller.add(conflicts);
 
+  void emitError(Object error) => _controller.addError(error);
+
   Future<void> close() => _controller.close();
 
   @override

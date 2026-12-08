@@ -87,6 +87,14 @@ final class OverviewCubit extends Cubit<OverviewState> {
     _dayTimer = null;
   }
 
+  /// Projects for the current day and restarts the midnight timer after
+  /// [pause] or an app resume (the device clock may have moved on meanwhile).
+  void resume() {
+    if (isClosed || _scope == null) return;
+    refresh();
+    _scheduleDayChange();
+  }
+
   Future<void> retry() {
     final scope = _scope;
     return scope == null ? Future.value() : load(scope, force: true);

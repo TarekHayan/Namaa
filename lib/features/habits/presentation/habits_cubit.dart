@@ -44,6 +44,10 @@ final class HabitsCubit extends Cubit<HabitsState> {
   );
   String? _accountId;
 
+  /// Set by a failed source and cleared by the next [load]: the failure stays
+  /// on screen instead of being replaced by a later emission of another source.
+  bool _failed = false;
+
   /// Starts watching [accountId]'s habits. A second call for the account that
   /// is already loaded does nothing unless [force] is set (the retry after a
   /// failed load).
@@ -57,6 +61,7 @@ final class HabitsCubit extends Cubit<HabitsState> {
     await _syncSubscription?.cancel();
     _dayTimer?.cancel();
     _accountId = accountId;
+    _failed = false;
     _habits = null;
     _days = null;
     _conflicts = const [];
@@ -81,7 +86,7 @@ final class HabitsCubit extends Cubit<HabitsState> {
     _syncSubscription = _syncService?.snapshots.listen((snapshot) {
       _syncSnapshot = snapshot;
       _emitProjection();
-    });
+    }, onError: _observedError);
     if (_syncService != null) {
       unawaited(_syncService.synchronizeOnHabitsEntry());
     }
@@ -118,6 +123,7 @@ final class HabitsCubit extends Cubit<HabitsState> {
 
   void _observedError(Object error, StackTrace stackTrace) {
     if (isClosed) return;
+    _failed = true;
     emit(
       HabitsFailure(
         AppFailure.recoverable(
@@ -130,7 +136,11 @@ final class HabitsCubit extends Cubit<HabitsState> {
   }
 
   void _emitProjection() {
-    if (isClosed || _accountId == null || _habits == null || _days == null) {
+    if (isClosed ||
+        _failed ||
+        _accountId == null ||
+        _habits == null ||
+        _days == null) {
       return;
     }
     final localDate = _localCalendar().localDate;

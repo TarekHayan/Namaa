@@ -70,7 +70,8 @@ class OverviewScreen extends StatefulWidget {
   State<OverviewScreen> createState() => _OverviewScreenState();
 }
 
-class _OverviewScreenState extends State<OverviewScreen> {
+class _OverviewScreenState extends State<OverviewScreen>
+    with WidgetsBindingObserver {
   /// Tasks checked a moment ago stay in their row, filled, before they leave.
   final Set<String> _held = {};
   final Map<String, Timer> _holdTimers = {};
@@ -78,6 +79,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(widget.cubit.load(widget.scope));
   }
 
@@ -92,11 +94,17 @@ class _OverviewScreenState extends State<OverviewScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.cubit.pause();
     for (final timer in _holdTimers.values) {
       timer.cancel();
     }
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) widget.cubit.resume();
   }
 
   OverviewStrings get _strings => widget.stringsResolver(context);
