@@ -8,6 +8,7 @@ import 'package:get_it/get_it.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:namma_project/app/app.dart';
 import 'package:namma_project/app/composition/configure_dependencies.dart';
+import 'package:namma_project/app/frame/app_frame.dart';
 import 'package:namma_project/app/frame/app_frame_destinations.dart';
 import 'package:namma_project/app/frame/app_intro_content.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
@@ -126,7 +127,23 @@ void main() {
       return false;
     }
 
+    // The side bar's list builds lazily: scroll an item below its visible part
+    // into the list first.
+    Future<void> revealInSidebar(Finder item) async {
+      final sideBar = find.byKey(kFrameSideBarKey);
+      if (item.evaluate().isNotEmpty || sideBar.evaluate().isEmpty) return;
+      await tester.scrollUntilVisible(
+        item,
+        120,
+        scrollable: find
+            .descendant(of: sideBar, matching: find.byType(Scrollable))
+            .first,
+        duration: const Duration(milliseconds: 40),
+      );
+    }
+
     Future<void> activate(Finder target) async {
+      await revealInSidebar(target);
       await pumpUntil(target);
       await Scrollable.ensureVisible(
         tester.element(target.first),

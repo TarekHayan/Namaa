@@ -318,7 +318,15 @@ void main() {
       // the real routes.
       Future<void> openTrack() async {
         await activate(track);
-        await pumpUntil(find.byKey(const Key('prayer_track_3')));
+        // A world reopens on the tab the user left (Qiyam, after step 5), so
+        // on a phone the Overview tab is opened from the tab strip.
+        final overviewTab = find.byKey(serenity.tabs.first.key);
+        if (!variant.wide &&
+            find.byKey(const Key('prayer_track_2')).evaluate().isEmpty &&
+            overviewTab.evaluate().isNotEmpty) {
+          await activate(overviewTab);
+        }
+        await pumpUntil(find.byKey(const Key('prayer_track_2')));
         expectNoBackArrow();
       }
 
@@ -327,21 +335,21 @@ void main() {
           .dashboardTrackAdhkarSubtitle(pageAfter, '@@')
           .split('@@')
           .first;
-      final adhkarSubtitle = find.byKey(const Key('prayer_track_subtitle_3'));
+      final adhkarSubtitle = find.byKey(const Key('prayer_track_subtitle_2'));
       await pumpUntil(adhkarSubtitle);
       expect(
         tester.widget<Text>(adhkarSubtitle).data,
         startsWith(expectedAdhkarPrefix),
         reason: 'the Track hub equals the Adhkar page',
       );
-      final qiyamSubtitle = find.byKey(const Key('prayer_track_subtitle_4'));
+      final qiyamSubtitle = find.byKey(const Key('prayer_track_subtitle_3'));
       await pumpUntil(qiyamSubtitle);
       expect(
         tester.widget<Text>(qiyamSubtitle).data,
         copy.dashboardTrackQiyamRecorded,
       );
-      // Quran and Focus stay coming soon.
-      for (final index in [1, 2]) {
+      // Quran stays coming soon.
+      for (final index in [1]) {
         expect(
           find.descendant(
             of: find.byKey(Key('prayer_track_$index')),
@@ -351,13 +359,13 @@ void main() {
         );
       }
 
-      await activate(find.byKey(const Key('prayer_track_3')));
+      await activate(find.byKey(const Key('prayer_track_2')));
       await pumpUntil(find.byKey(const Key('adhkar_progress_card')));
       expect(adhkarPageRatio(), pageAfter);
       await deviceBackToHome(find.byKey(const Key('adhkar_header')));
 
       await openTrack();
-      await activate(find.byKey(const Key('prayer_track_4')));
+      await activate(find.byKey(const Key('prayer_track_3')));
       await pumpUntil(find.byKey(const Key('qiyam_header')));
       // The saved answer is still there.
       await pumpUntil(find.byKey(const Key('qiyam_answer_switch')));

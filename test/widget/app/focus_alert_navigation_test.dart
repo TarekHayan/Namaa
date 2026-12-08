@@ -87,6 +87,8 @@ void main() {
 
   testWidgets(
     'launching from a Focus notification opens directly on Focus route',
+    // Linux has no launch-details lookup, so a launch tap cannot occur there.
+    skip: Platform.isLinux,
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;

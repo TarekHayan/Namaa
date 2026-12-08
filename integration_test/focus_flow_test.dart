@@ -1695,6 +1695,12 @@ final class _FullAppFlowHarness {
       alignment: 0.5,
     );
     await tester.pump(const Duration(milliseconds: 100));
+    // A sheet can still be moving (keyboard inset) when the page looks idle;
+    // wait until the target can be hit before tapping it.
+    final hittable = target.hitTestable();
+    for (var i = 0; i < 50 && hittable.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     await tester.tap(target.first);
     await tester.pump(const Duration(milliseconds: 100));
   }

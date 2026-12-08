@@ -137,6 +137,12 @@ void main() {
     await tester.pumpWidget(app(const Locale('ar')));
     router.go(kMindMapsRoute);
     await tester.pumpAndSettle();
+    // The library loads from the database; on a slow device the first settle
+    // can end while it is still loading, so wait for the page itself.
+    for (var i = 0; i < 100; i++) {
+      if (find.byKey(kMapLibraryCreateKey).evaluate().isNotEmpty) break;
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.byKey(kMapLibraryCreateKey), findsOneWidget);
     expect(
       Directionality.of(tester.element(find.byKey(kMapLibraryCreateKey))),

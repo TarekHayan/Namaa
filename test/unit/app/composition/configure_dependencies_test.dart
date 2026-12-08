@@ -629,8 +629,15 @@ void main() {
           );
           // The end alert is scheduled only in the background (one sound per end).
           await getIt<FocusTimerService>().setAppForeground(false);
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-          expect(fakeClient.scheduledTitles, contains('انتهت جلسة التركيز'));
+          // Linux arms an in-process timer instead of a scheduled notification,
+          // so the client sees no zonedSchedule call there.
+          if (!Platform.isLinux) {
+            await _waitUntil(
+              () => fakeClient.scheduledTitles.isNotEmpty,
+              'the end alert to be scheduled',
+            );
+            expect(fakeClient.scheduledTitles, contains('انتهت جلسة التركيز'));
+          }
 
           // Invalid/unsupported stored locale falls back to English like LocaleCubit.
           await getIt<LocalStorePort>().savePreference(
@@ -649,11 +656,16 @@ void main() {
             'Focus session finished',
           );
           await getIt<FocusTimerService>().setAppForeground(false);
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-          expect(
-            fallbackClient.scheduledTitles,
-            contains('Focus session finished'),
-          );
+          if (!Platform.isLinux) {
+            await _waitUntil(
+              () => fallbackClient.scheduledTitles.isNotEmpty,
+              'the end alert to be scheduled',
+            );
+            expect(
+              fallbackClient.scheduledTitles,
+              contains('Focus session finished'),
+            );
+          }
         } finally {
           await getIt.reset();
           await tempDir.delete(recursive: true);
@@ -661,6 +673,15 @@ void main() {
       },
     );
   });
+}
+
+/// Polls [done] until it holds, failing after a bounded real-time deadline.
+Future<void> _waitUntil(bool Function() done, String what) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 10));
+  while (!done()) {
+    if (DateTime.now().isAfter(deadline)) fail('timed out waiting for $what');
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
 }
 
 class _CompositionFakeNotificationsClient implements FocusNotificationsClient {

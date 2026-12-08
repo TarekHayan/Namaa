@@ -88,9 +88,19 @@ void main() {
         Directionality.of(tester.element(find.byKey(kHabitsMobileLayoutKey))),
         TextDirection.rtl,
       );
+      // On a device the sheet can still be moving (route and keyboard inset)
+      // when the first settle ends, so a tap waits until its target can be hit.
+      Future<void> tapWhenHittable(Key key) async {
+        final target = find.byKey(key).hitTestable();
+        for (var i = 0; i < 100 && target.evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await tester.tap(target);
+      }
+
       await tester.tap(find.byKey(kHabitAddButtonKey));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(kHabitNameFieldKey));
+      await tapWhenHittable(kHabitNameFieldKey);
       expect(
         tester
             .widget<EditableText>(
@@ -104,7 +114,8 @@ void main() {
         isTrue,
       );
       await tester.enterText(find.byKey(kHabitNameFieldKey), 'قراءة');
-      await tester.tap(find.byKey(kHabitCancelButtonKey));
+      await tester.pumpAndSettle();
+      await tapWhenHittable(kHabitCancelButtonKey);
       await tester.pumpAndSettle();
       expect(find.byKey(kHabitSheetKey), findsNothing);
 
