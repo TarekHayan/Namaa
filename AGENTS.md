@@ -6,7 +6,7 @@ Claude Code, Codex, Cursor, Copilot and the others. `CLAUDE.md` imports it.
 ## 1. Product in one paragraph
 
 Namaa is one Flutter app for Android, iOS, Windows, macOS and Linux. It brings
-together personal productivity (Tasks, Habits, Mind Maps), religious practice
+together personal productivity (Tasks, Habits, Mind Maps, Focus), religious practice
 (Prayer, Adhkar and Qiyam now; Quran and Dhikr later) and personal finance tracking, all
 around a "Today" dashboard. The app is local-first: it works offline and syncs
 each account across devices through Supabase. Arabic is the primary language
@@ -39,12 +39,14 @@ ask the product owner. Do not decide it in code.
 | 007 | Dashboard prototype UI | merged (T049 final audit open) |
 | 008 | Prayer experience (location-only, statuses, sync, XP) | merged 2026-11-09, PR #11 |
 | 009 | Adhkar (Morning/Evening, reader, «أذكاري») and Qiyam (Phase 4) | merged 2026-11-18, PR #12 (T074/T075 device checks deferred: no phone available) |
+| 010 | Focus (Pomodoro): timer, task link, history, XP, end alert, floating timer, full screen | ready for its PR to `develop` (T088/T109 iPhone checks deferred: no iPhone available) |
 | — | Authentication / per-account data | proposed, not started (number assigned when specified) |
 
-Not built yet: Quran, Dhikr, Pomodoro, Finance, Notifications,
+Not built yet: Quran, Dhikr, Finance, Notifications,
 Analytics, Settings. The Finance tab currently opens a "coming soon" page.
 The «إنجاز» overview (`lib/features/achieve_overview/`) shows today's tasks,
-habits and the latest map; it reads them through its own ports.
+habits, the latest map and a Focus card; it reads them through its own
+ports.
 
 When you close a feature, update this table in the same PR.
 
@@ -65,8 +67,9 @@ When you close a feature, update this table in the same PR.
   real command, target, date and run URL.
   - Tick a task in `tasks.md` only when there is evidence for it.
   - Never record a pass you did not observe.
-- **Product-owner testing.** The owner tests on a real Android phone (CPH2481,
-  Cairo) and on Windows desktop. Human checks are theirs to report. Do not
+- **Product-owner testing.** The owner tests on an iPhone and on Windows
+  desktop, plus the Android phone CPH2481 (Cairo) when it is available
+  (owner, 2026-11-24). Human checks are theirs to report. Do not
   claim them yourself.
 
 ## 5. Architecture
@@ -129,7 +132,7 @@ Other rules:
     (the Adhkar reader).
 - **Local DB.** It is an encrypted Drift/SQLite database,
   `lib/core/data/local/foundation_database.dart`, now at
-  `kFoundationSchemaVersion = 11`.
+  `kFoundationSchemaVersion = 12`.
   - Every schema change needs an automatic migration that keeps existing data,
     and a migration test.
   - Generated `*.g.dart` files are committed. Regenerate them with
@@ -158,7 +161,7 @@ Other rules:
 | Production `Namaa Project` (ref `rngnesbyoomuywfvncoe`) | **Never** touch it (migrations, data, settings) without the owner's explicit approval in that conversation |
 
 - **Migrations.** They are numbered files in `supabase/migrations/`; the
-  latest is `0017_my_adhkar.sql`.
+  latest is `0018_focus_sessions.sql`.
   - Each one needs pgTAP coverage in `supabase/tests/`: account isolation,
     operation integrity, conflict and XP.
   - Pushing a migration to staging needs the owner's approval too.
@@ -215,7 +218,8 @@ Run format, analyze and the relevant tests locally before every push.
   (foundation, tasks, habits-today, mind-maps, prayer), the iOS simulator
   groups (foundation, tasks, habits, mind-maps, today, prayer, adhkar-qiyam),
   Windows, macOS
-  and Linux. "Foundation and feature five-target gate" passes only when all of
+  and Linux. The Focus suites (`focus_flow`, `focus_offline_sync`,
+  `focus_localized_route`) run in the Android and iOS `tasks` groups. "Foundation and feature five-target gate" passes only when all of
   them pass.
 - **Runners.** Mobile runs go through `.github/scripts/run-android-integration.sh`,
   `run-ios-integration-group.sh` and `run-ios-integration.py`. These have
