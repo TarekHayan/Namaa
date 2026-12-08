@@ -706,12 +706,6 @@ class _CompositionFakeNotificationsClient implements FocusNotificationsClient {
   Future<bool?> requestAndroidNotificationsPermission() async => true;
 
   @override
-  Future<bool?> canScheduleExactAndroidNotifications() async => false;
-
-  @override
-  Future<bool?> requestAndroidExactAlarmsPermission() async => false;
-
-  @override
   Future<bool?> requestDarwinPermissions({
     required bool alert,
     required bool sound,

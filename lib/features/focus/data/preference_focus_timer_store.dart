@@ -168,7 +168,7 @@ final class PreferenceFocusTimerStore implements FocusTimerStatePort {
 
   Future<AppResult<void>> _enqueueWrite(String key, String value) {
     final next = _writes.then((_) => _store.savePreference(key, value));
-    _writes = next;
+    _writes = next.then<void>((_) {}, onError: (_) {});
     return next;
   }
 

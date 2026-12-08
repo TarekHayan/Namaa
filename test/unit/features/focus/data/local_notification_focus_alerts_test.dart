@@ -67,10 +67,9 @@ void main() {
     );
 
     test(
-      'Android schedules exactAllowWhileIdle when exact alarms are allowed and inexactAllowWhileIdle otherwise',
+      'Android always schedules inexactAllowWhileIdle (no exact alarms, owner 2026-12-08)',
       () async {
-        final fakeClient = _FakeFocusNotificationsClient()
-          ..canScheduleExact = true;
+        final fakeClient = _FakeFocusNotificationsClient();
         final alerts = LocalNotificationFocusAlerts(
           client: fakeClient,
           platform: FocusAlertPlatform.android,
@@ -98,7 +97,7 @@ void main() {
         );
         expect(
           exactCall.androidScheduleMode,
-          AndroidScheduleMode.exactAllowWhileIdle,
+          AndroidScheduleMode.inexactAllowWhileIdle,
         );
         expect(
           exactCall.notificationDetails.android?.channelId,
@@ -120,7 +119,6 @@ void main() {
         expect(exactCall.notificationDetails.macOS?.presentBanner, isFalse);
         expect(exactCall.notificationDetails.macOS?.presentList, isFalse);
 
-        fakeClient.canScheduleExact = false;
         await alerts.scheduleEnd(
           mode: FocusMode.focus,
           title: 'انتهت جلسة التركيز',
@@ -139,10 +137,9 @@ void main() {
     );
 
     test(
-      'non-Android zonedSchedule does not query Android exact alarm permission and keeps Darwin foreground presentation off except sound',
+      'non-Android zonedSchedule keeps Darwin foreground presentation off except sound',
       () async {
-        final fakeClient = _FakeFocusNotificationsClient()
-          ..canScheduleExact = true;
+        final fakeClient = _FakeFocusNotificationsClient();
         final alerts = LocalNotificationFocusAlerts(
           client: fakeClient,
           platform: FocusAlertPlatform.iOS,
@@ -154,7 +151,6 @@ void main() {
           endsAtUtc: DateTime.utc(2026, 12, 3, 18, 30),
         );
 
-        expect(fakeClient.canScheduleExactCalls, 0);
         expect(fakeClient.scheduledCalls, hasLength(1));
         final call = fakeClient.scheduledCalls.single;
         expect(call.scheduledDate.location, tz.UTC);
@@ -169,12 +165,10 @@ void main() {
 
     group('requestPermissionOnce', () {
       test(
-        'Android requests POST_NOTIFICATIONS then opens exact alarm setting once when not allowed',
+        'Android requests only POST_NOTIFICATIONS (no exact alarm flow)',
         () async {
           final fakeClient = _FakeFocusNotificationsClient()
-            ..androidNotificationsPermissionResult = true
-            ..canScheduleExact = false
-            ..androidExactAlarmPermissionResult = false;
+            ..androidNotificationsPermissionResult = true;
           final alerts = LocalNotificationFocusAlerts(
             client: fakeClient,
             platform: FocusAlertPlatform.android,
@@ -184,50 +178,23 @@ void main() {
 
           expect(result, FocusAlertPermission.granted);
           expect(fakeClient.requestAndroidNotificationsCalls, 1);
-          expect(fakeClient.canScheduleExactCalls, 1);
-          expect(fakeClient.requestAndroidExactAlarmsCalls, 1);
           await alerts.dispose();
         },
       );
 
-      test(
-        'Android does not request exact alarms when already allowed',
-        () async {
-          final fakeClient = _FakeFocusNotificationsClient()
-            ..androidNotificationsPermissionResult = true
-            ..canScheduleExact = true;
-          final alerts = LocalNotificationFocusAlerts(
-            client: fakeClient,
-            platform: FocusAlertPlatform.android,
-          );
+      test('Android returns denied when notifications are denied', () async {
+        final fakeClient = _FakeFocusNotificationsClient()
+          ..androidNotificationsPermissionResult = false;
+        final alerts = LocalNotificationFocusAlerts(
+          client: fakeClient,
+          platform: FocusAlertPlatform.android,
+        );
 
-          final result = await alerts.requestPermissionOnce();
+        final result = await alerts.requestPermissionOnce();
 
-          expect(result, FocusAlertPermission.granted);
-          expect(fakeClient.requestAndroidNotificationsCalls, 1);
-          expect(fakeClient.requestAndroidExactAlarmsCalls, 0);
-          await alerts.dispose();
-        },
-      );
-
-      test(
-        'Android returns denied and skips exact alarm setting when notifications are denied',
-        () async {
-          final fakeClient = _FakeFocusNotificationsClient()
-            ..androidNotificationsPermissionResult = false
-            ..canScheduleExact = false;
-          final alerts = LocalNotificationFocusAlerts(
-            client: fakeClient,
-            platform: FocusAlertPlatform.android,
-          );
-
-          final result = await alerts.requestPermissionOnce();
-
-          expect(result, FocusAlertPermission.denied);
-          expect(fakeClient.requestAndroidExactAlarmsCalls, 0);
-          await alerts.dispose();
-        },
-      );
+        expect(result, FocusAlertPermission.denied);
+        await alerts.dispose();
+      });
 
       test(
         'Android returns unsupported when platform plugin returns null',
@@ -621,13 +588,9 @@ class _FakeFocusNotificationsClient implements FocusNotificationsClient {
   int launchDetailsCalls = 0;
 
   bool? androidNotificationsPermissionResult = true;
-  bool? canScheduleExact = false;
-  bool? androidExactAlarmPermissionResult = false;
   bool? darwinPermissionResult = true;
 
   int requestAndroidNotificationsCalls = 0;
-  int canScheduleExactCalls = 0;
-  int requestAndroidExactAlarmsCalls = 0;
   bool? lastDarwinAlert;
   bool? lastDarwinSound;
   bool? lastDarwinBadge;
@@ -676,20 +639,6 @@ class _FakeFocusNotificationsClient implements FocusNotificationsClient {
     requestAndroidNotificationsCalls += 1;
     if (throwOnPermission != null) throw throwOnPermission!;
     return androidNotificationsPermissionResult;
-  }
-
-  @override
-  Future<bool?> canScheduleExactAndroidNotifications() async {
-    canScheduleExactCalls += 1;
-    if (throwOnPermission != null) throw throwOnPermission!;
-    return canScheduleExact;
-  }
-
-  @override
-  Future<bool?> requestAndroidExactAlarmsPermission() async {
-    requestAndroidExactAlarmsCalls += 1;
-    if (throwOnPermission != null) throw throwOnPermission!;
-    return androidExactAlarmPermissionResult;
   }
 
   @override

@@ -925,7 +925,7 @@ void main() {
     );
 
     test(
-      'save-then-emit order, failed save stays in memory across recheck()',
+      'save-then-emit order, failed save reports saveFailed and keeps the old state',
       () async {
         final h = createHarness();
         addTearDown(() async {
@@ -960,16 +960,18 @@ void main() {
         expect(persistedAtEmit, isNotNull);
         final readsBeforeRecheck = h.prefs.timerReads;
 
-        // Fail preference write on pause: new paused state stays in memory and
-        // emits with no error event; recheck() does not re-read older stored copy.
+        // A failed preference write on pause keeps the timer running, shows
+        // saveFailed and emits the saveFailed event (finding 2).
         h.prefs.failWrites = true;
         await h.service.pause();
-        expect(h.service.current.timer.status, FocusTimerStatus.paused);
-        expect(events, isEmpty);
+        await flush();
+        expect(h.service.current.timer.status, FocusTimerStatus.running);
+        expect(h.service.current.saveFailed, isTrue);
+        expect(events, [const FocusEvent.saveFailed()]);
 
         await h.service.recheck();
         expect(h.prefs.timerReads, readsBeforeRecheck);
-        expect(h.service.current.timer.status, FocusTimerStatus.paused);
+        expect(h.service.current.timer.status, FocusTimerStatus.running);
       },
     );
 
@@ -1388,7 +1390,8 @@ void main() {
           expect(events, [const FocusEvent.saveFailed()]);
           events.clear();
 
-          // Next recheck succeeds -> clears saveFailed silently.
+          // Next recheck succeeds in the foreground -> clears saveFailed and
+          // confirms the completion like a live one (event + chime).
           h.commit.failCommit = false;
           h.service.recheck();
           async.flushMicrotasks();
@@ -1396,8 +1399,8 @@ void main() {
           expect(h.service.current.saveFailed, isFalse);
           expect(h.service.current.timer.mode, FocusMode.shortBreak);
           expect(h.service.current.timer.status, FocusTimerStatus.idle);
-          expect(events, isEmpty);
-          expect(h.chime.plays, 0);
+          expect(events, [FocusEvent.completed(15, FocusMode.focus)]);
+          expect(h.chime.plays, 1);
 
           // Finish short break to return to focus idle, then fail commit on a focus run.
           h.service.start();
@@ -2796,12 +2799,13 @@ void main() {
           expect(h.service.current.saveFailed, isTrue);
           expect(h.alerts.dismissals, 3);
 
-          // Later silent recheck recovers without dismissShown.
+          // A successful retry in the foreground confirms like a live
+          // completion, so the shown alert is dismissed.
           h.commit.failCommit = false;
           h.service.recheck();
           async.flushMicrotasks();
           expect(h.service.current.saveFailed, isFalse);
-          expect(h.alerts.dismissals, 3);
+          expect(h.alerts.dismissals, 4);
 
           // Restore of due focus is silent -> no dismissShown.
           final hDue = createHarness(wireAlerts: true);
@@ -3191,6 +3195,110 @@ void main() {
           });
         },
       );
+    });
+  });
+
+  group('review fixes (2026-12-09)', () {
+    Future<void> signIn(dynamic h) async {
+      h.session.emit(
+        const CloudSessionSnapshot(
+          status: CloudSessionStatus.signedIn,
+          accountId: 'owner-a',
+        ),
+      );
+      await flush();
+    }
+
+    test('a failed save on start publishes saveFailed and the event', () async {
+      final h = createHarness();
+      addTearDown(() async {
+        await h.service.dispose();
+        await h.session.close();
+      });
+      final events = <FocusEvent>[];
+      final sub = h.service.events.listen(events.add);
+      addTearDown(sub.cancel);
+      await signIn(h);
+
+      h.prefs.failWrites = true;
+      await h.service.start();
+      await flush();
+
+      expect(h.service.current.timer.status, FocusTimerStatus.idle);
+      expect(h.service.current.saveFailed, isTrue);
+      expect(events, [const FocusEvent.saveFailed()]);
+    });
+
+    test(
+      'the permission dialog does not block pause; the alert is scheduled after it',
+      () async {
+        final h = createHarness(wireAlerts: true);
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+        await signIn(h);
+        await h.service.setAppForeground(false);
+
+        final permission = Completer<FocusAlertPermission>();
+        h.alerts.blockedPermission = permission;
+        final started = h.service.start();
+        await flush();
+        expect(h.service.current.timer.status, FocusTimerStatus.running);
+        expect(h.alerts.permissionRequests, 1);
+
+        // pause() must finish while the dialog is still open.
+        await h.service.pause().timeout(const Duration(seconds: 2));
+        expect(h.service.current.timer.status, FocusTimerStatus.paused);
+
+        permission.complete(FocusAlertPermission.granted);
+        await started;
+        // The timer was paused meanwhile, so no stale alert is scheduled.
+        expect(h.alerts.scheduled, isEmpty);
+      },
+    );
+
+    test(
+      'the permission dialog does not stall the queue before scheduling',
+      () async {
+        final h = createHarness(wireAlerts: true);
+        addTearDown(() async {
+          await h.service.dispose();
+          await h.session.close();
+        });
+        await signIn(h);
+        await h.service.setAppForeground(false);
+        final permission = Completer<FocusAlertPermission>();
+        h.alerts.blockedPermission = permission;
+        final started = h.service.start();
+        await flush();
+        permission.complete(FocusAlertPermission.granted);
+        await started;
+        expect(h.alerts.scheduled, hasLength(1));
+      },
+    );
+
+    test('the persisted next timer is the one published on completion', () {
+      fakeAsync((async) {
+        final h = createHarness(async: async);
+        h.session.emit(
+          const CloudSessionSnapshot(
+            status: CloudSessionStatus.signedIn,
+            accountId: 'owner-a',
+          ),
+        );
+        async.flushMicrotasks();
+        h.service.start();
+        async.elapse(const Duration(minutes: 25));
+        expect(h.commit.requests, hasLength(1));
+        expect(
+          h.service.current.timer,
+          h.commit.requests.single.nextTimer.timer,
+        );
+        h.service.dispose();
+        h.session.close();
+        async.flushMicrotasks();
+      });
     });
   });
 }

@@ -78,55 +78,62 @@ class _FocusTaskPickerSheet extends StatelessWidget {
           constraints: BoxConstraints(maxHeight: maxHeight),
           child: SizedBox(
             width: double.infinity,
-            child: BlocBuilder<FocusCubit, FocusState>(
-              bloc: cubit,
-              builder: (context, state) {
-                final selectedTaskId = state.timer.taskLink?.taskId;
-                final today = cubit.todayLocalDate();
-                return AppSheetFrame(
-                  sheetKey: kFocusTaskPickerKey,
-                  title: strings.taskPickerTitle,
-                  closeLabel: strings.close,
-                  placement: placement,
-                  onRequestClose: onClose,
-                  canPop: true,
-                  sizeToContent: true,
-                  bodyPadding: const EdgeInsets.fromLTRB(
-                    AppSpacing.s3,
-                    AppSizes.pickerListTop,
-                    AppSpacing.s3,
-                    AppSpacing.s4,
-                  ),
-                  body: Semantics(
-                    container: true,
-                    explicitChildNodes: true,
-                    role: SemanticsRole.radioGroup,
-                    label: strings.taskPickerTitle,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        AppRadioRow(
-                          key: kFocusNoTaskOptionKey,
-                          title: strings.noTask,
-                          selected: selectedTaskId == null,
-                          muted: true,
-                          onTap: () => _choose(null),
+            child: ValueListenableBuilder<DateTime>(
+              valueListenable: cubit.today,
+              builder: (context, today, _) =>
+                  BlocBuilder<FocusCubit, FocusState>(
+                    bloc: cubit,
+                    builder: (context, state) {
+                      final selectedTaskId = state.timer.taskLink?.taskId;
+                      return AppSheetFrame(
+                        sheetKey: kFocusTaskPickerKey,
+                        title: strings.taskPickerTitle,
+                        closeLabel: strings.close,
+                        placement: placement,
+                        onRequestClose: onClose,
+                        canPop: true,
+                        sizeToContent: true,
+                        bodyPadding: const EdgeInsets.fromLTRB(
+                          AppSpacing.s3,
+                          AppSizes.pickerListTop,
+                          AppSpacing.s3,
+                          AppSpacing.s4,
                         ),
-                        for (final task in state.openTasks)
-                          AppRadioRow(
-                            title: task.title,
-                            meta: formatFocusTaskMeta(task, today, strings),
-                            selected: selectedTaskId == task.id,
-                            onTap: () => _choose(task),
+                        body: Semantics(
+                          container: true,
+                          explicitChildNodes: true,
+                          role: SemanticsRole.radioGroup,
+                          label: strings.taskPickerTitle,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AppRadioRow(
+                                key: kFocusNoTaskOptionKey,
+                                title: strings.noTask,
+                                selected: selectedTaskId == null,
+                                muted: true,
+                                onTap: () => _choose(null),
+                              ),
+                              for (final task in state.openTasks)
+                                AppRadioRow(
+                                  title: task.title,
+                                  meta: formatFocusTaskMeta(
+                                    task,
+                                    today,
+                                    strings,
+                                  ),
+                                  selected: selectedTaskId == task.id,
+                                  onTap: () => _choose(task),
+                                ),
+                              if (state.openTasks.isEmpty)
+                                _EmptyOpenTasks(strings: strings),
+                            ],
                           ),
-                        if (state.openTasks.isEmpty)
-                          _EmptyOpenTasks(strings: strings),
-                      ],
-                    ),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
             ),
           ),
         ),

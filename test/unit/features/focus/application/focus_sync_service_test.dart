@@ -262,6 +262,30 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(log, ['outbound', 'inbound:owner-a', 'outbound', 'inbound:owner-a']);
   });
+
+  test('a visit sync is skipped within 30 s of a successful sync', () async {
+    final log = <String>[];
+    var now = DateTime.utc(2026, 12, 9, 10);
+    final service = FocusSyncService(
+      session: _FakeSession(),
+      connectivity: _FakeConnectivity(),
+      outbound: _FakeOutbound(log),
+      inbound: _FakeFocusInbound(log),
+      now: () => now,
+    );
+    addTearDown(service.dispose);
+
+    expect((await service.synchronizeOnVisit())?.failureOrNull, isNull);
+    expect(log, ['outbound', 'inbound:owner-a']);
+
+    now = now.add(const Duration(seconds: 10));
+    expect(await service.synchronizeOnVisit(), isNull);
+    expect(log, hasLength(2));
+
+    now = now.add(const Duration(seconds: 25));
+    expect(await service.synchronizeOnVisit(), isNotNull);
+    expect(log, hasLength(4));
+  });
 }
 
 final class _FakeSession implements CloudSessionPort {

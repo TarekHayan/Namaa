@@ -210,6 +210,7 @@ class _FoundationAppState extends State<FoundationApp> {
       );
       _synchronizationCubit = synchronizationCubit;
       synchronizationCubit.start();
+      _startFocusSync();
     } catch (_) {
       // A configured Foundation must start its retry orchestration. Treat a
       // missing binding as a safe startup failure instead of silently running
@@ -218,6 +219,17 @@ class _FoundationAppState extends State<FoundationApp> {
         setState(() => _bootFailed = true);
       }
     }
+  }
+
+  /// Builds the Focus sync service at app start (not on the first Focus
+  /// visit) so completed sessions sync on sign-in and reconnect. A Focus
+  /// failure never blocks startup.
+  void _startFocusSync() {
+    try {
+      if (GetIt.instance.isRegistered<FocusSyncService>()) {
+        GetIt.instance<FocusSyncService>();
+      }
+    } catch (_) {}
   }
 
   /// Resolves and restores the app-wide locale independently from bootstrap.
@@ -1148,7 +1160,7 @@ class _FocusRouteScopeState extends State<_FocusRouteScope> {
     // Building the service starts its sign-in and reconnect passes; a Focus
     // sync failure never blocks the page, which reads the local store.
     if (GetIt.instance.isRegistered<FocusSyncService>()) {
-      unawaited(GetIt.instance<FocusSyncService>().synchronize());
+      unawaited(GetIt.instance<FocusSyncService>().synchronizeOnVisit());
     }
   }
 

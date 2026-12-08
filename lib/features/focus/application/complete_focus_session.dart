@@ -10,6 +10,16 @@ import 'package:namma_project/features/focus/domain/focus_session.dart';
 import 'package:namma_project/features/focus/domain/focus_task_link.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
 
+/// A committed completion together with the persisted next device timer.
+final class FocusCompletionResult {
+  const FocusCompletionResult({required this.outcome, required this.nextTimer});
+
+  final FocusCompletionOutcome outcome;
+
+  /// The timer state that the commit persisted (short break, idle).
+  final FocusTimer nextTimer;
+}
+
 /// Records one due focus run at its own planned end instant and advances the
 /// device timer to a short break, idle.
 final class CompleteFocusSession {
@@ -31,6 +41,23 @@ final class CompleteFocusSession {
   /// Completes [timer] for [owner] if [owner] is still current and [timer] is
   /// a due focus run at `clock.nowUtc()`. Returns `null` when nothing is due.
   Future<AppResult<FocusCompletionOutcome?>> execute({
+    required String owner,
+    required FocusTimer timer,
+    required bool Function(String owner) isCurrentOwner,
+  }) async {
+    final result = await complete(
+      owner: owner,
+      timer: timer,
+      isCurrentOwner: isCurrentOwner,
+    );
+    if (result.failureOrNull case final failure?) {
+      return AppResult.failure(failure);
+    }
+    return AppResult.success(result.valueOrNull?.outcome);
+  }
+
+  /// Like [execute], but also returns the persisted next timer.
+  Future<AppResult<FocusCompletionResult?>> complete({
     required String owner,
     required FocusTimer timer,
     required bool Function(String owner) isCurrentOwner,
@@ -93,12 +120,20 @@ final class CompleteFocusSession {
       localOffsetMinutes: _clock.localOffsetMinutesAt(completedAt),
     );
 
-    return _commit.commit(
+    final committed = await _commit.commit(
       FocusCompletionRequest(
         session: session,
         operationId: _identity.newOperationId(),
         nextTimer: FocusTimerSnapshot(owner: owner, timer: nextTimer),
       ),
+    );
+    if (committed.failureOrNull case final failure?) {
+      return AppResult.failure(failure);
+    }
+    final outcome = committed.valueOrNull;
+    if (outcome == null) return const AppResult.success(null);
+    return AppResult.success(
+      FocusCompletionResult(outcome: outcome, nextTimer: nextTimer),
     );
   }
 }

@@ -94,15 +94,19 @@ class FocusScreen extends StatefulWidget {
   State<FocusScreen> createState() => _FocusScreenState();
 }
 
-class _FocusScreenState extends State<FocusScreen> {
+class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
   StreamSubscription<FocusNotice>? _noticeSub;
   final FocusNode _entryFocus = FocusNode(debugLabel: 'focus_fullscreen_entry');
   bool _fullscreen = false;
+  Timer? _dayTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _scheduleDayChange();
+    widget.cubit.today.addListener(_onDayChanged);
     _noticeSub = widget.cubit.notices.listen(_onNotice);
     _scrollController.addListener(_onScroll);
   }
@@ -111,8 +115,32 @@ class _FocusScreenState extends State<FocusScreen> {
   void didUpdateWidget(FocusScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.cubit != widget.cubit) {
+      oldWidget.cubit.today.removeListener(_onDayChanged);
+      widget.cubit.today.addListener(_onDayChanged);
       unawaited(_noticeSub?.cancel());
       _noticeSub = widget.cubit.notices.listen(_onNotice);
+      _scheduleDayChange();
+    }
+  }
+
+  void _onDayChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _scheduleDayChange() {
+    _dayTimer?.cancel();
+    _dayTimer = Timer(widget.cubit.untilNextLocalDay(), () {
+      if (!mounted) return;
+      widget.cubit.refreshToday();
+      _scheduleDayChange();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      widget.cubit.refreshToday();
+      _scheduleDayChange();
     }
   }
 
@@ -142,6 +170,9 @@ class _FocusScreenState extends State<FocusScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _dayTimer?.cancel();
+    widget.cubit.today.removeListener(_onDayChanged);
     if (_fullscreen) unawaited(widget.cubit.exitFullscreen());
     _entryFocus.dispose();
     _scrollController.removeListener(_onScroll);
@@ -262,7 +293,7 @@ class _FocusScreenState extends State<FocusScreen> {
     final gap = width >= AppLayout.railBreakpoint
         ? AppSpacing.s6
         : AppSpacing.s4;
-    final today = widget.cubit.todayLocalDate();
+    final today = widget.cubit.today.value;
 
     final timerColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

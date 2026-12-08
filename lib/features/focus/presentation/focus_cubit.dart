@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:namma_project/app/widgets/app_countdown_text.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
@@ -86,6 +87,27 @@ final class FocusCubit extends Cubit<FocusState> {
   /// Current local calendar date from the Focus clock.
   DateTime todayLocalDate() =>
       DateTime.parse(_clock.localDateAt(_clock.nowUtc()));
+
+  /// The local "today" shown by the page; updated by [refreshToday].
+  late final ValueNotifier<DateTime> today = ValueNotifier<DateTime>(
+    todayLocalDate(),
+  );
+
+  /// Re-reads the local date (midnight rollover or app resume).
+  void refreshToday() {
+    if (isClosed) return;
+    today.value = todayLocalDate();
+  }
+
+  /// Time left until the next local midnight, plus one second.
+  Duration untilNextLocalDay() {
+    final nowUtc = _clock.nowUtc();
+    final local = nowUtc.add(
+      Duration(minutes: _clock.localOffsetMinutesAt(nowUtc)),
+    );
+    final next = DateTime.utc(local.year, local.month, local.day + 1);
+    return next.difference(local) + const Duration(seconds: 1);
+  }
 
   Future<void> start() => _service.start();
 

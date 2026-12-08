@@ -23,7 +23,9 @@ final class FocusSyncService {
     required ConnectivityPort connectivity,
     required PendingSynchronizationEngine outbound,
     required FocusInboundSyncPort inbound,
-  }) : _session = session,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now,
+       _session = session,
        _connectivity = connectivity,
        _outbound = outbound,
        _inbound = inbound {
@@ -46,6 +48,11 @@ final class FocusSyncService {
     });
   }
 
+  /// A visit-triggered sync is skipped when one succeeded this recently.
+  static const Duration visitThrottle = Duration(seconds: 30);
+
+  final DateTime Function() _now;
+  DateTime? _lastSuccessAt;
   final CloudSessionPort _session;
   final ConnectivityPort _connectivity;
   final PendingSynchronizationEngine _outbound;
@@ -68,12 +75,25 @@ final class FocusSyncService {
     return future;
   }
 
+  /// Synchronizes when the Focus route opens, unless a sync succeeded less
+  /// than [visitThrottle] ago. Returns `null` when skipped.
+  Future<AppResult<FocusSyncSummary>?> synchronizeOnVisit() async {
+    final last = _lastSuccessAt;
+    if (_active == null &&
+        last != null &&
+        _now().difference(last) < visitThrottle) {
+      return null;
+    }
+    return synchronize();
+  }
+
   Future<AppResult<FocusSyncSummary>> _drain() async {
     try {
       late AppResult<FocusSyncSummary> result;
       do {
         _rerun = false;
         result = await _run();
+        if (result.failureOrNull == null) _lastSuccessAt = _now();
       } while (_rerun && !_disposed);
       return result;
     } finally {

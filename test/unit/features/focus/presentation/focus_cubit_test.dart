@@ -292,6 +292,40 @@ void main() {
     await Future<void>.delayed(Duration.zero);
   }
 
+  group('FocusCubit local day', () {
+    test(
+      'untilNextLocalDay targets local midnight and refreshToday rolls over',
+      () async {
+        final h = createService();
+        final cubit = FocusCubit(
+          ownerId: 'owner-a',
+          service: h.service,
+          clock: h.clock,
+          tasks: const EmptyFocusTasksPort(),
+          sessions: const EmptyFocusSessionRepository(),
+        );
+        addTearDown(() async {
+          await cubit.close();
+          await h.service.dispose();
+          await h.session.close();
+        });
+
+        // t0 is 09:00 UTC = 11:00 local (+120 min): 13 h to midnight, +1 s.
+        expect(
+          cubit.untilNextLocalDay(),
+          const Duration(hours: 13, seconds: 1),
+        );
+        final before = cubit.today.value;
+        expect(before, cubit.todayLocalDate());
+
+        h.clock.shift(const Duration(hours: 14));
+        expect(cubit.today.value, before);
+        cubit.refreshToday();
+        expect(cubit.today.value, before.add(const Duration(days: 1)));
+      },
+    );
+  });
+
   group('FocusCubit initial state, restore, and owner scoping', () {
     test(
       'reads initial ready state from service.current with no notice',

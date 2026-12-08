@@ -54,6 +54,20 @@ class _Preferences implements LocalStorePort {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Throws once on the first timer-key write, then behaves normally.
+class _ThrowOncePreferences extends _Preferences {
+  bool thrown = false;
+
+  @override
+  Future<AppResult<void>> savePreference(String key, String value) async {
+    if (!thrown) {
+      thrown = true;
+      throw StateError('write exploded');
+    }
+    return super.savePreference(key, value);
+  }
+}
+
 /// T021: device timer state and choices over `LocalStorePort`.
 void main() {
   final t0 = DateTime.utc(2026, 11, 24, 10);
@@ -546,5 +560,20 @@ void main() {
       expect((await store.read()).valueOrNull, isNull);
       await database.close();
     });
+  });
+
+  test('a rejected write does not block later writes', () async {
+    final prefs = _ThrowOncePreferences();
+    final store = PreferenceFocusTimerStore(prefs);
+    final snapshot = FocusTimerSnapshot(
+      owner: 'owner-a',
+      timer: FocusTimer.initial().start(t0, 'session-1'),
+    );
+
+    await expectLater(store.save(snapshot), throwsStateError);
+    final second = await store.save(snapshot);
+
+    expect(second.failureOrNull, isNull);
+    expect((await store.read()).valueOrNull, snapshot);
   });
 }

@@ -197,9 +197,10 @@ final class FocusTimerService {
 
   Stream<FocusEvent> get events => _eventsController.stream;
 
-  Future<void> start() {
+  Future<void> start() async {
     final gen = _generation;
-    return _enqueue(() async {
+    FocusTimer? started;
+    await _enqueue(() async {
       final owner = _owner;
       if (_disposed ||
           gen != _generation ||
@@ -213,15 +214,25 @@ final class FocusTimerService {
           ? _identity.newSessionId()
           : null;
       final nextTimer = _current.timer.start(now, sessionId);
-      await _stateStore.save(
-        FocusTimerSnapshot(owner: owner, timer: nextTimer),
-      );
-      if (_disposed || gen != _generation) return;
+      if (!await _saveTimer(gen, owner, nextTimer)) return;
       _publishView(_current.copyWith(timer: nextTimer, saveFailed: false));
       _armEndTimer(gen, nextTimer.plannedEndUtc!);
-      await _requestPermissionIfNeeded();
+      started = nextTimer;
+    });
+    final timer = started;
+    if (timer == null) return;
+    // The OS permission dialog runs outside the queue so pause, end and
+    // recheck are never blocked behind it.
+    await _requestPermissionIfNeeded();
+    if (_disposed || gen != _generation) return;
+    await _enqueue(() async {
       if (_disposed || gen != _generation) return;
-      await _scheduleAlert(nextTimer);
+      final current = _current.timer;
+      if (current.status != FocusTimerStatus.running ||
+          current.plannedEndUtc != timer.plannedEndUtc) {
+        return;
+      }
+      await _scheduleAlert(current);
     });
   }
 
@@ -251,9 +262,8 @@ final class FocusTimerService {
       }
       final paused = timer.pause(now);
       if (paused == timer) return;
+      if (!await _saveTimer(gen, owner, paused)) return;
       _cancelEndTimer();
-      await _stateStore.save(FocusTimerSnapshot(owner: owner, timer: paused));
-      if (_disposed || gen != _generation) return;
       _publishView(_current.copyWith(timer: paused, saveFailed: false));
       await _cancelAlert();
     });
@@ -272,8 +282,7 @@ final class FocusTimerService {
       }
       final now = _clock.nowUtc();
       final resumed = _current.timer.resume(now);
-      await _stateStore.save(FocusTimerSnapshot(owner: owner, timer: resumed));
-      if (_disposed || gen != _generation) return;
+      if (!await _saveTimer(gen, owner, resumed)) return;
       _publishView(_current.copyWith(timer: resumed, saveFailed: false));
       _armEndTimer(gen, resumed.plannedEndUtc!);
       await _scheduleAlert(resumed);
@@ -352,8 +361,7 @@ final class FocusTimerService {
       if (identical(linked, currentTimer) || linked == currentTimer) {
         return;
       }
-      await _stateStore.save(FocusTimerSnapshot(owner: owner, timer: linked));
-      if (_disposed || gen != _generation) return;
+      if (!await _saveTimer(gen, owner, linked)) return;
       _publishView(_current.copyWith(timer: linked, saveFailed: false));
     });
   }
@@ -391,13 +399,10 @@ final class FocusTimerService {
           nextTimer == timer) {
         return;
       }
+      if (!await _saveTimer(gen, owner, nextTimer)) return;
       if (nextTimer.status != FocusTimerStatus.running) {
         _cancelEndTimer();
       }
-      await _stateStore.save(
-        FocusTimerSnapshot(owner: owner, timer: nextTimer),
-      );
-      if (_disposed || gen != _generation) return;
       _publishView(_current.copyWith(timer: nextTimer, saveFailed: false));
       if (announceModeChange && nextTimer.mode != timer.mode) {
         _emitEvent(
@@ -486,6 +491,7 @@ final class FocusTimerService {
           chimeMuted: _current.chimeMuted,
           now: now,
           liveEligible: false,
+          confirmAfterRetry: _current.saveFailed,
         );
         return;
       }
@@ -670,16 +676,20 @@ final class FocusTimerService {
     required bool chimeMuted,
     required DateTime now,
     required bool liveEligible,
+    bool confirmAfterRetry = false,
   }) async {
     final plannedEnd = timer.plannedEndUtc!;
+    // A retry after a failed save confirms the completion while the app is in
+    // the foreground, as a live completion would.
     final isLive =
-        liveEligible &&
-        !now.isBefore(plannedEnd) &&
-        now.difference(plannedEnd) <= _liveWindow;
+        (liveEligible &&
+            !now.isBefore(plannedEnd) &&
+            now.difference(plannedEnd) <= _liveWindow) ||
+        (confirmAfterRetry && _appForeground);
     final endedMode = timer.mode;
 
     if (endedMode == FocusMode.focus) {
-      final result = await _completeSession.execute(
+      final result = await _completeSession.complete(
         owner: owner,
         timer: timer,
         isCurrentOwner: (id) =>
@@ -701,8 +711,8 @@ final class FocusTimerService {
         return;
       }
 
-      final outcome = result.valueOrNull;
-      if (outcome == null) {
+      final completed = result.valueOrNull;
+      if (completed == null) {
         // Clock stepped back between service read and command read: still running.
         _publishView(
           _current.copyWith(
@@ -717,7 +727,7 @@ final class FocusTimerService {
         return;
       }
 
-      final (nextTimer, _) = timer.completeAt(now);
+      final nextTimer = completed.nextTimer;
       _cancelEndTimer();
       _publishView(
         _current.copyWith(
@@ -728,7 +738,7 @@ final class FocusTimerService {
         ),
       );
       if (isLive) {
-        _emitEvent(FocusEvent.completed(outcome.xp, FocusMode.focus));
+        _emitEvent(FocusEvent.completed(completed.outcome.xp, FocusMode.focus));
         if (_appForeground && !_current.chimeMuted) _playChime();
         if (_appForeground) await _dismissShownAlert();
       }
@@ -736,9 +746,8 @@ final class FocusTimerService {
     }
 
     final (nextTimer, _) = timer.completeAt(now);
+    if (!await _saveTimer(gen, owner, nextTimer)) return;
     _cancelEndTimer();
-    await _stateStore.save(FocusTimerSnapshot(owner: owner, timer: nextTimer));
-    if (_disposed || gen != _generation) return;
 
     _publishView(
       _current.copyWith(
@@ -753,6 +762,22 @@ final class FocusTimerService {
       if (_appForeground && !_current.chimeMuted) _playChime();
       if (_appForeground) await _dismissShownAlert();
     }
+  }
+
+  /// Persists [timer]. Returns false when the service was disposed, the owner
+  /// changed, or the save failed (then `saveFailed` is published and
+  /// [FocusEvent.saveFailed] emitted, like the completion path).
+  Future<bool> _saveTimer(int gen, String owner, FocusTimer timer) async {
+    final result = await _stateStore.save(
+      FocusTimerSnapshot(owner: owner, timer: timer),
+    );
+    if (_disposed || gen != _generation) return false;
+    if (result.failureOrNull != null) {
+      _publishView(_current.copyWith(saveFailed: true));
+      _emitEvent(const FocusEvent.saveFailed());
+      return false;
+    }
+    return true;
   }
 
   void _armEndTimer(int gen, DateTime plannedEndUtc) {

@@ -90,6 +90,10 @@ The setup follows the 22.3.3 README.
     `SCHEDULE_EXACT_ALARM` (not `USE_EXACT_ALARM`);
   - receivers, both `exported="false"`: `ScheduledNotificationReceiver`, and
     `ScheduledNotificationBootReceiver` with the four boot and replace actions.
+- **Update (owner, 2026-12-08):** `SCHEDULE_EXACT_ALARM` was removed from the
+  manifest and the exact-alarm flow from the code; the end alert is always
+  scheduled inexactly. The exact-alarm rows and SC-006 notes below record
+  earlier measurements only.
 - The plugin's own manifest also merges `VIBRATE`.
 - **Gradle:** `isCoreLibraryDesugaringEnabled = true` and
   `coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")`.

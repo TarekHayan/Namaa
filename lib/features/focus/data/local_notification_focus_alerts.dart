@@ -31,10 +31,6 @@ abstract interface class FocusNotificationsClient {
 
   Future<bool?> requestAndroidNotificationsPermission();
 
-  Future<bool?> canScheduleExactAndroidNotifications();
-
-  Future<bool?> requestAndroidExactAlarmsPermission();
-
   Future<bool?> requestDarwinPermissions({
     required bool alert,
     required bool sound,
@@ -80,12 +76,6 @@ final class NoopFocusNotificationsClient implements FocusNotificationsClient {
 
   @override
   Future<bool?> requestAndroidNotificationsPermission() async => false;
-
-  @override
-  Future<bool?> canScheduleExactAndroidNotifications() async => false;
-
-  @override
-  Future<bool?> requestAndroidExactAlarmsPermission() async => false;
 
   @override
   Future<bool?> requestDarwinPermissions({
@@ -147,24 +137,6 @@ final class _FlutterLocalNotificationsClient
           AndroidFlutterLocalNotificationsPlugin
         >();
     return android?.requestNotificationsPermission() ?? Future<bool?>.value();
-  }
-
-  @override
-  Future<bool?> canScheduleExactAndroidNotifications() {
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    return android?.canScheduleExactNotifications() ?? Future<bool?>.value();
-  }
-
-  @override
-  Future<bool?> requestAndroidExactAlarmsPermission() {
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    return android?.requestExactAlarmsPermission() ?? Future<bool?>.value();
   }
 
   @override
@@ -355,11 +327,6 @@ final class LocalNotificationFocusAlerts implements FocusAlertPort {
           final granted = await _client.requestAndroidNotificationsPermission();
           if (granted == null) return FocusAlertPermission.unsupported;
           if (!granted) return FocusAlertPermission.denied;
-          final exactAllowed =
-              await _client.canScheduleExactAndroidNotifications() ?? false;
-          if (!exactAllowed) {
-            await _client.requestAndroidExactAlarmsPermission();
-          }
           return FocusAlertPermission.granted;
         case FocusAlertPlatform.iOS:
         case FocusAlertPlatform.macOS:
@@ -401,20 +368,11 @@ final class LocalNotificationFocusAlerts implements FocusAlertPort {
         return;
       }
 
-      var scheduleMode = AndroidScheduleMode.inexactAllowWhileIdle;
-      if (_platform == FocusAlertPlatform.android) {
-        final exactAllowed =
-            await _client.canScheduleExactAndroidNotifications() ?? false;
-        if (exactAllowed) {
-          scheduleMode = AndroidScheduleMode.exactAllowWhileIdle;
-        }
-      }
-
       await _client.zonedSchedule(
         id: notificationId,
         scheduledDate: tz.TZDateTime.from(endsAtUtc.toUtc(), tz.UTC),
         notificationDetails: _notificationDetails(),
-        androidScheduleMode: scheduleMode,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         title: title,
         payload: notificationPayload,
       );
