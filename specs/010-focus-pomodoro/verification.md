@@ -1516,3 +1516,16 @@ These are partial reports. T088 and T109 stay open.
 - **Cause:** a pre-existing bug in `lib/features/tasks/data/supabase_task_sync_adapter.dart`. postgrest-dart `order()` defaults to `ascending: false`, while keyset paging moves the cursor with `.gt(...)`. Once an account has more than one page (100) of tasks or task XP awards, reads duplicate some rows and drop others. The shared staging account had 199 tasks.
 - **Fix:** `order('id', ascending: true)` and `order('source_id', ascending: true)`. The owner approved fixing it in this PR.
 - **Regression tests:** `test/unit/features/tasks/data/supabase_task_adapter_test.dart`, group "real gateway keyset paging". It covers ascending order with and without a cursor, and 250 rows over pages of 100 returning each id exactly once, for tasks and awards. All 4 new tests fail when the fix is reverted. `flutter test test/unit/features/tasks` passed 113 on Windows, 2026-12-08. The hosted `today_sync` result will be recorded with the final gate run.
+
+## Outside 010: My Adhkar staging group limit (2026-12-08, owner-approved cleanup)
+
+- **Symptom:** `integration_test/adhkar_qiyam_offline_sync_test.dart` (My Adhkar groups) failed at line 1035 on Windows and macOS, with a cloud failure `my_adhkar.sync.failed`.
+- **Cause:** every run left live groups on the shared staging accounts, and the server allows 100 live groups per owner (`limit_reached`, `0017_my_adhkar.sql`).
+- **Fix (test only):**
+  - The test now soft-deletes stale live groups (older than 6 h) through `apply_my_adhkar_group_change_v1` before it starts.
+  - Teardown soft-deletes the groups the run created.
+  - The owner approved the staging cleanup.
+- **Evidence:**
+  - Windows, local, staging, `--plain-name "My Adhkar groups"`: passed.
+  - The run soft-deleted 91 stale groups for owner A and 41 for owner B.
+  - Production was not touched.
