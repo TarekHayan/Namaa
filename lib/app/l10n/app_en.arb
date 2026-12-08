@@ -1208,7 +1208,9 @@
   "@overviewCompleteTask": {
     "placeholders": {"title": {"type": "String"}}
   },
-  "overviewOpenHabits": "Open habits",
+  "overviewAllHabits": "All habits",
+  "overviewAllMaps": "All maps",
+  "overviewOpenFocus": "Open Focus",
   "overviewLastMap": "Latest map",
   "overviewMapProgress": "{done} of {total} · {percent}%",
   "@overviewMapProgress": {

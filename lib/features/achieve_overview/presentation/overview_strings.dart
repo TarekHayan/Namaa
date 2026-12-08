@@ -24,13 +24,15 @@ abstract interface class OverviewStrings {
 
   // Habits and maps.
   String get habitsTitle;
-  String get openHabits;
+  String get allHabits;
   String get lastMap;
+  String get allMaps;
   String mapProgress(int done, int total, int percent);
   String mapLabel(String title, int done, int total);
 
   // Focus.
   String get focusTitle;
+  String get openFocus;
   String get focusNone;
   String focusToday(int sessions, int minutes);
   String focusModeName(OverviewFocusMode mode);

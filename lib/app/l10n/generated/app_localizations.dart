@@ -5140,11 +5140,23 @@ abstract class FoundationLocalizations {
   /// **'Complete “{title}”'**
   String overviewCompleteTask(String title);
 
-  /// No description provided for @overviewOpenHabits.
+  /// No description provided for @overviewAllHabits.
   ///
   /// In en, this message translates to:
-  /// **'Open habits'**
-  String get overviewOpenHabits;
+  /// **'All habits'**
+  String get overviewAllHabits;
+
+  /// No description provided for @overviewAllMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'All maps'**
+  String get overviewAllMaps;
+
+  /// No description provided for @overviewOpenFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Focus'**
+  String get overviewOpenFocus;
 
   /// No description provided for @overviewLastMap.
   ///

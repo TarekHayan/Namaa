@@ -151,6 +151,7 @@ class TaskCategoryOptions extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: AppSpacing.s2,
+    runSpacing: AppSpacing.s2,
     children: [
       for (final category in TaskCategory.values)
         AppChoiceChip(

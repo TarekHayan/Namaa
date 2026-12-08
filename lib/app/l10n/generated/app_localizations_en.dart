@@ -2888,7 +2888,13 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   }
 
   @override
-  String get overviewOpenHabits => 'Open habits';
+  String get overviewAllHabits => 'All habits';
+
+  @override
+  String get overviewAllMaps => 'All maps';
+
+  @override
+  String get overviewOpenFocus => 'Open Focus';
 
   @override
   String get overviewLastMap => 'Latest map';

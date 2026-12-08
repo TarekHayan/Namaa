@@ -280,8 +280,9 @@ void main() {
           matching: find.byIcon(AppIcons.chevronForward),
         ),
       );
-      expect(chevron.size, AppSizes.selectFieldChevron);
-      expect(chevron.color, colors.textSecondary);
+      expect(chevron.size, AppSizes.iconMd);
+      expect(chevron.color, colors.accentText);
+      expect(find.text('افتح التركيز'), findsOneWidget);
     });
 
     testWidgets('focus card: running timer ticks and shows above today totals', (

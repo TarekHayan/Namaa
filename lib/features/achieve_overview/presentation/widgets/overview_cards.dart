@@ -4,6 +4,7 @@ import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
+import 'package:namma_project/app/widgets/app_card_link.dart';
 import 'package:namma_project/app/widgets/app_check_mark.dart';
 import 'package:namma_project/app/widgets/app_countdown_text.dart';
 import 'package:namma_project/app/widgets/app_linear_progress.dart';
@@ -20,6 +21,8 @@ const Key kOverviewHabitsCardKey = Key('overview_habits_card');
 const Key kOverviewOpenHabitsKey = Key('overview_open_habits');
 const Key kOverviewMapCardKey = Key('overview_map_card');
 const Key kOverviewFocusCardKey = Key('overview_focus_card');
+const Key kOverviewAllMapsKey = Key('overview_all_maps');
+const Key kOverviewOpenFocusKey = Key('overview_open_focus');
 const Key kOverviewIntroCardKey = Key('overview_intro_card');
 
 /// The most task rows the card shows.
@@ -57,22 +60,16 @@ class _CardHeading extends StatelessWidget {
               ),
             ),
           ),
-          Flexible(child: action),
+          Flexible(
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: action,
+            ),
+          ),
         ],
       ),
     );
   }
-}
-
-/// The icon at the end of a line that opens something, mirrored in RTL.
-class _Chevron extends StatelessWidget {
-  const _Chevron({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) =>
-      Icon(AppIcons.chevronForward, size: AppSizes.iconMd, color: color);
 }
 
 /// «مهام اليوم»: the next open tasks of today, each checked off in place.
@@ -95,7 +92,6 @@ class OverviewTasksCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     return AppCard(
       key: kOverviewTasksCardKey,
       elevated: true,
@@ -105,21 +101,10 @@ class OverviewTasksCard extends StatelessWidget {
         children: [
           _CardHeading(
             title: strings.todayTitle,
-            action: TextButton(
+            action: AppCardLink(
               key: kOverviewAllTasksKey,
+              label: strings.allTasks,
               onPressed: onOpenTasks,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(child: Text(strings.allTasks)),
-                  const SizedBox(width: AppSpacing.s1),
-                  Icon(
-                    AppIcons.chevronForward,
-                    size: AppSizes.iconMd,
-                    color: colors.accentText,
-                  ),
-                ],
-              ),
             ),
           ),
           if (tasks.isEmpty)
@@ -317,11 +302,10 @@ class OverviewHabitsCard extends StatelessWidget {
         children: [
           _CardHeading(
             title: strings.habitsTitle,
-            action: IconButton(
+            action: AppCardLink(
               key: kOverviewOpenHabitsKey,
-              tooltip: strings.openHabits,
+              label: strings.allHabits,
               onPressed: onOpenHabits,
-              icon: _Chevron(color: colors.textSecondary),
             ),
           ),
           Padding(
@@ -416,12 +400,28 @@ class OverviewMapCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            strings.lastMap,
-                            style: AppTypography.role(
-                              AppTextRole.captionStrong,
-                              colors.textSecondary,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  strings.lastMap,
+                                  style: AppTypography.role(
+                                    AppTextRole.captionStrong,
+                                    colors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                              Flexible(
+                                child: Align(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: AppCardLink(
+                                    key: kOverviewAllMapsKey,
+                                    label: strings.allMaps,
+                                    onPressed: onOpen,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           Text(
                             map.title,
@@ -439,7 +439,6 @@ class OverviewMapCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    _Chevron(color: colors.textSecondary),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.s3),
@@ -596,12 +595,28 @@ class OverviewFocusCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          strings.focusTitle,
-                          style: AppTypography.role(
-                            AppTextRole.caption,
-                            colors.textSecondary,
-                          ).copyWith(fontWeight: FontWeight.w600),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                strings.focusTitle,
+                                style: AppTypography.role(
+                                  AppTextRole.caption,
+                                  colors.textSecondary,
+                                ).copyWith(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            Flexible(
+                              child: Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: AppCardLink(
+                                  key: kOverviewOpenFocusKey,
+                                  label: strings.openFocus,
+                                  onPressed: onOpen,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         if (liveLine != null) ...[
                           const SizedBox(height: 2),
@@ -636,12 +651,6 @@ class OverviewFocusCard extends StatelessWidget {
                         Text(summaryText, style: summaryStyle),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.s3),
-                  Icon(
-                    AppIcons.chevronForward,
-                    size: AppSizes.selectFieldChevron,
-                    color: colors.textSecondary,
                   ),
                 ],
               ),

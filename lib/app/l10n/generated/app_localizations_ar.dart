@@ -2909,7 +2909,13 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   }
 
   @override
-  String get overviewOpenHabits => 'فتح العادات';
+  String get overviewAllHabits => 'كل العادات';
+
+  @override
+  String get overviewAllMaps => 'كل الخرائط';
+
+  @override
+  String get overviewOpenFocus => 'افتح التركيز';
 
   @override
   String get overviewLastMap => 'آخر خريطة';

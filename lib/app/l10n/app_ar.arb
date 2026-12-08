@@ -1202,7 +1202,9 @@
   "@overviewCompleteTask": {
     "placeholders": {"title": {"type": "String"}}
   },
-  "overviewOpenHabits": "فتح العادات",
+  "overviewAllHabits": "كل العادات",
+  "overviewAllMaps": "كل الخرائط",
+  "overviewOpenFocus": "افتح التركيز",
   "overviewLastMap": "آخر خريطة",
   "overviewMapProgress": "{done} من {total} · {percent}%",
   "@overviewMapProgress": {

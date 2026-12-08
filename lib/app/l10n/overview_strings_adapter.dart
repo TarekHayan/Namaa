@@ -46,9 +46,13 @@ final class _AppOverviewStrings implements OverviewStrings {
   @override
   String get habitsTitle => _l10n.habitsTitle;
   @override
-  String get openHabits => _l10n.overviewOpenHabits;
+  String get allHabits => _l10n.overviewAllHabits;
   @override
   String get lastMap => _l10n.overviewLastMap;
+  @override
+  String get allMaps => _l10n.overviewAllMaps;
+  @override
+  String get openFocus => _l10n.overviewOpenFocus;
   @override
   String mapProgress(int done, int total, int percent) =>
       _l10n.overviewMapProgress(done, total, percent);
