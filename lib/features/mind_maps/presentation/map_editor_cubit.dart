@@ -242,6 +242,37 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     );
   }
 
+  /// Chooses a shape for one idea; the editor undo covers it.
+  Future<bool> setNodeShape(String nodeId, MapNodeShape shape) => _perform(
+    () => _commands.setNodeShape(
+      mapId: mapId,
+      nodeId: nodeId,
+      shape: shape,
+      expectedOwnerId: ownerId,
+    ),
+  );
+
+  /// Makes an idea follow the look of its level again.
+  Future<bool> resetNodeShape(String nodeId) => _perform(
+    () => _commands.resetNodeShape(
+      mapId: mapId,
+      nodeId: nodeId,
+      expectedOwnerId: ownerId,
+    ),
+  );
+
+  Future<bool> setLineStyle(MapLineStyle style) {
+    final commands = _settingsCommands;
+    if (commands == null) return Future.value(false);
+    return _perform(
+      () => commands.setLineStyle(
+        mapId: mapId,
+        lineStyle: style,
+        expectedOwnerId: ownerId,
+      ),
+    );
+  }
+
   Future<bool> applyLayout(MapLayout layout, {required bool rtl}) {
     final commands = _settingsCommands;
     if (commands == null) return Future.value(false);

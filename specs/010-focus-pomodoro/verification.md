@@ -1662,3 +1662,10 @@ The owner accepts that the Focus end notification can post about 44 s late on An
 - Decode: no `lineStyle` or an unknown value gives `curved` (today's look); no `shapeFollowsLevel` gives follows-level for `roundedRectangle` and the saved shape otherwise; an unknown shape name gives follows-level.
 - Domain pieces (nullable `MapNodeAppearance.shape`, `MapLineStyle`, `MindMapSettings.lineStyle`) were added with T111 so its tests compile; T115 and T117 still own the level look, graph command, settings command and repository work.
 - Command: `flutter test test/unit/features/mind_maps test/architecture` on Windows, 117 tests passed; `flutter analyze` no issues.
+
+## T114-T119: level look, shape and line-style commands, editor wiring (Phase 7d, 2026-12-08)
+
+- Added `domain/map_level_look.dart` (`MapLevelLook`: level from the parent slots, central 0, a parentless non-central node counts as level 1, cycles are guarded; the level sizes and shapes live only there), `MapGraphCommands.setNodeShape` / `resetNodeShape`, `MapSettingsCommands.setLineStyle` (and `applyLayout` now keeps the line style), and `MapEditorCubit.setNodeShape` / `resetNodeShape` / `setLineStyle` (recorded in the editor history; no UI yet, that is T124).
+- New tests: `domain/map_level_look_test.dart`, `application/map_shape_and_line_style_test.dart`, `widget/.../map_editor_shape_style_test.dart` (undo and redo of each in one session; repository reload for persistence; one queued change per edit; per-map line style).
+- Not done here: the presentation fallbacks `shape ?? roundedRectangle` stay, marked `TODO(T124)`, because the canvas has no level yet. History is editor-local, so it is empty after a restart; only persistence after restart is tested.
+- Command: `flutter test test/unit/features/mind_maps test/widget/features/mind_maps test/architecture` on Windows, 234 tests passed; `flutter analyze` no issues; `dart format lib test` run.

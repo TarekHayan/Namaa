@@ -591,22 +591,22 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 - [ ] T113 [US5] Fix `MapLayoutEngine.place` in lib/features/mind_maps/domain/map_layout.dart (FR-026–FR-033).
   - **Depends**: T112.
   - **Done**: T112 passes and the existing layout, placement and drop tests pass; the domain has no new import; node sizes the engine uses come from a pure domain function that T115 shares with the painter.
-- [ ] T114 [P] [US6] Write test/unit/features/mind_maps/domain/map_level_look_test.dart and extend mind_map_model_test.dart and map_graph_commands_test.dart.
+- [x] T114 [P] [US6] Write test/unit/features/mind_maps/domain/map_level_look_test.dart and extend mind_map_model_test.dart and map_graph_commands_test.dart.
   - **Depends**: nothing.
   - **Done**: They fail before T115 and cover: the level derived from the hierarchy (main idea 0, its children 1, deeper 2+); the three level looks distinct, decreasing in size, with levels below the third using the third's look and a readable minimum; a node following its level takes the new look after it is moved under another parent; a chosen shape is kept after the move; the other nodes of the level are unaffected; reset to level default; existing-node mapping (a node at the old default `roundedRectangle` follows its level, any other saved shape counts as chosen); Task-linked nodes keep their link in every shape.
-- [ ] T115 [US6] Implement the Level Look and the shape mode: a pure `MapLevelLook` in the domain, a nullable shape in `MapNodeAppearance` (null means "follows level"), the codec read and write (old default shape read as null; no payload rewrite), and the graph command to choose or reset a shape (FR-034–FR-037, FR-041).
+- [x] T115 [US6] Implement the Level Look and the shape mode: a pure `MapLevelLook` in the domain, a nullable shape in `MapNodeAppearance` (null means "follows level"), the codec read and write (old default shape read as null; no payload rewrite), and the graph command to choose or reset a shape (FR-034–FR-037, FR-041).
   - **Depends**: T111, T113, T114.
   - **Done**: T114 and T111's tests pass; existing maps open unchanged; the domain and application have no new import; a shape change is one atomic local batch queued through the existing Mind Maps outbox (FR-040).
-- [ ] T116 [P] [US7] Extend test/unit/features/mind_maps/application/map_settings_test.dart and drift_map_repository_test.dart with the line style.
+- [x] T116 [P] [US7] Extend test/unit/features/mind_maps/application/map_settings_test.dart and drift_map_repository_test.dart with the line style.
   - **Depends**: nothing.
   - **Done**: They fail before T117 and cover: saving each of curved, straight and elbow through `MapSettingsCommands.saveSettings`; the setting stored with the map and not with other maps; the default for an existing map; survival after a repository reload (offline restart); a queued sync operation per change; a newer remote version winning a conflict while the losing one stays visible (existing reconciliation).
-- [ ] T117 [US7] Implement the map line style (`MapLineStyle`: curved, straight, elbow) in `MindMapSettings`, the codec, `MapSettingsCommands` and the repository (FR-038, FR-040).
+- [x] T117 [US7] Implement the map line style (`MapLineStyle`: curved, straight, elbow) in `MindMapSettings`, the codec, `MapSettingsCommands` and the repository (FR-038, FR-040).
   - **Depends**: T111, T116.
   - **Done**: T116 and T111's tests pass; no change to `foundation_database.dart`, the generated files or `supabase/` (otherwise T111's decision is revisited first).
-- [ ] T118 [P] [US6] [US7] Extend test/unit/features/mind_maps/application/map_editor_history_test.dart and the editor Cubit tests with shape change, reset to level default and line-style change.
+- [x] T118 [P] [US6] [US7] Extend test/unit/features/mind_maps/application/map_editor_history_test.dart and the editor Cubit tests with shape change, reset to level default and line-style change.
   - **Depends**: T115, T117.
   - **Done**: They fail before T119 and cover undo and redo of each, in one editing session and after an offline restart (SC-011).
-- [ ] T119 [US6] [US7] Wire the shape, reset and line-style edits into `MapEditorCubit` and the editor history (FR-042).
+- [x] T119 [US6] [US7] Wire the shape, reset and line-style edits into `MapEditorCubit` and the editor history (FR-042).
   - **Depends**: T118.
   - **Done**: T118 passes and the existing editor history tests pass.
 - [ ] T120 Add the new strings (shape names, «حسب المستوى», the line-style choice and its three options, their screen-reader names) to `mind_maps_strings.dart` and both ARB files, line by line (FR-043).

@@ -113,6 +113,8 @@ class MapNodeView extends StatelessWidget {
     final spec = nodeSpec(node, central: central);
     final shape = central
         ? MapNodeShape.roundedRectangle
+        // TODO(T124): use MapLevelLook.effective(node, level).shape once the
+        // canvas knows each node's level (MapLevelLook.levelsOf).
         : node.appearance.shape ?? MapNodeShape.roundedRectangle;
     final palette = MapNodePalette(colors, node.appearance.argb, shape);
     final circle = !central && shape == MapNodeShape.circle;

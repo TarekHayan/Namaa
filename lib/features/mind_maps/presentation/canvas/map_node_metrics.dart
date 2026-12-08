@@ -82,6 +82,8 @@ final class MapTextMetrics {
     final description = node.description?.trim() ?? '';
     final shape = central
         ? MapNodeShape.roundedRectangle
+        // TODO(T124): use MapLevelLook.effective(node, level).shape once the
+        // canvas knows each node's level (MapLevelLook.levelsOf).
         : node.appearance.shape ?? MapNodeShape.roundedRectangle;
     final circle = !central && shape == MapNodeShape.circle;
     final hasIcon =

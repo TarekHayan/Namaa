@@ -59,6 +59,39 @@ final class MapSettingsCommands {
     );
   });
 
+  /// Changes how the whole map draws its parent lines (FR-038).
+  Future<AppResult<GraphEdit>> setLineStyle({
+    required String mapId,
+    required MapLineStyle lineStyle,
+    String? expectedOwnerId,
+  }) => _run(mapId, expectedOwnerId, (graph, now) {
+    final old = graph.map;
+    final s = old.settings;
+    return GraphEdit(
+      ownerId: old.ownerId,
+      mapId: mapId,
+      maps: [
+        GraphDelta(
+          old,
+          copyMindMap(
+            old,
+            revisionId: _nextId(),
+            updatedAt: _after(now, old.updatedAt),
+            settings: MindMapSettings(
+              layout: s.layout,
+              backgroundArgb: s.backgroundArgb,
+              backgroundPattern: s.backgroundPattern,
+              defaultNode: s.defaultNode,
+              defaultConnection: s.defaultConnection,
+              spacing: s.spacing,
+              lineStyle: lineStyle,
+            ),
+          ),
+        ),
+      ],
+    );
+  });
+
   /// A layout change saves map settings and every changed node in one batch.
   Future<AppResult<GraphEdit>> applyLayout({
     required String mapId,
@@ -78,6 +111,7 @@ final class MapSettingsCommands {
           defaultNode: old.settings.defaultNode,
           defaultConnection: old.settings.defaultConnection,
           spacing: spacing ?? old.settings.spacing,
+          lineStyle: old.settings.lineStyle,
         );
     if (newSettings.layout != layout) throw const _InvalidSettings();
     newSettings.validate();
