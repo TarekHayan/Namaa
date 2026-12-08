@@ -329,9 +329,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get tasksUrgentEmpty => 'No urgent tasks';
 
   @override
-  String get tasksUrgentEmptyBody => 'Nothing urgent is open right now.';
-
-  @override
   String get tasksCompletedEmpty => 'No completed tasks yet';
 
   @override

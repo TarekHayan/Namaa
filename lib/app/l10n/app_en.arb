@@ -120,7 +120,6 @@
   "tasksAllDone": "All of today’s tasks are done",
   "tasksAllDoneBody": "A tidy day. Take a break, or prepare something for tomorrow.",
   "tasksUrgentEmpty": "No urgent tasks",
-  "tasksUrgentEmptyBody": "Nothing urgent is open right now.",
   "tasksCompletedEmpty": "No completed tasks yet",
   "tasksCompletedEmptyBody": "Tasks you complete appear here.",
   "tasksCategoryEmptyToday": "No {category} tasks today",

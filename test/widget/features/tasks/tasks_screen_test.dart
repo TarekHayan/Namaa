@@ -311,7 +311,6 @@ void main() {
 
       await tapVisible(tester, find.byKey(kTasksUrgentFilterKey));
       expect(find.text('No urgent tasks'), findsOneWidget);
-      expect(find.text('Nothing urgent is open right now.'), findsOneWidget);
 
       await tapVisible(tester, find.byKey(kTasksCompletedFilterKey));
       expect(find.text('No completed tasks yet'), findsOneWidget);

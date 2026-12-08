@@ -127,8 +127,6 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get tasksUrgentEmpty => _l10n.tasksUrgentEmpty;
   @override
-  String get tasksUrgentEmptyBody => _l10n.tasksUrgentEmptyBody;
-  @override
   String get tasksCompletedEmpty => _l10n.tasksCompletedEmpty;
   @override
   String get tasksCompletedEmptyBody => _l10n.tasksCompletedEmptyBody;

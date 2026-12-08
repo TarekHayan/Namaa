@@ -358,7 +358,6 @@ class TaskListView extends StatelessWidget {
       TaskListFilter.urgent => AppEmptyCard(
         icon: AppIcons.check,
         title: l10n.tasksUrgentEmpty,
-        body: l10n.tasksUrgentEmptyBody,
       ),
       TaskListFilter.completed => AppEmptyCard(
         icon: AppIcons.check,

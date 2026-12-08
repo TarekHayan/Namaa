@@ -120,7 +120,6 @@
   "tasksAllDone": "أنجزت كل مهام اليوم",
   "tasksAllDoneBody": "يوم مرتب. خذ استراحة، أو جهّز شيئًا للغد.",
   "tasksUrgentEmpty": "لا مهام عاجلة",
-  "tasksUrgentEmptyBody": "لا شيء عاجل مفتوح الآن.",
   "tasksCompletedEmpty": "لا مهام مكتملة بعد",
   "tasksCompletedEmptyBody": "تظهر هنا المهام التي تنجزها.",
   "tasksCategoryEmptyToday": "لا مهام في «{category}» اليوم",

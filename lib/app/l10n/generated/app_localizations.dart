@@ -695,12 +695,6 @@ abstract class FoundationLocalizations {
   /// **'No urgent tasks'**
   String get tasksUrgentEmpty;
 
-  /// No description provided for @tasksUrgentEmptyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing urgent is open right now.'**
-  String get tasksUrgentEmptyBody;
-
   /// No description provided for @tasksCompletedEmpty.
   ///
   /// In en, this message translates to:

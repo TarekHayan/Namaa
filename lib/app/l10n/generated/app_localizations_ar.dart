@@ -326,9 +326,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get tasksUrgentEmpty => 'لا مهام عاجلة';
 
   @override
-  String get tasksUrgentEmptyBody => 'لا شيء عاجل مفتوح الآن.';
-
-  @override
   String get tasksCompletedEmpty => 'لا مهام مكتملة بعد';
 
   @override

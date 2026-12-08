@@ -72,7 +72,6 @@ abstract interface class TasksStrings {
   String get tasksAllDone;
   String get tasksAllDoneBody;
   String get tasksUrgentEmpty;
-  String get tasksUrgentEmptyBody;
   String get tasksCompletedEmpty;
   String get tasksCompletedEmptyBody;
   String tasksCategoryEmptyToday(String category);
