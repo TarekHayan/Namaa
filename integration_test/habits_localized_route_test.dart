@@ -61,9 +61,14 @@ void main() {
         path.dispose();
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
+        tester.view.resetViewInsets();
       });
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 800);
+      // The platform reports the keyboard in real device pixels (about 3x on
+      // an iPhone), which is far taller than this 390x800 logical window. Keep
+      // it out so the sheet is not squeezed to nothing by an impossible inset.
+      tester.view.viewInsets = FakeViewPadding.zero;
       Widget app(Locale locale) => MaterialApp.router(
         locale: locale,
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
