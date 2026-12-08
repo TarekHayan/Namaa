@@ -1669,3 +1669,9 @@ The owner accepts that the Focus end notification can post about 44 s late on An
 - New tests: `domain/map_level_look_test.dart`, `application/map_shape_and_line_style_test.dart`, `widget/.../map_editor_shape_style_test.dart` (undo and redo of each in one session; repository reload for persistence; one queued change per edit; per-map line style).
 - Not done here: the presentation fallbacks `shape ?? roundedRectangle` stay, marked `TODO(T124)`, because the canvas has no level yet. History is editor-local, so it is empty after a restart; only persistence after restart is tested.
 - Command: `flutter test test/unit/features/mind_maps test/widget/features/mind_maps test/architecture` on Windows, 234 tests passed; `flutter analyze` no issues; `dart format lib test` run.
+
+### T112-T113 Mind Maps arrangement spacing (2026-12-08)
+
+- `MapLayoutEngine.place` now follows the approved spacing rules for tree, horizontal, vertical and radial (computed left-to-right and mirrored for Arabic; the gaps scale with the map spacing / 120). Node sizes come from an injectable `MapNodeSizeOf` (default `MapNodeSizing.estimate` in the new pure `domain/map_node_sizing.dart`, built on `MapLevelLook`); the editor still passes no measured size, so T115/T119 should inject the canvas measurement.
+- Tests: `map_layout_test.dart` reference map (6 main ideas, 3-8 children, deeper ideas, 1 detached) for the four layouts in LTR and RTL: no overlap (margin 8), no parent line through an idea (tree and horizontal modelled as elbows through the row/column gap, vertical as its column line, radial straight), spacing numbers, parent centering, side balance, indentation, radial sectors, detached placement.
+- Command: `flutter test test/unit/features/mind_maps test/widget/features/mind_maps test/architecture` on Windows, all passed; `flutter analyze` no issues; `dart format lib test` run.
