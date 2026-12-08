@@ -2,9 +2,7 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
-enum TaskListFilter { today, urgent, all, completed, overdue }
-
-enum TasksViewMode { list, matrix }
+enum TaskListFilter { today, all, completed, overdue }
 
 enum TasksSyncStatus { idle, synchronizing, ready, recoverableFailure }
 
@@ -46,8 +44,13 @@ final class TasksReady extends TasksState {
     required List<Task> visibleTasks,
     required Map<EisenhowerQuadrant, List<Task>> matrix,
     required this.filter,
-    required this.viewMode,
+    required this.today,
+    required this.nowUtc,
     this.selectedCategory,
+    this.overdueCount = 0,
+    this.earlierCount = 0,
+    this.scheduledTodayCount = 0,
+    this.completedTodayCount = 0,
     this.syncStatus = TasksSyncStatus.idle,
     List<TaskConflictView> conflicts = const <TaskConflictView>[],
     List<TaskCompletionAward> taskCompletionAwards =
@@ -70,8 +73,20 @@ final class TasksReady extends TasksState {
   final List<Task> visibleTasks;
   final Map<EisenhowerQuadrant, List<Task>> matrix;
   final TaskListFilter filter;
-  final TasksViewMode viewMode;
+
+  /// The local calendar day and the UTC instant the projection was made for.
+  /// Overdue reasons and day labels read these so they agree with the lists.
+  final DateTime today;
+  final DateTime nowUtc;
   final TaskCategory? selectedCategory;
+
+  /// Counts after the category choice: open tasks whose day or deadline
+  /// passed, open tasks scheduled before [today], and today's tasks (all, and
+  /// the completed ones).
+  final int overdueCount;
+  final int earlierCount;
+  final int scheduledTodayCount;
+  final int completedTodayCount;
   final TasksSyncStatus syncStatus;
   final List<TaskConflictView> conflicts;
   final List<TaskCompletionAward> taskCompletionAwards;
@@ -95,8 +110,13 @@ final class TasksReady extends TasksState {
     List<Task>? visibleTasks,
     Map<EisenhowerQuadrant, List<Task>>? matrix,
     TaskListFilter? filter,
-    TasksViewMode? viewMode,
+    DateTime? today,
+    DateTime? nowUtc,
     Object? selectedCategory = _unchanged,
+    int? overdueCount,
+    int? earlierCount,
+    int? scheduledTodayCount,
+    int? completedTodayCount,
     TasksSyncStatus? syncStatus,
     List<TaskConflictView>? conflicts,
     List<TaskCompletionAward>? taskCompletionAwards,
@@ -106,10 +126,15 @@ final class TasksReady extends TasksState {
     visibleTasks: visibleTasks ?? this.visibleTasks,
     matrix: matrix ?? this.matrix,
     filter: filter ?? this.filter,
-    viewMode: viewMode ?? this.viewMode,
+    today: today ?? this.today,
+    nowUtc: nowUtc ?? this.nowUtc,
     selectedCategory: identical(selectedCategory, _unchanged)
         ? this.selectedCategory
         : selectedCategory as TaskCategory?,
+    overdueCount: overdueCount ?? this.overdueCount,
+    earlierCount: earlierCount ?? this.earlierCount,
+    scheduledTodayCount: scheduledTodayCount ?? this.scheduledTodayCount,
+    completedTodayCount: completedTodayCount ?? this.completedTodayCount,
     syncStatus: syncStatus ?? this.syncStatus,
     conflicts: conflicts ?? this.conflicts,
     taskCompletionAwards: taskCompletionAwards ?? this.taskCompletionAwards,

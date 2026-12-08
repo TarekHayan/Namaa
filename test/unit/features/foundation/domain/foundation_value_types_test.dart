@@ -7,19 +7,13 @@ void main() {
   final now = DateTime.utc(2026, 9, 5, 12);
 
   group('ApplicationPreference validation', () {
-    test('accepts valid locale and appearance values', () {
+    test('accepts a valid locale value', () {
       final locale = ApplicationPreference.create(
         key: FoundationPreferenceKey.locale,
         value: 'ar',
         updatedAt: now,
       );
-      final appearance = ApplicationPreference.create(
-        key: FoundationPreferenceKey.appearance,
-        value: 'system',
-        updatedAt: now,
-      );
       expect(locale.value, 'ar');
-      expect(appearance.value, 'system');
     });
 
     test('rejects a value that is invalid for the preference key', () {
@@ -27,14 +21,6 @@ void main() {
         () => ApplicationPreference.create(
           key: FoundationPreferenceKey.locale,
           value: 'fr',
-          updatedAt: now,
-        ),
-        throwsArgumentError,
-      );
-      expect(
-        () => ApplicationPreference.create(
-          key: FoundationPreferenceKey.appearance,
-          value: 'sepia',
           updatedAt: now,
         ),
         throwsArgumentError,

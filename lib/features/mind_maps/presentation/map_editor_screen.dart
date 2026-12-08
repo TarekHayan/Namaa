@@ -1,46 +1,88 @@
-import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_layout.dart';
+import 'package:namma_project/app/theme/app_map_tokens.dart';
+import 'package:namma_project/app/theme/app_motion.dart';
+import 'package:namma_project/app/theme/app_shape.dart';
+import 'package:namma_project/app/widgets/app_back_link.dart';
+import 'package:namma_project/app/widgets/app_conflicts.dart';
+import 'package:namma_project/app/widgets/app_notice.dart';
+import 'package:namma_project/app/widgets/app_sheet_host.dart';
+import 'package:namma_project/app/widgets/app_toast.dart';
+import 'package:namma_project/core/domain/failures/app_failure.dart';
 
-import '../application/map_queries.dart';
-import '../application/map_repository.dart';
+import '../application/map_placement.dart';
 import '../application/map_sync_service.dart';
-import '../domain/mind_map.dart';
+import '../domain/map_graph_rules.dart';
+import '../domain/map_layout.dart';
 import '../domain/mind_map_node.dart';
-import 'map_canvas.dart';
-import 'map_conflict_view.dart';
+import 'canvas/map_canvas.dart';
+import 'canvas/map_node_metrics.dart';
+import 'canvas/map_node_view.dart';
 import 'map_editor_cubit.dart';
 import 'map_editor_state.dart';
-import 'map_node_details_panel.dart';
-import 'map_node_editor.dart';
-import 'map_settings_panel.dart';
-import 'map_task_picker.dart';
+import 'map_labels.dart';
 import 'mind_maps_strings.dart';
+import 'sheets/map_appearance_sheet.dart';
+import 'sheets/map_idea_sheet.dart';
+import 'widgets/map_arrange_menu.dart';
+import 'widgets/map_editor_parts.dart';
+import 'widgets/map_floating_toolbar.dart';
+import 'widgets/map_quick_add.dart';
+import 'widgets/map_selection_bar.dart';
+import 'widgets/map_sheet.dart';
+import 'widgets/map_top_bar.dart';
+
+export 'canvas/map_canvas.dart'
+    show kMindMapCanvasKey, kMindMapEdgesKey, kMindMapPlaceholderKey;
+export 'sheets/map_appearance_sheet.dart';
+export 'sheets/map_idea_sheet.dart';
+export 'sheets/map_idea_sheet_parts.dart';
+export 'widgets/map_arrange_menu.dart'
+    show kMindMapArrangeMenuKey, kMindMapMenuAppearanceKey;
+export 'widgets/map_editor_parts.dart';
+export 'widgets/map_floating_toolbar.dart';
+export 'widgets/map_quick_add.dart'
+    show
+        kMindMapNodeTitleFieldKey,
+        kMindMapQuickAddSubmitKey,
+        kMindMapQuickAddDockKey,
+        kMindMapQuickAddCardKey;
+export 'widgets/map_selection_bar.dart';
+export 'widgets/map_top_bar.dart';
 
 const Key kMindMapEditorKey = Key('mind_map_editor');
-const Key kMindMapAddNodeKey = Key('mind_map_add_node');
-const Key kMindMapUndoKey = Key('mind_map_undo');
-const Key kMindMapRedoKey = Key('mind_map_redo');
-const Key kMindMapDeleteNodeKey = Key('mind_map_delete_node');
-const Key kMindMapLinkTaskKey = Key('mind_map_link_task');
-const Key kMindMapCompleteTaskKey = Key('mind_map_complete_task');
-const Key kMindMapSettingsKey = Key('mind_map_settings');
-const Key kMindMapApplyLayoutKey = Key('mind_map_apply_layout');
+const Key kMindMapSyncFailedBannerKey = Key('mind_map_sync_failed_banner');
+const Key kMindMapConflictBannerKey = Key('mind_map_conflict_banner');
+const Key kMindMapConflictViewKey = Key('mind_map_conflict_view');
+const Key kMindMapConflictsPageKey = Key('mind_map_conflicts_page');
+const Key kMindMapConflictsBackKey = Key('mind_map_conflicts_back');
+const Key kMindMapIdeaPanelKey = Key('mind_map_idea_panel');
+const Key kMindMapArrangeBarrierKey = Key('mind_map_arrange_barrier');
 
+/// The map editor, full screen: one top bar, the canvas, the phone's
+/// selection bar or the wide screens' floating toolbar, and the sheets. It
+/// reads and changes the map only through [cubit]. [onBack] returns to the
+/// library; [onSubmitMap] saves the map's title and description (the title
+/// opens the map sheet).
 class MapEditorScreen extends StatefulWidget {
   const MapEditorScreen({
     super.key,
     required this.cubit,
     required this.stringsResolver,
     this.onBack,
+    this.onSubmitMap,
     this.ownsCubit = true,
   });
 
   final MapEditorCubit cubit;
   final MindMapsStringsResolver stringsResolver;
   final VoidCallback? onBack;
+  final Future<bool> Function(String title, String description)? onSubmitMap;
   final bool ownsCubit;
 
   @override
@@ -48,173 +90,305 @@ class MapEditorScreen extends StatefulWidget {
 }
 
 class _MapEditorScreenState extends State<MapEditorScreen> {
-  String? _connectingSourceId;
-  bool _selectionVisible = false;
-  bool _showQuickAdd = false;
+  final MapCanvasController _canvas = MapCanvasController();
+  MapQuickAdd? _quick;
+  String? _renamingId;
+  final TextEditingController _renameText = TextEditingController();
+  final FocusNode _renameFocus = FocusNode(debugLabel: 'Mind map rename');
+  String? _renameError;
+  String? _linkSource;
+  String? _highlightLink;
+  String? _highlightNode;
+  Timer? _highlightTimer;
+  bool _arrangeOpen = false;
+  bool _confirmDelete = false;
+  bool _showConflicts = false;
+  bool _syncingVisible = false;
+  Timer? _syncingTimer;
+  bool _panelOpen = false;
+  String? _panelNodeId;
+  int _panelRevision = 0;
+  AppSheetController _panelHandle = AppSheetController();
+  AppFailure? _toastedFailure;
 
-  String _layoutLabel(MapLayout layout, MindMapsStrings strings) =>
-      switch (layout) {
-        MapLayout.radial => strings.layoutRadial,
-        MapLayout.tree => strings.layoutTree,
-        MapLayout.horizontal => strings.layoutHorizontal,
-        MapLayout.vertical => strings.layoutVertical,
-        MapLayout.freeform => strings.layoutFreeform,
-      };
+  MindMapsStrings get _s => widget.stringsResolver(context);
+  MapEditorCubit get _cubit => widget.cubit;
+
+  MapEditorReady? get _ready {
+    final state = _cubit.state;
+    return state is MapEditorReady ? state : null;
+  }
+
+  bool get _rtl => Directionality.of(context) == TextDirection.rtl;
+
+  @override
+  void initState() {
+    super.initState();
+    _renameFocus.addListener(_onRenameFocus);
+  }
 
   @override
   void dispose() {
-    if (widget.ownsCubit) widget.cubit.close();
+    _highlightTimer?.cancel();
+    _syncingTimer?.cancel();
+    _quick?.dispose();
+    _renameText.dispose();
+    _renameFocus.dispose();
+    if (widget.ownsCubit) unawaited(_cubit.close());
     super.dispose();
   }
 
-  Future<void> _add(
-    MapEditorReady state,
-    MindMapsStrings strings, {
-    MindMapNodeKind? kind,
-  }) async {
-    var created = false;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => MapNodeEditor(
-        strings: strings,
-        initialKind: kind,
-        defaultAppearance: state.graph.map.settings.defaultNode,
-        onSave: (draft) async {
-          final index = state.graph.nodes.length - 1;
-          created = await widget.cubit.addNode(
-            kind: draft.kind,
-            title: draft.title,
-            description: draft.description,
-            priority: draft.priority,
-            status: draft.status,
-            appearance: draft.appearance,
-            parentId: kind == MindMapNodeKind.mainIdea || !_selectionVisible
-                ? null
-                : state.selectedId,
-            x: ((index + 1) % 3 - 1) * 190.0,
-            y: (index ~/ 3) * 120.0 + 140,
-          );
-          return created;
-        },
-      ),
-    );
-    if (mounted && created) {
+  MindMapNode? _node(String? id) {
+    final ready = _ready;
+    if (ready == null || id == null) return null;
+    for (final node in ready.graph.nodes) {
+      if (node.id == id && !node.isDeleted) return node;
+    }
+    return null;
+  }
+
+  String get _centralId => _ready!.graph.map.centralNodeId;
+
+  // Selection -----------------------------------------------------------------
+
+  void _select(String? id) {
+    final ready = _ready;
+    if (ready == null) return;
+    final source = _linkSource;
+    if (source != null) {
+      _linkTo(source, id, ready);
+      return;
+    }
+    if (_renamingId != null && _renamingId != id) _stopRename();
+    final quick = _quick;
+    if (quick != null && id != quick.parentId) _closeQuick();
+    if (_panelOpen && id != null && id != _panelNodeId) {
+      if (_panelHandle.isDirty) {
+        _panelHandle.requestClose();
+        return;
+      }
       setState(() {
-        _showQuickAdd = false;
-        _selectionVisible = true;
+        _panelNodeId = id;
+        _panelRevision++;
+        _panelHandle = AppSheetController();
       });
     }
+    setState(() => _confirmDelete = false);
+    _cubit.select(id);
   }
 
-  Future<void> _edit(MindMapNode node, MindMapsStrings strings) async {
-    final ready = widget.cubit.state;
-    final linkedTask = ready is MapEditorReady && node.taskId != null
-        ? ready.linkedTasks[node.taskId]
-        : null;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => MapNodeEditor(
-        strings: strings,
-        node: node,
-        taskPort: widget.cubit.taskPort,
-        ownerId: widget.cubit.ownerId,
-        linkedTask: linkedTask,
-        onDelete: () => _delete(node, strings),
-        onSave: (draft) async {
-          final edited = await widget.cubit.editNode(
-            nodeId: node.id,
-            title: draft.title,
-            description: draft.description,
-            editDescription: true,
-            priority: draft.priority,
-            appearance: draft.appearance,
-            status: node.taskId == null && draft.taskId == null
-                ? draft.status
-                : null,
-          );
-          if (!edited || draft.taskId == node.taskId) return edited;
-          final linked = await widget.cubit.setTaskLink(node.id, draft.taskId);
-          if (!linked) return false;
-          if (node.taskId != null &&
-              draft.taskId == null &&
-              draft.status != node.status) {
-            return widget.cubit.editNode(nodeId: node.id, status: draft.status);
-          }
-          return true;
-        },
-      ),
+  void _linkTo(String source, String? id, MapEditorReady ready) {
+    if (id == null || id == source) return;
+    final rules = MapGraphRules(ready.graph);
+    final existing = rules.sideLink(source, id);
+    if (existing != null) {
+      _flash(link: existing.id, node: id);
+      return;
+    }
+    if (!rules.canSideLink(source, id)) {
+      _flash(node: id);
+      return;
+    }
+    setState(() => _linkSource = null);
+    unawaited(_cubit.setSideLink(source, id, true));
+  }
+
+  /// Shows an existing link, or the idea it joins, for a moment.
+  void _flash({String? link, String? node}) {
+    _highlightTimer?.cancel();
+    setState(() {
+      _highlightLink = link;
+      _highlightNode = node;
+    });
+    _highlightTimer = Timer(AppMotion.coverFade * 4, () {
+      if (mounted) {
+        setState(() {
+          _highlightLink = null;
+          _highlightNode = null;
+        });
+      }
+    });
+  }
+
+  // Adding --------------------------------------------------------------------
+
+  void _startQuick(String parentId) {
+    final parent = _node(parentId);
+    if (parent == null) return;
+    _closeQuick(notify: false);
+    _stopRename();
+    final quick = MapQuickAdd(
+      parentId: parentId,
+      parentTitle: parent.title,
+      underCentral: parentId == _centralId,
+    );
+    setState(() {
+      _quick = quick;
+      _confirmDelete = false;
+      _arrangeOpen = false;
+    });
+    _cubit.select(parentId);
+    final slot = _quickSlot();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // The canvas usually holds the focus (a key opened the field), and
+      // autofocus does not take it away.
+      if (identical(_quick, quick)) quick.focusNode.requestFocus();
+      if (slot != null) _canvas.ensureVisible(Offset(slot.x, slot.y));
+    });
+  }
+
+  void _closeQuick({bool notify = true}) {
+    final quick = _quick;
+    if (quick == null) return;
+    _quick = null;
+    // The field is disposed after the frame that stops drawing it.
+    WidgetsBinding.instance.addPostFrameCallback((_) => quick.dispose());
+    if (notify && mounted) setState(() {});
+  }
+
+  /// The saved position of the next idea of the open quick add.
+  MapPoint? _quickSlot() {
+    final quick = _quick;
+    final ready = _ready;
+    if (quick == null || ready == null) return null;
+    final sizes = _canvas.sizes;
+    final boxes = <String, MapBox>{
+      for (final node in ready.graph.nodes)
+        if (!node.isDeleted && sizes.containsKey(node.id))
+          node.id: MapBox(
+            node.x,
+            node.y,
+            sizes[node.id]!.width,
+            sizes[node.id]!.height,
+          ),
+    };
+    if (!boxes.containsKey(quick.parentId)) return null;
+    final settings = ready.graph.map.settings;
+    final size = placeholderSize(settings.defaultNode.nodeSize);
+    return MapPlacement.childSlot(
+      graph: ready.graph,
+      boxes: boxes,
+      parentId: quick.parentId,
+      layout: settings.layout,
+      spacing: settings.spacing,
+      size: (width: size.width, height: size.height),
+      rtl: _rtl,
     );
   }
 
-  Future<void> _settings(MapEditorReady state, MindMapsStrings strings) =>
-      showDialog<void>(
-        context: context,
-        builder: (_) => MapSettingsPanel(
-          initial: state.graph.map.settings,
-          strings: strings,
-          onSave: (settings) => widget.cubit.saveSettings(
-            settings,
-            rtl: Directionality.of(context) == TextDirection.rtl,
-          ),
-        ),
+  bool _adding = false;
+
+  Future<void> _submitQuick() async {
+    final quick = _quick;
+    // Enter can arrive twice (the key and the keyboard's «done»).
+    if (quick == null || _adding) return;
+    final title = quick.controller.text.trim();
+    if (title.isEmpty) {
+      _closeQuick();
+      return;
+    }
+    final slot = _quickSlot() ?? const MapPoint(0, 0);
+    _adding = true;
+    final added = await _cubit.addNode(
+      kind: quick.kind,
+      title: title,
+      parentId: quick.parentId,
+      x: slot.x,
+      y: slot.y,
+    );
+    _adding = false;
+    if (!mounted || _quick != quick || !added) return;
+    quick.controller.clear();
+    quick.added = true;
+    quick.focusNode.requestFocus();
+    setState(() {});
+  }
+
+  void _addFromSelection() {
+    final ready = _ready;
+    if (ready == null) return;
+    _startQuick(ready.selectedId ?? _centralId);
+  }
+
+  void _addSibling() {
+    final ready = _ready;
+    if (ready == null) return;
+    final selected = ready.selectedId;
+    if (selected == null || selected == _centralId) {
+      _startQuick(_centralId);
+      return;
+    }
+    final parent = MapGraphRules(ready.graph).parentSlot(selected);
+    _startQuick(parent?.parentNodeId ?? _centralId);
+  }
+
+  // Renaming ------------------------------------------------------------------
+
+  void _startRename(String id) {
+    final node = _node(id);
+    if (node == null) return;
+    _closeQuick(notify: false);
+    setState(() {
+      _renamingId = id;
+      _renameError = null;
+      _renameText.text = node.title;
+      _renameText.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: node.title.length,
       );
-
-  Future<bool> _delete(MindMapNode node, MindMapsStrings strings) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(strings.deleteNode),
-        content: Text(strings.deleteNodeConfirmation),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(strings.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(strings.deleteNode),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return false;
-    return widget.cubit.deleteNode(node.id);
+    });
+    _cubit.select(id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _renameFocus.requestFocus();
+    });
   }
 
-  Future<void> _chooseTask(MindMapNode node, MindMapsStrings strings) async {
-    final port = widget.cubit.taskPort;
-    if (port == null) return;
-    final taskId = await showMapTaskPicker(
-      context: context,
-      tasks: port,
-      ownerId: widget.cubit.ownerId,
-      strings: strings,
-    );
-    if (taskId != null && mounted) {
-      await widget.cubit.setTaskLink(node.id, taskId);
+  void _stopRename() {
+    if (_renamingId == null) return;
+    _renamingId = null;
+    _renameError = null;
+    if (mounted) setState(() {});
+  }
+
+  void _onRenameFocus() {}
+
+  Future<void> _submitRename() async {
+    final id = _renamingId;
+    if (id == null) return;
+    final title = _renameText.text.trim();
+    if (title.isEmpty) {
+      setState(() => _renameError = _s.ideaTitleRequired);
+      return;
+    }
+    final node = _node(id);
+    _stopRename();
+    if (node != null && node.title != title) {
+      await _cubit.editNode(nodeId: id, title: title);
     }
   }
 
-  void _selectNode(String id) {
-    final source = _connectingSourceId;
-    if (source != null && source != id) {
-      widget.cubit.setSideLink(source, id, true);
-      setState(() => _connectingSourceId = null);
-    } else {
-      widget.cubit.select(id);
-      setState(() => _selectionVisible = true);
-    }
-  }
+  // Idea actions ----------------------------------------------------------------
 
-  void _cycleStatus(MindMapNode node, MapEditorReady ready) {
-    if (ready.busy) return;
+  Future<void> _statusTap(MindMapNode node) async {
+    final ready = _ready;
+    if (ready == null || ready.busy) return;
+    final toast = AppToast.of(context);
+    final strings = _s;
     if (node.taskId != null) {
       final linked = ready.linkedTasks[node.taskId];
-      if (linked?.available != true) return;
-      if (linked!.completed) {
-        widget.cubit.reopenLinkedTask(linked.id);
-      } else {
-        widget.cubit.completeLinkedTask(linked.id);
+      if (linked == null || !linked.available) return;
+      if (linked.completed) {
+        await _cubit.reopenLinkedTask(linked.id);
+        return;
+      }
+      final done = await _cubit.completeLinkedTask(linked.id);
+      if (done) {
+        toast.show(
+          strings.taskCompleted(linked.title ?? node.title),
+          actionLabel: strings.undo,
+          duration: AppMotion.undoToast,
+          onAction: () => unawaited(_cubit.reopenLinkedTask(linked.id)),
+        );
       }
       return;
     }
@@ -223,481 +397,487 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
       MindMapNodeStatus.inProgress => MindMapNodeStatus.completed,
       MindMapNodeStatus.completed => MindMapNodeStatus.notStarted,
     };
-    widget.cubit.editNode(nodeId: node.id, status: next);
+    await _cubit.editNode(nodeId: node.id, status: next);
   }
 
-  void _openDetails(MindMapsStrings strings) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 560),
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (_) => SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.76,
-        child: MapNodeDetailsPanel(
-          cubit: widget.cubit,
-          strings: strings,
-          onEdit: (node) => _edit(node, strings),
-          onDelete: (node) => _delete(node, strings),
-          onChooseTask: (node) => _chooseTask(node, strings),
-        ),
+  Future<void> _nudge(String id, double dx, double dy) async {
+    final node = _node(id);
+    if (node == null) return;
+    await _cubit.editNode(nodeId: id, x: node.x + dx, y: node.y + dy);
+  }
+
+  void _enterLink(String sourceId) {
+    _closeQuick(notify: false);
+    _stopRename();
+    setState(() {
+      _linkSource = sourceId;
+      _confirmDelete = false;
+    });
+    _cubit.select(sourceId);
+  }
+
+  Future<void> _deleteSelected() async {
+    final id = _ready?.selectedId;
+    setState(() => _confirmDelete = false);
+    if (id == null || id == _centralId) return;
+    await _cubit.deleteNode(id);
+  }
+
+  void _onAction(MapIdeaAction action) {
+    switch (action) {
+      case MapIdeaAction.addSibling:
+        _addSibling();
+      case MapIdeaAction.delete:
+        setState(() => _confirmDelete = true);
+    }
+  }
+
+  void _onCommand(MapKeyCommand command) {
+    final ready = _ready;
+    if (ready == null) return;
+    final selected = ready.selectedId;
+    switch (command) {
+      case MapKeyCommand.addChild:
+        _addFromSelection();
+      case MapKeyCommand.addSibling:
+        _addSibling();
+      case MapKeyCommand.rename:
+        if (selected != null) _startRename(selected);
+      case MapKeyCommand.openSheet:
+        if (selected != null) unawaited(_openSheet(selected));
+      case MapKeyCommand.delete:
+        if (selected != null && selected != _centralId) {
+          setState(() => _confirmDelete = true);
+        }
+      case MapKeyCommand.undo:
+        unawaited(_cubit.undo());
+      case MapKeyCommand.redo:
+        unawaited(_cubit.redo());
+      case MapKeyCommand.escape:
+        _escape();
+    }
+  }
+
+  void _escape() {
+    if (_quick != null) {
+      _closeQuick();
+    } else if (_renamingId != null) {
+      _stopRename();
+    } else if (_linkSource != null) {
+      setState(() => _linkSource = null);
+    } else if (_arrangeOpen) {
+      setState(() => _arrangeOpen = false);
+    } else if (_confirmDelete) {
+      setState(() => _confirmDelete = false);
+    } else {
+      _cubit.select(null);
+    }
+  }
+
+  // Sheets ----------------------------------------------------------------------
+
+  Future<void> _openSheet(String id) async {
+    if (_node(id) == null) return;
+    _closeQuick(notify: false);
+    _stopRename();
+    final width = MediaQuery.sizeOf(context).width;
+    if (width >= AppLayout.sideBarBreakpoint) {
+      if (_panelOpen && _panelHandle.isDirty) {
+        _panelHandle.requestClose();
+        return;
+      }
+      setState(() {
+        _panelOpen = true;
+        _panelNodeId = id;
+        _panelRevision++;
+        _panelHandle = AppSheetController();
+      });
+      return;
+    }
+    final strings = _s;
+    await showAppSheetHost(
+      context,
+      (placement, close) => MapIdeaSheet(
+        cubit: _cubit,
+        strings: strings,
+        nodeId: id,
+        placement: placement,
+        onClose: close,
+        onAddLink: (source) =>
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _enterLink(source);
+            }),
       ),
     );
   }
+
+  void _closePanel() {
+    if (!mounted) return;
+    setState(() => _panelOpen = false);
+  }
+
+  Future<void> _openAppearance() async {
+    final ready = _ready;
+    if (ready == null) return;
+    setState(() => _arrangeOpen = false);
+    final strings = _s;
+    final rtl = _rtl;
+    await showAppSheetHost(
+      context,
+      (placement, close) => MapAppearanceSheet(
+        strings: strings,
+        settings: ready.graph.map.settings,
+        placement: placement,
+        onClose: close,
+        onSave: (settings) => _cubit.saveSettings(settings, rtl: rtl),
+      ),
+    );
+  }
+
+  Future<void> _openMapSheet() async {
+    final submit = widget.onSubmitMap;
+    final ready = _ready;
+    if (submit == null || ready == null) return;
+    final strings = _s;
+    await showAppSheetHost(
+      context,
+      (placement, close) => MapSheet(
+        strings: strings,
+        placement: placement,
+        onClose: close,
+        initialTitle: ready.graph.map.title,
+        initialDescription: ready.graph.map.description,
+        onSubmit: submit,
+      ),
+    );
+  }
+
+  // State reactions ---------------------------------------------------------------
+
+  void _onState(BuildContext context, MapEditorState state) {
+    if (state is! MapEditorReady) return;
+    final failure = state.failure;
+    if (failure != null && !identical(failure, _toastedFailure)) {
+      _toastedFailure = failure;
+      AppToast.of(context).show(_s.saveFailed, icon: AppIcons.alert);
+    }
+    if (state.syncStatus == MapSyncStatus.synchronizing) {
+      _syncingTimer ??= Timer(AppMotion.syncNoteDelay, () {
+        if (mounted) setState(() => _syncingVisible = true);
+      });
+    } else {
+      _syncingTimer?.cancel();
+      _syncingTimer = null;
+      if (_syncingVisible) setState(() => _syncingVisible = false);
+    }
+  }
+
+  Future<bool> _onBack() async {
+    if (ModalRoute.of(context)?.isCurrent == false) return false;
+    if (_showConflicts) {
+      setState(() => _showConflicts = false);
+      return true;
+    }
+    if (_quick != null ||
+        _renamingId != null ||
+        _linkSource != null ||
+        _arrangeOpen ||
+        _confirmDelete) {
+      _escape();
+      return true;
+    }
+    if (_panelOpen) {
+      _panelHandle.requestClose();
+      return true;
+    }
+    return false;
+  }
+
+  // Building ----------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
-    final strings = widget.stringsResolver(context);
-    final colors = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.dark
-        : AppColors.light;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-
-    return BlocBuilder<MapEditorCubit, MapEditorState>(
-      bloc: widget.cubit,
+    final page = BlocConsumer<MapEditorCubit, MapEditorState>(
+      bloc: _cubit,
+      listener: _onState,
       builder: (context, state) {
-        if (state is MapEditorLoading) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
-        if (state is MapEditorUnavailable) {
-          return Scaffold(
-            appBar: AppBar(title: Text(strings.title)),
-            body: Center(
-              child: Text(
-                state.failure == null ? strings.notFound : strings.loadFailure,
-              ),
-            ),
-          );
-        }
-
-        final ready = state as MapEditorReady;
-        final graph = ready.graph;
-        final view = MapQueries.graph(graph);
-        final selected = view.nodes.firstWhere(
-          (node) => node.id == ready.selectedId,
-          orElse: () => view.nodes.first,
-        );
-
-        return Scaffold(
-          key: kMindMapEditorKey,
-          backgroundColor: colors.background,
-          body: LayoutBuilder(
-            builder: (context, constraints) {
-              final canvasHeight = math.max(constraints.maxHeight, 440.0);
-              final isCompact = constraints.maxWidth < 560;
-
-              return Stack(
-                children: [
-                  // A dedicated canvas viewport; details open separately.
-                  Positioned.fill(
-                    child: MapCanvas(
-                      graph: graph,
-                      selectedId: _selectionVisible ? selected.id : '',
-                      height: canvasHeight,
-                      onSelect: _selectNode,
-                      onStatusTap: (node) => _cycleStatus(node, ready),
-                      strings: strings,
-                      linkedTasks: ready.linkedTasks,
-                      controlsBottom: isCompact ? 146 : 16,
-                      onMove: (nodeId, x, y) =>
-                          widget.cubit.editNode(nodeId: nodeId, x: x, y: y),
-                    ),
-                  ),
-
-                  // 2. PINNED Top Floating Header Bar (Prototype styling)
-                  PositionedDirectional(
-                    top: MediaQuery.paddingOf(context).top + 10,
-                    start: 12,
-                    end: 12,
-                    child: _buildTopFloatingHeader(
-                      context: context,
-                      ready: ready,
-                      graph: graph,
-                      strings: strings,
-                      colors: colors,
-                      isRtl: isRtl,
-                      isCompact: isCompact,
-                    ),
-                  ),
-
-                  // 3. Status banners (if any)
-                  if (ready.failure != null ||
-                      ready.conflicts.isNotEmpty ||
-                      ready.syncStatus == MapSyncStatus.synchronizing ||
-                      ready.syncStatus == MapSyncStatus.failed ||
-                      _connectingSourceId != null)
-                    PositionedDirectional(
-                      top:
-                          MediaQuery.paddingOf(context).top +
-                          (isCompact ? 96 : 76),
-                      start: 16,
-                      end: 16,
-                      child: _buildStatusBanner(
-                        context: context,
-                        ready: ready,
-                        strings: strings,
-                        colors: colors,
-                      ),
-                    ),
-
-                  // 4. Floating Quick Action Button (+ FAB at bottom start)
-                  PositionedDirectional(
-                    bottom: 16,
-                    start: 16,
-                    child: Material(
-                      color: colors.primary,
-                      elevation: 8,
-                      shadowColor: colors.primary.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(18),
-                      child: InkWell(
-                        key: kMindMapAddNodeKey,
-                        borderRadius: BorderRadius.circular(18),
-                        onTap: ready.busy
-                            ? null
-                            : () => setState(
-                                () => _showQuickAdd = !_showQuickAdd,
-                              ),
-                        child: const SizedBox(
-                          width: 52,
-                          height: 52,
-                          child: Icon(
-                            Icons.add_rounded,
-                            size: 32,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (_showQuickAdd)
-                    PositionedDirectional(
-                      bottom: 76,
-                      start: 16,
-                      child: _buildQuickAddMenu(ready, strings, colors),
-                    ),
-
-                  // 5. Floating Center Capsule (Helper text or Selected node actions)
-                  if (isCompact && !_showQuickAdd)
-                    Positioned(
-                      bottom: 76,
-                      left: 8,
-                      right: 8,
-                      child: Center(
-                        child: _buildCenterFloatingCapsule(
-                          ready: ready,
-                          selected: selected,
-                          strings: strings,
-                          colors: colors,
-                          isRtl: isRtl,
-                          isCompact: isCompact,
-                        ),
-                      ),
-                    )
-                  else if (!_showQuickAdd)
-                    Positioned(
-                      bottom: constraints.maxWidth < 1100 ? 76 : 16,
-                      left: 80,
-                      right: 180,
-                      child: Center(
-                        child: _buildCenterFloatingCapsule(
-                          ready: ready,
-                          selected: selected,
-                          strings: strings,
-                          colors: colors,
-                          isRtl: isRtl,
-                          isCompact: isCompact,
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
+        final strings = _s;
+        final colors = AppColors.of(context);
+        return switch (state) {
+          MapEditorLoading() => _plain(
+            colors,
+            strings,
+            MapEditorSkeleton(label: strings.loading),
           ),
-        );
+          MapEditorUnavailable() => _plain(
+            colors,
+            strings,
+            MapEditorGone(strings: strings, onBack: _back),
+          ),
+          MapEditorReady() =>
+            _showConflicts
+                ? _conflicts(state, strings)
+                : _editor(context, state, strings, colors),
+        };
       },
     );
+    if (Router.maybeOf(context) == null) return page;
+    return BackButtonListener(onBackButtonPressed: _onBack, child: page);
   }
 
-  Widget _buildTopFloatingHeader({
-    required BuildContext context,
-    required MapEditorReady ready,
-    required MapGraph graph,
-    required MindMapsStrings strings,
-    required AppColors colors,
-    required bool isRtl,
-    required bool isCompact,
-  }) {
-    final progressText =
-        '${strings.completedCount}: '
-        '${ready.summary.completedCount}/${ready.summary.nodeCount} '
-        '(${ready.summary.progressPercent}%)';
-    final chromeBorder = colors.textMuted.withValues(alpha: 0.28);
+  void _back() => widget.onBack?.call();
 
-    return Material(
-      key: const Key('mind_map_top_bar'),
-      color: colors.navigationBackground,
-      elevation: 8,
-      shadowColor: Colors.black.withValues(alpha: 0.16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: chromeBorder),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+  Widget _plain(AppColors colors, MindMapsStrings strings, Widget body) =>
+      Scaffold(
+        key: kMindMapEditorKey,
+        backgroundColor: colors.background,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: AppBackLink(label: strings.allMaps, onTap: _back),
+              ),
+              Expanded(child: body),
+            ],
+          ),
+        ),
+      );
+
+  Widget _conflicts(MapEditorReady state, MindMapsStrings strings) =>
+      AppConflictsPage(
+        pageKey: kMindMapConflictsPageKey,
+        backKey: kMindMapConflictsBackKey,
+        title: strings.conflictsTitle,
+        backLabel: strings.conflictsBackEditor,
+        footer: strings.conflictsFooter,
+        onBack: () => setState(() => _showConflicts = false),
+        entries: [
+          for (final conflict in state.conflicts)
+            AppConflictEntryCard(
+              titleKey: ValueKey<String>('map-conflict-${conflict.id}'),
+              title: state.graph.map.title,
+              active: AppConflictVersionCard(
+                label: strings.conflictActive,
+                activeVersion: true,
+                child: Text(conflict.activeLabel),
+              ),
+              saved: AppConflictVersionCard(
+                label: strings.conflictSaved,
+                activeVersion: false,
+                child: Text(conflict.retainedLabel),
+              ),
+            ),
+        ],
+      );
+
+  Widget _editor(
+    BuildContext context,
+    MapEditorReady state,
+    MindMapsStrings strings,
+    AppColors colors,
+  ) {
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= AppLayout.wideBreakpoint;
+    final panelMode = width >= AppLayout.sideBarBreakpoint;
+    final graph = state.graph;
+    final settings = graph.map.settings;
+    final selected = state.selectedId;
+    final central = selected != null && selected == graph.map.centralNodeId;
+    final addLabel = selected == null || central
+        ? strings.addMainIdea
+        : strings.addBranch;
+    final summary = state.summary;
+    final quick = _quick;
+    final slot = quick == null ? null : _quickSlot();
+    final renaming = _renamingId == null
+        ? null
+        : MapNodeRename(
+            controller: _renameText,
+            focusNode: _renameFocus,
+            onSubmit: _submitRename,
+            onCancel: _stopRename,
+            label: strings.renameLabel,
+            error: _renameError,
+          );
+    final banners = <Widget>[
+      if (state.conflicts.isNotEmpty)
+        KeyedSubtree(
+          key: kMindMapConflictBannerKey,
+          child: AppBanner(
+            message: strings.editorConflictNotice,
+            icon: AppIcons.alert,
+            actionLabel: strings.conflictView,
+            actionKey: kMindMapConflictViewKey,
+            onAction: () => setState(() => _showConflicts = true),
+          ),
+        ),
+      if (state.syncStatus == MapSyncStatus.failed)
+        KeyedSubtree(
+          key: kMindMapSyncFailedBannerKey,
+          child: AppBanner(message: strings.syncFailed, icon: AppIcons.offline),
+        ),
+    ];
+    final linkSource = _node(_linkSource);
+
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MapTopBar(
+          strings: strings,
+          wide: wide,
+          title: graph.map.title,
+          progressText: strings.progressLine(
+            summary.completedCount,
+            summary.nodeCount,
+            summary.progressPercent,
+          ),
+          progress: summary.progressPercent / 100,
+          syncing: _syncingVisible,
+          canUndo: state.canUndo,
+          canRedo: state.canRedo,
+          arrangeName: strings.layoutName(settings.layout),
+          arrangeOpen: _arrangeOpen,
+          onBack: _back,
+          onTitle: _openMapSheet,
+          onUndo: state.canUndo && !state.busy
+              ? () => unawaited(_cubit.undo())
+              : null,
+          onRedo: state.canRedo && !state.busy
+              ? () => unawaited(_cubit.redo())
+              : null,
+          onArrange: () => setState(() => _arrangeOpen = !_arrangeOpen),
+          onAppearance: _openAppearance,
+        ),
+        for (final banner in banners)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s3,
+              AppSpacing.s2,
+              AppSpacing.s3,
+              0,
+            ),
+            child: banner,
+          ),
+        Expanded(
+          child: MapCanvas(
+            controller: _canvas,
+            graph: graph,
+            strings: strings,
+            selectedId: selected,
+            linkedTasks: state.linkedTasks,
+            highlightedLink: _highlightLink,
+            highlightedNode: _highlightNode,
+            rename: renaming,
+            renamingId: _renamingId,
+            placeholder: quick == null || slot == null
+                ? null
+                : (parentId: quick.parentId, position: Offset(slot.x, slot.y)),
+            onSelect: _select,
+            onMove: (id, x, y) => _cubit.editNode(nodeId: id, x: x, y: y),
+            onReparent: (id, parentId) =>
+                unawaited(_cubit.setParent(id, parentId)),
+            onStatusTap: (node) => unawaited(_statusTap(node)),
+            onRename: _startRename,
+            onCommand: _onCommand,
+            onNudge: (id, dx, dy) => unawaited(_nudge(id, dx, dy)),
+            overlayBuilder: (context, geometry) => _overlay(
+              context,
+              geometry,
+              state,
+              strings,
+              wide: wide,
+              panel: panelMode && _panelOpen,
+              addLabel: addLabel,
+              central: central,
+              slot: slot,
+              linkTitle: linkSource?.title,
+            ),
+          ),
+        ),
+        if (!wide && quick != null)
+          MapQuickAddDock(
+            strings: strings,
+            quick: quick,
+            onKind: (kind) => setState(() => quick.kind = kind),
+            onSubmit: () => unawaited(_submitQuick()),
+            onClose: _closeQuick,
+          )
+        else if (!wide)
+          MapSelectionBar(
+            strings: strings,
+            hasSelection: selected != null,
+            central: central,
+            addLabel: addLabel,
+            confirmingDelete: _confirmDelete,
+            onAdd: _addFromSelection,
+            onEdit: () => unawaited(_openSheet(selected!)),
+            onLink: () => _enterLink(selected!),
+            onAction: _onAction,
+            onConfirmDelete: () => unawaited(_deleteSelected()),
+            onCancelDelete: () => setState(() => _confirmDelete = false),
+          ),
+      ],
+    );
+    final menuTop = wide ? AppMapSizes.topBarWide : AppMapSizes.topBarPhone;
+    return Scaffold(
+      key: kMindMapEditorKey,
+      backgroundColor: colors.background,
+      body: SafeArea(
+        bottom: false,
+        child: Stack(
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Back Button
-                InkWell(
-                  onTap:
-                      widget.onBack ?? () => Navigator.of(context).maybePop(),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isCompact ? 8 : 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.surfaceSecondary,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isRtl
-                              ? Icons.arrow_forward_rounded
-                              : Icons.arrow_back_rounded,
-                          size: 15,
-                          color: colors.textPrimary,
-                        ),
-                        if (!isCompact) ...[
-                          const SizedBox(width: 4),
-                          Text(
-                            isRtl ? 'الخرائط' : 'Maps',
-                            style: TextStyle(
-                              color: colors.textPrimary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-
-                // Map Icon
-                if (!isCompact) ...[
+                Expanded(child: column),
+                if (panelMode && _panelOpen && _panelNodeId != null)
                   Container(
-                    width: 30,
-                    height: 30,
+                    key: kMindMapIdeaPanelKey,
+                    width: AppLayout.sidePanelWidth,
                     decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.hub_rounded,
-                      color: colors.primary,
-                      size: 17,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                ],
-
-                // Title (Expanded to prevent overflow)
-                Expanded(
-                  child: Text(
-                    graph.map.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                    ).copyWith(color: colors.textPrimary),
-                  ),
-                ),
-
-                if (!isCompact) ...[
-                  const SizedBox(width: 8),
-                  // Progress Pill
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: colors.primary.withValues(alpha: 0.3),
+                      color: colors.surface,
+                      border: BorderDirectional(
+                        start: BorderSide(color: colors.border),
                       ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.check_circle_outline_rounded,
-                          size: 14,
-                          color: colors.primary,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          progressText,
-                          style: TextStyle(
-                            color: colors.primary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
+                    child: MapIdeaSheet(
+                      key: ValueKey<String>('$_panelRevision-$_panelNodeId'),
+                      cubit: _cubit,
+                      strings: strings,
+                      nodeId: _panelNodeId!,
+                      placement: AppSheetPlacement.panel,
+                      handle: _panelHandle,
+                      onClose: _closePanel,
+                      onAddLink: (source) {
+                        _closePanel();
+                        _enterLink(source);
+                      },
                     ),
                   ),
-                ],
-
-                const SizedBox(width: 4),
-
-                // Undo
-                IconButton(
-                  key: kMindMapUndoKey,
-                  tooltip: strings.undo,
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
-                  onPressed: ready.canUndo && !ready.busy
-                      ? widget.cubit.undo
-                      : null,
-                  icon: const Icon(Icons.undo_rounded, size: 18),
-                ),
-
-                // Redo
-                IconButton(
-                  key: kMindMapRedoKey,
-                  tooltip: strings.redo,
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
-                  onPressed: ready.canRedo && !ready.busy
-                      ? widget.cubit.redo
-                      : null,
-                  icon: const Icon(Icons.redo_rounded, size: 18),
-                ),
-
-                Container(
-                  width: 1,
-                  height: 18,
-                  color: chromeBorder,
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                ),
-
-                // Layout
-                PopupMenuButton<MapLayout>(
-                  key: kMindMapApplyLayoutKey,
-                  tooltip: strings.applyLayout,
-                  enabled: !ready.busy,
-                  onSelected: (layout) =>
-                      widget.cubit.applyLayout(layout, rtl: isRtl),
-                  itemBuilder: (_) => [
-                    for (final layout in MapLayout.values)
-                      PopupMenuItem(
-                        value: layout,
-                        child: Text(_layoutLabel(layout, strings)),
-                      ),
-                  ],
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isCompact ? 6 : 8,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.auto_awesome_rounded,
-                          color: colors.primary,
-                          size: 14,
-                        ),
-                        if (!isCompact) ...[
-                          const SizedBox(width: 4),
-                          Text(
-                            isRtl ? 'تخطيط' : 'Layout',
-                            style: TextStyle(
-                              color: colors.primary,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Settings
-                IconButton(
-                  key: kMindMapSettingsKey,
-                  tooltip: strings.settings,
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
-                  onPressed: ready.busy
-                      ? null
-                      : () => _settings(ready, strings),
-                  icon: const Icon(Icons.tune_rounded, size: 18),
-                ),
               ],
             ),
-            if (isCompact) ...[
-              const SizedBox(height: 4),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 3,
+            if (_arrangeOpen) ...[
+              Positioned.fill(
+                child: GestureDetector(
+                  key: kMindMapArrangeBarrierKey,
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _arrangeOpen = false),
                 ),
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: colors.primary.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.check_circle_outline_rounded,
-                      size: 13,
-                      color: colors.primary,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      progressText,
-                      style: TextStyle(
-                        color: colors.primary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
+              ),
+              PositionedDirectional(
+                top: menuTop - AppSpacing.s1,
+                end: wide ? AppMapSizes.arrangeMenuEnd : AppSpacing.s2,
+                child: MapArrangeMenu(
+                  strings: strings,
+                  current: settings.layout,
+                  phone: !wide,
+                  onSelect: (layout) {
+                    setState(() => _arrangeOpen = false);
+                    unawaited(_cubit.applyLayout(layout, rtl: _rtl));
+                  },
+                  onAppearance: _openAppearance,
                 ),
               ),
             ],
@@ -707,344 +887,99 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     );
   }
 
-  Widget _buildCenterFloatingCapsule({
-    required MapEditorReady ready,
-    required MindMapNode selected,
-    required MindMapsStrings strings,
-    required AppColors colors,
-    required bool isRtl,
-    required bool isCompact,
+  Widget _overlay(
+    BuildContext context,
+    MapCanvasGeometry geometry,
+    MapEditorReady state,
+    MindMapsStrings strings, {
+    required bool wide,
+    required bool panel,
+    required String addLabel,
+    required bool central,
+    required MapPoint? slot,
+    required String? linkTitle,
   }) {
-    final isSelected =
-        _selectionVisible &&
-        ready.graph.nodes.any((n) => n.id == ready.selectedId);
-    final chromeBorder = colors.textMuted.withValues(alpha: 0.28);
-
-    if (!isSelected) {
-      return Material(
-        color: colors.navigationBackground,
-        elevation: 6,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: chromeBorder),
-        ),
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: isCompact ? 10 : 16,
-            vertical: 8,
+    final selected = state.selectedId;
+    final anchor = selected == null ? null : geometry.rectOf(selected);
+    final quick = _quick;
+    final onlyCentral =
+        state.graph.nodes.where((node) => !node.isDeleted).length == 1;
+    final centralRect = geometry.rectOf(state.graph.map.centralNodeId);
+    final showToolbar =
+        wide &&
+        anchor != null &&
+        quick == null &&
+        _renamingId == null &&
+        _linkSource == null &&
+        !panel;
+    return Stack(
+      children: [
+        if (linkTitle != null)
+          Positioned(
+            top: AppSpacing.s3,
+            left: AppSpacing.s3,
+            right: AppSpacing.s3,
+            child: MapLinkHint(
+              strings: strings,
+              title: linkTitle,
+              onCancel: () => setState(() => _linkSource = null),
+            ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.auto_awesome_rounded, size: 14, color: colors.primary),
-              const SizedBox(width: 6),
-              Text(
-                isRtl
-                    ? (isCompact
-                          ? 'حدد عقدة للبدء أو اضغط +'
-                          : 'حدد عقدة للبدء أو اضغط على + لإضافة عقدة')
-                    : (isCompact
-                          ? 'Select node or tap +'
-                          : 'Select a node to edit or tap + to add'),
-                style: TextStyle(
-                  color: colors.textSecondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
+        if (onlyCentral && centralRect != null && quick == null)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: centralRect.bottom + AppSpacing.s4,
+            child: Center(
+              child: MapCentralHint(
+                text: wide
+                    ? strings.centralHintDesktop
+                    : strings.centralHintPhone,
               ),
-            ],
+            ),
           ),
-        ),
-      );
-    }
-
-    final actions = <Widget>[
-      FilledButton.icon(
-        onPressed: ready.busy
-            ? null
-            : () => _add(ready, strings, kind: MindMapNodeKind.branch),
-        icon: const Icon(Icons.add_rounded, size: 19),
-        label: Text(isRtl ? 'فرع جديد' : 'New branch'),
-        style: FilledButton.styleFrom(
-          backgroundColor: colors.primary,
-          foregroundColor: const Color(0xFF062016),
-          minimumSize: const Size(0, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+        if (showToolbar) ...[
+          MapFloatingToolbar(
+            strings: strings,
+            anchor: anchor,
+            addLabel: addLabel,
+            central: central,
+            confirmingDelete: _confirmDelete,
+            onAdd: _addFromSelection,
+            onEdit: () => unawaited(_openSheet(selected!)),
+            onLink: () => _enterLink(selected!),
+            onAction: _onAction,
+            onConfirmDelete: () => unawaited(_deleteSelected()),
+            onCancelDelete: () => setState(() => _confirmDelete = false),
           ),
-        ),
-      ),
-      OutlinedButton.icon(
-        onPressed: () => _edit(selected, strings),
-        icon: Icon(Icons.edit_outlined, size: 18, color: colors.primary),
-        label: Text(strings.editNode),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: colors.textPrimary,
-          side: BorderSide(color: chromeBorder),
-          minimumSize: const Size(0, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      ),
-      OutlinedButton.icon(
-        onPressed: ready.busy
-            ? null
-            : () => setState(
-                () => _connectingSourceId = _connectingSourceId == selected.id
-                    ? null
-                    : selected.id,
-              ),
-        icon: Icon(
-          Icons.account_tree_outlined,
-          size: 18,
-          color: colors.primary,
-        ),
-        label: Text(strings.connect),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: colors.textPrimary,
-          side: BorderSide(color: chromeBorder),
-          minimumSize: const Size(0, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      ),
-      PopupMenuButton<String>(
-        tooltip: strings.nodeStatus,
-        icon: Icon(
-          Icons.more_horiz_rounded,
-          size: 24,
-          color: colors.textPrimary,
-        ),
-        onSelected: (value) {
-          if (value == 'delete') {
-            _delete(selected, strings);
-          } else {
-            _openDetails(strings);
-          }
-        },
-        itemBuilder: (_) => [
-          PopupMenuItem(value: 'details', child: Text(strings.nodeStatus)),
-          if (selected.kind != MindMapNodeKind.central)
-            PopupMenuItem(value: 'delete', child: Text(strings.deleteNode)),
+          if (!_confirmDelete)
+            MapAddHandle(
+              anchor: anchor,
+              label: addLabel,
+              onTap: _addFromSelection,
+            ),
         ],
-      ),
-      IconButton(
-        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-        icon: Icon(Icons.close_rounded, size: 22, color: colors.textMuted),
-        tooltip: isRtl ? 'إلغاء التحديد' : 'Deselect',
-        onPressed: () => setState(() {
-          _selectionVisible = false;
-          _connectingSourceId = null;
-        }),
-      ),
-    ];
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 700),
-      child: Material(
-        key: const Key('mind_map_selection_bar'),
-        color: colors.navigationBackground,
-        elevation: 8,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: colors.primary.withValues(alpha: 0.4)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: actions,
+        if (wide && quick != null && slot != null)
+          MapQuickAddCard(
+            strings: strings,
+            quick: quick,
+            anchor: geometry.viewportOf(Offset(slot.x, slot.y)),
+            onKind: (kind) => setState(() => quick.kind = kind),
+            onSubmit: () => unawaited(_submitQuick()),
+            onClose: _closeQuick,
+          ),
+        PositionedDirectional(
+          bottom: AppSpacing.s3,
+          end: AppSpacing.s3,
+          child: MapViewControls(
+            strings: strings,
+            wide: wide,
+            onZoomIn: _canvas.zoomIn,
+            onZoomOut: _canvas.zoomOut,
+            onFit: _canvas.fit,
           ),
         ),
-      ),
+      ],
     );
   }
-
-  Widget _buildStatusBanner({
-    required BuildContext context,
-    required MapEditorReady ready,
-    required MindMapsStrings strings,
-    required AppColors colors,
-  }) {
-    final theme = Theme.of(context);
-    if (_connectingSourceId != null) {
-      return Material(
-        color: colors.info,
-        borderRadius: BorderRadius.circular(14),
-        elevation: 6,
-        child: ListTile(
-          dense: true,
-          title: Text(
-            strings.connect,
-            style: const TextStyle(color: Colors.white),
-          ),
-          subtitle: Text(
-            strings.sideLink,
-            style: const TextStyle(color: Colors.white70),
-          ),
-          trailing: IconButton(
-            onPressed: () => setState(() => _connectingSourceId = null),
-            icon: const Icon(Icons.close_rounded, color: Colors.white),
-          ),
-        ),
-      );
-    }
-    if (ready.failure != null) {
-      return Material(
-        color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(14),
-        elevation: 6,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
-              Icon(
-                Icons.error_outline_rounded,
-                color: theme.colorScheme.onErrorContainer,
-                size: 20,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  ready.failure!.messageKey == 'mind_maps.error.task_link' ||
-                          ready.failure!.messageKey.startsWith('tasks.')
-                      ? strings.taskLinkFailure
-                      : ready.failure!.category.name == 'validation'
-                      ? strings.graphError
-                      : strings.saveFailure,
-                  style: TextStyle(
-                    color: theme.colorScheme.onErrorContainer,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-              IconButton(
-                onPressed: widget.cubit.clearFailure,
-                icon: Icon(
-                  Icons.close_rounded,
-                  color: theme.colorScheme.onErrorContainer,
-                  size: 16,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    if (ready.conflicts.isNotEmpty) {
-      return Material(
-        color: colors.warning.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(14),
-        elevation: 6,
-        child: ListTile(
-          dense: true,
-          leading: Icon(Icons.rule, color: colors.warning),
-          title: Text(
-            '${strings.conflicts} (${ready.conflicts.length})',
-            style: TextStyle(color: colors.warning, fontSize: 12),
-          ),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => MapConflictViewPanel(
-                conflicts: ready.conflicts,
-                strings: strings,
-                ownerId: widget.cubit.ownerId,
-                session: widget.cubit.session,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-    if (ready.syncStatus == MapSyncStatus.synchronizing) {
-      return Material(
-        color: colors.surface.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(14),
-        elevation: 4,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
-              const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-              const SizedBox(width: 8),
-              Text(strings.syncing, style: const TextStyle(fontSize: 12)),
-            ],
-          ),
-        ),
-      );
-    }
-    return const SizedBox.shrink();
-  }
-
-  Widget _buildQuickAddMenu(
-    MapEditorReady ready,
-    MindMapsStrings strings,
-    AppColors colors,
-  ) => Material(
-    color: colors.navigationBackground,
-    elevation: 12,
-    borderRadius: BorderRadius.circular(18),
-    child: Container(
-      width: 230,
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        border: Border.all(color: colors.border),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final option in [
-            (
-              MindMapNodeKind.mainIdea,
-              Icons.hub_outlined,
-              strings.kindMainIdea,
-            ),
-            (
-              MindMapNodeKind.branch,
-              Icons.account_tree_outlined,
-              strings.kindBranch,
-            ),
-            (
-              MindMapNodeKind.task,
-              Icons.track_changes_outlined,
-              strings.kindTask,
-            ),
-            (MindMapNodeKind.note, Icons.book_outlined, strings.kindNote),
-          ])
-            ListTile(
-              key: ValueKey('mind_map_quick_${option.$1.name}'),
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              leading: Icon(option.$2, color: colors.primary, size: 20),
-              title: Text(
-                option.$3,
-                maxLines: 1,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              enabled: option.$1 != MindMapNodeKind.branch || _selectionVisible,
-              onTap: () => _add(ready, strings, kind: option.$1),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-        ],
-      ),
-    ),
-  );
 }

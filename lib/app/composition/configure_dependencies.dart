@@ -18,13 +18,15 @@ library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show Locale;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:flutter/foundation.dart' show kReleaseMode, visibleForTesting;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:get_it/get_it.dart';
 import 'package:namma_project/app/composition/adhkar_preview_adapters.dart';
 import 'package:namma_project/app/composition/adhkar_qiyam_supplications_adapter.dart';
+import 'package:namma_project/app/composition/focus_preview_adapters.dart';
 import 'package:namma_project/app/composition/habits_preview_adapters.dart';
 import 'package:namma_project/app/composition/prayer_adhkar_times_adapter.dart';
 import 'package:namma_project/app/composition/prayer_preview_adapters.dart';
@@ -34,8 +36,10 @@ import 'package:namma_project/app/composition/qiyam_preview_adapters.dart';
 import 'package:namma_project/app/composition/tasks_preview_adapters.dart';
 import 'package:namma_project/app/composition/today_scope_resolver.dart';
 import 'package:namma_project/app/composition/unconfigured_adapters.dart';
+import 'package:namma_project/app/l10n/focus_strings_adapter.dart';
 import 'package:namma_project/app/theme/app_digits.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
+import 'package:namma_project/core/application/ports/intro_store_port.dart';
 import 'package:namma_project/core/application/synchronization_engine.dart';
 import 'package:namma_project/core/data/cloud/supabase/secure_supabase_storage.dart';
 import 'package:namma_project/core/data/cloud/supabase/supabase_environment.dart';
@@ -43,7 +47,9 @@ import 'package:namma_project/core/data/cloud/supabase/supabase_session_adapter.
 import 'package:namma_project/core/data/cloud/supabase/supabase_sync_adapter.dart';
 import 'package:namma_project/core/data/local/adhkar_unit_of_work.dart';
 import 'package:namma_project/core/data/local/drift_local_store.dart';
+import 'package:namma_project/core/data/local/focus_unit_of_work.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
+import 'package:namma_project/core/data/local/local_intro_store.dart';
 import 'package:namma_project/core/data/local/prayer_report_unit_of_work.dart';
 import 'package:namma_project/core/data/local/qiyam_unit_of_work.dart';
 import 'package:namma_project/core/data/local/task_completion_unit_of_work.dart';
@@ -54,6 +60,12 @@ import 'package:namma_project/core/platform/connectivity_adapter.dart';
 import 'package:namma_project/core/platform/default_connectivity_port.dart';
 import 'package:namma_project/core/platform/platform_capability_reporter.dart';
 import 'package:namma_project/core/platform/secure_credential_vault.dart';
+import 'package:namma_project/features/achieve_overview/application/overview_ports.dart';
+import 'package:namma_project/features/achieve_overview/data/focus_overview_adapter.dart';
+import 'package:namma_project/features/achieve_overview/data/habits_overview_adapter.dart';
+import 'package:namma_project/features/achieve_overview/data/maps_overview_adapter.dart';
+import 'package:namma_project/features/achieve_overview/data/tasks_overview_adapter.dart';
+import 'package:namma_project/features/achieve_overview/presentation/overview_cubit.dart';
 import 'package:namma_project/features/adhkar/application/adhkar_catalog_port.dart';
 import 'package:namma_project/features/adhkar/application/adhkar_clock_port.dart';
 import 'package:namma_project/features/adhkar/application/adhkar_commands.dart';
@@ -86,15 +98,39 @@ import 'package:namma_project/features/adhkar/data/uuid_adhkar_identity.dart';
 import 'package:namma_project/features/adhkar/data/uuid_my_adhkar_identity.dart';
 import 'package:namma_project/features/adhkar/presentation/adhkar_cubit.dart';
 import 'package:namma_project/features/adhkar/presentation/my_adhkar_cubit.dart';
+import 'package:namma_project/features/focus/application/complete_focus_session.dart';
+import 'package:namma_project/features/focus/application/focus_alert_port.dart';
+import 'package:namma_project/features/focus/application/focus_chime_port.dart';
+import 'package:namma_project/features/focus/application/focus_clock_port.dart';
+import 'package:namma_project/features/focus/application/focus_completion_commit_port.dart';
+import 'package:namma_project/features/focus/application/focus_display_port.dart';
+import 'package:namma_project/features/focus/application/focus_identity_port.dart';
+import 'package:namma_project/features/focus/application/focus_inbound_sync_port.dart';
+import 'package:namma_project/features/focus/application/focus_session_repository.dart';
+import 'package:namma_project/features/focus/application/focus_sync_service.dart';
+import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
+import 'package:namma_project/features/focus/application/focus_timer_service.dart';
+import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
+import 'package:namma_project/features/focus/data/asset_focus_chime.dart';
+import 'package:namma_project/features/focus/data/drift_focus_session_repository.dart';
+import 'package:namma_project/features/focus/data/focus_inbound_synchronizer.dart';
+import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
+import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
+import 'package:namma_project/features/focus/data/supabase_focus_gateway.dart';
+import 'package:namma_project/features/focus/data/supabase_focus_reader.dart';
+import 'package:namma_project/features/focus/data/supabase_focus_sync_adapter.dart';
+import 'package:namma_project/features/focus/data/system_focus_clock.dart';
+import 'package:namma_project/features/focus/data/system_focus_display.dart';
+import 'package:namma_project/features/focus/data/tasks_focus_adapter.dart';
+import 'package:namma_project/features/focus/data/uuid_focus_identity.dart';
+import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/foundation/application/foundation_use_cases.dart';
 import 'package:namma_project/features/foundation/application/locale_preferences.dart';
-import 'package:namma_project/features/foundation/application/theme_preferences.dart';
 import 'package:namma_project/features/foundation/domain/foundation_entities.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_state.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/synchronization_cubit.dart';
-import 'package:namma_project/features/foundation/presentation/state/theme_cubit.dart';
 import 'package:namma_project/features/habits/application/habit_commands.dart';
 import 'package:namma_project/features/habits/application/habit_reconciliation.dart';
 import 'package:namma_project/features/habits/application/habit_remote_reader.dart';
@@ -217,6 +253,8 @@ Future<void> configureDependencies({
   FoundationEnvironment environment = FoundationEnvironment.local,
   SecureKeyValueStore? secureStoreOverride,
   String? databasePathOverride,
+  @visibleForTesting FocusNotificationsClient? focusNotificationsClientOverride,
+  @visibleForTesting FocusDisplayPort? focusDisplayOverride,
 }) async {
   useLatinDigits();
   final getIt = GetIt.instance;
@@ -321,6 +359,11 @@ Future<void> configureDependencies({
     );
     final localStore = DriftLocalStore(database);
     getIt.registerLazySingleton<LocalStorePort>(() => localStore);
+    // One instance for the whole app: it keeps the dismissed intros in
+    // memory, so the frame and the preferences sheet must share it.
+    getIt.registerLazySingleton<IntroStorePort>(
+      () => LocalIntroStore(localStore),
+    );
     const taskCodec = TaskPayloadCodec();
     const habitCodec = HabitPayloadCodec();
     getIt.registerLazySingleton<TaskPayloadCodec>(() => taskCodec);
@@ -342,6 +385,9 @@ Future<void> configureDependencies({
       );
       getIt.registerLazySingleton<QiyamPreviewSession>(
         () => const QiyamPreviewSession(),
+      );
+      getIt.registerLazySingleton<FocusPreviewSession>(
+        () => const FocusPreviewSession(),
       );
     }
     if (preview) {
@@ -382,6 +428,7 @@ Future<void> configureDependencies({
         gateway: myAdhkarGateway,
         repository: myAdhkarRepository,
       );
+      final focusGateway = SupabaseFocusGatewayImpl(cloud.client);
       getIt.registerLazySingleton<MyAdhkarInboundSyncPort>(
         () => MyAdhkarInboundSynchronizer(
           reader: SupabaseMyAdhkarReader(
@@ -408,6 +455,10 @@ Future<void> configureDependencies({
           adhkarAdapter: adhkarAdapter,
           qiyamAdapter: qiyamAdapter,
           myAdhkarAdapter: myAdhkarAdapter,
+          focusAdapter: SupabaseFocusSyncAdapter(
+            gateway: focusGateway,
+            repository: getIt<DriftFocusSessionRepository>(),
+          ),
         ),
       );
       final taskReader = SupabaseTaskReader(
@@ -431,6 +482,9 @@ Future<void> configureDependencies({
       getIt.registerLazySingleton<QiyamRemoteReader>(
         () => SupabaseQiyamReader(cloud.client),
       );
+      getIt.registerLazySingleton<FocusRemoteReader>(
+        () => SupabaseFocusReader(cloud.client),
+      );
     }
 
     getIt.registerLazySingleton<ConnectivityPort>(
@@ -442,7 +496,7 @@ Future<void> configureDependencies({
       () => PlatformCapabilityReporter(
         encryptedLocalStoreProbe: () async =>
             (await localStore.readPreference(
-              FoundationPreferenceKey.appearance.name,
+              FoundationPreferenceKey.locale.name,
             )).failureOrNull ==
             null,
         credentialVaultProbe: () async =>
@@ -663,6 +717,112 @@ Future<void> configureDependencies({
         clock: getIt<QiyamClockPort>(),
       ),
     );
+    // Focus (T040). One app-scoped timer service starts listening to the
+    // session at startup before Focus is shown; debug preview records
+    // locally under its own owner and its outbox rows stay undispatched.
+    getIt.registerLazySingleton<FocusClockPort>(SystemFocusClock.new);
+    getIt.registerLazySingleton<FocusIdentityPort>(UuidFocusIdentity.new);
+    getIt.registerLazySingleton<FocusTimerStatePort>(
+      () => PreferenceFocusTimerStore(localStore),
+    );
+    getIt.registerLazySingleton<FocusCompletionCommitPort>(
+      () => DriftFocusUnitOfWork(
+        database: database,
+        awards: getIt<SharedAwardLedgerPort>(),
+      ),
+    );
+    getIt.registerLazySingleton<DriftFocusSessionRepository>(
+      () => DriftFocusSessionRepository(
+        database,
+        awards: getIt<SharedAwardLedgerPort>(),
+      ),
+    );
+    getIt.registerLazySingleton<FocusSessionRepository>(
+      () => getIt<DriftFocusSessionRepository>(),
+    );
+    getIt.registerLazySingleton<FocusTasksPort>(() {
+      final tasksAdapter = TasksFocusAdapter(
+        repository: getIt<TaskRepository>(),
+        session: preview
+            ? const TasksPreviewSession()
+            : getIt<CloudSessionPort>(),
+      );
+      return preview ? FocusPreviewTasks(tasksAdapter) : tasksAdapter;
+    });
+    getIt.registerLazySingleton<CompleteFocusSession>(
+      () => CompleteFocusSession(
+        clock: getIt<FocusClockPort>(),
+        identity: getIt<FocusIdentityPort>(),
+        commit: getIt<FocusCompletionCommitPort>(),
+        tasks: getIt<FocusTasksPort>(),
+      ),
+    );
+    getIt.registerLazySingleton<FocusChimePort>(AssetFocusChime.new);
+    // Seed titles with the persisted app language before FocusTimerService
+    // restores any running timer at startup, so rescheduled alerts match it.
+    final initialLocaleResult = await RestoreLocalePreferenceUseCase(
+      localStore: localStore,
+    )();
+    final initialLanguageCode =
+        initialLocaleResult.valueOrNull?.languageCode ??
+        FoundationPreferenceKey.locale.fallbackValue;
+    final focusAlertTitles = LocalizedFocusAlertTitles()
+      ..setLocale(Locale(initialLanguageCode));
+    getIt.registerSingleton<LocalizedFocusAlertTitles>(focusAlertTitles);
+    getIt.registerSingleton<FocusAlertTitles>(focusAlertTitles);
+
+    // Automated tests avoid real platform channels/DLLs unless an explicit
+    // seam override is supplied.
+    final useNoopFocusClient =
+        focusNotificationsClientOverride == null &&
+        (environment == FoundationEnvironment.test ||
+            Platform.environment.containsKey('FLUTTER_TEST'));
+    final focusAlerts = LocalNotificationFocusAlerts(
+      client: useNoopFocusClient
+          ? const NoopFocusNotificationsClient()
+          : focusNotificationsClientOverride,
+    );
+    await focusAlerts.initialize();
+    getIt.registerSingleton<LocalNotificationFocusAlerts>(
+      focusAlerts,
+      dispose: (alerts) => alerts.dispose(),
+    );
+    getIt.registerSingleton<FocusAlertPort>(focusAlerts);
+    // The full-screen timer changes the real window, so automated tests keep
+    // the no-op unless a test supplies its own.
+    getIt.registerSingleton<FocusDisplayPort>(
+      focusDisplayOverride ??
+          (environment == FoundationEnvironment.test ||
+                  Platform.environment.containsKey('FLUTTER_TEST')
+              ? const NoopFocusDisplay()
+              : SystemFocusDisplay()),
+    );
+
+    getIt.registerSingleton<FocusTimerService>(
+      FocusTimerService(
+        session: preview
+            ? getIt<FocusPreviewSession>()
+            : getIt<CloudSessionPort>(),
+        stateStore: getIt<FocusTimerStatePort>(),
+        completeSession: getIt<CompleteFocusSession>(),
+        clock: getIt<FocusClockPort>(),
+        identity: getIt<FocusIdentityPort>(),
+        chime: getIt<FocusChimePort>(),
+        alerts: getIt<FocusAlertPort>(),
+        alertTitles: getIt<FocusAlertTitles>(),
+      ),
+      dispose: (service) => service.dispose(),
+    );
+    getIt.registerFactoryParam<FocusCubit, String, void>(
+      (ownerId, _) => FocusCubit(
+        ownerId: ownerId,
+        service: getIt<FocusTimerService>(),
+        clock: getIt<FocusClockPort>(),
+        tasks: getIt<FocusTasksPort>(),
+        sessions: getIt<FocusSessionRepository>(),
+        display: getIt<FocusDisplayPort>(),
+      ),
+    );
     getIt.registerLazySingleton<TodayTasksPort>(
       () => TasksTodayAdapter(
         getIt<TaskRepository>(),
@@ -698,6 +858,41 @@ Future<void> configureDependencies({
         nightPort: getIt<QiyamNightPort>(),
         qiyamClock: getIt<QiyamClockPort>(),
         qiyamRepository: getIt<QiyamRepository>(),
+      ),
+    );
+    getIt.registerLazySingleton<OverviewTasksPort>(
+      () => TasksOverviewAdapter(
+        getIt<TaskRepository>(),
+        completionService: getIt<TaskCompletionService>(),
+        awardLedger: getIt<AwardLedgerPort>(),
+        syncService: preview ? null : getIt<TaskSyncService>(),
+      ),
+    );
+    getIt.registerLazySingleton<OverviewHabitsPort>(
+      () => HabitsOverviewAdapter(
+        getIt<HabitRepository>(),
+        commands: getIt<HabitCommands>(),
+        syncService: preview ? null : getIt<HabitSyncService>(),
+      ),
+    );
+    getIt.registerLazySingleton<OverviewMapsPort>(
+      () => MapsOverviewAdapter(
+        getIt<MapRepository>(),
+        tasks: getIt<MapTaskLinkPort>(),
+      ),
+    );
+    getIt.registerLazySingleton<OverviewFocusPort>(
+      () => FocusOverviewAdapter(
+        getIt<FocusSessionRepository>(),
+        getIt<FocusTimerService>(),
+      ),
+    );
+    getIt.registerFactory<OverviewCubit>(
+      () => OverviewCubit(
+        tasks: getIt<OverviewTasksPort>(),
+        habits: getIt<OverviewHabitsPort>(),
+        maps: getIt<OverviewMapsPort>(),
+        focus: getIt<OverviewFocusPort>(),
       ),
     );
     getIt.registerLazySingleton<TodayCalendarPort>(SystemTodayCalendar.new);
@@ -805,6 +1000,22 @@ Future<void> configureDependencies({
           connectivity: getIt<ConnectivityPort>(),
           outbound: getIt<PendingSynchronizationEngine>(),
           inbound: getIt<QiyamInboundSyncPort>(),
+        ),
+        dispose: (service) => service.dispose(),
+      );
+      getIt.registerLazySingleton<FocusInboundSyncPort>(
+        () => FocusInboundSynchronizer(
+          reader: getIt<FocusRemoteReader>(),
+          database: database,
+          awards: getIt<SharedAwardLedgerPort>(),
+        ),
+      );
+      getIt.registerLazySingleton<FocusSyncService>(
+        () => FocusSyncService(
+          session: session,
+          connectivity: getIt<ConnectivityPort>(),
+          outbound: getIt<PendingSynchronizationEngine>(),
+          inbound: getIt<FocusInboundSyncPort>(),
         ),
         dispose: (service) => service.dispose(),
       );
@@ -986,12 +1197,6 @@ void _registerUseCasesAndCubits(
   getIt.registerLazySingleton<SaveLocalePreferenceUseCase>(
     () => SaveLocalePreferenceUseCase(localStore: getIt<LocalStorePort>()),
   );
-  getIt.registerLazySingleton<RestoreThemePreferenceUseCase>(
-    () => RestoreThemePreferenceUseCase(localStore: getIt<LocalStorePort>()),
-  );
-  getIt.registerLazySingleton<SaveThemePreferenceUseCase>(
-    () => SaveThemePreferenceUseCase(localStore: getIt<LocalStorePort>()),
-  );
   getIt.registerFactory<FoundationCubit>(
     () => FoundationCubit(getIt<BootstrapUseCase>()),
   );
@@ -999,12 +1204,6 @@ void _registerUseCasesAndCubits(
     () => LocaleCubit(
       restore: getIt<RestoreLocalePreferenceUseCase>(),
       save: getIt<SaveLocalePreferenceUseCase>(),
-    ),
-  );
-  getIt.registerFactory<ThemeCubit>(
-    () => ThemeCubit(
-      restore: getIt<RestoreThemePreferenceUseCase>(),
-      save: getIt<SaveThemePreferenceUseCase>(),
     ),
   );
   getIt.registerFactory<SynchronizationCubit>(

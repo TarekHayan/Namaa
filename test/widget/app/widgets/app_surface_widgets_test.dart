@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
 import 'package:namma_project/app/widgets/app_icon_badge.dart';
@@ -12,9 +13,6 @@ import 'package:namma_project/app/widgets/app_text_scale_clamp.dart';
 
 import '../../../support/shared_widget_harness.dart';
 
-AppColors _colors(Brightness brightness) =>
-    brightness == Brightness.dark ? AppColors.dark : AppColors.light;
-
 BoxDecoration _decoration(WidgetTester tester, Finder owner) {
   final container = tester.widget<Container>(
     find.descendant(of: owner, matching: find.byType(Container)).first,
@@ -24,11 +22,11 @@ BoxDecoration _decoration(WidgetTester tester, Finder owner) {
 
 void main() {
   group('AppCard', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('tones take their fill and border from tokens ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           Column(
@@ -41,7 +39,6 @@ void main() {
                 ),
             ],
           ),
-          brightness: brightness,
           direction: direction,
         );
         final expected = {
@@ -72,10 +69,9 @@ void main() {
           padding: EdgeInsets.all(20),
           child: SizedBox(width: 40, height: 40),
         ),
-        brightness: Brightness.dark,
       );
       final box = _decoration(tester, find.byKey(const Key('card')));
-      expect(box.boxShadow, AppColors.dark.cardShadow);
+      expect(box.boxShadow, AppColors.home.cardShadow);
       expect(box.borderRadius, BorderRadius.circular(28));
       // 40 px content, 20 px padding and the 1 px border on each side.
       expect(tester.getSize(find.byKey(const Key('card'))), const Size(82, 82));
@@ -83,9 +79,9 @@ void main() {
   });
 
   group('AppIconBadge', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('tones and border ($name)', (tester) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           const Column(
@@ -120,7 +116,6 @@ void main() {
               ),
             ],
           ),
-          brightness: brightness,
           direction: direction,
         );
         BoxDecoration box(String key) =>
@@ -158,18 +153,18 @@ void main() {
           icon: Icons.check,
           size: 72,
           iconSize: 36,
-          borderColor: AppColors.light.primary,
+          borderColor: AppColors.home.primary,
         ),
       );
       final box = _decoration(tester, find.byKey(const Key('badge')));
-      expect((box.border! as Border).top.color, AppColors.light.primary);
+      expect((box.border! as Border).top.color, AppColors.home.primary);
     });
   });
 
   group('AppPill', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('tones ($name)', (tester) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           const Column(
@@ -190,7 +185,6 @@ void main() {
               ),
             ],
           ),
-          brightness: brightness,
           direction: direction,
         );
         BoxDecoration box(String key) =>
@@ -226,10 +220,10 @@ void main() {
       });
     }
 
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('the warning tone, an icon color and a smaller radius '
           '($name)', (tester) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           const Column(
@@ -250,7 +244,6 @@ void main() {
               ),
             ],
           ),
-          brightness: brightness,
           direction: direction,
         );
         final box = _decoration(tester, find.byKey(const Key('warning')));
@@ -309,9 +302,9 @@ void main() {
   });
 
   group('AppProgressRing', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('draws the track and the arc ($name)', (tester) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           const Center(
@@ -326,7 +319,6 @@ void main() {
               ),
             ),
           ),
-          brightness: brightness,
           direction: direction,
         );
         final paint = find.descendant(
@@ -368,14 +360,14 @@ void main() {
       );
       expect(
         tester.renderObject(paint.first),
-        paints..arc(color: AppColors.light.track),
+        paints..arc(color: AppColors.home.track),
       );
       await pump(1);
       expect(
         tester.renderObject(paint.first),
         paints
-          ..arc(color: AppColors.light.track)
-          ..arc(color: AppColors.light.primary),
+          ..arc(color: AppColors.home.track)
+          ..arc(color: AppColors.home.primary),
       );
       await pump(2);
       expect(tester.takeException(), isNull, reason: 'progress is clamped');
@@ -383,9 +375,9 @@ void main() {
   });
 
   group('AppLinearProgress', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('the fill grows from the start edge ($name)', (tester) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           const AppLinearProgress(
@@ -393,7 +385,6 @@ void main() {
             progress: 0.25,
             margin: EdgeInsets.symmetric(horizontal: 16),
           ),
-          brightness: brightness,
           direction: direction,
         );
         // The margin belongs to the widget; the bar itself is 368 px wide.
@@ -461,9 +452,9 @@ void main() {
   });
 
   group('AppInlineNote', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('warning and error tones ($name)', (tester) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           const Column(
@@ -476,7 +467,6 @@ void main() {
               ),
             ],
           ),
-          brightness: brightness,
           direction: direction,
         );
         Text text(String key) => tester.widget<Text>(
@@ -492,10 +482,19 @@ void main() {
           ),
         );
         expect(text('warn').style!.color, colors.textPrimary);
-        expect(text('warn').style!.fontWeight, FontWeight.w400);
+        expect(
+          text('warn').style!.fontWeight,
+          AppTypography.role(AppTextRole.label, colors.textPrimary).fontWeight,
+        );
         expect(icon('warn').color, colors.warning);
         expect(text('error').style!.color, colors.errorText);
-        expect(text('error').style!.fontWeight, FontWeight.w600);
+        expect(
+          text('error').style!.fontWeight,
+          AppTypography.role(
+            AppTextRole.labelStrong,
+            colors.textPrimary,
+          ).fontWeight,
+        );
         expect(icon('error').color, colors.errorText);
       });
     }
@@ -512,9 +511,9 @@ void main() {
   });
 
   group('AppBanner', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('warning tint, message and action ($name)', (tester) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         var taps = 0;
         await pumpShared(
           tester,
@@ -527,7 +526,6 @@ void main() {
             actionKey: const Key('banner_action'),
             messageKey: const Key('banner_message'),
           ),
-          brightness: brightness,
           direction: direction,
         );
         final box = _decoration(tester, find.byKey(const Key('banner')));
@@ -540,11 +538,11 @@ void main() {
       });
     }
 
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('the accent tone tints the banner with the accent ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           const AppBanner(
@@ -553,7 +551,6 @@ void main() {
             message: 'The night has changed',
             icon: Icons.dark_mode_outlined,
           ),
-          brightness: brightness,
           direction: direction,
         );
         final box = _decoration(tester, find.byKey(const Key('banner')));
@@ -622,7 +619,7 @@ void main() {
   });
 
   group('AppEmptyState', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('badge, title, body and action are stacked ($name)', (
         tester,
       ) async {
@@ -641,7 +638,6 @@ void main() {
               ),
             ),
           ),
-          brightness: brightness,
           direction: direction,
         );
         final badge = tester.getTopLeft(find.byType(AppIconBadge)).dy;

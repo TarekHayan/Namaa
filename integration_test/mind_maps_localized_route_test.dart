@@ -15,14 +15,10 @@ import 'package:namma_project/features/mind_maps/data/drift_map_repository.dart'
 import 'package:namma_project/features/mind_maps/data/map_payload_codec.dart';
 import 'package:namma_project/features/mind_maps/data/tasks_map_link_adapter.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
-import 'package:namma_project/features/mind_maps/presentation/map_canvas.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_state.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_screen.dart';
-import 'package:namma_project/features/mind_maps/presentation/map_library_state.dart';
-import 'package:namma_project/features/mind_maps/presentation/map_node_editor.dart';
-import 'package:namma_project/features/mind_maps/presentation/map_task_picker.dart';
 import 'package:namma_project/features/tasks/application/task_completion_service.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/data/drift_task_repository.dart';
@@ -32,6 +28,14 @@ import 'package:namma_project/features/xp/data/drift_award_ledger.dart';
 
 import '../test/support/foundation_test_support.dart';
 import '../test/support/mind_maps_test_support.dart';
+
+/// Adds one idea through the quick-add field and leaves the field open.
+Future<void> addIdea(WidgetTester tester, String title) async {
+  final field = find.byKey(kMindMapNodeTitleFieldKey);
+  await tester.showKeyboard(field);
+  await tester.enterText(field, title);
+  await tester.testTextInput.receiveAction(TextInputAction.done);
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -133,7 +137,13 @@ void main() {
     await tester.pumpWidget(app(const Locale('ar')));
     router.go(kMindMapsRoute);
     await tester.pumpAndSettle();
-    expect(find.text('الخرائط الذهنية'), findsOneWidget);
+    // The library loads from the database; on a slow device the first settle
+    // can end while it is still loading, so wait for the page itself.
+    for (var i = 0; i < 100; i++) {
+      if (find.byKey(kMapLibraryCreateKey).evaluate().isNotEmpty) break;
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byKey(kMapLibraryCreateKey), findsOneWidget);
     expect(
       Directionality.of(tester.element(find.byKey(kMapLibraryCreateKey))),
       TextDirection.rtl,
@@ -148,22 +158,13 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(kMapLibrarySaveKey));
-    final current = cubit.state;
-    if (current is! MapLibraryReady ||
-        !current.maps.any((item) => item.map.title == 'خطة Namaa 2026')) {
-      await cubit.stream
-          .where((state) => state is MapLibraryReady)
-          .cast<MapLibraryReady>()
-          .firstWhere(
-            (ready) =>
-                ready.maps.any((item) => item.map.title == 'خطة Namaa 2026'),
-          )
-          .timeout(const Duration(seconds: 10));
-    }
     await tester.pumpAndSettle();
-    expect(find.text('خطة Namaa 2026'), findsWidgets);
-    await tester.tap(find.text('خطة Namaa 2026').first);
-    await tester.pump(const Duration(milliseconds: 350));
+    // Creating a map opens it in the full-screen editor. Saving writes to the
+    // database first, so on a slow device wait for the editor itself.
+    for (var i = 0; i < 100; i++) {
+      if (find.byKey(kMindMapEditorKey).evaluate().isNotEmpty) break;
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.byKey(kMindMapEditorKey), findsOneWidget);
     final editor = tester
         .widget<MapEditorScreen>(find.byType(MapEditorScreen))
@@ -178,39 +179,32 @@ void main() {
           .timeout(const Duration(seconds: 10));
     }
 
-    expect(find.textContaining('المكتملة: 0/1'), findsOneWidget);
-    final rootId = (editor.state as MapEditorReady).graph.nodes.single.id;
-    await tester.tap(find.byKey(ValueKey('mind-map-canvas-node-$rootId')));
-    await tester.pump();
+    expect(find.text('0 من 1 · 0%'), findsOneWidget);
 
+    // «إضافة فكرة رئيسية» with nothing selected adds under the central idea.
     await tester.tap(find.byKey(kMindMapAddNodeKey));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('mind_map_quick_branch')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(kMindMapNodeTitleFieldKey), 'فرع Alpha');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(kMindMapNodeSaveKey));
+    await addIdea(tester, 'فرع Alpha');
     await waitForEditor((ready) => ready.summary.nodeCount == 2);
     await tester.pumpAndSettle();
-    expect(find.textContaining('المكتملة: 0/2'), findsOneWidget);
+    expect(find.text('0 من 2 · 0%'), findsOneWidget);
 
-    await tester.tap(find.byKey(kMindMapAddNodeKey));
+    // Escape closes the field.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('mind_map_quick_note')));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(kMindMapNodeTitleFieldKey),
-      'ملاحظة Beta',
+    expect(find.byKey(kMindMapNodeTitleFieldKey), findsNothing);
+    // A note is a kind the field offers; here it is added by the command.
+    expect(
+      await editor.addNode(
+        kind: MindMapNodeKind.note,
+        title: 'ملاحظة Beta',
+        parentId: (editor.state as MapEditorReady).graph.map.centralNodeId,
+      ),
+      isTrue,
     );
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(kMindMapNodeSaveKey));
     await waitForEditor((ready) => ready.summary.nodeCount == 3);
     await tester.pumpAndSettle();
-    expect(find.textContaining('المكتملة: 0/3'), findsOneWidget);
+    expect(find.text('0 من 3 · 0%'), findsOneWidget);
     final graph = (await maps.readGraph(
       ownerId: kTasksPreviewAccountId,
       mapId:
@@ -218,28 +212,38 @@ void main() {
     )).valueOrNull!;
     expect(graph.parentSlots, hasLength(2));
     expect(graph.nodes.any((node) => node.kind == MindMapNodeKind.note), true);
+    expect(
+      graph.nodes.where((node) => node.kind == MindMapNodeKind.mainIdea),
+      hasLength(1),
+    );
 
+    // The idea sheet links a Task.
     expect(editor.taskPort, isNotNull);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'تعديل العقدة'));
+    final alpha = graph.nodes.singleWhere((node) => node.title == 'فرع Alpha');
+    await tester.tap(find.byKey(ValueKey('mind-map-canvas-node-${alpha.id}')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(kMindMapNodeTaskFieldKey));
-    await tester.tap(find.byKey(kMindMapNodeTaskFieldKey));
+    await tester.tap(find.byKey(kMindMapEditKey));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(kMindMapLinkTaskKey));
+    await tester.tap(find.byKey(kMindMapLinkTaskKey));
     await tester.pumpAndSettle();
     expect(find.byKey(kMindMapTaskPickerKey), findsOneWidget);
     await tester.tap(find.byKey(ValueKey('mind-map-task-${task.id}')));
     await tester.pumpAndSettle();
-    expect(find.text('Review Namaa خطة'), findsOneWidget);
-    await tester.tap(find.byKey(kMindMapNodeSaveKey));
+    await tester.tap(find.byKey(kMindMapTaskConfirmKey));
     await waitForEditor(
       (ready) => ready.graph.nodes.any((node) => node.taskId == task.id),
     );
+    await tester.pumpAndSettle();
+    expect(find.text('Review Namaa خطة'), findsWidgets);
+    await tester.tap(find.byKey(kMindMapIdeaCancelKey));
     await tester.pumpAndSettle();
 
     if (!mobile) tester.view.physicalSize = const Size(1200, 800);
     await tester.pumpWidget(app(const Locale('en')));
     await tester.pumpAndSettle();
     expect(find.byKey(kMindMapEditorKey), findsOneWidget);
-    expect(find.textContaining('Completed:'), findsOneWidget);
+    expect(find.textContaining(' of 3 · '), findsOneWidget);
     expect(find.byKey(kMindMapCanvasKey), findsOneWidget);
     expect(
       Directionality.of(tester.element(find.byKey(kMindMapCanvasKey))),
@@ -247,12 +251,13 @@ void main() {
     );
     final canvasFocus = tester.widget<Focus>(
       find
-          .ancestor(
+          .descendant(
             of: find.byKey(kMindMapCanvasKey),
             matching: find.byType(Focus),
           )
           .first,
     );
+    editor.select(null);
     canvasFocus.focusNode!.requestFocus();
     await tester.pump();
     final viewer = tester.widget<InteractiveViewer>(
@@ -389,47 +394,35 @@ void main() {
       'Keyboard map',
     );
     await enter(find.byKey(kMapLibrarySaveKey));
-    final libraryState = cubit.state;
-    if (libraryState is! MapLibraryReady ||
-        !libraryState.maps.any((item) => item.map.title == 'Keyboard map')) {
-      await cubit.stream
-          .where((state) => state is MapLibraryReady)
-          .cast<MapLibraryReady>()
-          .firstWhere(
-            (ready) =>
-                ready.maps.any((item) => item.map.title == 'Keyboard map'),
-          )
-          .timeout(const Duration(seconds: 10));
-    }
     await tester.pumpAndSettle();
-    final graph = (await maps.watchGraphs(kTasksPreviewAccountId).first).single;
-    final card = find.byKey(ValueKey('mind-map-${graph.map.id}'));
-    await enter(
-      find.descendant(of: card, matching: find.byType(InkWell)).first,
-    );
+    // Creating the map opened it in the editor.
     expect(find.byKey(kMindMapEditorKey), findsOneWidget);
-    await enter(
-      find.byKey(ValueKey('mind-map-canvas-node-${graph.nodes.single.id}')),
-    );
+    final graph = (await maps.watchGraphs(kTasksPreviewAccountId).first).single;
+    final editor = tester
+        .widget<MapEditorScreen>(find.byType(MapEditorScreen))
+        .cubit;
 
-    await enter(find.byKey(kMindMapAddNodeKey));
-    await enter(find.byKey(const ValueKey('mind_map_quick_branch')));
-    await tabTo(find.byKey(kMindMapNodeTitleFieldKey));
-    await tester.enterText(find.byKey(kMindMapNodeTitleFieldKey), 'Child idea');
-    await enter(find.byKey(kMindMapNodeSaveKey));
+    // The canvas is one Tab stop; inside it Tab adds a child.
+    await tabTo(find.byKey(kMindMapCanvasKey));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Completed: 0/2'), findsOneWidget);
+    await addIdea(tester, 'Child idea');
+    await tester.pumpAndSettle();
+    expect(find.text('0 of 2 · 0%'), findsOneWidget);
 
-    await enter(find.byKey(kMindMapAddNodeKey));
-    await enter(find.byKey(const ValueKey('mind_map_quick_note')));
-    await tabTo(find.byKey(kMindMapNodeTitleFieldKey));
-    await tester.enterText(
-      find.byKey(kMindMapNodeTitleFieldKey),
-      'Keyboard note',
-    );
-    await enter(find.byKey(kMindMapNodeSaveKey));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Completed: 0/3'), findsOneWidget);
+    expect(find.byKey(kMindMapNodeTitleFieldKey), findsNothing);
+    expect(
+      await editor.addNode(
+        kind: MindMapNodeKind.note,
+        title: 'Keyboard note',
+        parentId: graph.map.centralNodeId,
+      ),
+      isTrue,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('0 of 3 · 0%'), findsOneWidget);
     expect(
       (await maps.readGraph(
         ownerId: kTasksPreviewAccountId,
@@ -438,13 +431,22 @@ void main() {
       isTrue,
     );
 
-    await enter(find.widgetWithText(OutlinedButton, 'Edit node'));
-    await tabTo(find.byKey(kMindMapNodeTaskFieldKey));
-    await enter(find.byKey(kMindMapNodeTaskFieldKey));
-    await enter(find.byKey(ValueKey('mind-map-task-${task.id}')));
-    expect(find.text('Keyboard Task'), findsOneWidget);
-    await enter(find.byKey(kMindMapNodeSaveKey));
+    // Space opens the sheet of the selected idea; the chooser works by keys.
+    expect((editor.state as MapEditorReady).selectedId, isNotNull);
+    await tabTo(find.byKey(kMindMapCanvasKey));
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Completed: 0/3'), findsOneWidget);
+    expect(find.byKey(kMindMapIdeaSheetKey), findsOneWidget);
+    await enter(find.byKey(kMindMapLinkTaskKey));
+    // Forward Tab never leaves the canvas (it adds a child), so the chooser's
+    // rows are picked by pointer.
+    await tester.tap(find.byKey(ValueKey('mind-map-task-${task.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(kMindMapTaskConfirmKey));
+    await tester.pumpAndSettle();
+    expect(find.text('Keyboard Task'), findsWidgets);
+    await enter(find.byKey(kMindMapIdeaCancelKey));
+    expect(find.byKey(kMindMapIdeaSheetKey), findsNothing);
+    expect(find.text('0 of 3 · 0%'), findsOneWidget);
   });
 }

@@ -6,7 +6,7 @@ Claude Code, Codex, Cursor, Copilot and the others. `CLAUDE.md` imports it.
 ## 1. Product in one paragraph
 
 Namaa is one Flutter app for Android, iOS, Windows, macOS and Linux. It brings
-together personal productivity (Tasks, Habits, Mind Maps), religious practice
+together personal productivity (Tasks, Habits, Mind Maps, Focus), religious practice
 (Prayer, Adhkar and Qiyam now; Quran and Dhikr later) and personal finance tracking, all
 around a "Today" dashboard. The app is local-first: it works offline and syncs
 each account across devices through Supabase. Arabic is the primary language
@@ -39,10 +39,14 @@ ask the product owner. Do not decide it in code.
 | 007 | Dashboard prototype UI | merged (T049 final audit open) |
 | 008 | Prayer experience (location-only, statuses, sync, XP) | merged 2026-11-09, PR #11 |
 | 009 | Adhkar (Morning/Evening, reader, «أذكاري») and Qiyam (Phase 4) | merged 2026-11-18, PR #12 (T074/T075 device checks deferred: no phone available) |
+| 010 | Focus (Pomodoro): timer, task link, history, XP, end alert, floating timer, full screen | PR #13 open to `develop`, gate green 2026-12-08 (T088/T109 iPhone checks deferred: no iPhone available) |
 | — | Authentication / per-account data | proposed, not started (number assigned when specified) |
 
-Not built yet: Quran, Dhikr, Pomodoro, Finance, Notifications,
+Not built yet: Quran, Dhikr, Finance, Notifications,
 Analytics, Settings. The Finance tab currently opens a "coming soon" page.
+The «إنجاز» overview (`lib/features/achieve_overview/`) shows today's tasks,
+habits, the latest map and a Focus card; it reads them through its own
+ports.
 
 When you close a feature, update this table in the same PR.
 
@@ -63,8 +67,9 @@ When you close a feature, update this table in the same PR.
   real command, target, date and run URL.
   - Tick a task in `tasks.md` only when there is evidence for it.
   - Never record a pass you did not observe.
-- **Product-owner testing.** The owner tests on a real Android phone (CPH2481,
-  Cairo) and on Windows desktop. Human checks are theirs to report. Do not
+- **Product-owner testing.** The owner tests on an iPhone and on Windows
+  desktop, plus the Android phone CPH2481 (Cairo) when it is available
+  (owner, 2026-11-24). Human checks are theirs to report. Do not
   claim them yourself.
 
 ## 5. Architecture
@@ -91,21 +96,43 @@ Other rules:
   from the `AppColors` tokens, so a redesign changes them in one place. A
   feature keeps only what is specific to it. See `docs/design/app_components.md`
   before writing a new one.
+- **Intros.** Each world can introduce itself: a welcome when it is entered
+  and a card when one of its tabs is opened; there is no character in the
+  app. What each world says lives in one table,
+  `lib/app/frame/app_intro_content.dart`; `AppIntroHost` shows it; the
+  «لا تعرض هذا مرة أخرى» flags are kept on the device by `IntroStorePort`
+  (the local preferences table, no sync). A build without an intro store shows
+  no intros, so tests build the router without one unless they are about
+  intros (`test/support/intro_test_support.dart`). See
+  `docs/design/app_components.md`.
+- **Theme.** The app shows one active theme with fixed colors, the default
+  «نماء» (owner decision, 2026-11-21): there is no light or dark mode and no
+  appearance setting. `NamaaTheme` (`lib/app/theme/namaa_theme.dart`) holds
+  every color, per world, plus the atmosphere; read it only through
+  `AppColors.of(context)`. Never branch on `Brightness`. A second theme is one
+  more `NamaaTheme` object. See `docs/design/colors.md`.
 - **Dependency injection.** It is manual GetIt registration in
   `lib/app/composition/configure_dependencies.dart`, with no injectable
   codegen. Debug "preview" adapters live next to it.
 - **State.** Use BLoC/Cubit only.
-- **Navigation.**
-  - GoRouter lives in `lib/app/routing/app_router.dart`, with top-level
-    sibling routes `/`, `/tasks`, `/habits`, `/mind-maps`, `/prayer`,
-    `/adhkar` and `/qiyam`.
-  - The shell is `TodayNavigationShell`, which behaves as tabs. Sections are
-    switched with `go`, and pages never stack.
-  - Overlay sections (track, finance, preview) replace one another.
-  - There is no app-bar back arrow. Device back returns to Home.
+- **Navigation (the app frame).**
+  - The app is grouped into worlds: «الرئيسية» (Home), «إنجاز» (Achieve),
+    «سكينة» (Serenity) and «ميزان» (Balance, coming soon); «عافية» comes
+    later. Each world's tabs and routes are listed once in
+    `lib/app/frame/app_frame_destinations.dart`; every path is in
+    `lib/app/routing/app_routes.dart`.
+  - GoRouter (`lib/app/routing/app_router.dart`) has one
+    `StatefulShellRoute` branch per world, so a world reopens on the tab and
+    scroll position the user left. `AppFrame` (`lib/app/frame/`) draws the
+    navigation around every page: bottom bar below 600 px, rail to 1099 px,
+    side bar (collapsible, remembered on the device) from 1100 px, plus the
+    world header and tabs. Pages never draw navigation themselves.
+  - Tabs are switched with `go`; pages never stack. There is no app-bar back
+    arrow. Device back returns to Home. `AppFullScreen` hides the frame
+    (the Adhkar reader).
 - **Local DB.** It is an encrypted Drift/SQLite database,
   `lib/core/data/local/foundation_database.dart`, now at
-  `kFoundationSchemaVersion = 11`.
+  `kFoundationSchemaVersion = 12`.
   - Every schema change needs an automatic migration that keeps existing data,
     and a migration test.
   - Generated `*.g.dart` files are committed. Regenerate them with
@@ -134,7 +161,7 @@ Other rules:
 | Production `Namaa Project` (ref `rngnesbyoomuywfvncoe`) | **Never** touch it (migrations, data, settings) without the owner's explicit approval in that conversation |
 
 - **Migrations.** They are numbered files in `supabase/migrations/`; the
-  latest is `0017_my_adhkar.sql`.
+  latest is `0018_focus_sessions.sql`.
   - Each one needs pgTAP coverage in `supabase/tests/`: account isolation,
     operation integrity, conflict and XP.
   - Pushing a migration to staging needs the owner's approval too.
@@ -191,7 +218,8 @@ Run format, analyze and the relevant tests locally before every push.
   (foundation, tasks, habits-today, mind-maps, prayer), the iOS simulator
   groups (foundation, tasks, habits, mind-maps, today, prayer, adhkar-qiyam),
   Windows, macOS
-  and Linux. "Foundation and feature five-target gate" passes only when all of
+  and Linux. The Focus suites (`focus_flow`, `focus_offline_sync`,
+  `focus_localized_route`) run in the Android and iOS `tasks` groups. "Foundation and feature five-target gate" passes only when all of
   them pass.
 - **Runners.** Mobile runs go through `.github/scripts/run-android-integration.sh`,
   `run-ios-integration-group.sh` and `run-ios-integration.py`. These have

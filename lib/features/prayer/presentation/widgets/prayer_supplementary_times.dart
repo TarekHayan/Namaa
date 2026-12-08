@@ -24,20 +24,11 @@ class PrayerSupplementaryTimes extends StatelessWidget {
     final copy = FoundationLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final locale = Localizations.localeOf(context).languageCode;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final colors = dark ? AppColors.dark : AppColors.light;
+    final colors = AppColors.of(context);
     final entries = [
-      (
-        copy.prayerSunrise,
-        sunriseUtc,
-        dark ? colors.warning : colors.textSecondary,
-      ),
+      (copy.prayerSunrise, sunriseUtc, colors.warning),
       (copy.prayerMiddleNight, middleOfNightUtc, colors.textPrimary),
-      (
-        copy.prayerLastThird,
-        lastThirdUtc,
-        dark ? colors.info : colors.textSecondary,
-      ),
+      (copy.prayerLastThird, lastThirdUtc, colors.info),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {

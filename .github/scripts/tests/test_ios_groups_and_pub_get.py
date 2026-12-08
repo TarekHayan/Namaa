@@ -84,6 +84,33 @@ class IosGroupRegistrationTest(unittest.TestCase):
         for job in (windows, macos):
             self.assertIn("NAMAA_SUPABASE_ENV=non-production", job)
 
+    def test_focus_files_are_in_every_desktop_gate(self):
+        workflow = (ROOT / ".github/workflows/foundation-ci.yml").read_text()
+        desktop_jobs = {
+            name: workflow.split(f"\n  {name}:\n", 1)[1].split(f"\n  {next_name}:\n", 1)[0]
+            for name, next_name in (("linux", "windows"), ("windows", "macos"),
+                                    ("macos", "ios"))
+        }
+        for suite in ("flow", "offline_sync", "localized_route"):
+            for name, job in desktop_jobs.items():
+                self.assertEqual(
+                    job.count(f"integration_test/focus_{suite}_test.dart"),
+                    2 if suite == "offline_sync" and name != "linux" else 1,
+                    f"{name} {suite}",
+                )
+        self.assertIn("'specs/010-focus-pomodoro/**'", workflow)
+        self.assertNotIn("\npush:", workflow)
+
+    def test_hosted_focus_sync_runs_on_non_production_staging(self):
+        workflow = (ROOT / ".github/workflows/foundation-ci.yml").read_text()
+        windows = workflow.split("\n  windows:\n", 1)[1].split("\n  macos:\n", 1)[0]
+        macos = workflow.split("\n  macos:\n", 1)[1].split("\n  ios:\n", 1)[0]
+        self.assertIn("$test -eq 'integration_test/focus_offline_sync_test.dart'", windows)
+        self.assertIn('"$test_file" == integration_test/focus_offline_sync_test.dart', macos)
+        for job in (windows, macos):
+            self.assertIn("NAMAA_SUPABASE_ENV=non-production", job)
+        self.assertNotIn("rngnesbyoomuywfvncoe", workflow)
+
     def test_the_five_target_gate_still_depends_on_every_job(self):
         workflow = (ROOT / ".github/workflows/foundation-ci.yml").read_text()
         gate = workflow.split("  foundation-gate:", 1)[1]
@@ -199,8 +226,8 @@ exit 0
     def test_failing_file_does_not_stop_the_rest(self):
         result, calls = self.run_group("tasks", fail_test=("tasks_completion_sync",))
         self.assertEqual(result.returncode, 1)
-        self.assertEqual(len([c for c in calls if c.startswith("test ")]), 4)
-        self.assertIn("1 of 4 files failed: tasks-completion-sync", result.stderr)
+        self.assertEqual(len([c for c in calls if c.startswith("test ")]), 7)
+        self.assertIn("1 of 7 files failed: tasks-completion-sync", result.stderr)
 
     def test_build_failure_skips_only_that_files_run(self):
         result, calls = self.run_group("habits", fail_build=("habits_edit_delete",))

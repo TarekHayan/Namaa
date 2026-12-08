@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_layout.dart';
 import '../theme/app_typography.dart';
 import 'app_back_link.dart';
@@ -87,11 +88,9 @@ class AppConflictsPage extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   title,
-                  style: AppTypography.fixed(
-                    28,
-                    FontWeight.w800,
+                  style: AppTypography.role(
+                    AppTextRole.title,
                     colors.textPrimary,
-                    height: 1.4,
                   ),
                 ),
                 for (final entry in entries) ...[
@@ -138,7 +137,10 @@ class AppConflictEntryCard extends StatelessWidget {
           Text(
             title,
             key: titleKey,
-            style: AppTypography.fixed(17, FontWeight.w700, colors.textPrimary),
+            style: AppTypography.role(
+              AppTextRole.bodyStrong,
+              colors.textPrimary,
+            ),
           ),
           const SizedBox(height: 12),
           if (wide)
@@ -185,7 +187,6 @@ class AppConflictVersionCard extends StatelessWidget {
     final colors = AppColors.of(context);
     return AppCard(
       tone: activeVersion ? AppCardTone.accent : AppCardTone.secondary,
-      radius: 18,
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,16 +194,14 @@ class AppConflictVersionCard extends StatelessWidget {
           AppPill(
             label: label,
             tone: activeVersion ? AppPillTone.filled : AppPillTone.neutral,
-            fontSize: 14,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
           ),
           if (time != null) ...[
             const SizedBox(height: 8),
             Text(
               time!,
-              style: AppTypography.fixed(
-                14,
-                FontWeight.w400,
+              style: AppTypography.role(
+                AppTextRole.label,
                 colors.textSecondary,
               ),
             ),
@@ -229,23 +228,14 @@ final class _Footer extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 2),
-          child: Icon(
-            Icons.info_outline,
-            size: 18,
-            color: colors.textSecondary,
-          ),
+          child: Icon(AppIcons.info, size: 18, color: colors.textSecondary),
         ),
         const SizedBox(width: 8),
         Flexible(
           child: Text(
             text,
             textAlign: TextAlign.center,
-            style: AppTypography.fixed(
-              14,
-              FontWeight.w400,
-              colors.textSecondary,
-              height: 1.6,
-            ),
+            style: AppTypography.role(AppTextRole.label, colors.textSecondary),
           ),
         ),
       ],

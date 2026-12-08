@@ -27,7 +27,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite3;
 part 'foundation_database.g.dart';
 
 /// Current schema version of the Foundation database.
-const int kFoundationSchemaVersion = 11;
+const int kFoundationSchemaVersion = 12;
 
 /// Vault key under which the database key material is protected.
 const String kDatabaseKeyVaultName = 'foundation.db.key';
@@ -41,7 +41,7 @@ const String kMigrationRecoverableMessageKey =
 // Tables
 // ---------------------------------------------------------------------------
 
-/// Foundation application preferences (locale, appearance); non-secret only.
+/// Foundation application preferences (the locale); non-secret only.
 class FoundationPreferences extends Table {
   TextColumn get key => text()();
   TextColumn get value => text()();
@@ -547,6 +547,34 @@ class MyAdhkarItemGroups extends Table {
   Set<Column> get primaryKey => {accountId, itemId, groupId};
 }
 
+/// Added in schema version 12: the completed focus sessions (010). A row is
+/// immutable: it is only ever inserted (or ignored), never updated or deleted,
+/// so it has no sync columns; the outbox row tracks its acknowledgement. The
+/// field rules are enforced by the domain's `FocusSession` and mirrored by
+/// migration 0018's check constraints. The generated row class is named
+/// `FocusSessionRow` so it never collides with that domain class.
+@DataClassName('FocusSessionRow')
+@TableIndex(
+  name: 'focus_sessions_owner_completed',
+  columns: {#accountId, #completedAt, #sessionId},
+)
+@TableIndex(name: 'focus_sessions_owner_day', columns: {#accountId, #localDate})
+class FocusSessions extends Table {
+  TextColumn get accountId => text()();
+  TextColumn get sessionId => text()();
+  IntColumn get durationMinutes => integer()();
+  TextColumn get taskId => text().nullable()();
+  TextColumn get taskTitle => text().nullable()();
+
+  /// UTC ISO-8601 with microseconds, so text order is time order.
+  TextColumn get completedAt => text()();
+  TextColumn get localDate => text()();
+  IntColumn get localOffsetMinutes => integer()();
+
+  @override
+  Set<Column> get primaryKey => {accountId, sessionId};
+}
+
 @DriftDatabase(
   tables: [
     FoundationPreferences,
@@ -570,6 +598,7 @@ class MyAdhkarItemGroups extends Table {
     MyAdhkarItems,
     MyAdhkarGroups,
     MyAdhkarItemGroups,
+    FocusSessions,
   ],
 )
 class FoundationDatabase extends _$FoundationDatabase {
@@ -654,9 +683,11 @@ class FoundationDatabase extends _$FoundationDatabase {
     return "PRAGMA key = \"x'$hex'\"";
   }
 
-  /// Writes a `failed` journal row through a raw connection. The in-database
-  /// transaction rolled back, so the row is written after the fact; failure
-  /// to write it is swallowed (the open error is the primary outcome).
+  /// Writes a `failed` journal row through a raw connection, because a
+  /// database that failed to open cannot be used for it. Nothing is rolled
+  /// back: the steps that finished stay, and the next open runs them again
+  /// (see [migration]). Failure to write the row is swallowed (the open error
+  /// is the primary outcome).
   static Future<void> _recordFailedMigration(
     String path,
     List<int> key,
@@ -679,10 +710,24 @@ class FoundationDatabase extends _$FoundationDatabase {
     }
   }
 
+  /// Drift runs no transaction around [MigrationStrategy.onCreate] or
+  /// [MigrationStrategy.onUpgrade], and it writes `user_version` only after
+  /// they finish. When one stops halfway, the next open runs it again from
+  /// the same version. So every statement here must be safe to run again: use
+  /// [_createIndexIfMissing] and [_addColumnIfMissing], and never let a
+  /// backfill replace a real value. interrupted_migration_test.dart checks
+  /// that a stop before any write is recovered.
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) async {
-      await migrator.createAll();
+      // Not createAll: it fails on an index that already exists.
+      for (final entity in allSchemaEntities) {
+        if (entity is Index) {
+          await _createIndexIfMissing(migrator, entity);
+        } else {
+          await migrator.create(entity);
+        }
+      }
       if (schemaVersion >= 9) await _createPrayerAnnualTimetables();
       // A fresh create is recorded as a completed journal entry.
       await _recordJournalStep(schemaVersion);
@@ -726,7 +771,8 @@ class FoundationDatabase extends _$FoundationDatabase {
         await testMigrationHook?.call(migrator, from, to, 5);
         // A v1/v2 upgrade creates TaskRecords from the latest table shape.
         if (from >= 3) {
-          await migrator.addColumn(
+          await _addColumnIfMissing(
+            migrator,
             taskRecords,
             taskRecords.completionChangedAt,
           );
@@ -758,10 +804,14 @@ class FoundationDatabase extends _$FoundationDatabase {
       if (to >= 6 && from < 6) {
         await testMigrationHook?.call(migrator, from, to, 6);
         if (from >= 4) {
-          await migrator.addColumn(habitDayRecords, habitDayRecords.dailyCount);
+          await _addColumnIfMissing(
+            migrator,
+            habitDayRecords,
+            habitDayRecords.dailyCount,
+          );
           await customUpdate(
             'UPDATE habit_day_records SET daily_count = 1 '
-            'WHERE completed_at IS NOT NULL',
+            'WHERE completed_at IS NOT NULL AND daily_count = 0',
           );
         }
       }
@@ -769,17 +819,11 @@ class FoundationDatabase extends _$FoundationDatabase {
         await testMigrationHook?.call(migrator, from, to, 7);
         // Installed v1-v6 databases all have pending_changes. Test fixtures
         // created with the latest declaration may already have this column.
-        final columns = await customSelect(
-          'PRAGMA table_info(pending_changes)',
-        ).get();
-        if (!columns.any(
-          (row) => row.read<String>('name') == 'base_updated_at',
-        )) {
-          await migrator.addColumn(
-            pendingChanges,
-            pendingChanges.baseUpdatedAt,
-          );
-        }
+        await _addColumnIfMissing(
+          migrator,
+          pendingChanges,
+          pendingChanges.baseUpdatedAt,
+        );
       }
       if (to >= 8 && from < 8) {
         await testMigrationHook?.call(migrator, from, to, 8);
@@ -838,6 +882,16 @@ class FoundationDatabase extends _$FoundationDatabase {
           await _createIndexIfMissing(migrator, index);
         }
       }
+      if (to >= 12 && from < 12) {
+        await testMigrationHook?.call(migrator, from, to, 12);
+        await migrator.createTable(focusSessions);
+        for (final index in <Index>[
+          focusSessionsOwnerCompleted,
+          focusSessionsOwnerDay,
+        ]) {
+          await _createIndexIfMissing(migrator, index);
+        }
+      }
       await _recordJournalComplete(to);
     },
     beforeOpen: (details) async {
@@ -865,6 +919,19 @@ class FoundationDatabase extends _$FoundationDatabase {
       PRIMARY KEY (account_id, context_key, calendar_year)
     )
   ''');
+
+  Future<void> _addColumnIfMissing(
+    Migrator migrator,
+    TableInfo<Table, dynamic> table,
+    GeneratedColumn column,
+  ) async {
+    final columns = await customSelect(
+      'PRAGMA table_info(${table.actualTableName})',
+    ).get();
+    if (!columns.any((row) => row.read<String>('name') == column.name)) {
+      await migrator.addColumn(table, column);
+    }
+  }
 
   Future<void> _createIndexIfMissing(Migrator migrator, Index index) async {
     final existing = await customSelect(

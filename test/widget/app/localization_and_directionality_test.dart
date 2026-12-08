@@ -8,14 +8,14 @@ import 'package:namma_project/app/app.dart';
 import 'package:namma_project/app/composition/habits_preview_adapters.dart';
 import 'package:namma_project/app/composition/tasks_preview_adapters.dart';
 import 'package:namma_project/app/composition/today_scope_resolver.dart';
+import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_world.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/foundation/application/foundation_use_cases.dart';
 import 'package:namma_project/features/foundation/application/locale_preferences.dart';
-import 'package:namma_project/features/foundation/application/theme_preferences.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
-import 'package:namma_project/features/foundation/presentation/state/theme_cubit.dart';
 import 'package:namma_project/features/today/application/today_calendar_port.dart';
 import 'package:namma_project/features/today/application/today_habits_port.dart';
 import 'package:namma_project/features/today/application/today_tasks_port.dart';
@@ -97,22 +97,15 @@ LocaleCubit _localeCubit(_WidgetLocaleStore store) => LocaleCubit(
   save: SaveLocalePreferenceUseCase(localStore: store),
 );
 
-ThemeCubit _themeCubit(_WidgetLocaleStore store) => ThemeCubit(
-  restore: RestoreThemePreferenceUseCase(localStore: store),
-  save: SaveThemePreferenceUseCase(localStore: store),
-);
-
 Future<void> _pumpApp(
   WidgetTester tester, {
   required FoundationCubit foundationCubit,
   required LocaleCubit localeCubit,
-  ThemeCubit? themeCubit,
 }) async {
   await tester.pumpWidget(
     FoundationApp(
       cubitOverride: foundationCubit,
       localeCubitOverride: localeCubit,
-      themeCubitOverride: themeCubit,
     ),
   );
   await tester.pumpAndSettle();
@@ -373,15 +366,12 @@ void main() {
           final store = _WidgetLocaleStore(preferences: {'locale': language});
           final foundationCubit = _readyFoundationCubit();
           final localeCubit = _localeCubit(store);
-          final themeCubit = _themeCubit(store);
           addTearDown(foundationCubit.close);
           addTearDown(localeCubit.close);
-          addTearDown(themeCubit.close);
           await _pumpApp(
             tester,
             foundationCubit: foundationCubit,
             localeCubit: localeCubit,
-            themeCubit: themeCubit,
           );
           expect(find.textContaining('1448'), findsOneWidget);
           expect(tester.takeException(), isNull);
@@ -404,16 +394,13 @@ void main() {
         final store = _WidgetLocaleStore(preferences: {'locale': 'ar'});
         final foundationCubit = _readyFoundationCubit();
         final localeCubit = _localeCubit(store);
-        final themeCubit = _themeCubit(store);
         addTearDown(foundationCubit.close);
         addTearDown(localeCubit.close);
-        addTearDown(themeCubit.close);
 
         await _pumpApp(
           tester,
           foundationCubit: foundationCubit,
           localeCubit: localeCubit,
-          themeCubit: themeCubit,
         );
 
         // Verify Dashboard root and RTL directionality
@@ -449,16 +436,13 @@ void main() {
         final store = _WidgetLocaleStore(preferences: {'locale': 'en'});
         final foundationCubit = _readyFoundationCubit();
         final localeCubit = _localeCubit(store);
-        final themeCubit = _themeCubit(store);
         addTearDown(foundationCubit.close);
         addTearDown(localeCubit.close);
-        addTearDown(themeCubit.close);
 
         await _pumpApp(
           tester,
           foundationCubit: foundationCubit,
           localeCubit: localeCubit,
-          themeCubit: themeCubit,
         );
 
         // Verify Dashboard root and LTR directionality
@@ -471,46 +455,44 @@ void main() {
         // Verify English labels and Sample badges
         expect(find.text('SAMPLE DATA'), findsAtLeast(1));
         expect(find.text('Home'), findsOneWidget);
-        expect(find.text('Tasks'), findsAtLeast(1));
+        expect(find.text('Achieve'), findsAtLeast(1));
 
         // Zero overflow check at 1.5x scale
         expect(tester.takeException(), isNull);
       },
     );
 
-    testWidgets(
-      'Dashboard responds to theme selection between light and dark',
-      (tester) async {
-        final store = _WidgetLocaleStore(preferences: {'locale': 'en'});
-        final foundationCubit = _readyFoundationCubit();
-        final localeCubit = _localeCubit(store);
-        final themeCubit = _themeCubit(store);
-        addTearDown(foundationCubit.close);
-        addTearDown(localeCubit.close);
-        addTearDown(themeCubit.close);
+    for (final stored in ['dark', 'light', 'system', 'sepia']) {
+      testWidgets(
+        'a stored appearance value "$stored" is ignored: one fixed theme',
+        (tester) async {
+          final store = _WidgetLocaleStore(
+            preferences: {'locale': 'en', 'appearance': stored},
+          );
+          final foundationCubit = _readyFoundationCubit();
+          final localeCubit = _localeCubit(store);
+          addTearDown(foundationCubit.close);
+          addTearDown(localeCubit.close);
 
-        await _pumpApp(
-          tester,
-          foundationCubit: foundationCubit,
-          localeCubit: localeCubit,
-          themeCubit: themeCubit,
-        );
+          await _pumpApp(
+            tester,
+            foundationCubit: foundationCubit,
+            localeCubit: localeCubit,
+          );
 
-        expect(find.byKey(kTodayScreenKey), findsOneWidget);
-
-        // Switch to dark theme
-        await themeCubit.selectAppearance('dark');
-        await tester.pumpAndSettle();
-        final darkContext = tester.element(find.byKey(kTodayScreenKey));
-        expect(Theme.of(darkContext).brightness, Brightness.dark);
-
-        // Switch to light theme
-        await themeCubit.selectAppearance('light');
-        await tester.pumpAndSettle();
-        final lightContext = tester.element(find.byKey(kTodayScreenKey));
-        expect(Theme.of(lightContext).brightness, Brightness.light);
-      },
-    );
+          // The app launches on the dashboard and never reads or writes the
+          // old appearance key.
+          expect(find.byKey(kTodayScreenKey), findsOneWidget);
+          final context = tester.element(find.byKey(kTodayScreenKey));
+          expect(Theme.of(context).brightness, Brightness.dark);
+          expect(
+            AppColors.of(context).background,
+            AppColors.forWorld(AppWorld.home).background,
+          );
+          expect(store.preferences['appearance'], stored);
+        },
+      );
+    }
 
     testWidgets('Keyboard focus traversal moves logically through Dashboard', (
       tester,
@@ -518,16 +500,13 @@ void main() {
       final store = _WidgetLocaleStore(preferences: {'locale': 'en'});
       final foundationCubit = _readyFoundationCubit();
       final localeCubit = _localeCubit(store);
-      final themeCubit = _themeCubit(store);
       addTearDown(foundationCubit.close);
       addTearDown(localeCubit.close);
-      addTearDown(themeCubit.close);
 
       await _pumpApp(
         tester,
         foundationCubit: foundationCubit,
         localeCubit: localeCubit,
-        themeCubit: themeCubit,
       );
 
       expect(find.byKey(kTodayScreenKey), findsOneWidget);

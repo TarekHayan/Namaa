@@ -16,34 +16,24 @@
   "todayOutdated": "Showing older information. Try again to update it.",
   "todayPreferences": "Preferences",
   "todayLanguage": "Language",
-  "todayAppearance": "Appearance",
   "todayEnglish": "English",
   "todayArabic": "العربية",
-  "todaySystem": "System",
-  "todayLight": "Light",
-  "todayDark": "Dark",
   "foundationReady": "Namaa is ready",
   "foundationBootstrapRecoverable": "Namaa could not finish starting. Please try again.",
   "foundationBootstrapBlocking": "Namaa could not start safely.",
   "foundationLocaleRecoverable": "Your language preference could not be saved.",
-  "foundationThemeRecoverable": "Your appearance preference could not be saved.",
   "foundationRouteUnavailable": "This route is unavailable.",
   "foundationPlatformRecoverable": "This platform capability could not be verified.",
   "foundationGenericFailure": "Namaa needs attention before it can continue.",
   "retry": "Retry",
   "tasksSignInRequired": "Sign in to access your tasks.",
   "tasksTitle": "Tasks",
-  "tasksEmptyHint": "Add a task to start organizing your day.",
+  "tasksEmptyHint": "Type your first task in the field above and press Enter, or open the full form.",
   "tasksFilterToday": "Today",
-  "tasksFilterUrgent": "Urgent",
   "tasksFilterAll": "All",
   "tasksFilterCompleted": "Completed",
-  "tasksFilterHistory": "History",
   "tasksFilterOverdue": "Overdue",
-  "tasksViewList": "List",
-  "tasksViewMatrix": "Matrix",
   "tasksCategoryFilter": "Category",
-  "tasksAllCategories": "All Categories",
   "taskCategoryWork": "Work",
   "taskCategoryStudy": "Study",
   "taskCategoryPersonal": "Personal",
@@ -65,9 +55,7 @@
   "taskComplete": "Complete",
   "taskReopen": "Reopen",
   "taskChecklistTitle": "Checklist",
-  "taskChecklistNewHint": "Add a step",
   "taskChecklistAdd": "Add step",
-  "taskChecklistSave": "Save step",
   "taskChecklistRemove": "Remove step",
   "taskChecklistTextRequired": "Step text is required",
   "taskCompletedAt": "Completed {timestamp}",
@@ -79,68 +67,250 @@
   "taskSave": "Save",
   "taskCancel": "Cancel",
   "taskMoreDetails": "More details",
-  "taskLessDetails": "Less details",
-  "taskMatrixLabel": "Eisenhower Matrix",
   "taskTitleLabel": "Title",
   "taskTitleHint": "What would you like to accomplish today?",
   "taskDescriptionLabel": "Description",
-  "taskDescriptionHint": "Add optional notes or details...",
+  "taskDescriptionHint": "Optional",
   "taskDurationLabel": "Estimated Duration (minutes)",
-  "taskDurationHint": "30",
   "taskScheduledDateLabel": "Scheduled Date",
   "taskScheduledTimeLabel": "Time",
   "taskDeadlineLabel": "Deadline",
-  "taskDateTodayDefault": "Today (default)",
-  "taskNotSet": "Not set",
   "taskClear": "Clear",
   "taskCategoryLabel": "Category",
   "taskQuadrantLabel": "Priority",
   "taskTitleRequired": "Title is required",
   "taskDurationInvalid": "Duration must be positive",
-  "taskDurationUnit": "min",
   "tasksEmpty": "No tasks yet",
-  "tasksLoading": "Loading tasks...",
-  "tasksFailure": "Failed to load tasks",
-  "tasksConflictNotice": "Sync conflict detected. Local changes are preserved beside remote changes.",
-  "tasksActiveLocal": "Local version",
-  "tasksRetainedRemote": "Remote version",
+  "tasksFailure": "Could not load tasks.",
+  "tasksConflictNotice": "Two versions of one task differ between your devices.",
+  "tasksLoading": "Loading tasks…",
+  "tasksQuickAdd": "Add a task…",
+  "tasksQuickAddButton": "Add",
+  "tasksQuickAddDetails": "Task with full details",
+  "tasksFilters": "Filter tasks",
+  "tasksTodayHeading": "Today · {date}",
+  "@tasksTodayHeading": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "tasksHeadingOverdue": "Overdue · open from earlier days or past their deadline",
+  "tasksProgress": "{done} of {total} done",
+  "@tasksProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "tasksCompletedToday": "Completed today",
+  "tasksEarlierDays": "{count, plural, =1{1 task from an earlier day} other{{count} tasks from earlier days}}",
+  "@tasksEarlierDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "tasksSyncing": "Syncing…",
+  "tasksSyncFailed": "Sync failed; your changes are saved on this device and will retry automatically.",
+  "tasksConflictView": "View differences",
+  "tasksConflictsTitle": "Sync differences",
+  "tasksConflictsBack": "Back to Tasks",
+  "tasksConflictEntry": "Task",
+  "tasksConflictActive": "Active version",
+  "tasksConflictSaved": "Saved version",
+  "tasksConflictsFooter": "View only; there is no action to take.",
+  "tasksAllDone": "All of today’s tasks are done",
+  "tasksAllDoneBody": "A tidy day. Take a break, or prepare something for tomorrow.",
+  "tasksOverdueEmpty": "No overdue tasks",
+  "tasksOverdueEmptyBody": "All your open tasks are on time.",
+  "tasksCompletedEmpty": "No completed tasks yet",
+  "tasksCompletedEmptyBody": "Tasks you complete appear here.",
+  "tasksCategoryEmptyToday": "No {category} tasks today",
+  "@tasksCategoryEmptyToday": {
+    "placeholders": {
+      "category": {"type": "String"}
+    }
+  },
+  "tasksCategoryEmpty": "No {category} tasks",
+  "@tasksCategoryEmpty": {
+    "placeholders": {
+      "category": {"type": "String"}
+    }
+  },
+  "tasksClearCategory": "Clear category",
+  "tasksMatrixEmpty": "No open tasks",
+  "tasksMatrixEmptyBody": "Add a task and set its priority to see it here.",
+  "tasksMatrixQuadrantEmpty": "No tasks in “{name}”",
+  "@tasksMatrixQuadrantEmpty": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "tasksMatrixAddHere": "Add a task here",
+  "tasksMatrixAddIn": "Add a task in “{name}”",
+  "@tasksMatrixAddIn": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "tasksMatrixMore": "+ {count} more",
+  "@tasksMatrixMore": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "tasksMatrixShowAll": "Show all ({count})",
+  "@tasksMatrixShowAll": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "tasksMatrixAll": "All",
+  "tasksMatrixDropHere": "Drop here to move it to “{name}”",
+  "@tasksMatrixDropHere": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "tasksMatrixDropHint": "Drop on a quadrant to move it there",
+  "tasksFailureBody": "Your tasks are saved on this device; try again.",
+  "taskSaveFailed": "Could not save. Try again.",
+  "taskStaleDay": "A new day started and the list refreshed, so the completion was not saved. Try again.",
+  "taskToastCompletedXp": "Well done! +{xp} XP",
+  "@taskToastCompletedXp": {
+    "placeholders": {
+      "xp": {"type": "int"}
+    }
+  },
+  "taskToastCompleted": "Task completed",
+  "taskUndo": "Undo",
+  "tasksMoreActions": "More actions",
+  "taskEditAction": "Edit",
+  "taskMovePriority": "Move priority",
+  "taskCompleteAction": "Complete task",
+  "taskPointsKept": "Your completion points stay, and are not given again if you complete it again.",
+  "taskChangedElsewhere": "This task changed on another device. Your edits here stay, and “Save” keeps them.",
+  "taskTodayDay": "Today, {day}",
+  "@taskTodayDay": {
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "taskNoTime": "No time",
+  "taskNoDeadline": "No deadline",
+  "taskMoreDetailsHint": "Description, deadline, duration, steps",
+  "taskStepCheck": "Check step",
+  "taskStepText": "Step text",
+  "taskDeleteTask": "Delete task",
+  "taskDeleteQuestion": "Delete this task?",
+  "taskDiscardQuestion": "Discard changes?",
+  "taskDiscard": "Discard",
+  "taskKeepEditing": "Keep editing",
+  "taskSaving": "Saving…",
+  "taskClose": "Close",
+  "taskMinutesShort": "{count} min",
+  "@taskMinutesShort": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "taskDeadlineMeta": "Due {when}",
+  "@taskDeadlineMeta": {
+    "placeholders": {
+      "when": {"type": "String"}
+    }
+  },
+  "taskOverdueWeekday": "From {weekday}",
+  "@taskOverdueWeekday": {
+    "placeholders": {
+      "weekday": {"type": "String"}
+    }
+  },
+  "taskOverdueDate": "From {date}",
+  "@taskOverdueDate": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "taskOverdueDeadline": "Deadline was {time}",
+  "@taskOverdueDeadline": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "tasksDayPattern": "EEE d MMM",
+  "taskDayTime": "{day}, {time}",
+  "@taskDayTime": {
+    "placeholders": {
+      "day": {"type": "String"},
+      "time": {"type": "String"}
+    }
+  },
+  "taskXpBadge": "+{xp} XP",
+  "@taskXpBadge": {
+    "placeholders": {
+      "xp": {"type": "int"}
+    }
+  },
   "habitsTitle": "Habits",
-  "habitsEmpty": "No habits yet",
+  "habitsSignInRequired": "Sign in to access your habits.",
   "habitsCreate": "New habit",
   "habitEdit": "Edit habit",
-  "habitDelete": "Delete habit",
-  "habitDeleteConfirmation": "Delete this habit? Its history will be kept for recovery, but it will disappear from your habits.",
-  "habitReminderTime": "Reminder time",
-  "habitReminderClear": "Clear time",
-  "habitReminderInactive": "Notifications are not active yet. A chosen time is saved for later.",
-  "habitsSyncing": "Syncing habits…",
-  "habitsSyncFailed": "Habits could not finish syncing. Your saved changes remain on this device.",
-  "habitsSyncRetry": "Retry sync",
-  "habitsConflict": "A habit change needs review",
-  "habitsActiveVersion": "Current version",
-  "habitsRetainedVersion": "Retained version",
-  "habitsUnresolvedConflict": "The versions have the same time and need review.",
-  "habitNameLabel": "Name",
-  "habitNameRequired": "Enter a habit name",
-  "habitWeekdaysRequired": "Choose at least one day",
-  "habitSave": "Save habit",
-  "habitCancel": "Cancel",
-  "habitComplete": "Complete today",
-  "habitUndo": "Undo today",
-  "habitDueToday": "Due today",
-  "habitNotDueToday": "Not due today",
-  "habitsLoadFailure": "Could not load habits. Try again.",
-  "habitsSaveFailure": "Could not save your change. Please try again.",
-  "habitsSignInRequired": "Sign in to access your habits.",
-  "habitHistory": "History",
-  "habitCurrentStreak": "Current streak (days)",
-  "habitCompletedDates": "Completed dates",
-  "habitNoCompletedDates": "No completed dates yet",
-  "habitPendingToday": "Today is still in progress",
-  "habitScheduleHistory": "Schedule history",
-  "habitEffectiveFrom": "Effective from",
-  "habitCompletedOn": "Completed on",
-  "habitCloseHistory": "Close history",
+  "habitsEmpty": "No habits yet",
+  "habitsEmptyHint": "Start with one small habit; repeating it is enough.",
+  "habitsLoading": "Loading habits…",
+  "habitsLoadFailure": "Could not load habits.",
+  "habitsLoadFailureBody": "Your habits are saved on this device; try again.",
+  "habitsSyncing": "Syncing…",
+  "habitsSyncFailed": "Sync failed; your changes are saved on this device and will retry automatically.",
+  "habitsConflictNotice": "Two versions of one habit differ between your devices.",
+  "habitsConflictView": "View differences",
+  "habitsConflictsTitle": "Sync differences",
+  "habitsConflictsBack": "Back to Habits",
+  "habitsConflictEntry": "Habit",
+  "habitsConflictActive": "Active version",
+  "habitsConflictSaved": "Saved version",
+  "habitsConflictsFooter": "View only; there is no action to take.",
+  "habitsSaveFailed": "Could not save. Try again.",
+  "habitsSummary": "{done} of {total} {total, plural, =1{habit} other{habits}} due today done",
+  "@habitsSummary": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "habitsNoneDue": "No habits due today",
+  "habitsGroupDue": "Due today",
+  "habitsGroupNotDue": "Not due today",
+  "habitStreak": "{count, plural, =1{1-day streak} other{{count}-day streak}}",
+  "@habitStreak": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "habitRowLine": "{days} · {streak}",
+  "@habitRowLine": {
+    "placeholders": {
+      "days": {"type": "String"},
+      "streak": {"type": "String"}
+    }
+  },
+  "habitEveryDay": "Every day",
+  "habitEveryDaySentence": "every day",
+  "habitDayRange": "{from}–{to}",
+  "@habitDayRange": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "habitDayRangeSentence": "{from} to {to}",
+  "@habitDayRangeSentence": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "habitDaySeparator": ", ",
   "habitMonday": "Monday",
   "habitTuesday": "Tuesday",
   "habitWednesday": "Wednesday",
@@ -148,132 +318,379 @@
   "habitFriday": "Friday",
   "habitSaturday": "Saturday",
   "habitSunday": "Sunday",
+  "habitWeekdayShort": "{day, select, mon{Mon} tue{Tue} wed{Wed} thu{Thu} fri{Fri} sat{Sat} sun{Sun} other{}}",
+  "@habitWeekdayShort": {
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "habitWeekdayLetter": "{day, select, mon{M} tue{T} wed{W} thu{T} fri{F} sat{S} sun{S} other{}}",
+  "@habitWeekdayLetter": {
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "habitCheckIn": "Check in today",
+  "habitUndoCheckIn": "Undo today’s check-in",
+  "habitPlusOne": "Add 1",
+  "habitMinusOne": "Subtract 1",
+  "habitPlusFive": "Add 5",
+  "habitReset": "Reset",
+  "habitCountOf": "{count} of {target}",
+  "@habitCountOf": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "target": {"type": "int"}
+    }
+  },
+  "habitClose": "Close",
+  "habitSave": "Save",
+  "habitSaving": "Saving…",
+  "habitCancel": "Cancel",
+  "habitDiscardQuestion": "Discard changes?",
+  "habitDiscard": "Discard",
+  "habitKeepEditing": "Keep editing",
+  "habitChangedElsewhere": "This habit changed on another device. Your edits here stay, and “Save” keeps them.",
+  "habitToday": "Today",
+  "habitSavedAtOnce": "Each change is saved at once.",
+  "habitDoneToday": "Done today",
+  "habitNameLabel": "Habit name",
+  "habitNamePlaceholder": "For example: read 10 pages",
+  "habitNameRequired": "Write the habit name",
+  "habitDaysLabel": "Repeat on",
+  "habitDaysRequired": "Choose at least one day",
+  "habitScheduleNote": "Changing the days starts a new schedule from today; past days keep the old one.",
+  "habitTargetLabel": "Daily target",
+  "habitTargetDecrease": "Decrease",
+  "habitTargetIncrease": "Increase",
+  "habitTargetInvalid": "Enter a target from 1 to 9999",
+  "habitTargetHelp": "A target of 1 means one check-in a day; anything above is a counter.",
+  "habitTargetFixed": "The target is set when the habit is created and does not change.",
+  "habitTargetPerDay": "{count, plural, =1{Once a day} other{{count} a day}}",
+  "@habitTargetPerDay": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "habitPerDaySentence": "{count, plural, =1{once a day} other{{count} a day}}",
+  "@habitPerDaySentence": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "habitReminderLabel": "Reminder time (optional)",
+  "habitReminderNone": "No time",
+  "habitReminderClear": "Clear time",
+  "habitReminderNote": "Notifications are not active yet. The chosen time is saved to turn them on later.",
+  "habitHistory": "History and streak",
+  "habitNoCompletedDays": "No completed days yet",
+  "habitLegendDone": "Done",
+  "habitLegendOpen": "Due, not done",
+  "habitLegendNotDue": "Not due",
+  "habitLegendToday": "Today",
+  "habitCellLabel": "{date}, {state}",
+  "@habitCellLabel": {
+    "placeholders": {
+      "date": {"type": "String"},
+      "state": {"type": "String"}
+    }
+  },
+  "habitStarted": "Habit started: {days}, {perDay}",
+  "@habitStarted": {
+    "placeholders": {
+      "days": {"type": "String"},
+      "perDay": {"type": "String"}
+    }
+  },
+  "habitDaysChanged": "Days changed to {days} (was {previous})",
+  "@habitDaysChanged": {
+    "placeholders": {
+      "days": {"type": "String"},
+      "previous": {"type": "String"}
+    }
+  },
+  "habitFromDate": "From {date}",
+  "@habitFromDate": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "habitDatePattern": "EEE d MMM",
+  "habitDeleteAction": "Delete habit",
+  "habitDeleteQuestion": "Delete this habit?",
+  "habitDeleteBody": "The habit leaves your list, and its record is kept.",
+  "habitDeleteConfirm": "Delete",
+  "habitKeepAction": "Keep habit",
   "mindMapsTitle": "Mind Maps",
   "mindMapsCreate": "New map",
   "mindMapsSearch": "Search maps",
-  "mindMapsEmptyLibrary": "No maps yet. Create your first map.",
-  "mindMapsEmptySearch": "No maps match your search.",
-  "mindMapTitleLabel": "Map title",
-  "mindMapDescriptionLabel": "Description",
-  "mindMapEditTitle": "Rename",
-  "mindMapEditDescription": "Edit description",
-  "mindMapDuplicate": "Duplicate",
-  "mindMapDelete": "Delete",
-  "mindMapDeleteConfirmation": "Delete this map? It will disappear from your library. Linked tasks will remain.",
-  "mindMapSave": "Save",
-  "mindMapCancel": "Cancel",
-  "mindMapTitleRequired": "Enter a map title",
+  "mindMapsClearSearch": "Clear search",
+  "mindMapsEmptyLibrary": "No maps yet. Create your first one.",
+  "mindMapsEmptyHint": "Break a big idea into small ideas, and link them to your tasks.",
+  "mindMapsEmptySearch": "No maps match “{query}”.",
+  "@mindMapsEmptySearch": {
+    "placeholders": {
+      "query": {"type": "String"}
+    }
+  },
+  "mindMapsEmptySearchHint": "Try another word from the title or description.",
+  "mindMapsLoading": "Loading maps…",
   "mindMapsLoadFailure": "Could not load maps. Try again.",
-  "mindMapsSaveFailure": "Could not save your map change. Please try again.",
-  "mindMapsAccountFailure": "This account cannot change that map.",
-  "mindMapsNotFound": "This map is no longer available.",
   "mindMapsRetry": "Retry",
-  "mindMapSyncing": "Syncing mind maps…",
-  "mindMapSyncFailed": "Mind maps could not sync. Local changes are saved.",
-  "mindMapSyncRetry": "Retry sync",
-  "mindMapConflicts": "Review other versions",
-  "mindMapConflictActive": "Current version",
-  "mindMapConflictRetained": "Other version",
-  "mindMapConflictUnresolved": "Needs review",
-  "mindMapNodeCount": "Nodes",
-  "mindMapCompletedCount": "Completed",
-  "mindMapCentralNode": "Central idea",
+  "mindMapsNotFound": "This map is no longer available.",
   "mindMapsSignInRequired": "Sign in to access your mind maps.",
-  "mindMapsBack": "Back to maps",
-  "mindMapEditMap": "Edit map",
-  "mindMapAddNode": "Add node",
-  "mindMapEditNode": "Edit node",
-  "mindMapNodeTitle": "Node title",
-  "mindMapNodeDescription": "Node description",
-  "mindMapNodeKind": "Type",
-  "mindMapNodePriority": "Priority",
-  "mindMapNodeStatus": "Status",
-  "mindMapKindCentral": "Central idea",
-  "mindMapKindMainIdea": "Main idea",
-  "mindMapKindBranch": "Branch",
-  "mindMapKindTask": "Task idea",
-  "mindMapKindNote": "Note",
-  "mindMapStatusNotStarted": "Not started",
-  "mindMapStatusInProgress": "In progress",
-  "mindMapStatusCompleted": "Completed",
-  "mindMapPriorityLow": "Low",
-  "mindMapPriorityMedium": "Medium",
-  "mindMapPriorityHigh": "High",
-  "mindMapNodeTitleRequired": "Enter a node title",
-  "mindMapDeleteNode": "Delete node",
-  "mindMapDeleteNodeConfirmation": "Delete this node? Its children will remain as independent nodes.",
-  "mindMapParent": "Parent branch",
-  "mindMapDetach": "Detach from parent",
-  "mindMapSideLink": "Visual link",
-  "mindMapConnect": "Connect",
-  "mindMapDisconnect": "Disconnect",
-  "mindMapMoveNode": "Move node",
+  "mindMapSaveFailed": "Could not save the change. Try again.",
+  "mindMapCardCounts": "{count, plural, =1{1 idea} other{{count} ideas}} · {done} done",
+  "@mindMapCardCounts": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "done": {"type": "int"}
+    }
+  },
+  "mindMapEditedToday": "Edited today {time}",
+  "@mindMapEditedToday": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "mindMapEditedYesterday": "Edited yesterday",
+  "mindMapEditedOn": "Edited {date}",
+  "@mindMapEditedOn": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "mindMapCardMenu": "More actions",
+  "mindMapRename": "Rename",
+  "mindMapEditDescription": "Edit description",
+  "mindMapDuplicate": "Duplicate map",
+  "mindMapDelete": "Delete",
+  "mindMapDuplicated": "Map duplicated",
+  "mindMapDeleteMapQuestion": "Delete “{title}”?",
+  "@mindMapDeleteMapQuestion": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "mindMapDeleteMapBody": "Its linked tasks stay in your task list.",
+  "mindMapCancel": "Cancel",
+  "mindMapSyncing": "Syncing…",
+  "mindMapSyncFailed": "Sync failed; your changes are saved on this device and will retry automatically.",
+  "mindMapLibraryConflictNotice": "Two versions of one map differ between your devices.",
+  "mindMapEditorConflictNotice": "Two versions of this map differ between your devices.",
+  "mindMapConflictView": "View differences",
+  "mindMapConflictsTitle": "Sync differences",
+  "mindMapConflictsBackLibrary": "Back to maps",
+  "mindMapConflictsBackEditor": "Back to the map",
+  "mindMapConflictEntry": "Map",
+  "mindMapConflictActive": "Active version",
+  "mindMapConflictSaved": "Saved version",
+  "mindMapConflictsFooter": "For viewing only; there is nothing to do.",
+  "mindMapSheetCreate": "New map",
+  "mindMapSheetEdit": "Map",
+  "mindMapTitleLabel": "Map title",
+  "mindMapTitleHint": "For example: new site plan",
+  "mindMapTitleRequired": "Write a title for the map",
+  "mindMapDescriptionLabel": "Description (optional)",
+  "mindMapDescriptionHint": "What is this map about?",
+  "mindMapClose": "Close",
+  "mindMapSave": "Save",
+  "mindMapSaving": "Saving…",
+  "mindMapCreateAction": "Create",
+  "mindMapDiscardQuestion": "Discard changes?",
+  "mindMapDiscard": "Discard",
+  "mindMapKeepEditing": "Keep editing",
+  "mindMapAllMaps": "All maps",
   "mindMapUndo": "Undo",
   "mindMapRedo": "Redo",
-  "mindMapGraphError": "Could not save this graph change. Check the connection and try again.",
-  "mindMapNoParent": "Independent",
-  "mindMapProgress": "Progress",
-  "mindMapChooseTask": "Choose a task",
-  "mindMapLinkTask": "Link task",
-  "mindMapChangeTask": "Change linked task",
-  "mindMapUnlinkTask": "Unlink task",
-  "mindMapLinkedTask": "Linked task",
-  "mindMapTaskUnavailable": "Linked task unavailable",
-  "mindMapCompleteTask": "Complete task",
-  "mindMapReopenTask": "Reopen task",
-  "mindMapLoadingTasks": "Loading tasks…",
-  "mindMapRetryTasks": "Retry loading tasks",
-  "mindMapNoTasks": "No accessible tasks found",
-  "mindMapTaskLinkFailure": "Could not load or link this task. Try again.",
-  "mindMapSettings": "Map settings",
-  "mindMapLayout": "Layout",
-  "mindMapApplyLayout": "Apply layout",
+  "mindMapArrange": "Arrange",
+  "mindMapArrangeCurrent": "Arrange · {name}",
+  "@mindMapArrangeCurrent": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "mindMapAppearance": "Map appearance",
+  "mindMapMoreOptions": "More options",
   "mindMapLayoutRadial": "Radial",
   "mindMapLayoutTree": "Tree",
   "mindMapLayoutHorizontal": "Horizontal",
   "mindMapLayoutVertical": "Vertical",
-  "mindMapLayoutFreeform": "Freeform",
-  "mindMapBackground": "Canvas background",
-  "mindMapDefaultNode": "New node default",
-  "mindMapConnectionStyle": "New connection default",
-  "mindMapSpacing": "Spacing",
-  "mindMapNodeColor": "Node color",
-  "mindMapConnectionColor": "Connection color",
-  "mindMapConnectionWidth": "Connection width",
-  "mindMapNodeIcon": "Node icon",
-  "mindMapNodeShape": "Node shape",
-  "mindMapNodeSize": "Node size",
-  "mindMapTextSize": "Text size",
-  "mindMapShapeRectangle": "Rectangle",
-  "mindMapShapeRounded": "Rounded",
-  "mindMapShapeCircle": "Circle",
-  "mindMapShapePill": "Pill",
-  "mindMapShapeGlass": "Glass",
+  "mindMapLayoutFreeform": "Free",
+  "mindMapProgressLine": "{done} of {total} · {percent}%",
+  "@mindMapProgressLine": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"},
+      "percent": {"type": "int"}
+    }
+  },
+  "mindMapZoomIn": "Zoom in",
+  "mindMapZoomOut": "Zoom out",
+  "mindMapFit": "Fit map",
+  "mindMapCanvasLabel": "Map canvas. Use the arrow keys to move between ideas.",
+  "mindMapCentralHintPhone": "Tap the idea and press “+” to add a main idea",
+  "mindMapCentralHintDesktop": "Press Tab to add a main idea",
+  "mindMapAddMainIdea": "Add main idea",
+  "mindMapAddBranch": "Add branch",
+  "mindMapEdit": "Edit",
+  "mindMapLink": "Link",
+  "mindMapAddSibling": "Add sibling",
+  "mindMapDeleteIdea": "Delete idea",
+  "mindMapDeleteIdeaQuestion": "Delete this idea? Its children stay as independent ideas.",
+  "mindMapAdd": "Add",
+  "mindMapIdeaTitle": "Idea title",
+  "mindMapQuickAddHint": "Idea title…",
+  "mindMapQuickAddNextHint": "Next idea title…",
+  "mindMapQuickAddUnder": "Under “{title}”",
+  "@mindMapQuickAddUnder": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "mindMapKindCentral": "Central idea",
+  "mindMapKindMainIdea": "Main idea",
+  "mindMapKindBranch": "Branch",
+  "mindMapKindTask": "Task",
+  "mindMapKindNote": "Note",
+  "mindMapRenameLabel": "Rename",
+  "mindMapIdeaTitleRequired": "Write the idea’s title",
+  "mindMapDropUnder": "Move under “{title}”",
+  "@mindMapDropUnder": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "mindMapDropInvalidBranch": "Cannot move under its own branch",
+  "mindMapDropInvalidCentral": "The central idea cannot move under another idea",
+  "mindMapDropInvalidLinked": "Cannot move under an idea it is linked to",
+  "mindMapLinkHint": "Choose the idea to link with “{title}”",
+  "@mindMapLinkHint": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "mindMapTaskCompleted": "Task “{title}” is done",
+  "@mindMapTaskCompleted": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "mindMapStatusNotStarted": "Not started",
+  "mindMapStatusOpen": "Open",
+  "mindMapStatusInProgress": "In progress",
+  "mindMapStatusCompleted": "Done",
+  "mindMapPriorityLow": "Low",
+  "mindMapPriorityMedium": "Medium",
+  "mindMapPriorityHigh": "High",
+  "mindMapNodeParent": "parent: {parent}",
+  "@mindMapNodeParent": {
+    "placeholders": {
+      "parent": {"type": "String"}
+    }
+  },
+  "mindMapNodeIndependent": "independent",
+  "mindMapNodeLinkedTask": "linked to a task",
+  "mindMapNodeAnnouncement": "{title}, {kind}, {status}, {parent}",
+  "@mindMapNodeAnnouncement": {
+    "placeholders": {
+      "title": {"type": "String"},
+      "kind": {"type": "String"},
+      "status": {"type": "String"},
+      "parent": {"type": "String"}
+    }
+  },
+  "mindMapNodeAnnouncementLinked": "{title}, {kind}, {status}, {parent}, {link}",
+  "@mindMapNodeAnnouncementLinked": {
+    "placeholders": {
+      "title": {"type": "String"},
+      "kind": {"type": "String"},
+      "status": {"type": "String"},
+      "parent": {"type": "String"},
+      "link": {"type": "String"}
+    }
+  },
+  "mindMapIdeaSheetTitle": "Idea",
+  "mindMapIdeaTitleLabel": "Title",
+  "mindMapIdeaDescriptionHint": "Short description (optional)",
+  "mindMapStatusLabel": "Status",
+  "mindMapStatusFollowsTask": "“Done” follows the linked task.",
+  "mindMapPriorityLabel": "Priority",
+  "mindMapLinkedTask": "Linked task",
+  "mindMapLinkTask": "Link a task",
+  "mindMapCompleteTask": "Complete task",
+  "mindMapReopenTask": "Reopen task",
+  "mindMapChangeTask": "Change linked task",
+  "mindMapUnlinkTask": "Unlink task",
+  "mindMapTaskUnavailable": "The linked task is not available",
+  "mindMapPickTask": "Choose a task",
+  "mindMapTaskOpen": "Open task",
+  "mindMapTaskDone": "Done task",
+  "mindMapChooserTitle": "Link a task",
+  "mindMapSearchTasks": "Search tasks",
+  "mindMapNoTasks": "No tasks available",
+  "mindMapLoadingTasks": "Loading tasks…",
+  "mindMapTasksFailure": "Could not load tasks. Try again.",
+  "mindMapBack": "Back",
+  "mindMapLinkAction": "Link",
+  "mindMapLinksLabel": "Links",
+  "mindMapParentIdea": "Parent idea",
+  "mindMapIndependent": "Independent",
+  "mindMapUnlinkSide": "Remove link",
+  "mindMapAddLink": "Add link",
+  "mindMapAppearanceLabel": "Appearance",
+  "mindMapColorLabel": "Color",
+  "mindMapShapeLabel": "Shape",
+  "mindMapSizeLabel": "Size",
+  "mindMapIconLabel": "Icon",
+  "mindMapIconNone": "None",
   "mindMapSizeSmall": "Small",
   "mindMapSizeMedium": "Medium",
   "mindMapSizeLarge": "Large",
-  "mindMapIconIdea": "Idea",
-  "mindMapIconTask": "Task",
-  "mindMapIconNote": "Note",
-  "mindMapIconStar": "Star",
-  "mindMapIconFlag": "Flag",
-  "mindMapColorWhite": "White",
-  "mindMapColorBlue": "Blue",
+  "mindMapShapeRounded": "Rounded",
+  "mindMapShapeRectangle": "Rectangle",
+  "mindMapShapeCircle": "Circle",
+  "mindMapShapePill": "Pill",
+  "mindMapShapeGlass": "Glass",
+  "mindMapColorSea": "Sea",
+  "mindMapColorPlum": "Plum",
+  "mindMapColorSand": "Sand",
+  "mindMapColorClay": "Clay",
   "mindMapColorGreen": "Green",
-  "mindMapColorAmber": "Amber",
-  "mindMapColorPurple": "Purple",
-  "mindMapColorDark": "Dark",
-  "mindMapColorCurrent": "Current color",
-  "mindMapFit": "Fit map",
-  "mindMapCenter": "Center map",
-  "mindMapZoomIn": "Zoom in",
-  "mindMapZoomOut": "Zoom out",
-  "mindMapPanLeft": "Pan left",
-  "mindMapPanRight": "Pan right",
-  "mindMapPanUp": "Pan up",
-  "mindMapPanDown": "Pan down",
-  "mindMapDragNode": "Drag node to move",
-  "mindMapKeyboardHelp": "Keyboard: arrow keys pan, plus and minus zoom, F fits, C centers",
+  "mindMapColorSlate": "Slate",
+  "mindMapColorRose": "Rose",
+  "mindMapColorMoss": "Moss",
+  "mindMapColorIndigo": "Indigo",
+  "mindMapColorUmber": "Umber",
+  "mindMapIconTarget": "Target",
+  "mindMapIconFlag": "Flag",
+  "mindMapIconSparkle": "Sparkle",
+  "mindMapIconList": "List",
+  "mindMapIconCalendar": "Calendar",
+  "mindMapIconClock": "Clock",
+  "mindMapIconHome": "Home",
+  "mindMapIconText": "Text",
+  "mindMapIconTag": "Tag",
+  "mindMapIconSun": "Sun",
+  "mindMapIconMoon": "Moon",
+  "mindMapIconGlobe": "Globe",
+  "mindMapIconUser": "Person",
+  "mindMapIconPencil": "Pencil",
+  "mindMapIconCheck": "Check",
+  "mindMapIconMaps": "Maps",
+  "mindMapBackgroundLabel": "Canvas background",
+  "mindMapBackgroundBasic": "Default",
+  "mindMapBackgroundGrid": "Grid",
+  "mindMapBackgroundDots": "Dots",
+  "mindMapBackgroundDark": "Dark",
+  "mindMapBackgroundPlain": "Plain",
+  "mindMapNewIdeaColor": "Color of new ideas",
+  "mindMapNewLinks": "Style of new links",
+  "mindMapLineSolid": "Solid",
+  "mindMapLineDashed": "Dashed",
+  "mindMapLineDotted": "Dotted",
+  "mindMapSpacingLabel": "Spacing between ideas",
+  "mindMapStyleNote": "Applies to new ideas and links only.",
   "todayNewTask": "New task",
   "todayNewHabit": "New habit",
   "todayCompleteTask": "Complete task",
@@ -300,7 +717,6 @@
   "dashboardXpEarned": "XP earned today",
   "dashboardExplore": "Explore your space",
   "dashboardMindMapsHint": "Turn ideas into clear paths",
-  "dashboardPreviewTitle": "Coming into focus",
   "dashboardPreviewDescription": "A glimpse of the spaces we are building next.",
   "dashboardSampleBadge": "SAMPLE DATA",
   "dashboardSidebarTagline": "Space for a balanced day",
@@ -314,10 +730,7 @@
   "dashboardQuran": "Quran reading",
   "dashboardQuranDetail": "7 of 20 pages this week",
   "dashboardFinance": "Personal finances",
-  "dashboardNavFinance": "Finance",
   "dashboardFinanceDetail": "Monthly goal · 4,250 / 8,000",
-  "dashboardFocus": "Focus time",
-  "dashboardFocusDetail": "Two sessions planned · 50 min",
   "dashboardEncryptedBadge": "Locally saved & encrypted",
   "dashboardProductiveDay": "Balanced & productive day",
   "dashboardLevelBadge": "Lv.{level} • {xp} XP",
@@ -367,9 +780,6 @@
   "dashboardFinanceAddExpense": "- Expense",
   "dashboardFinanceAddSaving": "Savings",
   "dashboardFocusSectionTitle": "Focus & Spiritual Routine",
-  "dashboardFocusPomodoroTitle": "Suggested Focus Session",
-  "dashboardFocusPomodoroDuration": "Duration: 25 minutes",
-  "dashboardFocusStart": "Start session",
   "dashboardFocusCompletedToday": "50 min completed today",
   "dashboardAdhkarTitle": "Daily Adhkar & Sunan",
   "dashboardAdhkarMorning": "Morning Adhkar",
@@ -383,7 +793,6 @@
   "dashboardReflectionTitle": "Daily Reflection",
   "dashboardReflectionQuote": "«The most beloved deeds to Allah are those done regularly, even if small.»",
   "dashboardReflectionAction": "Write reflection",
-  "dashboardHome": "Home",
   "dashboardTrack": "Track",
   "dashboardCounters": "Counters",
   "dashboardTodayProgress": "Today's progress",
@@ -424,16 +833,12 @@
   "dashboardHijriShawwal": "Shawwal",
   "dashboardHijriDhuAlQidah": "Dhu al-Qidah",
   "dashboardHijriDhuAlHijjah": "Dhu al-Hijjah",
-  "dashboardComingSoonTrackTitle": "Track",
   "dashboardComingSoonPrayerTitle": "Prayer",
-  "dashboardComingSoonFocusTitle": "Focus",
   "dashboardComingSoonQuranTitle": "Quran",
   "dashboardComingSoonAdhkarTitle": "Adhkar",
   "dashboardComingSoonQiyamTitle": "Qiyam",
   "dashboardComingSoonCountersTitle": "Counters",
   "dashboardComingSoonFinanceTitle": "Finance",
-  "dashboardComingSoonDescription": "This space is being prepared and will be available soon.",
-  "dashboardBackToHome": "Back to Home",
   "prayerSaveFailed": "Could not save. Try again.",
   "prayerTitle": "Prayer times",
   "prayerSubtitle": "Follow prayer times and record today's prayers",
@@ -757,5 +1162,276 @@
   "adhkarConflictItem": "Dhikr {position}",
   "@adhkarConflictItem": {
     "placeholders": {"position": {"type": "int"}}
+  },
+  "worldHome": "Home",
+  "worldAchieve": "Achieve",
+  "worldSerenity": "Serenity",
+  "worldBalance": "Balance",
+  "worldWellbeing": "Wellbeing",
+  "tabOverview": "Overview",
+  "tabTasks": "Tasks",
+  "tabMatrix": "Matrix",
+  "tabHabits": "Habits",
+  "tabMindMaps": "Maps",
+  "tabFocus": "Focus",
+  "tabTimes": "Times",
+  "tabAdhkar": "Adhkar",
+  "tabQiyam": "Qiyam",
+  "tabQuran": "Quran",
+  "tabCounters": "Counters",
+  "frameCollapse": "Collapse side bar",
+  "frameExpand": "Expand side bar",
+  "framePoints": "Your total points",
+  "frameWellbeingLater": "Wellbeing · later",
+  "frameChecking": "Checking your account",
+  "frameNotFoundTitle": "We couldn't find this page",
+  "frameNotFoundBody": "It may have moved or no longer exists.",
+  "frameBackHome": "Back to Home",
+  "soonQuranTitle": "Quran is coming soon",
+  "soonQuranBody": "Quran reading and your daily portion in one place. Nothing to do here yet.",
+  "soonCountersTitle": "Counters are coming soon",
+  "soonCountersBody": "Tasbih and free dhikr counters. Nothing to do here yet.",
+  "soonBalanceTitle": "Balance is coming soon",
+  "soonBalanceBody": "Expenses, income and budgets in one place. Nothing to do here yet.",
+  "overviewCoverLabel": "Today in Achieve",
+  "overviewGreetingMorning": "Good morning",
+  "overviewGreetingEvening": "Good evening",
+  "overviewDatePattern": "EEEE, d MMMM",
+  "overviewTasksChip": "{done} of {total, plural, =1{1 task} other{{total} tasks}} today",
+  "@overviewTasksChip": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "overviewTodayTitle": "Today’s tasks",
+  "overviewAllTasks": "All tasks",
+  "overviewNoOpenTasks": "No open tasks for today.",
+  "overviewCompleteTask": "Complete “{title}”",
+  "@overviewCompleteTask": {
+    "placeholders": {"title": {"type": "String"}}
+  },
+  "overviewOpenHabits": "Open habits",
+  "overviewLastMap": "Latest map",
+  "overviewMapProgress": "{done} of {total} · {percent}%",
+  "@overviewMapProgress": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}, "percent": {"type": "int"}}
+  },
+  "overviewMapLabel": "Latest map: {title}, {done} of {total}",
+  "@overviewMapLabel": {
+    "placeholders": {"title": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "overviewFocus": "Focus",
+  "overviewNewTitle": "Your first step",
+  "overviewNewBody": "A calm place for your tasks and habits. Start with one step.",
+  "overviewFirstTask": "Add your first task",
+  "overviewWhatHere": "What you will find in Achieve",
+  "overviewIntroTasks": "What you want to get done, today and later.",
+  "overviewIntroHabits": "Small steps that repeat.",
+  "overviewIntroMaps": "Big ideas broken into branches.",
+  "overviewLoading": "Loading the overview",
+  "overviewLoadFailed": "The overview could not be loaded.",
+  "introClose": "Close",
+  "introSkip": "Skip",
+  "introNext": "Next",
+  "introPrev": "Back",
+  "introStart": "Start",
+  "introGotIt": "Got it",
+  "introNever": "Don’t show this again",
+  "introStepText": "{i} of {n}",
+  "@introStepText": {
+    "placeholders": {
+      "i": {"type": "int"},
+      "n": {"type": "int"}
+    }
+  },
+  "introStepLabel": "Step {i} of {n}",
+  "@introStepLabel": {
+    "placeholders": {
+      "i": {"type": "int"},
+      "n": {"type": "int"}
+    }
+  },
+  "introSoon": "Soon",
+  "introAchieveWelcome1Title": "Welcome to Achieve",
+  "introAchieveWelcome1Line": "A calm place for your tasks, your habits and your big ideas. Here it is in a minute.",
+  "introAchieveWelcome2Title": "The idea of Achieve",
+  "introAchieveWelcome2Line": "We turn what you want into small steps, and watch them grow day by day.",
+  "introAchieveLineOverview": "We gather your day in one glance.",
+  "introAchieveLineTasks": "We write down what you want done and follow it.",
+  "introAchieveLineMatrix": "We tell the important from the urgent.",
+  "introAchieveLineHabits": "We build the small things that repeat.",
+  "introAchieveLineMaps": "We open a big idea into branches.",
+  "introAchieveLineFocus": "Short, distraction-free sessions with breaks.",
+  "introAchieveWelcome3Title": "We introduce, then step aside",
+  "introAchieveWelcome3Line": "Each new part introduces itself in two sentences.",
+  "introPromiseLabel": "Promise",
+  "introAchieveWelcome3Promise": "Choose “Don’t show this again” and this intro won’t appear again.",
+  "introTasksLead": "Here we turn what’s in your head into clear tasks.",
+  "introTasksPoint1": "A task takes one line to add, and its details can wait.",
+  "introTasksPoint2": "Each task has a date, time, category and subtasks, and its place in the matrix.",
+  "introTasksPoint3": "Complete it for the first time and you earn points. Undo is always there.",
+  "introMatrixLead": "Here we tell the important from the urgent.",
+  "introMatrixPoint1": "Four quadrants: “Do first”, “Plan”, “Delegate” and “Ignore”.",
+  "introMatrixPoint2": "A task moves between quadrants by dragging as its priority changes. On a phone, open a quadrant to see its tasks.",
+  "introMatrixPoint3": "A task can also be added straight into any quadrant.",
+  "introHabitsLead": "Here we build the small things that repeat.",
+  "introHabitsPoint1": "Each habit has its days and a daily target: once, or a count.",
+  "introHabitsPoint2": "Today’s progress is logged with one tap, or “+1” for a counter.",
+  "introHabitsPoint3": "Each habit’s streak and its last five weeks appear in its sheet.",
+  "introMapsLead": "Here a big idea branches into smaller ones.",
+  "introMapsPoint1": "Every map starts from one central idea.",
+  "introMapsPoint2": "Branches are added with “+”, and an idea dragged onto another moves under it.",
+  "introMapsPoint3": "Any idea can be linked to a task, so it becomes a step.",
+  "introFocusLead": "Work on one thing at a time, in short sessions with breaks between.",
+  "introFocusPoint1": "Pick 25/5 or 50/10, or adjust the minutes yourself.",
+  "introFocusPoint2": "Link the session to an open task, or start without one.",
+  "introFocusPoint3": "Each completed session earns points by its length, up to 120 points a day.",
+  "introReplayTitle": "Show intros again",
+  "introReplayHelp": "All intros will show again when you enter each world and tab.",
+  "introReplayToast": "Intros will show again",
+  "focusModeFocus": "Focus",
+  "focusModeShortBreak": "Short break",
+  "focusModeLongBreak": "Long break",
+  "focusModeGroupLabel": "Timer mode",
+  "focusTimerLabel": "Timer",
+  "focusStart": "Start",
+  "focusPause": "Pause",
+  "focusResume": "Resume",
+  "focusReset": "Reset",
+  "focusSkip": "Skip",
+  "focusMinusMinute": "Subtract one minute",
+  "focusPlusMinute": "Add one minute",
+  "focusMinuteShort": "min",
+  "focusPausedMark": "Paused",
+  "focusChimeOn": "Sound",
+  "focusChimeOff": "Muted",
+  "focusChimeOnLabel": "End chime: on",
+  "focusChimeOffLabel": "End chime: muted",
+  "focusPresetLabel": "Preset",
+  "focusPreset25": "25/5",
+  "focusPreset50": "50/10",
+  "focusPresetCustom": "Custom",
+  "focusSettingsLabel": "Session settings",
+  "focusLoading": "Loading",
+  "focusLoadError": "Could not load your sessions. Try again.",
+  "focusRetry": "Try again",
+  "focusSaveFailed": "Could not save. Try again.",
+  "focusCompleted": "Focus session complete · +{xp, plural, =1{1 point} other{{xp} points}}",
+  "@focusCompleted": {
+    "placeholders": {"xp": {"type": "int"}}
+  },
+  "focusCompletedCapped": "Focus session complete · you reached today’s Focus points limit",
+  "focusBreakFinished": "Break finished",
+  "focusSemanticsRemaining": "{minutes, plural, =1{1 minute left} other{{minutes} minutes left}}",
+  "@focusSemanticsRemaining": {
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "focusSemanticsUnderMinute": "Less than a minute left",
+  "focusRemainingUnderMinuteInline": "less than a minute left",
+  "focusSemanticsCountdown": "{mode} · {remaining}",
+  "@focusSemanticsCountdown": {
+    "placeholders": {"mode": {"type": "String"}, "remaining": {"type": "String"}}
+  },
+  "focusAnnounceStarted": "{mode, select, focus{Focus session started} shortBreak{Short break started} other{Long break started}} · {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@focusAnnounceStarted": {
+    "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
+  },
+  "focusAnnouncePaused": "Timer paused, {remaining}",
+  "@focusAnnouncePaused": {
+    "placeholders": {"remaining": {"type": "String"}}
+  },
+  "focusAnnounceResumed": "Timer resumed, {remaining}",
+  "@focusAnnounceResumed": {
+    "placeholders": {"remaining": {"type": "String"}}
+  },
+  "focusAnnounceModeChanged": "{mode, select, focus{Focus} shortBreak{Short break} other{Long break}} selected, {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@focusAnnounceModeChanged": {
+    "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
+  },
+  "focusTaskLabel": "Linked task",
+  "focusNoTask": "No task",
+  "focusNoOpenTasks": "No open tasks",
+  "focusNoOpenTasksHint": "Add a task in Tasks and it will show up here to link to a focus session.",
+  "focusTaskPickerTitle": "Choose a task",
+  "focusClose": "Close",
+  "focusTaskToday": "Today",
+  "focusTaskTomorrow": "Tomorrow",
+  "focusStatsLabel": "All time",
+  "focusStatsSessions": "sessions",
+  "focusStatsMinutes": "focus minutes",
+  "focusStatsXp": "Focus points",
+  "focusHistoryTitle": "Completed sessions",
+  "focusMinutes": "{minutes, plural, one{{minutes} min} other{{minutes} min}}",
+  "@focusMinutes": {
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "focusXpAwarded": "{xp, plural, one{+{xp} point} other{+{xp} points}}",
+  "@focusXpAwarded": {
+    "placeholders": {"xp": {"type": "int"}}
+  },
+  "focusHistoryYesterday": "Yesterday",
+  "focusHistoryDayPattern": "d MMMM",
+  "focusHistoryDayYearPattern": "d MMMM y",
+  "focusLoadingMore": "Loading more",
+  "focusEmptyTitle": "The focus sessions you finish will show up here.",
+  "focusEmptyStart": "Start a focus session",
+  "focusHistoryErrorTitle": "Could not load your sessions",
+  "focusHistoryErrorBody": "The timer still works. Check your connection and try again.",
+  "focusNotifyFocusEnded": "Focus session finished",
+  "focusNotifyBreakEnded": "Break finished",
+  "focusFloatingTimer": "Show the timer over pages",
+  "focusFloatingTimerHint": "A small timer stays in the page corner during a session.",
+  "focusFloatingSemantics": "{mode} · {time} left. Open Focus",
+  "@focusFloatingSemantics": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "focusFloatingSemanticsPaused": "{mode} · paused, {time} left. Open Focus",
+  "@focusFloatingSemanticsPaused": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "focusCustomTitle": "Custom lengths",
+  "focusCustomLead": "Choose each mode’s length in minutes.",
+  "focusCustomUnit": "min",
+  "focusCustomRangeError": "Enter a number from 1 to 180",
+  "focusCustomStopNote": "The current timer will stop when you save.",
+  "focusCustomSave": "Save",
+  "focusCustomCancel": "Cancel",
+  "focusCustomMinus": "Subtract one minute · {mode}",
+  "@focusCustomMinus": {
+    "placeholders": {"mode": {"type": "String"}}
+  },
+  "focusCustomPlus": "Add one minute · {mode}",
+  "@focusCustomPlus": {
+    "placeholders": {"mode": {"type": "String"}}
+  },
+  "focusCustomFieldSemantics": "{mode}, {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@focusCustomFieldSemantics": {
+    "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
+  },
+  "focusFullscreenEnter": "Full screen",
+  "focusFullscreenExit": "Exit full screen",
+  "focusFullscreenEscHint": "Press Esc to exit",
+  "focusFullscreenSemantics": "{mode}, {time} left",
+  "@focusFullscreenSemantics": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "overviewFocusNone": "No focus sessions today",
+  "overviewFocusToday": "{sessions, plural, =1{1 session} other{{sessions} sessions}} · {minutes, plural, =1{1 minute} other{{minutes} minutes}} today",
+  "@overviewFocusToday": {
+    "placeholders": {"sessions": {"type": "int"}, "minutes": {"type": "int"}}
+  },
+  "overviewFocusLive": "{mode} · {time} left",
+  "@overviewFocusLive": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "overviewFocusPaused": "{mode} · paused · {time}",
+  "@overviewFocusPaused": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "overviewFocusSemantics": "Focus: {summary}. Open Focus",
+  "@overviewFocusSemantics": {
+    "placeholders": {"summary": {"type": "String"}}
+  },
+  "overviewFocusSemanticsLive": "Focus: {live}, {summary}. Open Focus",
+  "@overviewFocusSemanticsLive": {
+    "placeholders": {"live": {"type": "String"}, "summary": {"type": "String"}}
   }
 }

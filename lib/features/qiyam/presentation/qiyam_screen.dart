@@ -19,10 +19,6 @@ import 'widgets/qiyam_night_details.dart';
 import 'widgets/qiyam_supplications_card.dart';
 import 'widgets/qiyam_tracker_card.dart';
 
-/// Wraps the Qiyam page in the app's navigation shell. The route composes it;
-/// a bare screen (a test, a preview) shows no shell.
-typedef QiyamShellBuilder = Widget Function(BuildContext context, Widget page);
-
 /// The width of the content area from which the history sits in a side
 /// column (contracts/adhkar-qiyam-ui.md).
 const double kQiyamSideColumnBreakpoint = 1024;
@@ -38,21 +34,13 @@ const double kQiyamSideColumnWidth = 360;
 /// same route. An unavailable saved schedule keeps the screen visible but
 /// pauses recording. Everything autosaves, so leaving needs no confirmation:
 /// device back closes the night details (a sheet or dialog) first, then the
-/// sync page, then goes Home (the shell handles that last step).
+/// sync page, then goes Home (the app frame handles that last step).
 final class QiyamScreen extends StatefulWidget {
-  const QiyamScreen({
-    super.key,
-    this.conflicts,
-    this.shellBuilder,
-    this.onOpenPrayerSetup,
-  });
+  const QiyamScreen({super.key, this.conflicts, this.onOpenPrayerSetup});
 
   /// The owner's retained night conflicts, composed by the route; null shows
   /// no "Sync differences" row.
   final Stream<List<QiyamConflictEvidence>>? conflicts;
-
-  /// Puts the page inside the app shell; null shows the page alone.
-  final QiyamShellBuilder? shellBuilder;
 
   /// Opens the existing Prayer location setup; null hides the setup button.
   final VoidCallback? onOpenPrayerSetup;
@@ -122,11 +110,10 @@ final class _QiyamScreenState extends State<QiyamScreen>
               ),
       );
     }
-    final shelled = widget.shellBuilder?.call(context, page) ?? page;
     // Outside a Router (a bare MaterialApp) there is no dispatcher to listen
     // to.
-    if (Router.maybeOf(context) == null) return shelled;
-    return BackButtonListener(onBackButtonPressed: _onBack, child: shelled);
+    if (Router.maybeOf(context) == null) return page;
+    return BackButtonListener(onBackButtonPressed: _onBack, child: page);
   }
 }
 
@@ -216,7 +203,7 @@ final class _QiyamPage extends StatelessWidget {
     ];
 
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: colors.clear,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {

@@ -28,6 +28,7 @@ const _tables = <String>[
   'my_adhkar_items',
   'my_adhkar_groups',
   'my_adhkar_item_groups',
+  'focus_sessions',
 ];
 
 final _fixtures =
@@ -160,7 +161,7 @@ void main() {
       ''');
         await db.close();
         db = await FoundationDatabase.openEncrypted(path: path, key: key);
-        expect(db.schemaVersion, 11);
+        expect(db.schemaVersion, 12);
         expect(
           await db.rawScalar(
             "SELECT report_id FROM prayer_reports WHERE account_id='owner'",
@@ -180,14 +181,14 @@ void main() {
       }
     },
   );
-  test('fresh v11 has Prayer tables and no Task completion_xp', () async {
+  test('fresh v12 has Prayer tables and no Task completion_xp', () async {
     final temp = TemporaryDatabasePath();
     final db = await FoundationDatabase.openEncrypted(
       path: temp.allocate(),
       key: key,
     );
     try {
-      expect(db.schemaVersion, 11);
+      expect(db.schemaVersion, 12);
       expect(
         await db.rawScalar(
           'SELECT count(*) FROM sqlite_master '
@@ -226,7 +227,7 @@ void main() {
           db = await _installed(path, key, version);
           await db.close();
           db = await FoundationDatabase.openEncrypted(path: path, key: key);
-          expect(await db.journalStatusFor(11), 'completed');
+          expect(await db.journalStatusFor(12), 'completed');
           expect(
             await db.rawScalar('SELECT value FROM foundation_preferences'),
             'ar',
@@ -366,7 +367,7 @@ void main() {
       );
       await db.close();
       db = await FoundationDatabase.openEncrypted(path: path, key: key);
-      expect(await db.journalStatusFor(11), 'completed');
+      expect(await db.journalStatusFor(12), 'completed');
     } finally {
       await db?.close();
       temp.dispose();

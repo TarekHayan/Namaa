@@ -16,34 +16,24 @@
   "todayOutdated": "المعلومات المعروضة قديمة. حاول مجددًا لتحديثها.",
   "todayPreferences": "التفضيلات",
   "todayLanguage": "اللغة",
-  "todayAppearance": "المظهر",
   "todayEnglish": "English",
   "todayArabic": "العربية",
-  "todaySystem": "حسب النظام",
-  "todayLight": "فاتح",
-  "todayDark": "داكن",
   "foundationReady": "نماء جاهز",
   "foundationBootstrapRecoverable": "تعذر إكمال بدء نماء. حاول مرة أخرى.",
   "foundationBootstrapBlocking": "تعذر بدء نماء بأمان.",
   "foundationLocaleRecoverable": "تعذر حفظ تفضيل اللغة.",
-  "foundationThemeRecoverable": "تعذر حفظ تفضيل المظهر.",
   "foundationRouteUnavailable": "هذا المسار غير متاح.",
   "foundationPlatformRecoverable": "تعذر التحقق من قدرة هذه المنصة.",
   "foundationGenericFailure": "يحتاج نماء إلى معالجة قبل المتابعة.",
   "retry": "إعادة المحاولة",
   "tasksSignInRequired": "سجّل الدخول للوصول إلى مهامك.",
   "tasksTitle": "المهام",
-  "tasksEmptyHint": "أضف مهمة جديدة لتبدأ تنظيم يومك.",
+  "tasksEmptyHint": "اكتب أول مهمة في الحقل أعلاه واضغط Enter، أو افتح النموذج الكامل.",
   "tasksFilterToday": "اليوم",
-  "tasksFilterUrgent": "عاجل",
   "tasksFilterAll": "الكل",
   "tasksFilterCompleted": "المكتملة",
-  "tasksFilterHistory": "السجل",
   "tasksFilterOverdue": "المتأخرة",
-  "tasksViewList": "قائمة",
-  "tasksViewMatrix": "المصفوفة",
   "tasksCategoryFilter": "التصنيف",
-  "tasksAllCategories": "جميع التصنيفات",
   "taskCategoryWork": "عمل",
   "taskCategoryStudy": "دراسة",
   "taskCategoryPersonal": "شخصي",
@@ -62,13 +52,11 @@
   "taskCreate": "مهمة جديدة",
   "taskEdit": "تعديل المهمة",
   "taskDelete": "حذف",
-  "taskComplete": "إكمال",
+  "taskComplete": "إنجاز",
   "taskReopen": "إعادة الفتح",
   "taskChecklistTitle": "قائمة الخطوات",
-  "taskChecklistNewHint": "أضف خطوة",
-  "taskChecklistAdd": "إضافة خطوة",
-  "taskChecklistSave": "حفظ الخطوة",
-  "taskChecklistRemove": "حذف الخطوة",
+  "taskChecklistAdd": "أضف خطوة",
+  "taskChecklistRemove": "إزالة الخطوة",
   "taskChecklistTextRequired": "نص الخطوة مطلوب",
   "taskCompletedAt": "اكتملت في {timestamp}",
   "@taskCompletedAt": {
@@ -79,68 +67,250 @@
   "taskSave": "حفظ",
   "taskCancel": "إلغاء",
   "taskMoreDetails": "تفاصيل إضافية",
-  "taskLessDetails": "إخفاء التفاصيل",
-  "taskMatrixLabel": "مصفوفة آيزنهاور",
   "taskTitleLabel": "العنوان",
   "taskTitleHint": "ما الذي ترغب في إنجازه اليوم؟",
   "taskDescriptionLabel": "الوصف",
-  "taskDescriptionHint": "أضف ملاحظات أو تفاصيل اختيارية...",
+  "taskDescriptionHint": "اختياري",
   "taskDurationLabel": "المدة التقديرية (بالدقائق)",
-  "taskDurationHint": "30",
   "taskScheduledDateLabel": "التاريخ المجدول",
   "taskScheduledTimeLabel": "الوقت",
   "taskDeadlineLabel": "الموعد النهائي",
-  "taskDateTodayDefault": "اليوم (افتراضي)",
-  "taskNotSet": "غير محدد",
   "taskClear": "مسح",
   "taskCategoryLabel": "التصنيف",
   "taskQuadrantLabel": "الأولوية",
   "taskTitleRequired": "العنوان مطلوب",
   "taskDurationInvalid": "يجب أن تكون المدة إيجابية",
-  "taskDurationUnit": "دقيقة",
   "tasksEmpty": "لا توجد مهام حتى الآن",
-  "tasksLoading": "جاري تحميل المهام...",
-  "tasksFailure": "تعذر تحميل المهام",
-  "tasksConflictNotice": "تم اكتشاف تعارض في المزامنة. تم الاحتفاظ بالتغييرات المحلية بجانب التغييرات البعيدة.",
-  "tasksActiveLocal": "النسخة المحلية",
-  "tasksRetainedRemote": "النسخة البعيدة",
+  "tasksFailure": "تعذّر تحميل المهام.",
+  "tasksConflictNotice": "اختلفت نسختان من مهمة واحدة بين أجهزتك.",
+  "tasksLoading": "جارٍ تحميل المهام…",
+  "tasksQuickAdd": "أضف مهمة…",
+  "tasksQuickAddButton": "إضافة",
+  "tasksQuickAddDetails": "مهمة بتفاصيل كاملة",
+  "tasksFilters": "تصفية المهام",
+  "tasksTodayHeading": "اليوم · {date}",
+  "@tasksTodayHeading": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "tasksHeadingOverdue": "المتأخرة · مفتوحة من أيام سابقة أو انتهى موعدها",
+  "tasksProgress": "{done} من {total} مكتملة",
+  "@tasksProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "tasksCompletedToday": "مكتملة اليوم",
+  "tasksEarlierDays": "{count, plural, one{مهمة واحدة من أيام سابقة} two{مهمتان من أيام سابقة} few{{count} مهام من أيام سابقة} many{{count} مهمة من أيام سابقة} other{{count} مهمة من أيام سابقة}}",
+  "@tasksEarlierDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "tasksSyncing": "جارٍ المزامنة…",
+  "tasksSyncFailed": "تعذّرت المزامنة؛ تغييراتك محفوظة على هذا الجهاز وستُعاد المحاولة تلقائيًا.",
+  "tasksConflictView": "عرض الاختلافات",
+  "tasksConflictsTitle": "اختلافات المزامنة",
+  "tasksConflictsBack": "العودة إلى المهام",
+  "tasksConflictEntry": "مهمة",
+  "tasksConflictActive": "النسخة النشطة",
+  "tasksConflictSaved": "النسخة المحفوظة",
+  "tasksConflictsFooter": "للعرض فقط؛ لا يوجد إجراء.",
+  "tasksAllDone": "أنجزت كل مهام اليوم",
+  "tasksAllDoneBody": "يوم مرتب. خذ استراحة، أو جهّز شيئًا للغد.",
+  "tasksOverdueEmpty": "لا مهام متأخرة",
+  "tasksOverdueEmptyBody": "كل مهامك المفتوحة في موعدها.",
+  "tasksCompletedEmpty": "لا مهام مكتملة بعد",
+  "tasksCompletedEmptyBody": "تظهر هنا المهام التي تنجزها.",
+  "tasksCategoryEmptyToday": "لا مهام في «{category}» اليوم",
+  "@tasksCategoryEmptyToday": {
+    "placeholders": {
+      "category": {"type": "String"}
+    }
+  },
+  "tasksCategoryEmpty": "لا مهام في «{category}»",
+  "@tasksCategoryEmpty": {
+    "placeholders": {
+      "category": {"type": "String"}
+    }
+  },
+  "tasksClearCategory": "مسح التصنيف",
+  "tasksMatrixEmpty": "لا مهام مفتوحة",
+  "tasksMatrixEmptyBody": "أضف مهمة وحدد أولويتها لتظهر هنا.",
+  "tasksMatrixQuadrantEmpty": "لا مهام في «{name}»",
+  "@tasksMatrixQuadrantEmpty": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "tasksMatrixAddHere": "أضف مهمة هنا",
+  "tasksMatrixAddIn": "أضف مهمة في «{name}»",
+  "@tasksMatrixAddIn": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "tasksMatrixMore": "+ {count} أخرى",
+  "@tasksMatrixMore": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "tasksMatrixShowAll": "عرض الكل ({count})",
+  "@tasksMatrixShowAll": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "tasksMatrixAll": "الكل",
+  "tasksMatrixDropHere": "أفلت هنا لنقلها إلى «{name}»",
+  "@tasksMatrixDropHere": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "tasksMatrixDropHint": "أفلت على مربع لنقلها إليه",
+  "tasksFailureBody": "مهامك محفوظة على هذا الجهاز؛ حاول مرة أخرى.",
+  "taskSaveFailed": "تعذّر الحفظ. حاول مرة أخرى.",
+  "taskStaleDay": "بدأ يوم جديد فتحدّثت القائمة، ولم يُحفظ الإنجاز. حاول مرة أخرى.",
+  "taskToastCompletedXp": "أحسنت! +{xp} XP",
+  "@taskToastCompletedXp": {
+    "placeholders": {
+      "xp": {"type": "int"}
+    }
+  },
+  "taskToastCompleted": "اكتملت المهمة",
+  "taskUndo": "تراجع",
+  "tasksMoreActions": "إجراءات أخرى",
+  "taskEditAction": "تعديل",
+  "taskMovePriority": "نقل الأولوية",
+  "taskCompleteAction": "إنجاز المهمة",
+  "taskPointsKept": "نقاط الإنجاز تبقى محفوظة، ولا تتكرر عند الإنجاز مرة أخرى.",
+  "taskChangedElsewhere": "تغيّرت هذه المهمة على جهاز آخر. تعديلاتك هنا باقية، و«حفظ» يعتمدها.",
+  "taskTodayDay": "اليوم، {day}",
+  "@taskTodayDay": {
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "taskNoTime": "بلا وقت",
+  "taskNoDeadline": "بلا موعد",
+  "taskMoreDetailsHint": "الوصف، الموعد، المدة، الخطوات",
+  "taskStepCheck": "تحديد الخطوة",
+  "taskStepText": "نص الخطوة",
+  "taskDeleteTask": "حذف المهمة",
+  "taskDeleteQuestion": "حذف هذه المهمة؟",
+  "taskDiscardQuestion": "تجاهل التغييرات؟",
+  "taskDiscard": "تجاهل",
+  "taskKeepEditing": "متابعة التعديل",
+  "taskSaving": "جارٍ الحفظ…",
+  "taskClose": "إغلاق",
+  "taskMinutesShort": "{count} د",
+  "@taskMinutesShort": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "taskDeadlineMeta": "الموعد النهائي {when}",
+  "@taskDeadlineMeta": {
+    "placeholders": {
+      "when": {"type": "String"}
+    }
+  },
+  "taskOverdueWeekday": "من يوم {weekday}",
+  "@taskOverdueWeekday": {
+    "placeholders": {
+      "weekday": {"type": "String"}
+    }
+  },
+  "taskOverdueDate": "من {date}",
+  "@taskOverdueDate": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "taskOverdueDeadline": "انتهى الموعد {time}",
+  "@taskOverdueDeadline": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "tasksDayPattern": "EEEE d MMMM",
+  "taskDayTime": "{day}، {time}",
+  "@taskDayTime": {
+    "placeholders": {
+      "day": {"type": "String"},
+      "time": {"type": "String"}
+    }
+  },
+  "taskXpBadge": "+{xp} XP",
+  "@taskXpBadge": {
+    "placeholders": {
+      "xp": {"type": "int"}
+    }
+  },
   "habitsTitle": "العادات",
-  "habitsEmpty": "لا توجد عادات بعد",
+  "habitsSignInRequired": "سجّل الدخول للوصول إلى عاداتك.",
   "habitsCreate": "عادة جديدة",
   "habitEdit": "تعديل العادة",
-  "habitDelete": "حذف العادة",
-  "habitDeleteConfirmation": "هل تريد حذف هذه العادة؟ سيُحتفظ بسجلها للاسترجاع، لكنها ستختفي من قائمة العادات.",
-  "habitReminderTime": "وقت التذكير",
-  "habitReminderClear": "مسح الوقت",
-  "habitReminderInactive": "الإشعارات غير مفعّلة بعد. سيُحفظ الوقت المختار لتفعيلها لاحقًا.",
-  "habitsSyncing": "جارٍ مزامنة العادات…",
-  "habitsSyncFailed": "تعذر إكمال مزامنة العادات. تغييراتك المحفوظة ما زالت على هذا الجهاز.",
-  "habitsSyncRetry": "إعادة المزامنة",
-  "habitsConflict": "تغيير في العادة يحتاج للمراجعة",
-  "habitsActiveVersion": "النسخة الحالية",
-  "habitsRetainedVersion": "النسخة المحفوظة",
-  "habitsUnresolvedConflict": "للنسختين التوقيت نفسه وتحتاجان للمراجعة.",
-  "habitNameLabel": "اسم العادة",
-  "habitNameRequired": "اكتب اسم العادة",
-  "habitWeekdaysRequired": "اختر يومًا واحدًا على الأقل",
-  "habitSave": "حفظ العادة",
-  "habitCancel": "إلغاء",
-  "habitComplete": "إنجاز اليوم",
-  "habitUndo": "التراجع عن إنجاز اليوم",
-  "habitDueToday": "مطلوبة اليوم",
-  "habitNotDueToday": "غير مطلوبة اليوم",
-  "habitsLoadFailure": "تعذر تحميل العادات. حاول مرة أخرى.",
-  "habitsSaveFailure": "تعذر حفظ التغيير. حاول مرة أخرى.",
-  "habitsSignInRequired": "سجّل الدخول للوصول إلى عاداتك.",
-  "habitHistory": "السجل",
-  "habitCurrentStreak": "السلسلة الحالية (أيام)",
-  "habitCompletedDates": "تواريخ الإنجاز",
-  "habitNoCompletedDates": "لا توجد أيام مكتملة بعد",
-  "habitPendingToday": "اليوم لم ينته بعد",
-  "habitScheduleHistory": "سجل الجدول",
-  "habitEffectiveFrom": "سارٍ من",
-  "habitCompletedOn": "أُنجزت في",
-  "habitCloseHistory": "إغلاق السجل",
+  "habitsEmpty": "لا توجد عادات بعد",
+  "habitsEmptyHint": "ابدأ بعادة صغيرة واحدة، يكفي أن تتكرر.",
+  "habitsLoading": "جارٍ تحميل العادات…",
+  "habitsLoadFailure": "تعذّر تحميل العادات.",
+  "habitsLoadFailureBody": "عاداتك محفوظة على هذا الجهاز؛ حاول مرة أخرى.",
+  "habitsSyncing": "جارٍ المزامنة…",
+  "habitsSyncFailed": "تعذّرت المزامنة؛ تغييراتك محفوظة على هذا الجهاز وستُعاد المحاولة تلقائيًا.",
+  "habitsConflictNotice": "اختلفت نسختان من عادة واحدة بين أجهزتك.",
+  "habitsConflictView": "عرض الاختلافات",
+  "habitsConflictsTitle": "اختلافات المزامنة",
+  "habitsConflictsBack": "العودة إلى العادات",
+  "habitsConflictEntry": "عادة",
+  "habitsConflictActive": "النسخة النشطة",
+  "habitsConflictSaved": "النسخة المحفوظة",
+  "habitsConflictsFooter": "للعرض فقط؛ لا يوجد إجراء.",
+  "habitsSaveFailed": "تعذّر الحفظ. حاول مرة أخرى.",
+  "habitsSummary": "{total, plural, =1{أنجزت {done} من عادة واحدة مطلوبة اليوم} =2{أنجزت {done} من عادتين مطلوبتين اليوم} few{أنجزت {done} من {total} عادات مطلوبة اليوم} many{أنجزت {done} من {total} عادة مطلوبة اليوم} other{أنجزت {done} من {total} عادة مطلوبة اليوم}}",
+  "@habitsSummary": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "habitsNoneDue": "لا عادات مطلوبة اليوم",
+  "habitsGroupDue": "مطلوبة اليوم",
+  "habitsGroupNotDue": "غير مطلوبة اليوم",
+  "habitStreak": "{count, plural, =0{سلسلة 0 أيام} =1{سلسلة يوم واحد} =2{سلسلة يومين} few{سلسلة {count} أيام} many{سلسلة {count} يومًا} other{سلسلة {count} يوم}}",
+  "@habitStreak": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "habitRowLine": "{days} · {streak}",
+  "@habitRowLine": {
+    "placeholders": {
+      "days": {"type": "String"},
+      "streak": {"type": "String"}
+    }
+  },
+  "habitEveryDay": "كل يوم",
+  "habitEveryDaySentence": "كل يوم",
+  "habitDayRange": "{from}–{to}",
+  "@habitDayRange": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "habitDayRangeSentence": "{from} إلى {to}",
+  "@habitDayRangeSentence": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "habitDaySeparator": "، ",
   "habitMonday": "الاثنين",
   "habitTuesday": "الثلاثاء",
   "habitWednesday": "الأربعاء",
@@ -148,132 +318,379 @@
   "habitFriday": "الجمعة",
   "habitSaturday": "السبت",
   "habitSunday": "الأحد",
+  "habitWeekdayShort": "{day, select, mon{الاثنين} tue{الثلاثاء} wed{الأربعاء} thu{الخميس} fri{الجمعة} sat{السبت} sun{الأحد} other{}}",
+  "@habitWeekdayShort": {
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "habitWeekdayLetter": "{day, select, mon{ن} tue{ث} wed{ر} thu{خ} fri{ج} sat{س} sun{ح} other{}}",
+  "@habitWeekdayLetter": {
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "habitCheckIn": "إنجاز اليوم",
+  "habitUndoCheckIn": "التراجع عن إنجاز اليوم",
+  "habitPlusOne": "زيادة 1",
+  "habitMinusOne": "إنقاص 1",
+  "habitPlusFive": "زيادة 5",
+  "habitReset": "تصفير",
+  "habitCountOf": "{count} من {target}",
+  "@habitCountOf": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "target": {"type": "int"}
+    }
+  },
+  "habitClose": "إغلاق",
+  "habitSave": "حفظ",
+  "habitSaving": "جارٍ الحفظ…",
+  "habitCancel": "إلغاء",
+  "habitDiscardQuestion": "تجاهل التغييرات؟",
+  "habitDiscard": "تجاهل",
+  "habitKeepEditing": "متابعة التعديل",
+  "habitChangedElsewhere": "تغيّرت هذه العادة على جهاز آخر. تعديلاتك هنا باقية، و«حفظ» يعتمدها.",
+  "habitToday": "اليوم",
+  "habitSavedAtOnce": "يُحفظ كل تغيير فورًا.",
+  "habitDoneToday": "تم اليوم",
+  "habitNameLabel": "اسم العادة",
+  "habitNamePlaceholder": "مثال: قراءة 10 صفحات",
+  "habitNameRequired": "اكتب اسم العادة",
+  "habitDaysLabel": "أيام التكرار",
+  "habitDaysRequired": "اختر يومًا واحدًا على الأقل",
+  "habitScheduleNote": "تغيير الأيام يبدأ جدولًا جديدًا من اليوم؛ الأيام الماضية تبقى على جدولها القديم.",
+  "habitTargetLabel": "الهدف اليومي",
+  "habitTargetDecrease": "إنقاص",
+  "habitTargetIncrease": "زيادة",
+  "habitTargetInvalid": "اكتب هدفًا من 1 إلى 9999",
+  "habitTargetHelp": "الهدف 1 يعني إنجاز اليوم مرة واحدة، وما فوقه عدّاد.",
+  "habitTargetFixed": "يُحدَّد الهدف عند إنشاء العادة ولا يتغير بعدها.",
+  "habitTargetPerDay": "{count, plural, =1{مرة واحدة في اليوم} other{{count} في اليوم}}",
+  "@habitTargetPerDay": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "habitPerDaySentence": "{count, plural, =1{مرة واحدة في اليوم} other{{count} في اليوم}}",
+  "@habitPerDaySentence": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "habitReminderLabel": "وقت التذكير (اختياري)",
+  "habitReminderNone": "بلا وقت",
+  "habitReminderClear": "مسح الوقت",
+  "habitReminderNote": "الإشعارات غير مفعّلة بعد. سيُحفظ الوقت المختار لتفعيلها لاحقًا.",
+  "habitHistory": "السجل والسلسلة",
+  "habitNoCompletedDays": "لا توجد أيام مكتملة بعد",
+  "habitLegendDone": "مكتمل",
+  "habitLegendOpen": "مطلوب ولم يكتمل",
+  "habitLegendNotDue": "غير مطلوب",
+  "habitLegendToday": "اليوم",
+  "habitCellLabel": "{date}، {state}",
+  "@habitCellLabel": {
+    "placeholders": {
+      "date": {"type": "String"},
+      "state": {"type": "String"}
+    }
+  },
+  "habitStarted": "بدأت العادة: {days}، {perDay}",
+  "@habitStarted": {
+    "placeholders": {
+      "days": {"type": "String"},
+      "perDay": {"type": "String"}
+    }
+  },
+  "habitDaysChanged": "تغيّرت الأيام إلى {days} (كانت {previous})",
+  "@habitDaysChanged": {
+    "placeholders": {
+      "days": {"type": "String"},
+      "previous": {"type": "String"}
+    }
+  },
+  "habitFromDate": "من {date}",
+  "@habitFromDate": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "habitDatePattern": "EEEE d MMMM",
+  "habitDeleteAction": "حذف العادة",
+  "habitDeleteQuestion": "حذف هذه العادة؟",
+  "habitDeleteBody": "ستختفي العادة من قائمتك، ويبقى سجلها محفوظًا.",
+  "habitDeleteConfirm": "حذف",
+  "habitKeepAction": "إبقاء العادة",
   "mindMapsTitle": "الخرائط الذهنية",
   "mindMapsCreate": "خريطة جديدة",
   "mindMapsSearch": "ابحث في الخرائط",
+  "mindMapsClearSearch": "مسح البحث",
   "mindMapsEmptyLibrary": "لا توجد خرائط بعد. أنشئ خريطتك الأولى.",
-  "mindMapsEmptySearch": "لا توجد خرائط تطابق البحث.",
-  "mindMapTitleLabel": "عنوان الخريطة",
-  "mindMapDescriptionLabel": "الوصف",
-  "mindMapEditTitle": "تغيير الاسم",
+  "mindMapsEmptyHint": "رتّب فكرة كبيرة في عقد صغيرة، واربطها بمهامك.",
+  "mindMapsEmptySearch": "لا توجد خرائط تطابق «{query}».",
+  "@mindMapsEmptySearch": {
+    "placeholders": {
+      "query": {"type": "String"}
+    }
+  },
+  "mindMapsEmptySearchHint": "جرّب كلمة أخرى من العنوان أو الوصف.",
+  "mindMapsLoading": "جارٍ تحميل الخرائط…",
+  "mindMapsLoadFailure": "تعذر تحميل الخرائط. حاول مرة أخرى.",
+  "mindMapsRetry": "إعادة المحاولة",
+  "mindMapsNotFound": "هذه الخريطة لم تعد متاحة.",
+  "mindMapsSignInRequired": "سجّل الدخول للوصول إلى خرائطك الذهنية.",
+  "mindMapSaveFailed": "تعذر حفظ التعديل. حاول مرة أخرى.",
+  "mindMapCardCounts": "{count, plural, =1{عقدة واحدة} =2{عقدتان} few{{count} عقد} many{{count} عقدة} other{{count} عقدة}} · {done} مكتملة",
+  "@mindMapCardCounts": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "done": {"type": "int"}
+    }
+  },
+  "mindMapEditedToday": "عُدّلت اليوم {time}",
+  "@mindMapEditedToday": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "mindMapEditedYesterday": "عُدّلت أمس",
+  "mindMapEditedOn": "عُدّلت {date}",
+  "@mindMapEditedOn": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "mindMapCardMenu": "إجراءات أخرى",
+  "mindMapRename": "تغيير الاسم",
   "mindMapEditDescription": "تعديل الوصف",
   "mindMapDuplicate": "نسخ الخريطة",
   "mindMapDelete": "حذف",
-  "mindMapDeleteConfirmation": "هل تريد حذف هذه الخريطة؟ ستختفي من القائمة، وستظل المهام المرتبطة بها محفوظة.",
-  "mindMapSave": "حفظ",
+  "mindMapDuplicated": "نُسخت الخريطة",
+  "mindMapDeleteMapQuestion": "حذف «{title}»؟",
+  "@mindMapDeleteMapQuestion": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "mindMapDeleteMapBody": "ستبقى المهام المرتبطة بها في قائمة مهامك.",
   "mindMapCancel": "إلغاء",
+  "mindMapSyncing": "جارٍ المزامنة…",
+  "mindMapSyncFailed": "تعذّرت المزامنة؛ تغييراتك محفوظة على هذا الجهاز وستُعاد المحاولة تلقائيًا.",
+  "mindMapLibraryConflictNotice": "اختلفت نسختان من خريطة واحدة بين أجهزتك.",
+  "mindMapEditorConflictNotice": "اختلفت نسختان من هذه الخريطة بين أجهزتك.",
+  "mindMapConflictView": "عرض الاختلافات",
+  "mindMapConflictsTitle": "اختلافات المزامنة",
+  "mindMapConflictsBackLibrary": "العودة إلى الخرائط",
+  "mindMapConflictsBackEditor": "العودة إلى الخريطة",
+  "mindMapConflictEntry": "خريطة",
+  "mindMapConflictActive": "النسخة النشطة",
+  "mindMapConflictSaved": "النسخة المحفوظة",
+  "mindMapConflictsFooter": "للعرض فقط؛ لا يوجد إجراء.",
+  "mindMapSheetCreate": "خريطة جديدة",
+  "mindMapSheetEdit": "الخريطة",
+  "mindMapTitleLabel": "عنوان الخريطة",
+  "mindMapTitleHint": "مثال: خطة الموقع الجديد",
   "mindMapTitleRequired": "اكتب عنوانًا للخريطة",
-  "mindMapsLoadFailure": "تعذر تحميل الخرائط. حاول مرة أخرى.",
-  "mindMapsSaveFailure": "تعذر حفظ تغيير الخريطة. حاول مرة أخرى.",
-  "mindMapsAccountFailure": "لا يمكن لهذا الحساب تعديل الخريطة.",
-  "mindMapsNotFound": "هذه الخريطة لم تعد متاحة.",
-  "mindMapsRetry": "إعادة المحاولة",
-  "mindMapSyncing": "جارٍ مزامنة الخرائط الذهنية…",
-  "mindMapSyncFailed": "تعذرت مزامنة الخرائط الذهنية. التغييرات المحلية محفوظة.",
-  "mindMapSyncRetry": "إعادة المزامنة",
-  "mindMapConflicts": "مراجعة النسخ الأخرى",
-  "mindMapConflictActive": "النسخة الحالية",
-  "mindMapConflictRetained": "النسخة الأخرى",
-  "mindMapConflictUnresolved": "تحتاج مراجعة",
-  "mindMapNodeCount": "العقد",
-  "mindMapCompletedCount": "المكتملة",
-  "mindMapCentralNode": "الفكرة الرئيسية",
-  "mindMapsSignInRequired": "سجّل الدخول للوصول إلى خرائطك الذهنية.",
-  "mindMapsBack": "العودة للخرائط",
-  "mindMapEditMap": "تعديل الخريطة",
-  "mindMapAddNode": "إضافة عقدة",
-  "mindMapEditNode": "تعديل العقدة",
-  "mindMapNodeTitle": "عنوان العقدة",
-  "mindMapNodeDescription": "وصف العقدة",
-  "mindMapNodeKind": "النوع",
-  "mindMapNodePriority": "الأولوية",
-  "mindMapNodeStatus": "الحالة",
-  "mindMapKindCentral": "الفكرة المركزية",
-  "mindMapKindMainIdea": "فكرة رئيسية",
-  "mindMapKindBranch": "فرع",
-  "mindMapKindTask": "فكرة مهمة",
-  "mindMapKindNote": "ملاحظة",
-  "mindMapStatusNotStarted": "لم تبدأ",
-  "mindMapStatusInProgress": "قيد التنفيذ",
-  "mindMapStatusCompleted": "مكتملة",
-  "mindMapPriorityLow": "منخفضة",
-  "mindMapPriorityMedium": "متوسطة",
-  "mindMapPriorityHigh": "مرتفعة",
-  "mindMapNodeTitleRequired": "اكتب عنوان العقدة",
-  "mindMapDeleteNode": "حذف العقدة",
-  "mindMapDeleteNodeConfirmation": "حذف هذه العقدة؟ سيبقى أبناؤها عقدًا مستقلة.",
-  "mindMapParent": "العقدة الأم",
-  "mindMapDetach": "فصل عن الأم",
-  "mindMapSideLink": "رابط مرئي",
-  "mindMapConnect": "توصيل",
-  "mindMapDisconnect": "فصل الرابط",
-  "mindMapMoveNode": "تحريك العقدة",
+  "mindMapDescriptionLabel": "الوصف (اختياري)",
+  "mindMapDescriptionHint": "عمّ تدور هذه الخريطة؟",
+  "mindMapClose": "إغلاق",
+  "mindMapSave": "حفظ",
+  "mindMapSaving": "جارٍ الحفظ…",
+  "mindMapCreateAction": "إنشاء",
+  "mindMapDiscardQuestion": "تجاهل التغييرات؟",
+  "mindMapDiscard": "تجاهل",
+  "mindMapKeepEditing": "متابعة التعديل",
+  "mindMapAllMaps": "كل الخرائط",
   "mindMapUndo": "تراجع",
   "mindMapRedo": "إعادة",
-  "mindMapGraphError": "تعذر حفظ التعديل في الخريطة. راجع الرابط وحاول مرة أخرى.",
-  "mindMapNoParent": "مستقلة",
-  "mindMapProgress": "التقدم",
-  "mindMapChooseTask": "اختر مهمة",
-  "mindMapLinkTask": "ربط مهمة",
-  "mindMapChangeTask": "تغيير المهمة المرتبطة",
-  "mindMapUnlinkTask": "فصل المهمة",
-  "mindMapLinkedTask": "مهمة مرتبطة",
-  "mindMapTaskUnavailable": "المهمة المرتبطة غير متاحة",
-  "mindMapCompleteTask": "إكمال المهمة",
-  "mindMapReopenTask": "إعادة فتح المهمة",
-  "mindMapLoadingTasks": "جارٍ تحميل المهام…",
-  "mindMapRetryTasks": "إعادة تحميل المهام",
-  "mindMapNoTasks": "لا توجد مهام متاحة",
-  "mindMapTaskLinkFailure": "تعذر تحميل المهمة أو ربطها. حاول مرة أخرى.",
-  "mindMapSettings": "إعدادات الخريطة",
-  "mindMapLayout": "التخطيط",
-  "mindMapApplyLayout": "تطبيق التخطيط",
+  "mindMapArrange": "ترتيب",
+  "mindMapArrangeCurrent": "ترتيب · {name}",
+  "@mindMapArrangeCurrent": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "mindMapAppearance": "مظهر الخريطة",
+  "mindMapMoreOptions": "خيارات أخرى",
   "mindMapLayoutRadial": "دائري",
   "mindMapLayoutTree": "شجري",
   "mindMapLayoutHorizontal": "أفقي",
   "mindMapLayoutVertical": "رأسي",
   "mindMapLayoutFreeform": "حر",
-  "mindMapBackground": "خلفية مساحة الرسم",
-  "mindMapDefaultNode": "مظهر العقد الجديدة",
-  "mindMapConnectionStyle": "مظهر الروابط الجديدة",
-  "mindMapSpacing": "المسافة بين العقد",
-  "mindMapNodeColor": "لون العقدة",
-  "mindMapConnectionColor": "لون الرابط",
-  "mindMapConnectionWidth": "سُمك الرابط",
-  "mindMapNodeIcon": "رمز العقدة",
-  "mindMapNodeShape": "شكل العقدة",
-  "mindMapNodeSize": "حجم العقدة",
-  "mindMapTextSize": "حجم النص",
-  "mindMapShapeRectangle": "مستطيل",
-  "mindMapShapeRounded": "مستدير",
-  "mindMapShapeCircle": "دائرة",
-  "mindMapShapePill": "كبسولة",
-  "mindMapShapeGlass": "زجاجي",
+  "mindMapProgressLine": "{done} من {total} · {percent}%",
+  "@mindMapProgressLine": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"},
+      "percent": {"type": "int"}
+    }
+  },
+  "mindMapZoomIn": "تكبير",
+  "mindMapZoomOut": "تصغير",
+  "mindMapFit": "احتواء الخريطة",
+  "mindMapCanvasLabel": "مساحة الخريطة. استخدم الأسهم للتنقل بين الأفكار.",
+  "mindMapCentralHintPhone": "المس الفكرة واضغط «+» لإضافة فكرة رئيسية",
+  "mindMapCentralHintDesktop": "اضغط Tab لإضافة فكرة رئيسية",
+  "mindMapAddMainIdea": "إضافة فكرة رئيسية",
+  "mindMapAddBranch": "إضافة فرع",
+  "mindMapEdit": "تعديل",
+  "mindMapLink": "ربط",
+  "mindMapAddSibling": "إضافة أخ",
+  "mindMapDeleteIdea": "حذف العقدة",
+  "mindMapDeleteIdeaQuestion": "حذف هذه العقدة؟ سيبقى أبناؤها عقدًا مستقلة.",
+  "mindMapAdd": "إضافة",
+  "mindMapIdeaTitle": "عنوان الفكرة",
+  "mindMapQuickAddHint": "عنوان الفكرة…",
+  "mindMapQuickAddNextHint": "عنوان الفكرة التالية…",
+  "mindMapQuickAddUnder": "تحت «{title}»",
+  "@mindMapQuickAddUnder": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "mindMapKindCentral": "الفكرة المركزية",
+  "mindMapKindMainIdea": "فكرة رئيسية",
+  "mindMapKindBranch": "فرع",
+  "mindMapKindTask": "مهمة",
+  "mindMapKindNote": "ملاحظة",
+  "mindMapRenameLabel": "إعادة التسمية",
+  "mindMapIdeaTitleRequired": "اكتب عنوان العقدة",
+  "mindMapDropUnder": "نقل تحت «{title}»",
+  "@mindMapDropUnder": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "mindMapDropInvalidBranch": "لا يمكن النقل تحت أحد فروعها",
+  "mindMapDropInvalidCentral": "لا يمكن نقل الفكرة المركزية تحت فكرة أخرى",
+  "mindMapDropInvalidLinked": "لا يمكن النقل تحت فكرة مرتبطة بها برابط",
+  "mindMapLinkHint": "اختر العقدة اللي هتربطها بـ «{title}»",
+  "@mindMapLinkHint": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "mindMapTaskCompleted": "اكتملت المهمة «{title}»",
+  "@mindMapTaskCompleted": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "mindMapStatusNotStarted": "لم تبدأ",
+  "mindMapStatusOpen": "مفتوحة",
+  "mindMapStatusInProgress": "قيد التنفيذ",
+  "mindMapStatusCompleted": "مكتملة",
+  "mindMapPriorityLow": "منخفضة",
+  "mindMapPriorityMedium": "متوسطة",
+  "mindMapPriorityHigh": "مرتفعة",
+  "mindMapNodeParent": "الأم: {parent}",
+  "@mindMapNodeParent": {
+    "placeholders": {
+      "parent": {"type": "String"}
+    }
+  },
+  "mindMapNodeIndependent": "مستقلة",
+  "mindMapNodeLinkedTask": "مرتبطة بمهمة",
+  "mindMapNodeAnnouncement": "{title}، {kind}، {status}، {parent}",
+  "@mindMapNodeAnnouncement": {
+    "placeholders": {
+      "title": {"type": "String"},
+      "kind": {"type": "String"},
+      "status": {"type": "String"},
+      "parent": {"type": "String"}
+    }
+  },
+  "mindMapNodeAnnouncementLinked": "{title}، {kind}، {status}، {parent}، {link}",
+  "@mindMapNodeAnnouncementLinked": {
+    "placeholders": {
+      "title": {"type": "String"},
+      "kind": {"type": "String"},
+      "status": {"type": "String"},
+      "parent": {"type": "String"},
+      "link": {"type": "String"}
+    }
+  },
+  "mindMapIdeaSheetTitle": "العقدة",
+  "mindMapIdeaTitleLabel": "العنوان",
+  "mindMapIdeaDescriptionHint": "وصف قصير (اختياري)",
+  "mindMapStatusLabel": "الحالة",
+  "mindMapStatusFollowsTask": "«مكتملة» تتبع المهمة المرتبطة.",
+  "mindMapPriorityLabel": "الأولوية",
+  "mindMapLinkedTask": "المهمة المرتبطة",
+  "mindMapLinkTask": "ربط مهمة",
+  "mindMapCompleteTask": "إكمال المهمة",
+  "mindMapReopenTask": "إعادة فتح المهمة",
+  "mindMapChangeTask": "تغيير المهمة المرتبطة",
+  "mindMapUnlinkTask": "فصل المهمة",
+  "mindMapTaskUnavailable": "المهمة المرتبطة غير متاحة",
+  "mindMapPickTask": "اختر مهمة",
+  "mindMapTaskOpen": "مهمة مفتوحة",
+  "mindMapTaskDone": "مهمة مكتملة",
+  "mindMapChooserTitle": "ربط مهمة",
+  "mindMapSearchTasks": "ابحث في المهام",
+  "mindMapNoTasks": "لا توجد مهام متاحة",
+  "mindMapLoadingTasks": "جارٍ تحميل المهام…",
+  "mindMapTasksFailure": "تعذر تحميل المهام. حاول مرة أخرى.",
+  "mindMapBack": "رجوع",
+  "mindMapLinkAction": "ربط",
+  "mindMapLinksLabel": "الروابط",
+  "mindMapParentIdea": "العقدة الأم",
+  "mindMapIndependent": "مستقلة",
+  "mindMapUnlinkSide": "فصل الرابط",
+  "mindMapAddLink": "إضافة رابط",
+  "mindMapAppearanceLabel": "المظهر",
+  "mindMapColorLabel": "اللون",
+  "mindMapShapeLabel": "الشكل",
+  "mindMapSizeLabel": "الحجم",
+  "mindMapIconLabel": "الأيقونة",
+  "mindMapIconNone": "بدون",
   "mindMapSizeSmall": "صغير",
   "mindMapSizeMedium": "متوسط",
   "mindMapSizeLarge": "كبير",
-  "mindMapIconIdea": "فكرة",
-  "mindMapIconTask": "مهمة",
-  "mindMapIconNote": "ملاحظة",
-  "mindMapIconStar": "نجمة",
-  "mindMapIconFlag": "علم",
-  "mindMapColorWhite": "أبيض",
-  "mindMapColorBlue": "أزرق",
+  "mindMapShapeRounded": "مستدير",
+  "mindMapShapeRectangle": "مستطيل",
+  "mindMapShapeCircle": "دائرة",
+  "mindMapShapePill": "كبسولة",
+  "mindMapShapeGlass": "زجاجي",
+  "mindMapColorSea": "بحري",
+  "mindMapColorPlum": "برقوقي",
+  "mindMapColorSand": "رملي",
+  "mindMapColorClay": "طيني",
   "mindMapColorGreen": "أخضر",
-  "mindMapColorAmber": "كهرماني",
-  "mindMapColorPurple": "بنفسجي",
-  "mindMapColorDark": "داكن",
-  "mindMapColorCurrent": "اللون الحالي",
-  "mindMapFit": "احتواء الخريطة",
-  "mindMapCenter": "توسيط الخريطة",
-  "mindMapZoomIn": "تكبير",
-  "mindMapZoomOut": "تصغير",
-  "mindMapPanLeft": "تحريك لليسار",
-  "mindMapPanRight": "تحريك لليمين",
-  "mindMapPanUp": "تحريك لأعلى",
-  "mindMapPanDown": "تحريك لأسفل",
-  "mindMapDragNode": "اسحب العقدة لتحريكها",
-  "mindMapKeyboardHelp": "لوحة المفاتيح: الأسهم للتحريك، زائد وناقص للتكبير والتصغير، F لاحتواء الخريطة، C للتوسيط",
+  "mindMapColorSlate": "رمادي",
+  "mindMapColorRose": "وردي",
+  "mindMapColorMoss": "زيتي",
+  "mindMapColorIndigo": "نيلي",
+  "mindMapColorUmber": "بني",
+  "mindMapIconTarget": "هدف",
+  "mindMapIconFlag": "علم",
+  "mindMapIconSparkle": "لمعة",
+  "mindMapIconList": "قائمة",
+  "mindMapIconCalendar": "تقويم",
+  "mindMapIconClock": "ساعة",
+  "mindMapIconHome": "بيت",
+  "mindMapIconText": "نص",
+  "mindMapIconTag": "وسم",
+  "mindMapIconSun": "شمس",
+  "mindMapIconMoon": "قمر",
+  "mindMapIconGlobe": "كرة أرضية",
+  "mindMapIconUser": "شخص",
+  "mindMapIconPencil": "قلم",
+  "mindMapIconCheck": "صح",
+  "mindMapIconMaps": "خرائط",
+  "mindMapBackgroundLabel": "خلفية مساحة الرسم",
+  "mindMapBackgroundBasic": "أساسية",
+  "mindMapBackgroundGrid": "شبكة",
+  "mindMapBackgroundDots": "نقاط",
+  "mindMapBackgroundDark": "داكنة",
+  "mindMapBackgroundPlain": "سادة",
+  "mindMapNewIdeaColor": "لون العقد الجديدة",
+  "mindMapNewLinks": "مظهر الروابط الجديدة",
+  "mindMapLineSolid": "متصل",
+  "mindMapLineDashed": "متقطع",
+  "mindMapLineDotted": "منقط",
+  "mindMapSpacingLabel": "المسافة بين العقد",
+  "mindMapStyleNote": "تنطبق على العقد والروابط الجديدة فقط.",
   "todayNewTask": "مهمة جديدة",
   "todayNewHabit": "عادة جديدة",
   "todayCompleteTask": "إنجاز المهمة",
@@ -300,7 +717,6 @@
   "dashboardXpEarned": "نقاط اليوم",
   "dashboardExplore": "اكتشف مساحتك",
   "dashboardMindMapsHint": "حوّل أفكارك إلى خطوات واضحة",
-  "dashboardPreviewTitle": "مساحات قادمة",
   "dashboardPreviewDescription": "لمحة عن الأقسام التي نجهزها لاحقًا.",
   "dashboardSampleBadge": "بيانات تجريبية",
   "dashboardSidebarTagline": "مساحتك ليوم متزن",
@@ -314,10 +730,7 @@
   "dashboardQuran": "ورد القرآن",
   "dashboardQuranDetail": "٧ من ٢٠ صفحة هذا الأسبوع",
   "dashboardFinance": "المالية الشخصية",
-  "dashboardNavFinance": "المالية",
   "dashboardFinanceDetail": "هدف الشهر · ٤٬٢٥٠ / ٨٬٠٠٠",
-  "dashboardFocus": "وقت التركيز",
-  "dashboardFocusDetail": "جلستان مخططتان · ٥٠ دقيقة",
   "dashboardEncryptedBadge": "محفوظ محلياً ومشفّر",
   "dashboardProductiveDay": "يوم منتج متزن",
   "dashboardLevelBadge": "مستوى {level} • {xp} XP",
@@ -367,9 +780,6 @@
   "dashboardFinanceAddExpense": "- مصروف",
   "dashboardFinanceAddSaving": "ادخار",
   "dashboardFocusSectionTitle": "جلسات التركيز والأوراد الروحية",
-  "dashboardFocusPomodoroTitle": "جلسة تركيز مقترحة",
-  "dashboardFocusPomodoroDuration": "المدة: ٢٥ دقيقة",
-  "dashboardFocusStart": "بدء الجلسة",
   "dashboardFocusCompletedToday": "٥٠ دقيقة منجزة اليوم",
   "dashboardAdhkarTitle": "الأوراد الروحية والسنن",
   "dashboardAdhkarMorning": "أذكار الصباح",
@@ -380,7 +790,6 @@
   "dashboardReflectionTitle": "إشراقة اليوم",
   "dashboardReflectionQuote": "«أحب الأعمال إلى الله أدومها وإن قل»",
   "dashboardReflectionAction": "تدوين خاطرة",
-  "dashboardHome": "الرئيسية",
   "dashboardTrack": "المتابعة",
   "dashboardCounters": "العدادات",
   "dashboardTodayProgress": "تقدم اليوم",
@@ -421,16 +830,12 @@
   "dashboardHijriShawwal": "شوال",
   "dashboardHijriDhuAlQidah": "ذو القعدة",
   "dashboardHijriDhuAlHijjah": "ذو الحجة",
-  "dashboardComingSoonTrackTitle": "المتابعة",
   "dashboardComingSoonPrayerTitle": "مواقيت الصلاة",
-  "dashboardComingSoonFocusTitle": "التركيز",
   "dashboardComingSoonQuranTitle": "القرآن",
   "dashboardComingSoonAdhkarTitle": "الأذكار",
   "dashboardComingSoonQiyamTitle": "القيام",
   "dashboardComingSoonCountersTitle": "العدادات",
   "dashboardComingSoonFinanceTitle": "المالية",
-  "dashboardComingSoonDescription": "نعمل على تجهيز هذه المساحة وستتوفر قريبًا.",
-  "dashboardBackToHome": "العودة إلى الرئيسية",
   "prayerSaveFailed": "تعذر الحفظ. حاول مرة أخرى.",
   "prayerTitle": "مواقيت الصلاة",
   "prayerSubtitle": "تابع مواقيت الصلاة وسجّل صلوات اليوم",
@@ -751,5 +1156,264 @@
   "adhkarConflictItem": "الذكر {position}",
   "@adhkarConflictItem": {
     "placeholders": {"position": {"type": "int"}}
+  },
+  "worldHome": "الرئيسية",
+  "worldAchieve": "إنجاز",
+  "worldSerenity": "سكينة",
+  "worldBalance": "ميزان",
+  "worldWellbeing": "عافية",
+  "tabOverview": "نظرة عامة",
+  "tabTasks": "المهام",
+  "tabMatrix": "المصفوفة",
+  "tabHabits": "العادات",
+  "tabMindMaps": "الخرائط",
+  "tabFocus": "التركيز",
+  "tabTimes": "المواقيت",
+  "tabAdhkar": "الأذكار",
+  "tabQiyam": "القيام",
+  "tabQuran": "القرآن",
+  "tabCounters": "العدادات",
+  "frameCollapse": "طيّ الشريط الجانبي",
+  "frameExpand": "توسيع الشريط الجانبي",
+  "framePoints": "مجموع نقاطك",
+  "frameWellbeingLater": "عافية · لاحقًا",
+  "frameChecking": "جارٍ التحقق من الحساب",
+  "frameNotFoundTitle": "لم نجد هذه الصفحة",
+  "frameNotFoundBody": "ربما نُقلت أو لم تعد موجودة.",
+  "frameBackHome": "العودة إلى الرئيسية",
+  "soonQuranTitle": "القرآن قريبًا",
+  "soonQuranBody": "قراءة القرآن ووردك اليومي في مكان واحد. لا شيء لتفعله هنا الآن.",
+  "soonCountersTitle": "العدادات قريبًا",
+  "soonCountersBody": "عدّادات التسبيح والأذكار الحرة. لا شيء لتفعله هنا الآن.",
+  "soonBalanceTitle": "ميزان قريبًا",
+  "soonBalanceBody": "المصروفات والدخل والميزانيات في مكان واحد. لا شيء لتفعله هنا الآن.",
+  "overviewCoverLabel": "اليوم في «إنجاز»",
+  "overviewGreetingMorning": "صباح الخير",
+  "overviewGreetingEvening": "مساء الخير",
+  "overviewDatePattern": "EEEE d MMMM",
+  "overviewTasksChip": "{total, plural, =1{{done} من مهمة واحدة اليوم} =2{{done} من مهمتين اليوم} few{{done} من {total} مهام اليوم} many{{done} من {total} مهمة اليوم} other{{done} من {total} مهمة اليوم}}",
+  "@overviewTasksChip": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "overviewTodayTitle": "مهام اليوم",
+  "overviewAllTasks": "كل المهام",
+  "overviewNoOpenTasks": "لا مهام مفتوحة لليوم.",
+  "overviewCompleteTask": "إنجاز «{title}»",
+  "@overviewCompleteTask": {
+    "placeholders": {"title": {"type": "String"}}
+  },
+  "overviewOpenHabits": "فتح العادات",
+  "overviewLastMap": "آخر خريطة",
+  "overviewMapProgress": "{done} من {total} · {percent}%",
+  "@overviewMapProgress": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}, "percent": {"type": "int"}}
+  },
+  "overviewMapLabel": "آخر خريطة: {title}، {done} من {total}",
+  "@overviewMapLabel": {
+    "placeholders": {"title": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "overviewFocus": "التركيز",
+  "overviewNewTitle": "خطوتك الأولى",
+  "overviewNewBody": "مكان هادئ لمهامك وعاداتك. ابدأ بخطوة واحدة.",
+  "overviewFirstTask": "أضف مهمتك الأولى",
+  "overviewWhatHere": "ما ستجده في «إنجاز»",
+  "overviewIntroTasks": "ما تريد إنجازه اليوم وبعده.",
+  "overviewIntroHabits": "خطوات صغيرة تتكرر.",
+  "overviewIntroMaps": "أفكار كبيرة مقسّمة إلى فروع.",
+  "overviewLoading": "جارٍ تحميل النظرة العامة",
+  "overviewLoadFailed": "تعذر تحميل النظرة العامة.",
+  "introClose": "إغلاق",
+  "introSkip": "تخطٍّ",
+  "introNext": "التالي",
+  "introPrev": "السابق",
+  "introStart": "ابدأ",
+  "introGotIt": "فهمت",
+  "introNever": "لا تعرض هذا مرة أخرى",
+  "introStepText": "{i} من {n}",
+  "introStepLabel": "الخطوة {i} من {n}",
+  "introSoon": "قريبًا",
+  "introAchieveWelcome1Title": "أهلًا بك في «إنجاز»",
+  "introAchieveWelcome1Line": "مكان هادئ لمهامك وعاداتك وأفكارك الكبيرة، نعرّفك به في دقيقة.",
+  "introAchieveWelcome2Title": "فكرة «إنجاز»",
+  "introAchieveWelcome2Line": "نحوّل ما تريده إلى خطوات صغيرة، ونراها تكبر يومًا بعد يوم.",
+  "introAchieveLineOverview": "نجمع يومك في نظرة واحدة.",
+  "introAchieveLineTasks": "نكتب ما تريد إنجازه ونتابعه.",
+  "introAchieveLineMatrix": "نفرّق بين الأهم والأعجل.",
+  "introAchieveLineHabits": "نبني الأشياء الصغيرة التي تتكرر.",
+  "introAchieveLineMaps": "نفتح الفكرة الكبيرة إلى فروع.",
+  "introAchieveLineFocus": "جلسات قصيرة بلا تشتّت، تتخللها استراحات.",
+  "introAchieveWelcome3Title": "نعرّفك ثم نترك لك المكان",
+  "introAchieveWelcome3Line": "كل جزء جديد يعرّف نفسه في جملتين.",
+  "introPromiseLabel": "وعد",
+  "introAchieveWelcome3Promise": "اختر «لا تعرض هذا مرة أخرى» فلا يظهر هذا التعريف ثانية.",
+  "introTasksLead": "هنا نحوّل ما في رأسك إلى مهام واضحة.",
+  "introTasksPoint1": "المهمة تُضاف بسطر واحد، وتفاصيلها يمكن أن تنتظر.",
+  "introTasksPoint2": "لكل مهمة تاريخ ووقت وتصنيف ومهام فرعية، ومكانها في المصفوفة.",
+  "introTasksPoint3": "عند إكمالها أول مرة تنال نقاطًا، والتراجع متاح دائمًا.",
+  "introMatrixLead": "هنا نفرّق بين الأهم والأعجل.",
+  "introMatrixPoint1": "أربعة أقسام: «افعل أولاً» و«خطط له» و«فوّض» و«تجاهل».",
+  "introMatrixPoint2": "تنتقل المهمة بين الأقسام بالسحب كلما تغيّرت أولويتها. على الهاتف تفتح القسم لترى مهامه.",
+  "introMatrixPoint3": "ويمكن إضافة مهمة مباشرة داخل أي قسم.",
+  "introHabitsLead": "هنا نبني الأشياء الصغيرة التي تتكرر.",
+  "introHabitsPoint1": "لكل عادة أيامها وهدفها اليومي: مرة واحدة أو عدّ.",
+  "introHabitsPoint2": "يُسجَّل إنجاز اليوم بلمسة، أو «+1» للعدّاد.",
+  "introHabitsPoint3": "ويظهر تتابع العادة وآخر خمسة أسابيع في ورقتها.",
+  "introMapsLead": "هنا تتفرّع الفكرة الكبيرة إلى أفكار أصغر.",
+  "introMapsPoint1": "كل خريطة تبدأ من فكرة مركزية واحدة.",
+  "introMapsPoint2": "تُضاف الفروع بزر «+»، وتُنقل الفكرة بسحبها فوق أخرى لتصير تحتها.",
+  "introMapsPoint3": "ويمكن ربط أي فكرة بمهمة، فتتحول الفكرة إلى خطوة.",
+  "introFocusLead": "هنا تعمل على شيء واحد في كل مرة، بجلسات قصيرة تتخللها استراحات.",
+  "introFocusPoint1": "اختر 25/5 أو 50/10، أو عدّل الدقائق بنفسك.",
+  "introFocusPoint2": "اربط الجلسة بمهمة مفتوحة، أو ابدأ بدون مهمة.",
+  "introFocusPoint3": "تنال نقاطًا عن كل جلسة مكتملة بحسب طولها، بحد أقصى 120 نقطة في اليوم.",
+  "introReplayTitle": "إعادة عرض التعريفات",
+  "introReplayHelp": "تظهر كل التعريفات مرة أخرى عند دخول كل عالم وتبويب.",
+  "introReplayToast": "ستظهر التعريفات مرة أخرى",
+  "focusModeFocus": "تركيز",
+  "focusModeShortBreak": "استراحة قصيرة",
+  "focusModeLongBreak": "استراحة طويلة",
+  "focusModeGroupLabel": "نوع الجلسة",
+  "focusTimerLabel": "المؤقت",
+  "focusStart": "ابدأ",
+  "focusPause": "إيقاف مؤقت",
+  "focusResume": "استئناف",
+  "focusReset": "إعادة",
+  "focusSkip": "تخطّي",
+  "focusMinusMinute": "إنقاص دقيقة",
+  "focusPlusMinute": "إضافة دقيقة",
+  "focusMinuteShort": "دقيقة",
+  "focusPausedMark": "متوقف مؤقتًا",
+  "focusChimeOn": "الصوت",
+  "focusChimeOff": "صامت",
+  "focusChimeOnLabel": "صوت التنبيه عند الانتهاء: مفعّل",
+  "focusChimeOffLabel": "صوت التنبيه عند الانتهاء: صامت",
+  "focusPresetLabel": "الإعداد المسبق",
+  "focusPreset25": "25/5",
+  "focusPreset50": "50/10",
+  "focusPresetCustom": "مخصص",
+  "focusSettingsLabel": "إعدادات الجلسة",
+  "focusLoading": "جارٍ التحميل",
+  "focusLoadError": "تعذّر تحميل جلساتك. حاول مرة أخرى.",
+  "focusRetry": "حاول مرة أخرى",
+  "focusSaveFailed": "تعذّر الحفظ. حاول مرة أخرى.",
+  "focusCompleted": "اكتملت جلسة التركيز · +{xp, plural, zero{{xp} نقطة} one{{xp} نقطة} two{{xp} نقطة} few{{xp} نقاط} many{{xp} نقطة} other{{xp} نقطة}}",
+  "@focusCompleted": {
+    "placeholders": {"xp": {"type": "int"}}
+  },
+  "focusCompletedCapped": "اكتملت جلسة التركيز · بلغت حد نقاط التركيز اليوم",
+  "focusBreakFinished": "انتهت الاستراحة",
+  "focusSemanticsRemaining": "{minutes, plural, zero{متبقٍ {minutes} دقيقة} one{متبقٍ دقيقة واحدة} two{متبقٍ دقيقتان} few{متبقٍ {minutes} دقائق} many{متبقٍ {minutes} دقيقة} other{متبقٍ {minutes} دقيقة}}",
+  "@focusSemanticsRemaining": {
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "focusSemanticsUnderMinute": "متبقٍ أقل من دقيقة",
+  "focusRemainingUnderMinuteInline": "متبقٍ أقل من دقيقة",
+  "focusSemanticsCountdown": "{mode} · {remaining}",
+  "@focusSemanticsCountdown": {
+    "placeholders": {"mode": {"type": "String"}, "remaining": {"type": "String"}}
+  },
+  "focusAnnounceStarted": "{mode, select, focus{بدأت جلسة التركيز} shortBreak{بدأت الاستراحة القصيرة} other{بدأت الاستراحة الطويلة}} · {minutes, plural, zero{{minutes} دقيقة} one{دقيقة واحدة} two{دقيقتان} few{{minutes} دقائق} many{{minutes} دقيقة} other{{minutes} دقيقة}}",
+  "@focusAnnounceStarted": {
+    "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
+  },
+  "focusAnnouncePaused": "أُوقف المؤقت مؤقتًا، {remaining}",
+  "@focusAnnouncePaused": {
+    "placeholders": {"remaining": {"type": "String"}}
+  },
+  "focusAnnounceResumed": "استؤنف المؤقت، {remaining}",
+  "@focusAnnounceResumed": {
+    "placeholders": {"remaining": {"type": "String"}}
+  },
+  "focusAnnounceModeChanged": "تم اختيار {mode, select, focus{التركيز} shortBreak{الاستراحة القصيرة} other{الاستراحة الطويلة}}، {minutes, plural, zero{{minutes} دقيقة} one{دقيقة واحدة} two{دقيقتان} few{{minutes} دقائق} many{{minutes} دقيقة} other{{minutes} دقيقة}}",
+  "@focusAnnounceModeChanged": {
+    "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
+  },
+  "focusTaskLabel": "المهمة المرتبطة",
+  "focusNoTask": "بدون مهمة",
+  "focusNoOpenTasks": "لا مهام مفتوحة",
+  "focusNoOpenTasksHint": "أضف مهمة من «المهام» وستظهر هنا لتربطها بجلسة التركيز.",
+  "focusTaskPickerTitle": "اختيار مهمة",
+  "focusClose": "إغلاق",
+  "focusTaskToday": "اليوم",
+  "focusTaskTomorrow": "غدًا",
+  "focusStatsLabel": "الإجمالي",
+  "focusStatsSessions": "جلسة",
+  "focusStatsMinutes": "دقيقة تركيز",
+  "focusStatsXp": "نقطة تركيز",
+  "focusHistoryTitle": "الجلسات المكتملة",
+  "focusMinutes": "{minutes, plural, zero{{minutes} دقيقة} one{{minutes} دقيقة} two{{minutes} دقيقة} few{{minutes} دقائق} many{{minutes} دقيقة} other{{minutes} دقيقة}}",
+  "@focusMinutes": {
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "focusXpAwarded": "{xp, plural, zero{\u2066+{xp}\u2069 نقطة} one{\u2066+{xp}\u2069 نقطة} two{\u2066+{xp}\u2069 نقطة} few{\u2066+{xp}\u2069 نقاط} many{\u2066+{xp}\u2069 نقطة} other{\u2066+{xp}\u2069 نقطة}}",
+  "@focusXpAwarded": {
+    "placeholders": {"xp": {"type": "int"}}
+  },
+  "focusHistoryYesterday": "أمس",
+  "focusHistoryDayPattern": "d MMMM",
+  "focusHistoryDayYearPattern": "d MMMM y",
+  "focusLoadingMore": "جارٍ تحميل المزيد",
+  "focusEmptyTitle": "ستظهر هنا جلسات التركيز التي تكملها.",
+  "focusEmptyStart": "ابدأ جلسة تركيز",
+  "focusHistoryErrorTitle": "تعذّر تحميل جلساتك",
+  "focusHistoryErrorBody": "المؤقت يعمل كالمعتاد. تحقق من الاتصال ثم حاول مرة أخرى.",
+  "focusNotifyFocusEnded": "انتهت جلسة التركيز",
+  "focusNotifyBreakEnded": "انتهت الاستراحة",
+  "focusFloatingTimer": "عرض المؤقت فوق الصفحات",
+  "focusFloatingTimerHint": "يبقى مؤقت صغير ظاهرًا في زاوية الصفحة أثناء الجلسة.",
+  "focusFloatingSemantics": "{mode} · {time} متبقية. افتح التركيز",
+  "@focusFloatingSemantics": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "focusFloatingSemanticsPaused": "{mode} · متوقف مؤقتًا، {time} متبقية. افتح التركيز",
+  "@focusFloatingSemanticsPaused": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "focusCustomTitle": "مدد مخصصة",
+  "focusCustomLead": "اختر مدة كل وضع بالدقائق.",
+  "focusCustomUnit": "دقيقة",
+  "focusCustomRangeError": "أدخل رقمًا من 1 إلى 180",
+  "focusCustomStopNote": "سيتوقف المؤقت الحالي عند الحفظ.",
+  "focusCustomSave": "حفظ",
+  "focusCustomCancel": "إلغاء",
+  "focusCustomMinus": "إنقاص دقيقة · {mode}",
+  "@focusCustomMinus": {
+    "placeholders": {"mode": {"type": "String"}}
+  },
+  "focusCustomPlus": "إضافة دقيقة · {mode}",
+  "@focusCustomPlus": {
+    "placeholders": {"mode": {"type": "String"}}
+  },
+  "focusCustomFieldSemantics": "{mode}، {minutes, plural, zero{{minutes} دقيقة} one{دقيقة واحدة} two{دقيقتان} few{{minutes} دقائق} many{{minutes} دقيقة} other{{minutes} دقيقة}}",
+  "@focusCustomFieldSemantics": {
+    "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
+  },
+  "focusFullscreenEnter": "ملء الشاشة",
+  "focusFullscreenExit": "خروج من ملء الشاشة",
+  "focusFullscreenEscHint": "اضغط Esc للخروج",
+  "focusFullscreenSemantics": "{mode}، {time} متبقية",
+  "@focusFullscreenSemantics": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "overviewFocusNone": "لا جلسات تركيز اليوم",
+  "overviewFocusToday": "{sessions, plural, zero{{sessions} جلسة} one{{sessions} جلسة} two{{sessions} جلسات} few{{sessions} جلسات} many{{sessions} جلسة} other{{sessions} جلسة}} · {minutes, plural, zero{{minutes} دقيقة} one{{minutes} دقيقة} two{{minutes} دقائق} few{{minutes} دقائق} many{{minutes} دقيقة} other{{minutes} دقيقة}} اليوم",
+  "@overviewFocusToday": {
+    "placeholders": {"sessions": {"type": "int"}, "minutes": {"type": "int"}}
+  },
+  "overviewFocusLive": "{mode} · {time} متبقية",
+  "@overviewFocusLive": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "overviewFocusPaused": "{mode} · متوقف مؤقتًا · {time}",
+  "@overviewFocusPaused": {
+    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "overviewFocusSemantics": "التركيز: {summary}. فتح التركيز",
+  "@overviewFocusSemantics": {
+    "placeholders": {"summary": {"type": "String"}}
+  },
+  "overviewFocusSemanticsLive": "التركيز: {live}، {summary}. فتح التركيز",
+  "@overviewFocusSemanticsLive": {
+    "placeholders": {"live": {"type": "String"}, "summary": {"type": "String"}}
   }
 }

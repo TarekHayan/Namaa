@@ -23,15 +23,17 @@ final class HabitsFailure extends HabitsState {
 final class HabitsReady extends HabitsState {
   HabitsReady({
     required this.accountId,
+    required this.localDate,
     required Iterable<HabitToday> today,
-    this.lastFailure,
     this.syncSnapshot = const HabitSyncSnapshot(status: HabitSyncStatus.idle),
     this.conflicts = const [],
   }) : today = List.unmodifiable(today);
 
   final String accountId;
+
+  /// Today on this device (`yyyy-MM-dd`), the day [today] was built for.
+  final String localDate;
   final List<HabitToday> today;
-  final AppFailure? lastFailure;
   final HabitSyncSnapshot syncSnapshot;
   final List<HabitConflictView> conflicts;
 }

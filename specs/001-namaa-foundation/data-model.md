@@ -19,8 +19,10 @@
 | value | Serialized non-secret setting | Valid for preference key |
 | updated at | Last local change | Required UTC instant |
 
-Initial keys are locale and appearance mode. Locale is Arabic or English; appearance is light,
-dark, or system. Invalid values fall back to a supported locale and system appearance.
+The only key is locale (Arabic or English); an invalid value falls back to a supported locale.
+The appearance key of the first version (light, dark, or system) was removed on 2026-11-21 by
+owner decision (one active theme with fixed colors); a value stored by an earlier version is
+ignored and never read.
 
 ### Local Record
 

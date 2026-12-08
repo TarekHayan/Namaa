@@ -7,6 +7,7 @@ import 'package:namma_project/app/l10n/adhkar_strings_adapter.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_layout.dart';
+import 'package:namma_project/app/widgets/app_full_screen.dart';
 import 'package:namma_project/features/adhkar/domain/adhkar_catalog.dart';
 
 import 'adhkar_conflicts_view.dart';
@@ -18,30 +19,18 @@ import 'widgets/adhkar_reader.dart';
 import 'widgets/adhkar_reader_parts.dart';
 import 'widgets/my_adhkar_tab.dart';
 
-/// Wraps the Adhkar page (not the reader) in the app's navigation shell. The
-/// route composes it; a bare screen (a test, a preview) shows no shell.
-typedef AdhkarShellBuilder = Widget Function(BuildContext context, Widget page);
-
 /// The Adhkar screen (contracts/adhkar-qiyam-ui.md, approved design
 /// 2026-11-17): the title and three tabs, the Morning/Evening page (progress
 /// card, time line, streak, main button), «أذكاري», and two layers inside the
-/// same route: the full-screen reader (no shell) and the read-only sync
-/// differences page. Device back closes the topmost layer first and then
-/// leaves for Home (the shell handles that last step).
+/// same route: the full-screen reader (it hides the app frame's navigation)
+/// and the read-only sync differences page. Device back closes the topmost
+/// layer first and then leaves for Home (the app frame handles that step).
 final class AdhkarScreen extends StatefulWidget {
-  const AdhkarScreen({
-    super.key,
-    this.conflicts,
-    this.shellBuilder,
-    this.onOpenPrayerSetup,
-  });
+  const AdhkarScreen({super.key, this.conflicts, this.onOpenPrayerSetup});
 
   /// The owner's conflict evidence, composed by the route; null shows no
   /// "Sync differences" row.
   final AdhkarConflictsSource? conflicts;
-
-  /// Puts the page inside the app shell; null shows the page alone.
-  final AdhkarShellBuilder? shellBuilder;
 
   /// Opens the existing Prayer location setup; null hides the setup buttons.
   final VoidCallback? onOpenPrayerSetup;
@@ -111,7 +100,7 @@ final class _AdhkarScreenState extends State<AdhkarScreen> {
     final Widget page;
     if (state.catalog == null) {
       page = Scaffold(
-        backgroundColor: colors.background,
+        backgroundColor: colors.clear,
         body: state.loading
             ? const Center(child: CircularProgressIndicator())
             : AdhkarErrorView(
@@ -141,8 +130,6 @@ final class _AdhkarScreenState extends State<AdhkarScreen> {
               ),
       );
     }
-    final shelled = widget.shellBuilder?.call(context, page) ?? page;
-
     final stack = Stack(
       fit: StackFit.expand,
       children: [
@@ -152,17 +139,19 @@ final class _AdhkarScreenState extends State<AdhkarScreen> {
           offstage: reader != null,
           child: ExcludeFocus(
             excluding: reader != null,
-            child: TickerMode(enabled: reader == null, child: shelled),
+            child: TickerMode(enabled: reader == null, child: page),
           ),
         ),
         if (reader != null)
           Positioned.fill(
-            child: AdhkarReader(
-              key: ValueKey('adhkar_reader_${reader.name}_$_readerStart'),
-              list: reader,
-              initialIndex: _readerStart,
-              onClose: _closeReader,
-              onOpenPrayerSetup: widget.onOpenPrayerSetup,
+            child: AppFullScreen(
+              child: AdhkarReader(
+                key: ValueKey('adhkar_reader_${reader.name}_$_readerStart'),
+                list: reader,
+                initialIndex: _readerStart,
+                onClose: _closeReader,
+                onOpenPrayerSetup: widget.onOpenPrayerSetup,
+              ),
             ),
           ),
       ],
@@ -203,7 +192,7 @@ final class _AdhkarPage extends StatelessWidget {
     final morning = tab == AdhkarTab.morning;
     final wide = AppLayout.isWide(context);
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: colors.clear,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {

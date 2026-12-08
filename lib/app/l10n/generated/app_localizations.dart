@@ -197,12 +197,6 @@ abstract class FoundationLocalizations {
   /// **'Language'**
   String get todayLanguage;
 
-  /// No description provided for @todayAppearance.
-  ///
-  /// In en, this message translates to:
-  /// **'Appearance'**
-  String get todayAppearance;
-
   /// No description provided for @todayEnglish.
   ///
   /// In en, this message translates to:
@@ -214,24 +208,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'العربية'**
   String get todayArabic;
-
-  /// No description provided for @todaySystem.
-  ///
-  /// In en, this message translates to:
-  /// **'System'**
-  String get todaySystem;
-
-  /// No description provided for @todayLight.
-  ///
-  /// In en, this message translates to:
-  /// **'Light'**
-  String get todayLight;
-
-  /// No description provided for @todayDark.
-  ///
-  /// In en, this message translates to:
-  /// **'Dark'**
-  String get todayDark;
 
   /// No description provided for @foundationReady.
   ///
@@ -256,12 +232,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Your language preference could not be saved.'**
   String get foundationLocaleRecoverable;
-
-  /// No description provided for @foundationThemeRecoverable.
-  ///
-  /// In en, this message translates to:
-  /// **'Your appearance preference could not be saved.'**
-  String get foundationThemeRecoverable;
 
   /// No description provided for @foundationRouteUnavailable.
   ///
@@ -302,7 +272,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @tasksEmptyHint.
   ///
   /// In en, this message translates to:
-  /// **'Add a task to start organizing your day.'**
+  /// **'Type your first task in the field above and press Enter, or open the full form.'**
   String get tasksEmptyHint;
 
   /// No description provided for @tasksFilterToday.
@@ -310,12 +280,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Today'**
   String get tasksFilterToday;
-
-  /// No description provided for @tasksFilterUrgent.
-  ///
-  /// In en, this message translates to:
-  /// **'Urgent'**
-  String get tasksFilterUrgent;
 
   /// No description provided for @tasksFilterAll.
   ///
@@ -329,41 +293,17 @@ abstract class FoundationLocalizations {
   /// **'Completed'**
   String get tasksFilterCompleted;
 
-  /// No description provided for @tasksFilterHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'History'**
-  String get tasksFilterHistory;
-
   /// No description provided for @tasksFilterOverdue.
   ///
   /// In en, this message translates to:
   /// **'Overdue'**
   String get tasksFilterOverdue;
 
-  /// No description provided for @tasksViewList.
-  ///
-  /// In en, this message translates to:
-  /// **'List'**
-  String get tasksViewList;
-
-  /// No description provided for @tasksViewMatrix.
-  ///
-  /// In en, this message translates to:
-  /// **'Matrix'**
-  String get tasksViewMatrix;
-
   /// No description provided for @tasksCategoryFilter.
   ///
   /// In en, this message translates to:
   /// **'Category'**
   String get tasksCategoryFilter;
-
-  /// No description provided for @tasksAllCategories.
-  ///
-  /// In en, this message translates to:
-  /// **'All Categories'**
-  String get tasksAllCategories;
 
   /// No description provided for @taskCategoryWork.
   ///
@@ -491,23 +431,11 @@ abstract class FoundationLocalizations {
   /// **'Checklist'**
   String get taskChecklistTitle;
 
-  /// No description provided for @taskChecklistNewHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a step'**
-  String get taskChecklistNewHint;
-
   /// No description provided for @taskChecklistAdd.
   ///
   /// In en, this message translates to:
   /// **'Add step'**
   String get taskChecklistAdd;
-
-  /// No description provided for @taskChecklistSave.
-  ///
-  /// In en, this message translates to:
-  /// **'Save step'**
-  String get taskChecklistSave;
 
   /// No description provided for @taskChecklistRemove.
   ///
@@ -545,18 +473,6 @@ abstract class FoundationLocalizations {
   /// **'More details'**
   String get taskMoreDetails;
 
-  /// No description provided for @taskLessDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'Less details'**
-  String get taskLessDetails;
-
-  /// No description provided for @taskMatrixLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Eisenhower Matrix'**
-  String get taskMatrixLabel;
-
   /// No description provided for @taskTitleLabel.
   ///
   /// In en, this message translates to:
@@ -578,7 +494,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @taskDescriptionHint.
   ///
   /// In en, this message translates to:
-  /// **'Add optional notes or details...'**
+  /// **'Optional'**
   String get taskDescriptionHint;
 
   /// No description provided for @taskDurationLabel.
@@ -586,12 +502,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Estimated Duration (minutes)'**
   String get taskDurationLabel;
-
-  /// No description provided for @taskDurationHint.
-  ///
-  /// In en, this message translates to:
-  /// **'30'**
-  String get taskDurationHint;
 
   /// No description provided for @taskScheduledDateLabel.
   ///
@@ -610,18 +520,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Deadline'**
   String get taskDeadlineLabel;
-
-  /// No description provided for @taskDateTodayDefault.
-  ///
-  /// In en, this message translates to:
-  /// **'Today (default)'**
-  String get taskDateTodayDefault;
-
-  /// No description provided for @taskNotSet.
-  ///
-  /// In en, this message translates to:
-  /// **'Not set'**
-  String get taskNotSet;
 
   /// No description provided for @taskClear.
   ///
@@ -653,47 +551,449 @@ abstract class FoundationLocalizations {
   /// **'Duration must be positive'**
   String get taskDurationInvalid;
 
-  /// No description provided for @taskDurationUnit.
-  ///
-  /// In en, this message translates to:
-  /// **'min'**
-  String get taskDurationUnit;
-
   /// No description provided for @tasksEmpty.
   ///
   /// In en, this message translates to:
   /// **'No tasks yet'**
   String get tasksEmpty;
 
-  /// No description provided for @tasksLoading.
-  ///
-  /// In en, this message translates to:
-  /// **'Loading tasks...'**
-  String get tasksLoading;
-
   /// No description provided for @tasksFailure.
   ///
   /// In en, this message translates to:
-  /// **'Failed to load tasks'**
+  /// **'Could not load tasks.'**
   String get tasksFailure;
 
   /// No description provided for @tasksConflictNotice.
   ///
   /// In en, this message translates to:
-  /// **'Sync conflict detected. Local changes are preserved beside remote changes.'**
+  /// **'Two versions of one task differ between your devices.'**
   String get tasksConflictNotice;
 
-  /// No description provided for @tasksActiveLocal.
+  /// No description provided for @tasksLoading.
   ///
   /// In en, this message translates to:
-  /// **'Local version'**
-  String get tasksActiveLocal;
+  /// **'Loading tasks…'**
+  String get tasksLoading;
 
-  /// No description provided for @tasksRetainedRemote.
+  /// No description provided for @tasksQuickAdd.
   ///
   /// In en, this message translates to:
-  /// **'Remote version'**
-  String get tasksRetainedRemote;
+  /// **'Add a task…'**
+  String get tasksQuickAdd;
+
+  /// No description provided for @tasksQuickAddButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get tasksQuickAddButton;
+
+  /// No description provided for @tasksQuickAddDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Task with full details'**
+  String get tasksQuickAddDetails;
+
+  /// No description provided for @tasksFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter tasks'**
+  String get tasksFilters;
+
+  /// No description provided for @tasksTodayHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Today · {date}'**
+  String tasksTodayHeading(String date);
+
+  /// No description provided for @tasksHeadingOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue · open from earlier days or past their deadline'**
+  String get tasksHeadingOverdue;
+
+  /// No description provided for @tasksProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done'**
+  String tasksProgress(int done, int total);
+
+  /// No description provided for @tasksCompletedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed today'**
+  String get tasksCompletedToday;
+
+  /// No description provided for @tasksEarlierDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 task from an earlier day} other{{count} tasks from earlier days}}'**
+  String tasksEarlierDays(int count);
+
+  /// No description provided for @tasksSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get tasksSyncing;
+
+  /// No description provided for @tasksSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed; your changes are saved on this device and will retry automatically.'**
+  String get tasksSyncFailed;
+
+  /// No description provided for @tasksConflictView.
+  ///
+  /// In en, this message translates to:
+  /// **'View differences'**
+  String get tasksConflictView;
+
+  /// No description provided for @tasksConflictsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync differences'**
+  String get tasksConflictsTitle;
+
+  /// No description provided for @tasksConflictsBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Tasks'**
+  String get tasksConflictsBack;
+
+  /// No description provided for @tasksConflictEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get tasksConflictEntry;
+
+  /// No description provided for @tasksConflictActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active version'**
+  String get tasksConflictActive;
+
+  /// No description provided for @tasksConflictSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved version'**
+  String get tasksConflictSaved;
+
+  /// No description provided for @tasksConflictsFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'View only; there is no action to take.'**
+  String get tasksConflictsFooter;
+
+  /// No description provided for @tasksAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All of today’s tasks are done'**
+  String get tasksAllDone;
+
+  /// No description provided for @tasksAllDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A tidy day. Take a break, or prepare something for tomorrow.'**
+  String get tasksAllDoneBody;
+
+  /// No description provided for @tasksOverdueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No overdue tasks'**
+  String get tasksOverdueEmpty;
+
+  /// No description provided for @tasksOverdueEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All your open tasks are on time.'**
+  String get tasksOverdueEmptyBody;
+
+  /// No description provided for @tasksCompletedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No completed tasks yet'**
+  String get tasksCompletedEmpty;
+
+  /// No description provided for @tasksCompletedEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks you complete appear here.'**
+  String get tasksCompletedEmptyBody;
+
+  /// No description provided for @tasksCategoryEmptyToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No {category} tasks today'**
+  String tasksCategoryEmptyToday(String category);
+
+  /// No description provided for @tasksCategoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No {category} tasks'**
+  String tasksCategoryEmpty(String category);
+
+  /// No description provided for @tasksClearCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear category'**
+  String get tasksClearCategory;
+
+  /// No description provided for @tasksMatrixEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No open tasks'**
+  String get tasksMatrixEmpty;
+
+  /// No description provided for @tasksMatrixEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a task and set its priority to see it here.'**
+  String get tasksMatrixEmptyBody;
+
+  /// No description provided for @tasksMatrixQuadrantEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks in “{name}”'**
+  String tasksMatrixQuadrantEmpty(String name);
+
+  /// No description provided for @tasksMatrixAddHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a task here'**
+  String get tasksMatrixAddHere;
+
+  /// No description provided for @tasksMatrixAddIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a task in “{name}”'**
+  String tasksMatrixAddIn(String name);
+
+  /// No description provided for @tasksMatrixMore.
+  ///
+  /// In en, this message translates to:
+  /// **'+ {count} more'**
+  String tasksMatrixMore(int count);
+
+  /// No description provided for @tasksMatrixShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all ({count})'**
+  String tasksMatrixShowAll(int count);
+
+  /// No description provided for @tasksMatrixAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get tasksMatrixAll;
+
+  /// No description provided for @tasksMatrixDropHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop here to move it to “{name}”'**
+  String tasksMatrixDropHere(String name);
+
+  /// No description provided for @tasksMatrixDropHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop on a quadrant to move it there'**
+  String get tasksMatrixDropHint;
+
+  /// No description provided for @tasksFailureBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tasks are saved on this device; try again.'**
+  String get tasksFailureBody;
+
+  /// No description provided for @taskSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get taskSaveFailed;
+
+  /// No description provided for @taskStaleDay.
+  ///
+  /// In en, this message translates to:
+  /// **'A new day started and the list refreshed, so the completion was not saved. Try again.'**
+  String get taskStaleDay;
+
+  /// No description provided for @taskToastCompletedXp.
+  ///
+  /// In en, this message translates to:
+  /// **'Well done! +{xp} XP'**
+  String taskToastCompletedXp(int xp);
+
+  /// No description provided for @taskToastCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Task completed'**
+  String get taskToastCompleted;
+
+  /// No description provided for @taskUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get taskUndo;
+
+  /// No description provided for @tasksMoreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get tasksMoreActions;
+
+  /// No description provided for @taskEditAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get taskEditAction;
+
+  /// No description provided for @taskMovePriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Move priority'**
+  String get taskMovePriority;
+
+  /// No description provided for @taskCompleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete task'**
+  String get taskCompleteAction;
+
+  /// No description provided for @taskPointsKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Your completion points stay, and are not given again if you complete it again.'**
+  String get taskPointsKept;
+
+  /// No description provided for @taskChangedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'This task changed on another device. Your edits here stay, and “Save” keeps them.'**
+  String get taskChangedElsewhere;
+
+  /// No description provided for @taskTodayDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Today, {day}'**
+  String taskTodayDay(String day);
+
+  /// No description provided for @taskNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'No time'**
+  String get taskNoTime;
+
+  /// No description provided for @taskNoDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'No deadline'**
+  String get taskNoDeadline;
+
+  /// No description provided for @taskMoreDetailsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Description, deadline, duration, steps'**
+  String get taskMoreDetailsHint;
+
+  /// No description provided for @taskStepCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check step'**
+  String get taskStepCheck;
+
+  /// No description provided for @taskStepText.
+  ///
+  /// In en, this message translates to:
+  /// **'Step text'**
+  String get taskStepText;
+
+  /// No description provided for @taskDeleteTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete task'**
+  String get taskDeleteTask;
+
+  /// No description provided for @taskDeleteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this task?'**
+  String get taskDeleteQuestion;
+
+  /// No description provided for @taskDiscardQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get taskDiscardQuestion;
+
+  /// No description provided for @taskDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get taskDiscard;
+
+  /// No description provided for @taskKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get taskKeepEditing;
+
+  /// No description provided for @taskSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get taskSaving;
+
+  /// No description provided for @taskClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get taskClose;
+
+  /// No description provided for @taskMinutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String taskMinutesShort(int count);
+
+  /// No description provided for @taskDeadlineMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {when}'**
+  String taskDeadlineMeta(String when);
+
+  /// No description provided for @taskOverdueWeekday.
+  ///
+  /// In en, this message translates to:
+  /// **'From {weekday}'**
+  String taskOverdueWeekday(String weekday);
+
+  /// No description provided for @taskOverdueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}'**
+  String taskOverdueDate(String date);
+
+  /// No description provided for @taskOverdueDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadline was {time}'**
+  String taskOverdueDeadline(String time);
+
+  /// No description provided for @tasksDayPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'EEE d MMM'**
+  String get tasksDayPattern;
+
+  /// No description provided for @taskDayTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, {time}'**
+  String taskDayTime(String day, String time);
+
+  /// No description provided for @taskXpBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'+{xp} XP'**
+  String taskXpBadge(int xp);
 
   /// No description provided for @habitsTitle.
   ///
@@ -701,11 +1001,11 @@ abstract class FoundationLocalizations {
   /// **'Habits'**
   String get habitsTitle;
 
-  /// No description provided for @habitsEmpty.
+  /// No description provided for @habitsSignInRequired.
   ///
   /// In en, this message translates to:
-  /// **'No habits yet'**
-  String get habitsEmpty;
+  /// **'Sign in to access your habits.'**
+  String get habitsSignInRequired;
 
   /// No description provided for @habitsCreate.
   ///
@@ -719,203 +1019,167 @@ abstract class FoundationLocalizations {
   /// **'Edit habit'**
   String get habitEdit;
 
-  /// No description provided for @habitDelete.
+  /// No description provided for @habitsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Delete habit'**
-  String get habitDelete;
+  /// **'No habits yet'**
+  String get habitsEmpty;
 
-  /// No description provided for @habitDeleteConfirmation.
+  /// No description provided for @habitsEmptyHint.
   ///
   /// In en, this message translates to:
-  /// **'Delete this habit? Its history will be kept for recovery, but it will disappear from your habits.'**
-  String get habitDeleteConfirmation;
+  /// **'Start with one small habit; repeating it is enough.'**
+  String get habitsEmptyHint;
 
-  /// No description provided for @habitReminderTime.
+  /// No description provided for @habitsLoading.
   ///
   /// In en, this message translates to:
-  /// **'Reminder time'**
-  String get habitReminderTime;
+  /// **'Loading habits…'**
+  String get habitsLoading;
 
-  /// No description provided for @habitReminderClear.
+  /// No description provided for @habitsLoadFailure.
   ///
   /// In en, this message translates to:
-  /// **'Clear time'**
-  String get habitReminderClear;
+  /// **'Could not load habits.'**
+  String get habitsLoadFailure;
 
-  /// No description provided for @habitReminderInactive.
+  /// No description provided for @habitsLoadFailureBody.
   ///
   /// In en, this message translates to:
-  /// **'Notifications are not active yet. A chosen time is saved for later.'**
-  String get habitReminderInactive;
+  /// **'Your habits are saved on this device; try again.'**
+  String get habitsLoadFailureBody;
 
   /// No description provided for @habitsSyncing.
   ///
   /// In en, this message translates to:
-  /// **'Syncing habits…'**
+  /// **'Syncing…'**
   String get habitsSyncing;
 
   /// No description provided for @habitsSyncFailed.
   ///
   /// In en, this message translates to:
-  /// **'Habits could not finish syncing. Your saved changes remain on this device.'**
+  /// **'Sync failed; your changes are saved on this device and will retry automatically.'**
   String get habitsSyncFailed;
 
-  /// No description provided for @habitsSyncRetry.
+  /// No description provided for @habitsConflictNotice.
   ///
   /// In en, this message translates to:
-  /// **'Retry sync'**
-  String get habitsSyncRetry;
+  /// **'Two versions of one habit differ between your devices.'**
+  String get habitsConflictNotice;
 
-  /// No description provided for @habitsConflict.
+  /// No description provided for @habitsConflictView.
   ///
   /// In en, this message translates to:
-  /// **'A habit change needs review'**
-  String get habitsConflict;
+  /// **'View differences'**
+  String get habitsConflictView;
 
-  /// No description provided for @habitsActiveVersion.
+  /// No description provided for @habitsConflictsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Current version'**
-  String get habitsActiveVersion;
+  /// **'Sync differences'**
+  String get habitsConflictsTitle;
 
-  /// No description provided for @habitsRetainedVersion.
+  /// No description provided for @habitsConflictsBack.
   ///
   /// In en, this message translates to:
-  /// **'Retained version'**
-  String get habitsRetainedVersion;
+  /// **'Back to Habits'**
+  String get habitsConflictsBack;
 
-  /// No description provided for @habitsUnresolvedConflict.
+  /// No description provided for @habitsConflictEntry.
   ///
   /// In en, this message translates to:
-  /// **'The versions have the same time and need review.'**
-  String get habitsUnresolvedConflict;
+  /// **'Habit'**
+  String get habitsConflictEntry;
 
-  /// No description provided for @habitNameLabel.
+  /// No description provided for @habitsConflictActive.
   ///
   /// In en, this message translates to:
-  /// **'Name'**
-  String get habitNameLabel;
+  /// **'Active version'**
+  String get habitsConflictActive;
 
-  /// No description provided for @habitNameRequired.
+  /// No description provided for @habitsConflictSaved.
   ///
   /// In en, this message translates to:
-  /// **'Enter a habit name'**
-  String get habitNameRequired;
+  /// **'Saved version'**
+  String get habitsConflictSaved;
 
-  /// No description provided for @habitWeekdaysRequired.
+  /// No description provided for @habitsConflictsFooter.
   ///
   /// In en, this message translates to:
-  /// **'Choose at least one day'**
-  String get habitWeekdaysRequired;
+  /// **'View only; there is no action to take.'**
+  String get habitsConflictsFooter;
 
-  /// No description provided for @habitSave.
+  /// No description provided for @habitsSaveFailed.
   ///
   /// In en, this message translates to:
-  /// **'Save habit'**
-  String get habitSave;
+  /// **'Could not save. Try again.'**
+  String get habitsSaveFailed;
 
-  /// No description provided for @habitCancel.
+  /// No description provided for @habitsSummary.
   ///
   /// In en, this message translates to:
-  /// **'Cancel'**
-  String get habitCancel;
+  /// **'{done} of {total} {total, plural, =1{habit} other{habits}} due today done'**
+  String habitsSummary(int done, int total);
 
-  /// No description provided for @habitComplete.
+  /// No description provided for @habitsNoneDue.
   ///
   /// In en, this message translates to:
-  /// **'Complete today'**
-  String get habitComplete;
+  /// **'No habits due today'**
+  String get habitsNoneDue;
 
-  /// No description provided for @habitUndo.
-  ///
-  /// In en, this message translates to:
-  /// **'Undo today'**
-  String get habitUndo;
-
-  /// No description provided for @habitDueToday.
+  /// No description provided for @habitsGroupDue.
   ///
   /// In en, this message translates to:
   /// **'Due today'**
-  String get habitDueToday;
+  String get habitsGroupDue;
 
-  /// No description provided for @habitNotDueToday.
+  /// No description provided for @habitsGroupNotDue.
   ///
   /// In en, this message translates to:
   /// **'Not due today'**
-  String get habitNotDueToday;
+  String get habitsGroupNotDue;
 
-  /// No description provided for @habitsLoadFailure.
+  /// No description provided for @habitStreak.
   ///
   /// In en, this message translates to:
-  /// **'Could not load habits. Try again.'**
-  String get habitsLoadFailure;
+  /// **'{count, plural, =1{1-day streak} other{{count}-day streak}}'**
+  String habitStreak(int count);
 
-  /// No description provided for @habitsSaveFailure.
+  /// No description provided for @habitRowLine.
   ///
   /// In en, this message translates to:
-  /// **'Could not save your change. Please try again.'**
-  String get habitsSaveFailure;
+  /// **'{days} · {streak}'**
+  String habitRowLine(String days, String streak);
 
-  /// No description provided for @habitsSignInRequired.
+  /// No description provided for @habitEveryDay.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to access your habits.'**
-  String get habitsSignInRequired;
+  /// **'Every day'**
+  String get habitEveryDay;
 
-  /// No description provided for @habitHistory.
+  /// No description provided for @habitEveryDaySentence.
   ///
   /// In en, this message translates to:
-  /// **'History'**
-  String get habitHistory;
+  /// **'every day'**
+  String get habitEveryDaySentence;
 
-  /// No description provided for @habitCurrentStreak.
+  /// No description provided for @habitDayRange.
   ///
   /// In en, this message translates to:
-  /// **'Current streak (days)'**
-  String get habitCurrentStreak;
+  /// **'{from}–{to}'**
+  String habitDayRange(String from, String to);
 
-  /// No description provided for @habitCompletedDates.
+  /// No description provided for @habitDayRangeSentence.
   ///
   /// In en, this message translates to:
-  /// **'Completed dates'**
-  String get habitCompletedDates;
+  /// **'{from} to {to}'**
+  String habitDayRangeSentence(String from, String to);
 
-  /// No description provided for @habitNoCompletedDates.
+  /// No description provided for @habitDaySeparator.
   ///
   /// In en, this message translates to:
-  /// **'No completed dates yet'**
-  String get habitNoCompletedDates;
-
-  /// No description provided for @habitPendingToday.
-  ///
-  /// In en, this message translates to:
-  /// **'Today is still in progress'**
-  String get habitPendingToday;
-
-  /// No description provided for @habitScheduleHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'Schedule history'**
-  String get habitScheduleHistory;
-
-  /// No description provided for @habitEffectiveFrom.
-  ///
-  /// In en, this message translates to:
-  /// **'Effective from'**
-  String get habitEffectiveFrom;
-
-  /// No description provided for @habitCompletedOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Completed on'**
-  String get habitCompletedOn;
-
-  /// No description provided for @habitCloseHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'Close history'**
-  String get habitCloseHistory;
+  /// **', '**
+  String get habitDaySeparator;
 
   /// No description provided for @habitMonday.
   ///
@@ -959,6 +1223,330 @@ abstract class FoundationLocalizations {
   /// **'Sunday'**
   String get habitSunday;
 
+  /// No description provided for @habitWeekdayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{day, select, mon{Mon} tue{Tue} wed{Wed} thu{Thu} fri{Fri} sat{Sat} sun{Sun} other{}}'**
+  String habitWeekdayShort(String day);
+
+  /// No description provided for @habitWeekdayLetter.
+  ///
+  /// In en, this message translates to:
+  /// **'{day, select, mon{M} tue{T} wed{W} thu{T} fri{F} sat{S} sun{S} other{}}'**
+  String habitWeekdayLetter(String day);
+
+  /// No description provided for @habitCheckIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Check in today'**
+  String get habitCheckIn;
+
+  /// No description provided for @habitUndoCheckIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo today’s check-in'**
+  String get habitUndoCheckIn;
+
+  /// No description provided for @habitPlusOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Add 1'**
+  String get habitPlusOne;
+
+  /// No description provided for @habitMinusOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtract 1'**
+  String get habitMinusOne;
+
+  /// No description provided for @habitPlusFive.
+  ///
+  /// In en, this message translates to:
+  /// **'Add 5'**
+  String get habitPlusFive;
+
+  /// No description provided for @habitReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get habitReset;
+
+  /// No description provided for @habitCountOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {target}'**
+  String habitCountOf(int count, int target);
+
+  /// No description provided for @habitClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get habitClose;
+
+  /// No description provided for @habitSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get habitSave;
+
+  /// No description provided for @habitSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get habitSaving;
+
+  /// No description provided for @habitCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get habitCancel;
+
+  /// No description provided for @habitDiscardQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get habitDiscardQuestion;
+
+  /// No description provided for @habitDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get habitDiscard;
+
+  /// No description provided for @habitKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get habitKeepEditing;
+
+  /// No description provided for @habitChangedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'This habit changed on another device. Your edits here stay, and “Save” keeps them.'**
+  String get habitChangedElsewhere;
+
+  /// No description provided for @habitToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get habitToday;
+
+  /// No description provided for @habitSavedAtOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Each change is saved at once.'**
+  String get habitSavedAtOnce;
+
+  /// No description provided for @habitDoneToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Done today'**
+  String get habitDoneToday;
+
+  /// No description provided for @habitNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Habit name'**
+  String get habitNameLabel;
+
+  /// No description provided for @habitNamePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: read 10 pages'**
+  String get habitNamePlaceholder;
+
+  /// No description provided for @habitNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the habit name'**
+  String get habitNameRequired;
+
+  /// No description provided for @habitDaysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat on'**
+  String get habitDaysLabel;
+
+  /// No description provided for @habitDaysRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one day'**
+  String get habitDaysRequired;
+
+  /// No description provided for @habitScheduleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing the days starts a new schedule from today; past days keep the old one.'**
+  String get habitScheduleNote;
+
+  /// No description provided for @habitTargetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily target'**
+  String get habitTargetLabel;
+
+  /// No description provided for @habitTargetDecrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease'**
+  String get habitTargetDecrease;
+
+  /// No description provided for @habitTargetIncrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase'**
+  String get habitTargetIncrease;
+
+  /// No description provided for @habitTargetInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a target from 1 to 9999'**
+  String get habitTargetInvalid;
+
+  /// No description provided for @habitTargetHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A target of 1 means one check-in a day; anything above is a counter.'**
+  String get habitTargetHelp;
+
+  /// No description provided for @habitTargetFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'The target is set when the habit is created and does not change.'**
+  String get habitTargetFixed;
+
+  /// No description provided for @habitTargetPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Once a day} other{{count} a day}}'**
+  String habitTargetPerDay(int count);
+
+  /// No description provided for @habitPerDaySentence.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{once a day} other{{count} a day}}'**
+  String habitPerDaySentence(int count);
+
+  /// No description provided for @habitReminderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder time (optional)'**
+  String get habitReminderLabel;
+
+  /// No description provided for @habitReminderNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No time'**
+  String get habitReminderNone;
+
+  /// No description provided for @habitReminderClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear time'**
+  String get habitReminderClear;
+
+  /// No description provided for @habitReminderNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are not active yet. The chosen time is saved to turn them on later.'**
+  String get habitReminderNote;
+
+  /// No description provided for @habitHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History and streak'**
+  String get habitHistory;
+
+  /// No description provided for @habitNoCompletedDays.
+  ///
+  /// In en, this message translates to:
+  /// **'No completed days yet'**
+  String get habitNoCompletedDays;
+
+  /// No description provided for @habitLegendDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get habitLegendDone;
+
+  /// No description provided for @habitLegendOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Due, not done'**
+  String get habitLegendOpen;
+
+  /// No description provided for @habitLegendNotDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Not due'**
+  String get habitLegendNotDue;
+
+  /// No description provided for @habitLegendToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get habitLegendToday;
+
+  /// No description provided for @habitCellLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, {state}'**
+  String habitCellLabel(String date, String state);
+
+  /// No description provided for @habitStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Habit started: {days}, {perDay}'**
+  String habitStarted(String days, String perDay);
+
+  /// No description provided for @habitDaysChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Days changed to {days} (was {previous})'**
+  String habitDaysChanged(String days, String previous);
+
+  /// No description provided for @habitFromDate.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}'**
+  String habitFromDate(String date);
+
+  /// No description provided for @habitDatePattern.
+  ///
+  /// In en, this message translates to:
+  /// **'EEE d MMM'**
+  String get habitDatePattern;
+
+  /// No description provided for @habitDeleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete habit'**
+  String get habitDeleteAction;
+
+  /// No description provided for @habitDeleteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this habit?'**
+  String get habitDeleteQuestion;
+
+  /// No description provided for @habitDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The habit leaves your list, and its record is kept.'**
+  String get habitDeleteBody;
+
+  /// No description provided for @habitDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get habitDeleteConfirm;
+
+  /// No description provided for @habitKeepAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep habit'**
+  String get habitKeepAction;
+
   /// No description provided for @mindMapsTitle.
   ///
   /// In en, this message translates to:
@@ -977,35 +1565,107 @@ abstract class FoundationLocalizations {
   /// **'Search maps'**
   String get mindMapsSearch;
 
+  /// No description provided for @mindMapsClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get mindMapsClearSearch;
+
   /// No description provided for @mindMapsEmptyLibrary.
   ///
   /// In en, this message translates to:
-  /// **'No maps yet. Create your first map.'**
+  /// **'No maps yet. Create your first one.'**
   String get mindMapsEmptyLibrary;
+
+  /// No description provided for @mindMapsEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Break a big idea into small ideas, and link them to your tasks.'**
+  String get mindMapsEmptyHint;
 
   /// No description provided for @mindMapsEmptySearch.
   ///
   /// In en, this message translates to:
-  /// **'No maps match your search.'**
-  String get mindMapsEmptySearch;
+  /// **'No maps match “{query}”.'**
+  String mindMapsEmptySearch(String query);
 
-  /// No description provided for @mindMapTitleLabel.
+  /// No description provided for @mindMapsEmptySearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Map title'**
-  String get mindMapTitleLabel;
+  /// **'Try another word from the title or description.'**
+  String get mindMapsEmptySearchHint;
 
-  /// No description provided for @mindMapDescriptionLabel.
+  /// No description provided for @mindMapsLoading.
   ///
   /// In en, this message translates to:
-  /// **'Description'**
-  String get mindMapDescriptionLabel;
+  /// **'Loading maps…'**
+  String get mindMapsLoading;
 
-  /// No description provided for @mindMapEditTitle.
+  /// No description provided for @mindMapsLoadFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load maps. Try again.'**
+  String get mindMapsLoadFailure;
+
+  /// No description provided for @mindMapsRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get mindMapsRetry;
+
+  /// No description provided for @mindMapsNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This map is no longer available.'**
+  String get mindMapsNotFound;
+
+  /// No description provided for @mindMapsSignInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to access your mind maps.'**
+  String get mindMapsSignInRequired;
+
+  /// No description provided for @mindMapSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the change. Try again.'**
+  String get mindMapSaveFailed;
+
+  /// No description provided for @mindMapCardCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 idea} other{{count} ideas}} · {done} done'**
+  String mindMapCardCounts(int count, int done);
+
+  /// No description provided for @mindMapEditedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited today {time}'**
+  String mindMapEditedToday(String time);
+
+  /// No description provided for @mindMapEditedYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited yesterday'**
+  String get mindMapEditedYesterday;
+
+  /// No description provided for @mindMapEditedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited {date}'**
+  String mindMapEditedOn(String date);
+
+  /// No description provided for @mindMapCardMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get mindMapCardMenu;
+
+  /// No description provided for @mindMapRename.
   ///
   /// In en, this message translates to:
   /// **'Rename'**
-  String get mindMapEditTitle;
+  String get mindMapRename;
 
   /// No description provided for @mindMapEditDescription.
   ///
@@ -1016,7 +1676,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @mindMapDuplicate.
   ///
   /// In en, this message translates to:
-  /// **'Duplicate'**
+  /// **'Duplicate map'**
   String get mindMapDuplicate;
 
   /// No description provided for @mindMapDelete.
@@ -1025,17 +1685,23 @@ abstract class FoundationLocalizations {
   /// **'Delete'**
   String get mindMapDelete;
 
-  /// No description provided for @mindMapDeleteConfirmation.
+  /// No description provided for @mindMapDuplicated.
   ///
   /// In en, this message translates to:
-  /// **'Delete this map? It will disappear from your library. Linked tasks will remain.'**
-  String get mindMapDeleteConfirmation;
+  /// **'Map duplicated'**
+  String get mindMapDuplicated;
 
-  /// No description provided for @mindMapSave.
+  /// No description provided for @mindMapDeleteMapQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Save'**
-  String get mindMapSave;
+  /// **'Delete “{title}”?'**
+  String mindMapDeleteMapQuestion(String title);
+
+  /// No description provided for @mindMapDeleteMapBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its linked tasks stay in your task list.'**
+  String get mindMapDeleteMapBody;
 
   /// No description provided for @mindMapCancel.
   ///
@@ -1043,281 +1709,167 @@ abstract class FoundationLocalizations {
   /// **'Cancel'**
   String get mindMapCancel;
 
-  /// No description provided for @mindMapTitleRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a map title'**
-  String get mindMapTitleRequired;
-
-  /// No description provided for @mindMapsLoadFailure.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load maps. Try again.'**
-  String get mindMapsLoadFailure;
-
-  /// No description provided for @mindMapsSaveFailure.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not save your map change. Please try again.'**
-  String get mindMapsSaveFailure;
-
-  /// No description provided for @mindMapsAccountFailure.
-  ///
-  /// In en, this message translates to:
-  /// **'This account cannot change that map.'**
-  String get mindMapsAccountFailure;
-
-  /// No description provided for @mindMapsNotFound.
-  ///
-  /// In en, this message translates to:
-  /// **'This map is no longer available.'**
-  String get mindMapsNotFound;
-
-  /// No description provided for @mindMapsRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry'**
-  String get mindMapsRetry;
-
   /// No description provided for @mindMapSyncing.
   ///
   /// In en, this message translates to:
-  /// **'Syncing mind maps…'**
+  /// **'Syncing…'**
   String get mindMapSyncing;
 
   /// No description provided for @mindMapSyncFailed.
   ///
   /// In en, this message translates to:
-  /// **'Mind maps could not sync. Local changes are saved.'**
+  /// **'Sync failed; your changes are saved on this device and will retry automatically.'**
   String get mindMapSyncFailed;
 
-  /// No description provided for @mindMapSyncRetry.
+  /// No description provided for @mindMapLibraryConflictNotice.
   ///
   /// In en, this message translates to:
-  /// **'Retry sync'**
-  String get mindMapSyncRetry;
+  /// **'Two versions of one map differ between your devices.'**
+  String get mindMapLibraryConflictNotice;
 
-  /// No description provided for @mindMapConflicts.
+  /// No description provided for @mindMapEditorConflictNotice.
   ///
   /// In en, this message translates to:
-  /// **'Review other versions'**
-  String get mindMapConflicts;
+  /// **'Two versions of this map differ between your devices.'**
+  String get mindMapEditorConflictNotice;
+
+  /// No description provided for @mindMapConflictView.
+  ///
+  /// In en, this message translates to:
+  /// **'View differences'**
+  String get mindMapConflictView;
+
+  /// No description provided for @mindMapConflictsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync differences'**
+  String get mindMapConflictsTitle;
+
+  /// No description provided for @mindMapConflictsBackLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to maps'**
+  String get mindMapConflictsBackLibrary;
+
+  /// No description provided for @mindMapConflictsBackEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the map'**
+  String get mindMapConflictsBackEditor;
+
+  /// No description provided for @mindMapConflictEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get mindMapConflictEntry;
 
   /// No description provided for @mindMapConflictActive.
   ///
   /// In en, this message translates to:
-  /// **'Current version'**
+  /// **'Active version'**
   String get mindMapConflictActive;
 
-  /// No description provided for @mindMapConflictRetained.
+  /// No description provided for @mindMapConflictSaved.
   ///
   /// In en, this message translates to:
-  /// **'Other version'**
-  String get mindMapConflictRetained;
+  /// **'Saved version'**
+  String get mindMapConflictSaved;
 
-  /// No description provided for @mindMapConflictUnresolved.
+  /// No description provided for @mindMapConflictsFooter.
   ///
   /// In en, this message translates to:
-  /// **'Needs review'**
-  String get mindMapConflictUnresolved;
+  /// **'For viewing only; there is nothing to do.'**
+  String get mindMapConflictsFooter;
 
-  /// No description provided for @mindMapNodeCount.
+  /// No description provided for @mindMapSheetCreate.
   ///
   /// In en, this message translates to:
-  /// **'Nodes'**
-  String get mindMapNodeCount;
+  /// **'New map'**
+  String get mindMapSheetCreate;
 
-  /// No description provided for @mindMapCompletedCount.
+  /// No description provided for @mindMapSheetEdit.
   ///
   /// In en, this message translates to:
-  /// **'Completed'**
-  String get mindMapCompletedCount;
+  /// **'Map'**
+  String get mindMapSheetEdit;
 
-  /// No description provided for @mindMapCentralNode.
+  /// No description provided for @mindMapTitleLabel.
   ///
   /// In en, this message translates to:
-  /// **'Central idea'**
-  String get mindMapCentralNode;
+  /// **'Map title'**
+  String get mindMapTitleLabel;
 
-  /// No description provided for @mindMapsSignInRequired.
+  /// No description provided for @mindMapTitleHint.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to access your mind maps.'**
-  String get mindMapsSignInRequired;
+  /// **'For example: new site plan'**
+  String get mindMapTitleHint;
 
-  /// No description provided for @mindMapsBack.
+  /// No description provided for @mindMapTitleRequired.
   ///
   /// In en, this message translates to:
-  /// **'Back to maps'**
-  String get mindMapsBack;
+  /// **'Write a title for the map'**
+  String get mindMapTitleRequired;
 
-  /// No description provided for @mindMapEditMap.
+  /// No description provided for @mindMapDescriptionLabel.
   ///
   /// In en, this message translates to:
-  /// **'Edit map'**
-  String get mindMapEditMap;
+  /// **'Description (optional)'**
+  String get mindMapDescriptionLabel;
 
-  /// No description provided for @mindMapAddNode.
+  /// No description provided for @mindMapDescriptionHint.
   ///
   /// In en, this message translates to:
-  /// **'Add node'**
-  String get mindMapAddNode;
+  /// **'What is this map about?'**
+  String get mindMapDescriptionHint;
 
-  /// No description provided for @mindMapEditNode.
+  /// No description provided for @mindMapClose.
   ///
   /// In en, this message translates to:
-  /// **'Edit node'**
-  String get mindMapEditNode;
+  /// **'Close'**
+  String get mindMapClose;
 
-  /// No description provided for @mindMapNodeTitle.
+  /// No description provided for @mindMapSave.
   ///
   /// In en, this message translates to:
-  /// **'Node title'**
-  String get mindMapNodeTitle;
+  /// **'Save'**
+  String get mindMapSave;
 
-  /// No description provided for @mindMapNodeDescription.
+  /// No description provided for @mindMapSaving.
   ///
   /// In en, this message translates to:
-  /// **'Node description'**
-  String get mindMapNodeDescription;
+  /// **'Saving…'**
+  String get mindMapSaving;
 
-  /// No description provided for @mindMapNodeKind.
+  /// No description provided for @mindMapCreateAction.
   ///
   /// In en, this message translates to:
-  /// **'Type'**
-  String get mindMapNodeKind;
+  /// **'Create'**
+  String get mindMapCreateAction;
 
-  /// No description provided for @mindMapNodePriority.
+  /// No description provided for @mindMapDiscardQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Priority'**
-  String get mindMapNodePriority;
+  /// **'Discard changes?'**
+  String get mindMapDiscardQuestion;
 
-  /// No description provided for @mindMapNodeStatus.
+  /// No description provided for @mindMapDiscard.
   ///
   /// In en, this message translates to:
-  /// **'Status'**
-  String get mindMapNodeStatus;
+  /// **'Discard'**
+  String get mindMapDiscard;
 
-  /// No description provided for @mindMapKindCentral.
+  /// No description provided for @mindMapKeepEditing.
   ///
   /// In en, this message translates to:
-  /// **'Central idea'**
-  String get mindMapKindCentral;
+  /// **'Keep editing'**
+  String get mindMapKeepEditing;
 
-  /// No description provided for @mindMapKindMainIdea.
+  /// No description provided for @mindMapAllMaps.
   ///
   /// In en, this message translates to:
-  /// **'Main idea'**
-  String get mindMapKindMainIdea;
-
-  /// No description provided for @mindMapKindBranch.
-  ///
-  /// In en, this message translates to:
-  /// **'Branch'**
-  String get mindMapKindBranch;
-
-  /// No description provided for @mindMapKindTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Task idea'**
-  String get mindMapKindTask;
-
-  /// No description provided for @mindMapKindNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Note'**
-  String get mindMapKindNote;
-
-  /// No description provided for @mindMapStatusNotStarted.
-  ///
-  /// In en, this message translates to:
-  /// **'Not started'**
-  String get mindMapStatusNotStarted;
-
-  /// No description provided for @mindMapStatusInProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'In progress'**
-  String get mindMapStatusInProgress;
-
-  /// No description provided for @mindMapStatusCompleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Completed'**
-  String get mindMapStatusCompleted;
-
-  /// No description provided for @mindMapPriorityLow.
-  ///
-  /// In en, this message translates to:
-  /// **'Low'**
-  String get mindMapPriorityLow;
-
-  /// No description provided for @mindMapPriorityMedium.
-  ///
-  /// In en, this message translates to:
-  /// **'Medium'**
-  String get mindMapPriorityMedium;
-
-  /// No description provided for @mindMapPriorityHigh.
-  ///
-  /// In en, this message translates to:
-  /// **'High'**
-  String get mindMapPriorityHigh;
-
-  /// No description provided for @mindMapNodeTitleRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a node title'**
-  String get mindMapNodeTitleRequired;
-
-  /// No description provided for @mindMapDeleteNode.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete node'**
-  String get mindMapDeleteNode;
-
-  /// No description provided for @mindMapDeleteNodeConfirmation.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete this node? Its children will remain as independent nodes.'**
-  String get mindMapDeleteNodeConfirmation;
-
-  /// No description provided for @mindMapParent.
-  ///
-  /// In en, this message translates to:
-  /// **'Parent branch'**
-  String get mindMapParent;
-
-  /// No description provided for @mindMapDetach.
-  ///
-  /// In en, this message translates to:
-  /// **'Detach from parent'**
-  String get mindMapDetach;
-
-  /// No description provided for @mindMapSideLink.
-  ///
-  /// In en, this message translates to:
-  /// **'Visual link'**
-  String get mindMapSideLink;
-
-  /// No description provided for @mindMapConnect.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect'**
-  String get mindMapConnect;
-
-  /// No description provided for @mindMapDisconnect.
-  ///
-  /// In en, this message translates to:
-  /// **'Disconnect'**
-  String get mindMapDisconnect;
-
-  /// No description provided for @mindMapMoveNode.
-  ///
-  /// In en, this message translates to:
-  /// **'Move node'**
-  String get mindMapMoveNode;
+  /// **'All maps'**
+  String get mindMapAllMaps;
 
   /// No description provided for @mindMapUndo.
   ///
@@ -1331,113 +1883,29 @@ abstract class FoundationLocalizations {
   /// **'Redo'**
   String get mindMapRedo;
 
-  /// No description provided for @mindMapGraphError.
+  /// No description provided for @mindMapArrange.
   ///
   /// In en, this message translates to:
-  /// **'Could not save this graph change. Check the connection and try again.'**
-  String get mindMapGraphError;
+  /// **'Arrange'**
+  String get mindMapArrange;
 
-  /// No description provided for @mindMapNoParent.
+  /// No description provided for @mindMapArrangeCurrent.
   ///
   /// In en, this message translates to:
-  /// **'Independent'**
-  String get mindMapNoParent;
+  /// **'Arrange · {name}'**
+  String mindMapArrangeCurrent(String name);
 
-  /// No description provided for @mindMapProgress.
+  /// No description provided for @mindMapAppearance.
   ///
   /// In en, this message translates to:
-  /// **'Progress'**
-  String get mindMapProgress;
+  /// **'Map appearance'**
+  String get mindMapAppearance;
 
-  /// No description provided for @mindMapChooseTask.
+  /// No description provided for @mindMapMoreOptions.
   ///
   /// In en, this message translates to:
-  /// **'Choose a task'**
-  String get mindMapChooseTask;
-
-  /// No description provided for @mindMapLinkTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Link task'**
-  String get mindMapLinkTask;
-
-  /// No description provided for @mindMapChangeTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Change linked task'**
-  String get mindMapChangeTask;
-
-  /// No description provided for @mindMapUnlinkTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlink task'**
-  String get mindMapUnlinkTask;
-
-  /// No description provided for @mindMapLinkedTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Linked task'**
-  String get mindMapLinkedTask;
-
-  /// No description provided for @mindMapTaskUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Linked task unavailable'**
-  String get mindMapTaskUnavailable;
-
-  /// No description provided for @mindMapCompleteTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Complete task'**
-  String get mindMapCompleteTask;
-
-  /// No description provided for @mindMapReopenTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Reopen task'**
-  String get mindMapReopenTask;
-
-  /// No description provided for @mindMapLoadingTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'Loading tasks…'**
-  String get mindMapLoadingTasks;
-
-  /// No description provided for @mindMapRetryTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry loading tasks'**
-  String get mindMapRetryTasks;
-
-  /// No description provided for @mindMapNoTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'No accessible tasks found'**
-  String get mindMapNoTasks;
-
-  /// No description provided for @mindMapTaskLinkFailure.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load or link this task. Try again.'**
-  String get mindMapTaskLinkFailure;
-
-  /// No description provided for @mindMapSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Map settings'**
-  String get mindMapSettings;
-
-  /// No description provided for @mindMapLayout.
-  ///
-  /// In en, this message translates to:
-  /// **'Layout'**
-  String get mindMapLayout;
-
-  /// No description provided for @mindMapApplyLayout.
-  ///
-  /// In en, this message translates to:
-  /// **'Apply layout'**
-  String get mindMapApplyLayout;
+  /// **'More options'**
+  String get mindMapMoreOptions;
 
   /// No description provided for @mindMapLayoutRadial.
   ///
@@ -1466,104 +1934,487 @@ abstract class FoundationLocalizations {
   /// No description provided for @mindMapLayoutFreeform.
   ///
   /// In en, this message translates to:
-  /// **'Freeform'**
+  /// **'Free'**
   String get mindMapLayoutFreeform;
 
-  /// No description provided for @mindMapBackground.
+  /// No description provided for @mindMapProgressLine.
   ///
   /// In en, this message translates to:
-  /// **'Canvas background'**
-  String get mindMapBackground;
+  /// **'{done} of {total} · {percent}%'**
+  String mindMapProgressLine(int done, int total, int percent);
 
-  /// No description provided for @mindMapDefaultNode.
+  /// No description provided for @mindMapZoomIn.
   ///
   /// In en, this message translates to:
-  /// **'New node default'**
-  String get mindMapDefaultNode;
+  /// **'Zoom in'**
+  String get mindMapZoomIn;
 
-  /// No description provided for @mindMapConnectionStyle.
+  /// No description provided for @mindMapZoomOut.
   ///
   /// In en, this message translates to:
-  /// **'New connection default'**
-  String get mindMapConnectionStyle;
+  /// **'Zoom out'**
+  String get mindMapZoomOut;
 
-  /// No description provided for @mindMapSpacing.
+  /// No description provided for @mindMapFit.
   ///
   /// In en, this message translates to:
-  /// **'Spacing'**
-  String get mindMapSpacing;
+  /// **'Fit map'**
+  String get mindMapFit;
 
-  /// No description provided for @mindMapNodeColor.
+  /// No description provided for @mindMapCanvasLabel.
   ///
   /// In en, this message translates to:
-  /// **'Node color'**
-  String get mindMapNodeColor;
+  /// **'Map canvas. Use the arrow keys to move between ideas.'**
+  String get mindMapCanvasLabel;
 
-  /// No description provided for @mindMapConnectionColor.
+  /// No description provided for @mindMapCentralHintPhone.
   ///
   /// In en, this message translates to:
-  /// **'Connection color'**
-  String get mindMapConnectionColor;
+  /// **'Tap the idea and press “+” to add a main idea'**
+  String get mindMapCentralHintPhone;
 
-  /// No description provided for @mindMapConnectionWidth.
+  /// No description provided for @mindMapCentralHintDesktop.
   ///
   /// In en, this message translates to:
-  /// **'Connection width'**
-  String get mindMapConnectionWidth;
+  /// **'Press Tab to add a main idea'**
+  String get mindMapCentralHintDesktop;
 
-  /// No description provided for @mindMapNodeIcon.
+  /// No description provided for @mindMapAddMainIdea.
   ///
   /// In en, this message translates to:
-  /// **'Node icon'**
-  String get mindMapNodeIcon;
+  /// **'Add main idea'**
+  String get mindMapAddMainIdea;
 
-  /// No description provided for @mindMapNodeShape.
+  /// No description provided for @mindMapAddBranch.
   ///
   /// In en, this message translates to:
-  /// **'Node shape'**
-  String get mindMapNodeShape;
+  /// **'Add branch'**
+  String get mindMapAddBranch;
 
-  /// No description provided for @mindMapNodeSize.
+  /// No description provided for @mindMapEdit.
   ///
   /// In en, this message translates to:
-  /// **'Node size'**
-  String get mindMapNodeSize;
+  /// **'Edit'**
+  String get mindMapEdit;
 
-  /// No description provided for @mindMapTextSize.
+  /// No description provided for @mindMapLink.
   ///
   /// In en, this message translates to:
-  /// **'Text size'**
-  String get mindMapTextSize;
+  /// **'Link'**
+  String get mindMapLink;
 
-  /// No description provided for @mindMapShapeRectangle.
+  /// No description provided for @mindMapAddSibling.
   ///
   /// In en, this message translates to:
-  /// **'Rectangle'**
-  String get mindMapShapeRectangle;
+  /// **'Add sibling'**
+  String get mindMapAddSibling;
 
-  /// No description provided for @mindMapShapeRounded.
+  /// No description provided for @mindMapDeleteIdea.
   ///
   /// In en, this message translates to:
-  /// **'Rounded'**
-  String get mindMapShapeRounded;
+  /// **'Delete idea'**
+  String get mindMapDeleteIdea;
 
-  /// No description provided for @mindMapShapeCircle.
+  /// No description provided for @mindMapDeleteIdeaQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Circle'**
-  String get mindMapShapeCircle;
+  /// **'Delete this idea? Its children stay as independent ideas.'**
+  String get mindMapDeleteIdeaQuestion;
 
-  /// No description provided for @mindMapShapePill.
+  /// No description provided for @mindMapAdd.
   ///
   /// In en, this message translates to:
-  /// **'Pill'**
-  String get mindMapShapePill;
+  /// **'Add'**
+  String get mindMapAdd;
 
-  /// No description provided for @mindMapShapeGlass.
+  /// No description provided for @mindMapIdeaTitle.
   ///
   /// In en, this message translates to:
-  /// **'Glass'**
-  String get mindMapShapeGlass;
+  /// **'Idea title'**
+  String get mindMapIdeaTitle;
+
+  /// No description provided for @mindMapQuickAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Idea title…'**
+  String get mindMapQuickAddHint;
+
+  /// No description provided for @mindMapQuickAddNextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Next idea title…'**
+  String get mindMapQuickAddNextHint;
+
+  /// No description provided for @mindMapQuickAddUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Under “{title}”'**
+  String mindMapQuickAddUnder(String title);
+
+  /// No description provided for @mindMapKindCentral.
+  ///
+  /// In en, this message translates to:
+  /// **'Central idea'**
+  String get mindMapKindCentral;
+
+  /// No description provided for @mindMapKindMainIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Main idea'**
+  String get mindMapKindMainIdea;
+
+  /// No description provided for @mindMapKindBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get mindMapKindBranch;
+
+  /// No description provided for @mindMapKindTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get mindMapKindTask;
+
+  /// No description provided for @mindMapKindNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get mindMapKindNote;
+
+  /// No description provided for @mindMapRenameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get mindMapRenameLabel;
+
+  /// No description provided for @mindMapIdeaTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the idea’s title'**
+  String get mindMapIdeaTitleRequired;
+
+  /// No description provided for @mindMapDropUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Move under “{title}”'**
+  String mindMapDropUnder(String title);
+
+  /// No description provided for @mindMapDropInvalidBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot move under its own branch'**
+  String get mindMapDropInvalidBranch;
+
+  /// No description provided for @mindMapDropInvalidCentral.
+  ///
+  /// In en, this message translates to:
+  /// **'The central idea cannot move under another idea'**
+  String get mindMapDropInvalidCentral;
+
+  /// No description provided for @mindMapDropInvalidLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot move under an idea it is linked to'**
+  String get mindMapDropInvalidLinked;
+
+  /// No description provided for @mindMapLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the idea to link with “{title}”'**
+  String mindMapLinkHint(String title);
+
+  /// No description provided for @mindMapTaskCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Task “{title}” is done'**
+  String mindMapTaskCompleted(String title);
+
+  /// No description provided for @mindMapStatusNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get mindMapStatusNotStarted;
+
+  /// No description provided for @mindMapStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get mindMapStatusOpen;
+
+  /// No description provided for @mindMapStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get mindMapStatusInProgress;
+
+  /// No description provided for @mindMapStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get mindMapStatusCompleted;
+
+  /// No description provided for @mindMapPriorityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get mindMapPriorityLow;
+
+  /// No description provided for @mindMapPriorityMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get mindMapPriorityMedium;
+
+  /// No description provided for @mindMapPriorityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get mindMapPriorityHigh;
+
+  /// No description provided for @mindMapNodeParent.
+  ///
+  /// In en, this message translates to:
+  /// **'parent: {parent}'**
+  String mindMapNodeParent(String parent);
+
+  /// No description provided for @mindMapNodeIndependent.
+  ///
+  /// In en, this message translates to:
+  /// **'independent'**
+  String get mindMapNodeIndependent;
+
+  /// No description provided for @mindMapNodeLinkedTask.
+  ///
+  /// In en, this message translates to:
+  /// **'linked to a task'**
+  String get mindMapNodeLinkedTask;
+
+  /// No description provided for @mindMapNodeAnnouncement.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {kind}, {status}, {parent}'**
+  String mindMapNodeAnnouncement(
+    String title,
+    String kind,
+    String status,
+    String parent,
+  );
+
+  /// No description provided for @mindMapNodeAnnouncementLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {kind}, {status}, {parent}, {link}'**
+  String mindMapNodeAnnouncementLinked(
+    String title,
+    String kind,
+    String status,
+    String parent,
+    String link,
+  );
+
+  /// No description provided for @mindMapIdeaSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Idea'**
+  String get mindMapIdeaSheetTitle;
+
+  /// No description provided for @mindMapIdeaTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get mindMapIdeaTitleLabel;
+
+  /// No description provided for @mindMapIdeaDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Short description (optional)'**
+  String get mindMapIdeaDescriptionHint;
+
+  /// No description provided for @mindMapStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get mindMapStatusLabel;
+
+  /// No description provided for @mindMapStatusFollowsTask.
+  ///
+  /// In en, this message translates to:
+  /// **'“Done” follows the linked task.'**
+  String get mindMapStatusFollowsTask;
+
+  /// No description provided for @mindMapPriorityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get mindMapPriorityLabel;
+
+  /// No description provided for @mindMapLinkedTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked task'**
+  String get mindMapLinkedTask;
+
+  /// No description provided for @mindMapLinkTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Link a task'**
+  String get mindMapLinkTask;
+
+  /// No description provided for @mindMapCompleteTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete task'**
+  String get mindMapCompleteTask;
+
+  /// No description provided for @mindMapReopenTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen task'**
+  String get mindMapReopenTask;
+
+  /// No description provided for @mindMapChangeTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Change linked task'**
+  String get mindMapChangeTask;
+
+  /// No description provided for @mindMapUnlinkTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink task'**
+  String get mindMapUnlinkTask;
+
+  /// No description provided for @mindMapTaskUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The linked task is not available'**
+  String get mindMapTaskUnavailable;
+
+  /// No description provided for @mindMapPickTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a task'**
+  String get mindMapPickTask;
+
+  /// No description provided for @mindMapTaskOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open task'**
+  String get mindMapTaskOpen;
+
+  /// No description provided for @mindMapTaskDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done task'**
+  String get mindMapTaskDone;
+
+  /// No description provided for @mindMapChooserTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link a task'**
+  String get mindMapChooserTitle;
+
+  /// No description provided for @mindMapSearchTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Search tasks'**
+  String get mindMapSearchTasks;
+
+  /// No description provided for @mindMapNoTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks available'**
+  String get mindMapNoTasks;
+
+  /// No description provided for @mindMapLoadingTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading tasks…'**
+  String get mindMapLoadingTasks;
+
+  /// No description provided for @mindMapTasksFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load tasks. Try again.'**
+  String get mindMapTasksFailure;
+
+  /// No description provided for @mindMapBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get mindMapBack;
+
+  /// No description provided for @mindMapLinkAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get mindMapLinkAction;
+
+  /// No description provided for @mindMapLinksLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get mindMapLinksLabel;
+
+  /// No description provided for @mindMapParentIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent idea'**
+  String get mindMapParentIdea;
+
+  /// No description provided for @mindMapIndependent.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent'**
+  String get mindMapIndependent;
+
+  /// No description provided for @mindMapUnlinkSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove link'**
+  String get mindMapUnlinkSide;
+
+  /// No description provided for @mindMapAddLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Add link'**
+  String get mindMapAddLink;
+
+  /// No description provided for @mindMapAppearanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get mindMapAppearanceLabel;
+
+  /// No description provided for @mindMapColorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get mindMapColorLabel;
+
+  /// No description provided for @mindMapShapeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape'**
+  String get mindMapShapeLabel;
+
+  /// No description provided for @mindMapSizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get mindMapSizeLabel;
+
+  /// No description provided for @mindMapIconLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get mindMapIconLabel;
+
+  /// No description provided for @mindMapIconNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get mindMapIconNone;
 
   /// No description provided for @mindMapSizeSmall.
   ///
@@ -1583,47 +2434,59 @@ abstract class FoundationLocalizations {
   /// **'Large'**
   String get mindMapSizeLarge;
 
-  /// No description provided for @mindMapIconIdea.
+  /// No description provided for @mindMapShapeRounded.
   ///
   /// In en, this message translates to:
-  /// **'Idea'**
-  String get mindMapIconIdea;
+  /// **'Rounded'**
+  String get mindMapShapeRounded;
 
-  /// No description provided for @mindMapIconTask.
+  /// No description provided for @mindMapShapeRectangle.
   ///
   /// In en, this message translates to:
-  /// **'Task'**
-  String get mindMapIconTask;
+  /// **'Rectangle'**
+  String get mindMapShapeRectangle;
 
-  /// No description provided for @mindMapIconNote.
+  /// No description provided for @mindMapShapeCircle.
   ///
   /// In en, this message translates to:
-  /// **'Note'**
-  String get mindMapIconNote;
+  /// **'Circle'**
+  String get mindMapShapeCircle;
 
-  /// No description provided for @mindMapIconStar.
+  /// No description provided for @mindMapShapePill.
   ///
   /// In en, this message translates to:
-  /// **'Star'**
-  String get mindMapIconStar;
+  /// **'Pill'**
+  String get mindMapShapePill;
 
-  /// No description provided for @mindMapIconFlag.
+  /// No description provided for @mindMapShapeGlass.
   ///
   /// In en, this message translates to:
-  /// **'Flag'**
-  String get mindMapIconFlag;
+  /// **'Glass'**
+  String get mindMapShapeGlass;
 
-  /// No description provided for @mindMapColorWhite.
+  /// No description provided for @mindMapColorSea.
   ///
   /// In en, this message translates to:
-  /// **'White'**
-  String get mindMapColorWhite;
+  /// **'Sea'**
+  String get mindMapColorSea;
 
-  /// No description provided for @mindMapColorBlue.
+  /// No description provided for @mindMapColorPlum.
   ///
   /// In en, this message translates to:
-  /// **'Blue'**
-  String get mindMapColorBlue;
+  /// **'Plum'**
+  String get mindMapColorPlum;
+
+  /// No description provided for @mindMapColorSand.
+  ///
+  /// In en, this message translates to:
+  /// **'Sand'**
+  String get mindMapColorSand;
+
+  /// No description provided for @mindMapColorClay.
+  ///
+  /// In en, this message translates to:
+  /// **'Clay'**
+  String get mindMapColorClay;
 
   /// No description provided for @mindMapColorGreen.
   ///
@@ -1631,89 +2494,209 @@ abstract class FoundationLocalizations {
   /// **'Green'**
   String get mindMapColorGreen;
 
-  /// No description provided for @mindMapColorAmber.
+  /// No description provided for @mindMapColorSlate.
   ///
   /// In en, this message translates to:
-  /// **'Amber'**
-  String get mindMapColorAmber;
+  /// **'Slate'**
+  String get mindMapColorSlate;
 
-  /// No description provided for @mindMapColorPurple.
+  /// No description provided for @mindMapColorRose.
   ///
   /// In en, this message translates to:
-  /// **'Purple'**
-  String get mindMapColorPurple;
+  /// **'Rose'**
+  String get mindMapColorRose;
 
-  /// No description provided for @mindMapColorDark.
+  /// No description provided for @mindMapColorMoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Moss'**
+  String get mindMapColorMoss;
+
+  /// No description provided for @mindMapColorIndigo.
+  ///
+  /// In en, this message translates to:
+  /// **'Indigo'**
+  String get mindMapColorIndigo;
+
+  /// No description provided for @mindMapColorUmber.
+  ///
+  /// In en, this message translates to:
+  /// **'Umber'**
+  String get mindMapColorUmber;
+
+  /// No description provided for @mindMapIconTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get mindMapIconTarget;
+
+  /// No description provided for @mindMapIconFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag'**
+  String get mindMapIconFlag;
+
+  /// No description provided for @mindMapIconSparkle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sparkle'**
+  String get mindMapIconSparkle;
+
+  /// No description provided for @mindMapIconList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get mindMapIconList;
+
+  /// No description provided for @mindMapIconCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get mindMapIconCalendar;
+
+  /// No description provided for @mindMapIconClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock'**
+  String get mindMapIconClock;
+
+  /// No description provided for @mindMapIconHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get mindMapIconHome;
+
+  /// No description provided for @mindMapIconText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get mindMapIconText;
+
+  /// No description provided for @mindMapIconTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag'**
+  String get mindMapIconTag;
+
+  /// No description provided for @mindMapIconSun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get mindMapIconSun;
+
+  /// No description provided for @mindMapIconMoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Moon'**
+  String get mindMapIconMoon;
+
+  /// No description provided for @mindMapIconGlobe.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe'**
+  String get mindMapIconGlobe;
+
+  /// No description provided for @mindMapIconUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get mindMapIconUser;
+
+  /// No description provided for @mindMapIconPencil.
+  ///
+  /// In en, this message translates to:
+  /// **'Pencil'**
+  String get mindMapIconPencil;
+
+  /// No description provided for @mindMapIconCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get mindMapIconCheck;
+
+  /// No description provided for @mindMapIconMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Maps'**
+  String get mindMapIconMaps;
+
+  /// No description provided for @mindMapBackgroundLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas background'**
+  String get mindMapBackgroundLabel;
+
+  /// No description provided for @mindMapBackgroundBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get mindMapBackgroundBasic;
+
+  /// No description provided for @mindMapBackgroundGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid'**
+  String get mindMapBackgroundGrid;
+
+  /// No description provided for @mindMapBackgroundDots.
+  ///
+  /// In en, this message translates to:
+  /// **'Dots'**
+  String get mindMapBackgroundDots;
+
+  /// No description provided for @mindMapBackgroundDark.
   ///
   /// In en, this message translates to:
   /// **'Dark'**
-  String get mindMapColorDark;
+  String get mindMapBackgroundDark;
 
-  /// No description provided for @mindMapColorCurrent.
+  /// No description provided for @mindMapBackgroundPlain.
   ///
   /// In en, this message translates to:
-  /// **'Current color'**
-  String get mindMapColorCurrent;
+  /// **'Plain'**
+  String get mindMapBackgroundPlain;
 
-  /// No description provided for @mindMapFit.
+  /// No description provided for @mindMapNewIdeaColor.
   ///
   /// In en, this message translates to:
-  /// **'Fit map'**
-  String get mindMapFit;
+  /// **'Color of new ideas'**
+  String get mindMapNewIdeaColor;
 
-  /// No description provided for @mindMapCenter.
+  /// No description provided for @mindMapNewLinks.
   ///
   /// In en, this message translates to:
-  /// **'Center map'**
-  String get mindMapCenter;
+  /// **'Style of new links'**
+  String get mindMapNewLinks;
 
-  /// No description provided for @mindMapZoomIn.
+  /// No description provided for @mindMapLineSolid.
   ///
   /// In en, this message translates to:
-  /// **'Zoom in'**
-  String get mindMapZoomIn;
+  /// **'Solid'**
+  String get mindMapLineSolid;
 
-  /// No description provided for @mindMapZoomOut.
+  /// No description provided for @mindMapLineDashed.
   ///
   /// In en, this message translates to:
-  /// **'Zoom out'**
-  String get mindMapZoomOut;
+  /// **'Dashed'**
+  String get mindMapLineDashed;
 
-  /// No description provided for @mindMapPanLeft.
+  /// No description provided for @mindMapLineDotted.
   ///
   /// In en, this message translates to:
-  /// **'Pan left'**
-  String get mindMapPanLeft;
+  /// **'Dotted'**
+  String get mindMapLineDotted;
 
-  /// No description provided for @mindMapPanRight.
+  /// No description provided for @mindMapSpacingLabel.
   ///
   /// In en, this message translates to:
-  /// **'Pan right'**
-  String get mindMapPanRight;
+  /// **'Spacing between ideas'**
+  String get mindMapSpacingLabel;
 
-  /// No description provided for @mindMapPanUp.
+  /// No description provided for @mindMapStyleNote.
   ///
   /// In en, this message translates to:
-  /// **'Pan up'**
-  String get mindMapPanUp;
-
-  /// No description provided for @mindMapPanDown.
-  ///
-  /// In en, this message translates to:
-  /// **'Pan down'**
-  String get mindMapPanDown;
-
-  /// No description provided for @mindMapDragNode.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag node to move'**
-  String get mindMapDragNode;
-
-  /// No description provided for @mindMapKeyboardHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Keyboard: arrow keys pan, plus and minus zoom, F fits, C centers'**
-  String get mindMapKeyboardHelp;
+  /// **'Applies to new ideas and links only.'**
+  String get mindMapStyleNote;
 
   /// No description provided for @todayNewTask.
   ///
@@ -1871,12 +2854,6 @@ abstract class FoundationLocalizations {
   /// **'Turn ideas into clear paths'**
   String get dashboardMindMapsHint;
 
-  /// No description provided for @dashboardPreviewTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming into focus'**
-  String get dashboardPreviewTitle;
-
   /// No description provided for @dashboardPreviewDescription.
   ///
   /// In en, this message translates to:
@@ -1955,29 +2932,11 @@ abstract class FoundationLocalizations {
   /// **'Personal finances'**
   String get dashboardFinance;
 
-  /// No description provided for @dashboardNavFinance.
-  ///
-  /// In en, this message translates to:
-  /// **'Finance'**
-  String get dashboardNavFinance;
-
   /// No description provided for @dashboardFinanceDetail.
   ///
   /// In en, this message translates to:
   /// **'Monthly goal · 4,250 / 8,000'**
   String get dashboardFinanceDetail;
-
-  /// No description provided for @dashboardFocus.
-  ///
-  /// In en, this message translates to:
-  /// **'Focus time'**
-  String get dashboardFocus;
-
-  /// No description provided for @dashboardFocusDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Two sessions planned · 50 min'**
-  String get dashboardFocusDetail;
 
   /// No description provided for @dashboardEncryptedBadge.
   ///
@@ -2237,24 +3196,6 @@ abstract class FoundationLocalizations {
   /// **'Focus & Spiritual Routine'**
   String get dashboardFocusSectionTitle;
 
-  /// No description provided for @dashboardFocusPomodoroTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Suggested Focus Session'**
-  String get dashboardFocusPomodoroTitle;
-
-  /// No description provided for @dashboardFocusPomodoroDuration.
-  ///
-  /// In en, this message translates to:
-  /// **'Duration: 25 minutes'**
-  String get dashboardFocusPomodoroDuration;
-
-  /// No description provided for @dashboardFocusStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Start session'**
-  String get dashboardFocusStart;
-
   /// No description provided for @dashboardFocusCompletedToday.
   ///
   /// In en, this message translates to:
@@ -2285,6 +3226,18 @@ abstract class FoundationLocalizations {
   /// **'Qiyam & Witr'**
   String get dashboardAdhkarQiyam;
 
+  /// No description provided for @dashboardTrackAdhkarSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning {morning} · Evening {evening}'**
+  String dashboardTrackAdhkarSubtitle(String morning, String evening);
+
+  /// No description provided for @dashboardTrackQiyamRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded'**
+  String get dashboardTrackQiyamRecorded;
+
   /// No description provided for @dashboardReflectionTitle.
   ///
   /// In en, this message translates to:
@@ -2302,12 +3255,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Write reflection'**
   String get dashboardReflectionAction;
-
-  /// No description provided for @dashboardHome.
-  ///
-  /// In en, this message translates to:
-  /// **'Home'**
-  String get dashboardHome;
 
   /// No description provided for @dashboardTrack.
   ///
@@ -2507,23 +3454,11 @@ abstract class FoundationLocalizations {
   /// **'Dhu al-Hijjah'**
   String get dashboardHijriDhuAlHijjah;
 
-  /// No description provided for @dashboardComingSoonTrackTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Track'**
-  String get dashboardComingSoonTrackTitle;
-
   /// No description provided for @dashboardComingSoonPrayerTitle.
   ///
   /// In en, this message translates to:
   /// **'Prayer'**
   String get dashboardComingSoonPrayerTitle;
-
-  /// No description provided for @dashboardComingSoonFocusTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Focus'**
-  String get dashboardComingSoonFocusTitle;
 
   /// No description provided for @dashboardComingSoonQuranTitle.
   ///
@@ -2554,18 +3489,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Finance'**
   String get dashboardComingSoonFinanceTitle;
-
-  /// No description provided for @dashboardComingSoonDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'This space is being prepared and will be available soon.'**
-  String get dashboardComingSoonDescription;
-
-  /// No description provided for @dashboardBackToHome.
-  ///
-  /// In en, this message translates to:
-  /// **'Back to Home'**
-  String get dashboardBackToHome;
 
   /// No description provided for @prayerSaveFailed.
   ///
@@ -2903,6 +3826,18 @@ abstract class FoundationLocalizations {
   /// **'Open Prayer after signing in.'**
   String get prayerSignInRequired;
 
+  /// No description provided for @adhkarSignInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Adhkar after signing in.'**
+  String get adhkarSignInRequired;
+
+  /// No description provided for @qiyamSignInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Night prayer after signing in.'**
+  String get qiyamSignInRequired;
+
   /// No description provided for @prayerStatusOnTime.
   ///
   /// In en, this message translates to:
@@ -3002,25 +3937,25 @@ abstract class FoundationLocalizations {
   /// No description provided for @adhkarTitle.
   ///
   /// In en, this message translates to:
-  /// **'Adhkar & Remembrance'**
+  /// **'Adhkar'**
   String get adhkarTitle;
 
   /// No description provided for @adhkarSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Authentic Morning and Evening supplications'**
+  /// **'Morning and evening adhkar from authentic hadith'**
   String get adhkarSubtitle;
 
   /// No description provided for @adhkarTabMorning.
   ///
   /// In en, this message translates to:
-  /// **'Morning Adhkar'**
+  /// **'Morning'**
   String get adhkarTabMorning;
 
   /// No description provided for @adhkarTabEvening.
   ///
   /// In en, this message translates to:
-  /// **'Evening Adhkar'**
+  /// **'Evening'**
   String get adhkarTabEvening;
 
   /// No description provided for @adhkarProgress.
@@ -3035,71 +3970,17 @@ abstract class FoundationLocalizations {
   /// **'{percent}%'**
   String adhkarPercent(int percent);
 
-  /// No description provided for @adhkarCompletedSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'{completed, plural, =0{No completed items yet} =1{One item completed} other{{completed} items completed}}'**
-  String adhkarCompletedSummary(int completed);
-
   /// No description provided for @adhkarStartsAt.
   ///
   /// In en, this message translates to:
-  /// **'Its time starts at {time}'**
+  /// **'Starts at {time}'**
   String adhkarStartsAt(String time);
 
   /// No description provided for @adhkarSetupPrompt.
   ///
   /// In en, this message translates to:
-  /// **'Set up the Prayer location so the Adhkar times apply'**
+  /// **'Turn on prayer location so adhkar times apply'**
   String get adhkarSetupPrompt;
-
-  /// No description provided for @adhkarVirtueAndSource.
-  ///
-  /// In en, this message translates to:
-  /// **'Virtue & Hadith Reference'**
-  String get adhkarVirtueAndSource;
-
-  /// No description provided for @adhkarVirtueLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Virtue:'**
-  String get adhkarVirtueLabel;
-
-  /// No description provided for @adhkarSourceLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Source:'**
-  String get adhkarSourceLabel;
-
-  /// No description provided for @adhkarResetTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset Counter'**
-  String get adhkarResetTooltip;
-
-  /// No description provided for @adhkarTarget.
-  ///
-  /// In en, this message translates to:
-  /// **'Target {count} / {target}'**
-  String adhkarTarget(int count, int target);
-
-  /// No description provided for @adhkarTapToCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to Count'**
-  String get adhkarTapToCount;
-
-  /// No description provided for @adhkarTapToCountN.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to Count ({count})'**
-  String adhkarTapToCountN(int count);
-
-  /// No description provided for @adhkarCompleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Completed'**
-  String get adhkarCompleted;
 
   /// No description provided for @adhkarCountSemantic.
   ///
@@ -3110,61 +3991,499 @@ abstract class FoundationLocalizations {
   /// No description provided for @adhkarStreak.
   ///
   /// In en, this message translates to:
-  /// **'Streak: {days} days'**
+  /// **'Day streak: {days}'**
   String adhkarStreak(int days);
 
-  /// No description provided for @adhkarSetComplete.
+  /// No description provided for @quranAttribution.
   ///
   /// In en, this message translates to:
-  /// **'Set complete! +15 XP'**
-  String get adhkarSetComplete;
+  /// **'Quran text and font: King Fahd Glorious Quran Printing Complex (KFGQPC), Madinah Mushaf, Hafs — provided through the Quran Foundation.'**
+  String get quranAttribution;
+
+  /// No description provided for @myAdhkarTab.
+  ///
+  /// In en, this message translates to:
+  /// **'My adhkar'**
+  String get myAdhkarTab;
+
+  /// No description provided for @myAdhkarHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own adhkar and duas'**
+  String get myAdhkarHeading;
+
+  /// No description provided for @myAdhkarNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your personal collection. The app does not review it, and it has no points or streak.'**
+  String get myAdhkarNote;
+
+  /// No description provided for @myAdhkarLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your collection could not be loaded.'**
+  String get myAdhkarLoadFailed;
+
+  /// No description provided for @myAdhkarCreateGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Create group'**
+  String get myAdhkarCreateGroup;
+
+  /// No description provided for @myAdhkarCreateGroupDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the limit: 100 groups.'**
+  String get myAdhkarCreateGroupDisabled;
+
+  /// No description provided for @myAdhkarGroupEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No adhkar} =1{1 dhikr} other{{count} adhkar}}'**
+  String myAdhkarGroupEntries(int count);
+
+  /// No description provided for @myAdhkarRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get myAdhkarRename;
+
+  /// No description provided for @myAdhkarDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get myAdhkarDelete;
+
+  /// No description provided for @myAdhkarGroupSheetTitleCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create group'**
+  String get myAdhkarGroupSheetTitleCreate;
+
+  /// No description provided for @myAdhkarGroupSheetTitleRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename group'**
+  String get myAdhkarGroupSheetTitleRename;
+
+  /// No description provided for @myAdhkarGroupNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Group name'**
+  String get myAdhkarGroupNameLabel;
+
+  /// No description provided for @myAdhkarCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} / {limit}'**
+  String myAdhkarCounter(int used, int limit);
+
+  /// No description provided for @myAdhkarGroupNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name of 1 to 60 characters.'**
+  String get myAdhkarGroupNameInvalid;
+
+  /// No description provided for @myAdhkarGroupDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this group?'**
+  String get myAdhkarGroupDeleteTitle;
+
+  /// No description provided for @myAdhkarGroupDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No adhkar will be deleted.} =1{One dhikr will be deleted.} other{{count} adhkar will be deleted.}} Adhkar that are also in other groups stay there.'**
+  String myAdhkarGroupDeleteBody(int count);
+
+  /// No description provided for @myAdhkarCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get myAdhkarCancel;
+
+  /// No description provided for @myAdhkarSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get myAdhkarSave;
+
+  /// No description provided for @myAdhkarEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start your own group'**
+  String get myAdhkarEmptyTitle;
+
+  /// No description provided for @myAdhkarEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Create groups like “Fajr”, “Ramadan” and “Duas for distress”, then save your duas and adhkar in them.'**
+  String get myAdhkarEmptyBody;
+
+  /// No description provided for @myAdhkarAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get myAdhkarAdd;
+
+  /// No description provided for @myAdhkarAddDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the limit: 1000 adhkar.'**
+  String get myAdhkarAddDisabled;
+
+  /// No description provided for @myAdhkarGroupEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No adhkar in this group yet. Use “Add” to save your first one.'**
+  String get myAdhkarGroupEmpty;
+
+  /// No description provided for @myAdhkarBackToGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to groups'**
+  String get myAdhkarBackToGroups;
+
+  /// No description provided for @myAdhkarOtherGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Also in: {names}'**
+  String myAdhkarOtherGroups(String names);
+
+  /// No description provided for @myAdhkarEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get myAdhkarEdit;
+
+  /// No description provided for @myAdhkarCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get myAdhkarCopy;
+
+  /// No description provided for @myAdhkarCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get myAdhkarCopied;
+
+  /// No description provided for @myAdhkarEntrySheetTitleAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a dhikr or dua'**
+  String get myAdhkarEntrySheetTitleAdd;
+
+  /// No description provided for @myAdhkarEntrySheetTitleEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit dhikr or dua'**
+  String get myAdhkarEntrySheetTitleEdit;
+
+  /// No description provided for @myAdhkarTextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get myAdhkarTextLabel;
+
+  /// No description provided for @myAdhkarTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The supplication or dhikr text'**
+  String get myAdhkarTextHint;
+
+  /// No description provided for @myAdhkarSourceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Source (optional)'**
+  String get myAdhkarSourceLabel;
+
+  /// No description provided for @myAdhkarSourceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A book, a scholar or a link'**
+  String get myAdhkarSourceHint;
+
+  /// No description provided for @myAdhkarGroupsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get myAdhkarGroupsLabel;
+
+  /// No description provided for @myAdhkarTextInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter text of 1 to 2000 characters.'**
+  String get myAdhkarTextInvalid;
+
+  /// No description provided for @myAdhkarSourceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The source can have at most 500 characters.'**
+  String get myAdhkarSourceInvalid;
+
+  /// No description provided for @myAdhkarGroupSetInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one group.'**
+  String get myAdhkarGroupSetInvalid;
+
+  /// No description provided for @myAdhkarGroupDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'That group was deleted.'**
+  String get myAdhkarGroupDeleted;
+
+  /// No description provided for @myAdhkarItemDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'That dhikr was deleted.'**
+  String get myAdhkarItemDeleted;
+
+  /// No description provided for @myAdhkarGroupUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'That group no longer exists.'**
+  String get myAdhkarGroupUnknown;
+
+  /// No description provided for @myAdhkarItemUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'That dhikr no longer exists.'**
+  String get myAdhkarItemUnknown;
+
+  /// No description provided for @myAdhkarSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get myAdhkarSaveFailed;
+
+  /// No description provided for @myAdhkarEntryDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this dhikr?'**
+  String get myAdhkarEntryDeleteTitle;
+
+  /// No description provided for @myAdhkarEntryDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be deleted from all its groups on all your devices, and cannot be restored.'**
+  String get myAdhkarEntryDeleteBody;
 
   /// No description provided for @adhkarContentUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'The Adhkar content could not be loaded.'**
+  /// **'Could not load the adhkar content.'**
   String get adhkarContentUnavailable;
 
   /// No description provided for @adhkarCountingLocked.
   ///
   /// In en, this message translates to:
-  /// **'The times are unavailable; counting is paused until they return.'**
+  /// **'Prayer times are not available right now; counting is paused until they return.'**
   String get adhkarCountingLocked;
 
   /// No description provided for @adhkarOpenPrayerSetup.
   ///
   /// In en, this message translates to:
-  /// **'Set up Prayer location'**
+  /// **'Set up prayer location'**
   String get adhkarOpenPrayerSetup;
+
+  /// No description provided for @adhkarListMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning adhkar'**
+  String get adhkarListMorning;
+
+  /// No description provided for @adhkarListEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening adhkar'**
+  String get adhkarListEvening;
+
+  /// No description provided for @adhkarDoneCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} complete'**
+  String adhkarDoneCount(int count);
+
+  /// No description provided for @adhkarStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get adhkarStart;
+
+  /// No description provided for @adhkarContinueFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue from dhikr {position}'**
+  String adhkarContinueFrom(int position);
+
+  /// No description provided for @adhkarReadAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the list again'**
+  String get adhkarReadAgain;
+
+  /// No description provided for @adhkarCompleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Adhkar complete!'**
+  String get adhkarCompleteTitle;
+
+  /// No description provided for @adhkarPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'+15 points'**
+  String get adhkarPoints;
+
+  /// No description provided for @adhkarListButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Adhkar list'**
+  String get adhkarListButton;
+
+  /// No description provided for @adhkarClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get adhkarClose;
+
+  /// No description provided for @adhkarResetCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset count'**
+  String get adhkarResetCount;
+
+  /// No description provided for @adhkarVirtue.
+  ///
+  /// In en, this message translates to:
+  /// **'Virtue of this dhikr'**
+  String get adhkarVirtue;
+
+  /// No description provided for @adhkarDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get adhkarDone;
+
+  /// No description provided for @adhkarNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get adhkarNext;
+
+  /// No description provided for @adhkarRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Once} =2{Twice} other{{count} times}}'**
+  String adhkarRepeat(int count);
+
+  /// No description provided for @adhkarPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} | {total}'**
+  String adhkarPosition(int position, int total);
+
+  /// No description provided for @adhkarBackToAdhkar.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Adhkar'**
+  String get adhkarBackToAdhkar;
+
+  /// No description provided for @adhkarRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get adhkarRetry;
+
+  /// No description provided for @adhkarResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset this count?'**
+  String get adhkarResetTitle;
+
+  /// No description provided for @adhkarResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The count for this dhikr will go back to zero.'**
+  String get adhkarResetBody;
+
+  /// No description provided for @adhkarResetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get adhkarResetConfirm;
+
+  /// No description provided for @adhkarKeyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get adhkarKeyCount;
+
+  /// No description provided for @adhkarKeyMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get adhkarKeyMove;
+
+  /// No description provided for @adhkarPreviousItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous dhikr'**
+  String get adhkarPreviousItem;
+
+  /// No description provided for @adhkarNextItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Next dhikr'**
+  String get adhkarNextItem;
+
+  /// No description provided for @myAdhkarMenuLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Options'**
+  String get myAdhkarMenuLabel;
+
+  /// No description provided for @adhkarSyncToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today {time}'**
+  String adhkarSyncToday(String time);
+
+  /// No description provided for @adhkarSyncYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday {time}'**
+  String adhkarSyncYesterday(String time);
 
   /// No description provided for @qiyamTitle.
   ///
   /// In en, this message translates to:
-  /// **'Qiyam Al-Layl'**
+  /// **'Night prayer'**
   String get qiyamTitle;
 
   /// No description provided for @qiyamSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Night prayer & intimate supplication'**
+  /// **'Prayer of the night and quiet supplication'**
   String get qiyamSubtitle;
 
   /// No description provided for @qiyamLastThird.
   ///
   /// In en, this message translates to:
-  /// **'Last 1/3 of Night {time}'**
+  /// **'Last third of the night {time}'**
   String qiyamLastThird(String time);
 
   /// No description provided for @qiyamLastThirdUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'The last third of the night cannot be computed now'**
+  /// **'Cannot work out the last third of the night right now'**
   String get qiyamLastThirdUnavailable;
 
   /// No description provided for @qiyamOpenPrayerSetup.
   ///
   /// In en, this message translates to:
-  /// **'Set up Prayer location'**
+  /// **'Set up prayer location'**
   String get qiyamOpenPrayerSetup;
 
   /// No description provided for @qiyamDidYouPray.
@@ -3176,13 +4495,13 @@ abstract class FoundationLocalizations {
   /// No description provided for @qiyamBestTime.
   ///
   /// In en, this message translates to:
-  /// **'The best time for Qiyam is the last third of the night before Fajr.'**
+  /// **'The best time for Qiyam is the last third of the night, before Fajr.'**
   String get qiyamBestTime;
 
   /// No description provided for @qiyamYesXp.
   ///
   /// In en, this message translates to:
-  /// **'Yes, Alhamdulillah (+30 XP)'**
+  /// **'Yes, praise be to God (+30 points)'**
   String get qiyamYesXp;
 
   /// No description provided for @qiyamNo.
@@ -3194,7 +4513,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @qiyamRakahsLabel.
   ///
   /// In en, this message translates to:
-  /// **'Number of Rak\'ahs'**
+  /// **'Number of rak’ahs'**
   String get qiyamRakahsLabel;
 
   /// No description provided for @qiyamRakahsCount.
@@ -3206,31 +4525,31 @@ abstract class FoundationLocalizations {
   /// No description provided for @qiyamStartTime.
   ///
   /// In en, this message translates to:
-  /// **'Start Time'**
+  /// **'Start time'**
   String get qiyamStartTime;
 
   /// No description provided for @qiyamEndTime.
   ///
   /// In en, this message translates to:
-  /// **'End Time'**
+  /// **'End time'**
   String get qiyamEndTime;
 
   /// No description provided for @qiyamWitr.
   ///
   /// In en, this message translates to:
-  /// **'Include Witr Prayer'**
+  /// **'I prayed Witr'**
   String get qiyamWitr;
 
   /// No description provided for @qiyamNotesLabel.
   ///
   /// In en, this message translates to:
-  /// **'Reflection / Duas made'**
+  /// **'Thoughts and supplication'**
   String get qiyamNotesLabel;
 
   /// No description provided for @qiyamNotesPlaceholder.
   ///
   /// In en, this message translates to:
-  /// **'Special supplications or reflections (optional)'**
+  /// **'Private thoughts or supplications (optional)'**
   String get qiyamNotesPlaceholder;
 
   /// No description provided for @qiyamNoteCounter.
@@ -3242,7 +4561,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @qiyamSupplicationsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Recommended Supplication in Sujood & Qunoot'**
+  /// **'Transmitted supplications for prostration and Qunut'**
   String get qiyamSupplicationsTitle;
 
   /// No description provided for @qiyamSaving.
@@ -3266,14 +4585,8 @@ abstract class FoundationLocalizations {
   /// No description provided for @qiyamNightInvalidRakahs.
   ///
   /// In en, this message translates to:
-  /// **'Choose a valid rak\'ah count: 2, 4, 8 or 11.'**
+  /// **'Choose a whole number of rak’ahs (2, 4, 8 or 11).'**
   String get qiyamNightInvalidRakahs;
-
-  /// No description provided for @qiyamNightInvalidTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a valid 24-hour time, like 02:41.'**
-  String get qiyamNightInvalidTime;
 
   /// No description provided for @qiyamNightNoteTooLong.
   ///
@@ -3284,7 +4597,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @qiyamNightNotPerformedDetails.
   ///
   /// In en, this message translates to:
-  /// **'Details cannot be saved with a \"Not yet\" answer.'**
+  /// **'Details are not kept with the answer “Not yet”.'**
   String get qiyamNightNotPerformedDetails;
 
   /// No description provided for @qiyamNightChanged.
@@ -3296,19 +4609,19 @@ abstract class FoundationLocalizations {
   /// No description provided for @qiyamRecordingLocked.
   ///
   /// In en, this message translates to:
-  /// **'The times are unavailable; recording is paused until they return.'**
+  /// **'Times are not available right now; recording is paused until they return.'**
   String get qiyamRecordingLocked;
 
   /// No description provided for @qiyamReadOnly.
   ///
   /// In en, this message translates to:
-  /// **'This night\'s record is read-only.'**
+  /// **'This night’s record is view only.'**
   String get qiyamReadOnly;
 
   /// No description provided for @qiyamXpEarned.
   ///
   /// In en, this message translates to:
-  /// **'Qiyam complete! +30 XP'**
+  /// **'Qiyam complete! +30 points'**
   String get qiyamXpEarned;
 
   /// No description provided for @qiyamStreak.
@@ -3320,7 +4633,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @qiyamStreakFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not load the streak.'**
+  /// **'Could not load the Qiyam streak.'**
   String get qiyamStreakFailed;
 
   /// No description provided for @qiyamHistoryTitle.
@@ -3332,13 +4645,13 @@ abstract class FoundationLocalizations {
   /// No description provided for @qiyamHistoryPrayedWithWitr.
   ///
   /// In en, this message translates to:
-  /// **'Prayed · {count} rak\'ahs · Witr'**
+  /// **'Prayed · {count} rak’ahs · with Witr'**
   String qiyamHistoryPrayedWithWitr(int count);
 
   /// No description provided for @qiyamHistoryPrayed.
   ///
   /// In en, this message translates to:
-  /// **'Prayed · {count} rak\'ahs'**
+  /// **'Prayed · {count} rak’ahs'**
   String qiyamHistoryPrayed(int count);
 
   /// No description provided for @qiyamHistoryNotPerformed.
@@ -3362,8 +4675,1358 @@ abstract class FoundationLocalizations {
   /// No description provided for @qiyamHistoryFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not load the previous nights.'**
+  /// **'Could not load previous nights.'**
   String get qiyamHistoryFailed;
+
+  /// No description provided for @qiyamSegYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get qiyamSegYes;
+
+  /// No description provided for @qiyamNoCalm.
+  ///
+  /// In en, this message translates to:
+  /// **'There is still time; you can change your answer to “Yes” at any point tonight.'**
+  String get qiyamNoCalm;
+
+  /// No description provided for @qiyamDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Details (optional)'**
+  String get qiyamDetailsTitle;
+
+  /// No description provided for @qiyamSupplicationWitr.
+  ///
+  /// In en, this message translates to:
+  /// **'Witr supplication'**
+  String get qiyamSupplicationWitr;
+
+  /// No description provided for @qiyamSupplicationQunut.
+  ///
+  /// In en, this message translates to:
+  /// **'Qunut'**
+  String get qiyamSupplicationQunut;
+
+  /// No description provided for @qiyamShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get qiyamShowAll;
+
+  /// No description provided for @qiyamShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get qiyamShowLess;
+
+  /// No description provided for @qiyamPickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a time'**
+  String get qiyamPickTime;
+
+  /// No description provided for @qiyamTimeOutsideWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a time between Isha ({isha}) and Fajr ({fajr}).'**
+  String qiyamTimeOutsideWindow(String isha, String fajr);
+
+  /// No description provided for @qiyamEndAfterStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The end time comes after the start time.'**
+  String get qiyamEndAfterStart;
+
+  /// No description provided for @qiyamStartBeforeEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'The start time comes before the end time.'**
+  String get qiyamStartBeforeEnd;
+
+  /// No description provided for @qiyamNightDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Night details'**
+  String get qiyamNightDetailsTitle;
+
+  /// No description provided for @qiyamDetailStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get qiyamDetailStatus;
+
+  /// No description provided for @qiyamDetailWitr.
+  ///
+  /// In en, this message translates to:
+  /// **'Witr'**
+  String get qiyamDetailWitr;
+
+  /// No description provided for @qiyamDetailPrayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayed'**
+  String get qiyamDetailPrayed;
+
+  /// No description provided for @qiyamDetailNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get qiyamDetailNo;
+
+  /// No description provided for @qiyamClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get qiyamClose;
+
+  /// No description provided for @qiyamNoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No note'**
+  String get qiyamNoNote;
+
+  /// No description provided for @qiyamConflictBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Qiyam'**
+  String get qiyamConflictBack;
+
+  /// No description provided for @qiyamConflictTonight.
+  ///
+  /// In en, this message translates to:
+  /// **'Qiyam · Tonight'**
+  String get qiyamConflictTonight;
+
+  /// No description provided for @qiyamConflictNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Qiyam · {date}'**
+  String qiyamConflictNight(String date);
+
+  /// No description provided for @qiyamConflictAnswerYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes · {count} rak’ahs'**
+  String qiyamConflictAnswerYes(int count);
+
+  /// No description provided for @qiyamConflictAnswerYesWitr.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes · {count} rak’ahs · with Witr'**
+  String qiyamConflictAnswerYesWitr(int count);
+
+  /// No description provided for @adhkarConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync differences'**
+  String get adhkarConflicts;
+
+  /// No description provided for @adhkarConflictActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active version'**
+  String get adhkarConflictActive;
+
+  /// No description provided for @adhkarConflictRetained.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved version'**
+  String get adhkarConflictRetained;
+
+  /// No description provided for @adhkarConflictReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'View only; there is no action to take.'**
+  String get adhkarConflictReadOnly;
+
+  /// No description provided for @adhkarConflictCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count: {count}'**
+  String adhkarConflictCount(int count);
+
+  /// No description provided for @qiyamConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync differences'**
+  String get qiyamConflicts;
+
+  /// No description provided for @qiyamConflictActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active version'**
+  String get qiyamConflictActive;
+
+  /// No description provided for @qiyamConflictRetained.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved version'**
+  String get qiyamConflictRetained;
+
+  /// No description provided for @qiyamConflictReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'View only; there is no action to take.'**
+  String get qiyamConflictReadOnly;
+
+  /// No description provided for @adhkarConflictListMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning adhkar'**
+  String get adhkarConflictListMorning;
+
+  /// No description provided for @adhkarConflictListEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening adhkar'**
+  String get adhkarConflictListEvening;
+
+  /// No description provided for @myAdhkarConflictGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'My adhkar · Group'**
+  String get myAdhkarConflictGroup;
+
+  /// No description provided for @myAdhkarConflictEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'My adhkar · Dhikr'**
+  String get myAdhkarConflictEntry;
+
+  /// No description provided for @myAdhkarConflictDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get myAdhkarConflictDeleted;
+
+  /// No description provided for @adhkarConflictItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Dhikr {position}'**
+  String adhkarConflictItem(int position);
+
+  /// No description provided for @worldHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get worldHome;
+
+  /// No description provided for @worldAchieve.
+  ///
+  /// In en, this message translates to:
+  /// **'Achieve'**
+  String get worldAchieve;
+
+  /// No description provided for @worldSerenity.
+  ///
+  /// In en, this message translates to:
+  /// **'Serenity'**
+  String get worldSerenity;
+
+  /// No description provided for @worldBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get worldBalance;
+
+  /// No description provided for @worldWellbeing.
+  ///
+  /// In en, this message translates to:
+  /// **'Wellbeing'**
+  String get worldWellbeing;
+
+  /// No description provided for @tabOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get tabOverview;
+
+  /// No description provided for @tabTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get tabTasks;
+
+  /// No description provided for @tabMatrix.
+  ///
+  /// In en, this message translates to:
+  /// **'Matrix'**
+  String get tabMatrix;
+
+  /// No description provided for @tabHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits'**
+  String get tabHabits;
+
+  /// No description provided for @tabMindMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Maps'**
+  String get tabMindMaps;
+
+  /// No description provided for @tabFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get tabFocus;
+
+  /// No description provided for @tabTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Times'**
+  String get tabTimes;
+
+  /// No description provided for @tabAdhkar.
+  ///
+  /// In en, this message translates to:
+  /// **'Adhkar'**
+  String get tabAdhkar;
+
+  /// No description provided for @tabQiyam.
+  ///
+  /// In en, this message translates to:
+  /// **'Qiyam'**
+  String get tabQiyam;
+
+  /// No description provided for @tabQuran.
+  ///
+  /// In en, this message translates to:
+  /// **'Quran'**
+  String get tabQuran;
+
+  /// No description provided for @tabCounters.
+  ///
+  /// In en, this message translates to:
+  /// **'Counters'**
+  String get tabCounters;
+
+  /// No description provided for @frameCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse side bar'**
+  String get frameCollapse;
+
+  /// No description provided for @frameExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand side bar'**
+  String get frameExpand;
+
+  /// No description provided for @framePoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Your total points'**
+  String get framePoints;
+
+  /// No description provided for @frameWellbeingLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Wellbeing · later'**
+  String get frameWellbeingLater;
+
+  /// No description provided for @frameChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your account'**
+  String get frameChecking;
+
+  /// No description provided for @frameNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find this page'**
+  String get frameNotFoundTitle;
+
+  /// No description provided for @frameNotFoundBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It may have moved or no longer exists.'**
+  String get frameNotFoundBody;
+
+  /// No description provided for @frameBackHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Home'**
+  String get frameBackHome;
+
+  /// No description provided for @soonQuranTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quran is coming soon'**
+  String get soonQuranTitle;
+
+  /// No description provided for @soonQuranBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Quran reading and your daily portion in one place. Nothing to do here yet.'**
+  String get soonQuranBody;
+
+  /// No description provided for @soonCountersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Counters are coming soon'**
+  String get soonCountersTitle;
+
+  /// No description provided for @soonCountersBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasbih and free dhikr counters. Nothing to do here yet.'**
+  String get soonCountersBody;
+
+  /// No description provided for @soonBalanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance is coming soon'**
+  String get soonBalanceTitle;
+
+  /// No description provided for @soonBalanceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses, income and budgets in one place. Nothing to do here yet.'**
+  String get soonBalanceBody;
+
+  /// No description provided for @overviewCoverLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Today in Achieve'**
+  String get overviewCoverLabel;
+
+  /// No description provided for @overviewGreetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get overviewGreetingMorning;
+
+  /// No description provided for @overviewGreetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get overviewGreetingEvening;
+
+  /// No description provided for @overviewDatePattern.
+  ///
+  /// In en, this message translates to:
+  /// **'EEEE, d MMMM'**
+  String get overviewDatePattern;
+
+  /// No description provided for @overviewTasksChip.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total, plural, =1{1 task} other{{total} tasks}} today'**
+  String overviewTasksChip(int done, int total);
+
+  /// No description provided for @overviewTodayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s tasks'**
+  String get overviewTodayTitle;
+
+  /// No description provided for @overviewAllTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'All tasks'**
+  String get overviewAllTasks;
+
+  /// No description provided for @overviewNoOpenTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'No open tasks for today.'**
+  String get overviewNoOpenTasks;
+
+  /// No description provided for @overviewCompleteTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete “{title}”'**
+  String overviewCompleteTask(String title);
+
+  /// No description provided for @overviewOpenHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'Open habits'**
+  String get overviewOpenHabits;
+
+  /// No description provided for @overviewLastMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest map'**
+  String get overviewLastMap;
+
+  /// No description provided for @overviewMapProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} · {percent}%'**
+  String overviewMapProgress(int done, int total, int percent);
+
+  /// No description provided for @overviewMapLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest map: {title}, {done} of {total}'**
+  String overviewMapLabel(String title, int done, int total);
+
+  /// No description provided for @overviewFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get overviewFocus;
+
+  /// No description provided for @overviewNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first step'**
+  String get overviewNewTitle;
+
+  /// No description provided for @overviewNewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A calm place for your tasks and habits. Start with one step.'**
+  String get overviewNewBody;
+
+  /// No description provided for @overviewFirstTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first task'**
+  String get overviewFirstTask;
+
+  /// No description provided for @overviewWhatHere.
+  ///
+  /// In en, this message translates to:
+  /// **'What you will find in Achieve'**
+  String get overviewWhatHere;
+
+  /// No description provided for @overviewIntroTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'What you want to get done, today and later.'**
+  String get overviewIntroTasks;
+
+  /// No description provided for @overviewIntroHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'Small steps that repeat.'**
+  String get overviewIntroHabits;
+
+  /// No description provided for @overviewIntroMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Big ideas broken into branches.'**
+  String get overviewIntroMaps;
+
+  /// No description provided for @overviewLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the overview'**
+  String get overviewLoading;
+
+  /// No description provided for @overviewLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The overview could not be loaded.'**
+  String get overviewLoadFailed;
+
+  /// No description provided for @introClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get introClose;
+
+  /// No description provided for @introSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get introSkip;
+
+  /// No description provided for @introNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get introNext;
+
+  /// No description provided for @introPrev.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get introPrev;
+
+  /// No description provided for @introStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get introStart;
+
+  /// No description provided for @introGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get introGotIt;
+
+  /// No description provided for @introNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t show this again'**
+  String get introNever;
+
+  /// No description provided for @introStepText.
+  ///
+  /// In en, this message translates to:
+  /// **'{i} of {n}'**
+  String introStepText(int i, int n);
+
+  /// No description provided for @introStepLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {i} of {n}'**
+  String introStepLabel(int i, int n);
+
+  /// No description provided for @introSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon'**
+  String get introSoon;
+
+  /// No description provided for @introAchieveWelcome1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Achieve'**
+  String get introAchieveWelcome1Title;
+
+  /// No description provided for @introAchieveWelcome1Line.
+  ///
+  /// In en, this message translates to:
+  /// **'A calm place for your tasks, your habits and your big ideas. Here it is in a minute.'**
+  String get introAchieveWelcome1Line;
+
+  /// No description provided for @introAchieveWelcome2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'The idea of Achieve'**
+  String get introAchieveWelcome2Title;
+
+  /// No description provided for @introAchieveWelcome2Line.
+  ///
+  /// In en, this message translates to:
+  /// **'We turn what you want into small steps, and watch them grow day by day.'**
+  String get introAchieveWelcome2Line;
+
+  /// No description provided for @introAchieveLineOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'We gather your day in one glance.'**
+  String get introAchieveLineOverview;
+
+  /// No description provided for @introAchieveLineTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'We write down what you want done and follow it.'**
+  String get introAchieveLineTasks;
+
+  /// No description provided for @introAchieveLineMatrix.
+  ///
+  /// In en, this message translates to:
+  /// **'We tell the important from the urgent.'**
+  String get introAchieveLineMatrix;
+
+  /// No description provided for @introAchieveLineHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'We build the small things that repeat.'**
+  String get introAchieveLineHabits;
+
+  /// No description provided for @introAchieveLineMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'We open a big idea into branches.'**
+  String get introAchieveLineMaps;
+
+  /// No description provided for @introAchieveLineFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Short, distraction-free sessions with breaks.'**
+  String get introAchieveLineFocus;
+
+  /// No description provided for @introAchieveWelcome3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'We introduce, then step aside'**
+  String get introAchieveWelcome3Title;
+
+  /// No description provided for @introAchieveWelcome3Line.
+  ///
+  /// In en, this message translates to:
+  /// **'Each new part introduces itself in two sentences.'**
+  String get introAchieveWelcome3Line;
+
+  /// No description provided for @introPromiseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise'**
+  String get introPromiseLabel;
+
+  /// No description provided for @introAchieveWelcome3Promise.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose “Don’t show this again” and this intro won’t appear again.'**
+  String get introAchieveWelcome3Promise;
+
+  /// No description provided for @introTasksLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Here we turn what’s in your head into clear tasks.'**
+  String get introTasksLead;
+
+  /// No description provided for @introTasksPoint1.
+  ///
+  /// In en, this message translates to:
+  /// **'A task takes one line to add, and its details can wait.'**
+  String get introTasksPoint1;
+
+  /// No description provided for @introTasksPoint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Each task has a date, time, category and subtasks, and its place in the matrix.'**
+  String get introTasksPoint2;
+
+  /// No description provided for @introTasksPoint3.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete it for the first time and you earn points. Undo is always there.'**
+  String get introTasksPoint3;
+
+  /// No description provided for @introMatrixLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Here we tell the important from the urgent.'**
+  String get introMatrixLead;
+
+  /// No description provided for @introMatrixPoint1.
+  ///
+  /// In en, this message translates to:
+  /// **'Four quadrants: “Do first”, “Plan”, “Delegate” and “Ignore”.'**
+  String get introMatrixPoint1;
+
+  /// No description provided for @introMatrixPoint2.
+  ///
+  /// In en, this message translates to:
+  /// **'A task moves between quadrants by dragging as its priority changes. On a phone, open a quadrant to see its tasks.'**
+  String get introMatrixPoint2;
+
+  /// No description provided for @introMatrixPoint3.
+  ///
+  /// In en, this message translates to:
+  /// **'A task can also be added straight into any quadrant.'**
+  String get introMatrixPoint3;
+
+  /// No description provided for @introHabitsLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Here we build the small things that repeat.'**
+  String get introHabitsLead;
+
+  /// No description provided for @introHabitsPoint1.
+  ///
+  /// In en, this message translates to:
+  /// **'Each habit has its days and a daily target: once, or a count.'**
+  String get introHabitsPoint1;
+
+  /// No description provided for @introHabitsPoint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s progress is logged with one tap, or “+1” for a counter.'**
+  String get introHabitsPoint2;
+
+  /// No description provided for @introHabitsPoint3.
+  ///
+  /// In en, this message translates to:
+  /// **'Each habit’s streak and its last five weeks appear in its sheet.'**
+  String get introHabitsPoint3;
+
+  /// No description provided for @introMapsLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Here a big idea branches into smaller ones.'**
+  String get introMapsLead;
+
+  /// No description provided for @introMapsPoint1.
+  ///
+  /// In en, this message translates to:
+  /// **'Every map starts from one central idea.'**
+  String get introMapsPoint1;
+
+  /// No description provided for @introMapsPoint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Branches are added with “+”, and an idea dragged onto another moves under it.'**
+  String get introMapsPoint2;
+
+  /// No description provided for @introMapsPoint3.
+  ///
+  /// In en, this message translates to:
+  /// **'Any idea can be linked to a task, so it becomes a step.'**
+  String get introMapsPoint3;
+
+  /// No description provided for @introFocusLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Work on one thing at a time, in short sessions with breaks between.'**
+  String get introFocusLead;
+
+  /// No description provided for @introFocusPoint1.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick 25/5 or 50/10, or adjust the minutes yourself.'**
+  String get introFocusPoint1;
+
+  /// No description provided for @introFocusPoint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Link the session to an open task, or start without one.'**
+  String get introFocusPoint2;
+
+  /// No description provided for @introFocusPoint3.
+  ///
+  /// In en, this message translates to:
+  /// **'Each completed session earns points by its length, up to 120 points a day.'**
+  String get introFocusPoint3;
+
+  /// No description provided for @introReplayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show intros again'**
+  String get introReplayTitle;
+
+  /// No description provided for @introReplayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'All intros will show again when you enter each world and tab.'**
+  String get introReplayHelp;
+
+  /// No description provided for @introReplayToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Intros will show again'**
+  String get introReplayToast;
+
+  /// No description provided for @focusModeFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get focusModeFocus;
+
+  /// No description provided for @focusModeShortBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Short break'**
+  String get focusModeShortBreak;
+
+  /// No description provided for @focusModeLongBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Long break'**
+  String get focusModeLongBreak;
+
+  /// No description provided for @focusModeGroupLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer mode'**
+  String get focusModeGroupLabel;
+
+  /// No description provided for @focusTimerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer'**
+  String get focusTimerLabel;
+
+  /// No description provided for @focusStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get focusStart;
+
+  /// No description provided for @focusPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get focusPause;
+
+  /// No description provided for @focusResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get focusResume;
+
+  /// No description provided for @focusReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get focusReset;
+
+  /// No description provided for @focusSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get focusSkip;
+
+  /// No description provided for @focusMinusMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtract one minute'**
+  String get focusMinusMinute;
+
+  /// No description provided for @focusPlusMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one minute'**
+  String get focusPlusMinute;
+
+  /// No description provided for @focusMinuteShort.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get focusMinuteShort;
+
+  /// No description provided for @focusPausedMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get focusPausedMark;
+
+  /// No description provided for @focusChimeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get focusChimeOn;
+
+  /// No description provided for @focusChimeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get focusChimeOff;
+
+  /// No description provided for @focusChimeOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End chime: on'**
+  String get focusChimeOnLabel;
+
+  /// No description provided for @focusChimeOffLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End chime: muted'**
+  String get focusChimeOffLabel;
+
+  /// No description provided for @focusPresetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset'**
+  String get focusPresetLabel;
+
+  /// No description provided for @focusPreset25.
+  ///
+  /// In en, this message translates to:
+  /// **'25/5'**
+  String get focusPreset25;
+
+  /// No description provided for @focusPreset50.
+  ///
+  /// In en, this message translates to:
+  /// **'50/10'**
+  String get focusPreset50;
+
+  /// No description provided for @focusPresetCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get focusPresetCustom;
+
+  /// No description provided for @focusSettingsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Session settings'**
+  String get focusSettingsLabel;
+
+  /// No description provided for @focusLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get focusLoading;
+
+  /// No description provided for @focusLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your sessions. Try again.'**
+  String get focusLoadError;
+
+  /// No description provided for @focusRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get focusRetry;
+
+  /// No description provided for @focusSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get focusSaveFailed;
+
+  /// No description provided for @focusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus session complete · +{xp, plural, =1{1 point} other{{xp} points}}'**
+  String focusCompleted(int xp);
+
+  /// No description provided for @focusCompletedCapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus session complete · you reached today’s Focus points limit'**
+  String get focusCompletedCapped;
+
+  /// No description provided for @focusBreakFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Break finished'**
+  String get focusBreakFinished;
+
+  /// No description provided for @focusSemanticsRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute left} other{{minutes} minutes left}}'**
+  String focusSemanticsRemaining(int minutes);
+
+  /// No description provided for @focusSemanticsUnderMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than a minute left'**
+  String get focusSemanticsUnderMinute;
+
+  /// No description provided for @focusRemainingUnderMinuteInline.
+  ///
+  /// In en, this message translates to:
+  /// **'less than a minute left'**
+  String get focusRemainingUnderMinuteInline;
+
+  /// No description provided for @focusSemanticsCountdown.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} · {remaining}'**
+  String focusSemanticsCountdown(String mode, String remaining);
+
+  /// No description provided for @focusAnnounceStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode, select, focus{Focus session started} shortBreak{Short break started} other{Long break started}} · {minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String focusAnnounceStarted(String mode, int minutes);
+
+  /// No description provided for @focusAnnouncePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer paused, {remaining}'**
+  String focusAnnouncePaused(String remaining);
+
+  /// No description provided for @focusAnnounceResumed.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer resumed, {remaining}'**
+  String focusAnnounceResumed(String remaining);
+
+  /// No description provided for @focusAnnounceModeChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode, select, focus{Focus} shortBreak{Short break} other{Long break}} selected, {minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String focusAnnounceModeChanged(String mode, int minutes);
+
+  /// No description provided for @focusTaskLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked task'**
+  String get focusTaskLabel;
+
+  /// No description provided for @focusNoTask.
+  ///
+  /// In en, this message translates to:
+  /// **'No task'**
+  String get focusNoTask;
+
+  /// No description provided for @focusNoOpenTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'No open tasks'**
+  String get focusNoOpenTasks;
+
+  /// No description provided for @focusNoOpenTasksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a task in Tasks and it will show up here to link to a focus session.'**
+  String get focusNoOpenTasksHint;
+
+  /// No description provided for @focusTaskPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a task'**
+  String get focusTaskPickerTitle;
+
+  /// No description provided for @focusClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get focusClose;
+
+  /// No description provided for @focusTaskToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get focusTaskToday;
+
+  /// No description provided for @focusTaskTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get focusTaskTomorrow;
+
+  /// No description provided for @focusStatsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get focusStatsLabel;
+
+  /// No description provided for @focusStatsSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'sessions'**
+  String get focusStatsSessions;
+
+  /// No description provided for @focusStatsMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'focus minutes'**
+  String get focusStatsMinutes;
+
+  /// No description provided for @focusStatsXp.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus points'**
+  String get focusStatsXp;
+
+  /// No description provided for @focusHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed sessions'**
+  String get focusHistoryTitle;
+
+  /// No description provided for @focusMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, one{{minutes} min} other{{minutes} min}}'**
+  String focusMinutes(int minutes);
+
+  /// No description provided for @focusXpAwarded.
+  ///
+  /// In en, this message translates to:
+  /// **'{xp, plural, one{+{xp} point} other{+{xp} points}}'**
+  String focusXpAwarded(int xp);
+
+  /// No description provided for @focusHistoryYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get focusHistoryYesterday;
+
+  /// No description provided for @focusHistoryDayPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'d MMMM'**
+  String get focusHistoryDayPattern;
+
+  /// No description provided for @focusHistoryDayYearPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'d MMMM y'**
+  String get focusHistoryDayYearPattern;
+
+  /// No description provided for @focusLoadingMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more'**
+  String get focusLoadingMore;
+
+  /// No description provided for @focusEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The focus sessions you finish will show up here.'**
+  String get focusEmptyTitle;
+
+  /// No description provided for @focusEmptyStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a focus session'**
+  String get focusEmptyStart;
+
+  /// No description provided for @focusHistoryErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your sessions'**
+  String get focusHistoryErrorTitle;
+
+  /// No description provided for @focusHistoryErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The timer still works. Check your connection and try again.'**
+  String get focusHistoryErrorBody;
+
+  /// No description provided for @focusNotifyFocusEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus session finished'**
+  String get focusNotifyFocusEnded;
+
+  /// No description provided for @focusNotifyBreakEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Break finished'**
+  String get focusNotifyBreakEnded;
+
+  /// No description provided for @focusFloatingTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the timer over pages'**
+  String get focusFloatingTimer;
+
+  /// No description provided for @focusFloatingTimerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A small timer stays in the page corner during a session.'**
+  String get focusFloatingTimerHint;
+
+  /// No description provided for @focusFloatingSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} · {time} left. Open Focus'**
+  String focusFloatingSemantics(String mode, String time);
+
+  /// No description provided for @focusFloatingSemanticsPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} · paused, {time} left. Open Focus'**
+  String focusFloatingSemanticsPaused(String mode, String time);
+
+  /// No description provided for @focusCustomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom lengths'**
+  String get focusCustomTitle;
+
+  /// No description provided for @focusCustomLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose each mode’s length in minutes.'**
+  String get focusCustomLead;
+
+  /// No description provided for @focusCustomUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get focusCustomUnit;
+
+  /// No description provided for @focusCustomRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from 1 to 180'**
+  String get focusCustomRangeError;
+
+  /// No description provided for @focusCustomStopNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The current timer will stop when you save.'**
+  String get focusCustomStopNote;
+
+  /// No description provided for @focusCustomSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get focusCustomSave;
+
+  /// No description provided for @focusCustomCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get focusCustomCancel;
+
+  /// No description provided for @focusCustomMinus.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtract one minute · {mode}'**
+  String focusCustomMinus(String mode);
+
+  /// No description provided for @focusCustomPlus.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one minute · {mode}'**
+  String focusCustomPlus(String mode);
+
+  /// No description provided for @focusCustomFieldSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode}, {minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String focusCustomFieldSemantics(String mode, int minutes);
+
+  /// No description provided for @focusFullscreenEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get focusFullscreenEnter;
+
+  /// No description provided for @focusFullscreenExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit full screen'**
+  String get focusFullscreenExit;
+
+  /// No description provided for @focusFullscreenEscHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Esc to exit'**
+  String get focusFullscreenEscHint;
+
+  /// No description provided for @focusFullscreenSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode}, {time} left'**
+  String focusFullscreenSemantics(String mode, String time);
+
+  /// No description provided for @overviewFocusNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No focus sessions today'**
+  String get overviewFocusNone;
+
+  /// No description provided for @overviewFocusToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{sessions, plural, =1{1 session} other{{sessions} sessions}} · {minutes, plural, =1{1 minute} other{{minutes} minutes}} today'**
+  String overviewFocusToday(int sessions, int minutes);
+
+  /// No description provided for @overviewFocusLive.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} · {time} left'**
+  String overviewFocusLive(String mode, String time);
+
+  /// No description provided for @overviewFocusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} · paused · {time}'**
+  String overviewFocusPaused(String mode, String time);
+
+  /// No description provided for @overviewFocusSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus: {summary}. Open Focus'**
+  String overviewFocusSemantics(String summary);
+
+  /// No description provided for @overviewFocusSemanticsLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus: {live}, {summary}. Open Focus'**
+  String overviewFocusSemanticsLive(String live, String summary);
 }
 
 class _FoundationLocalizationsDelegate

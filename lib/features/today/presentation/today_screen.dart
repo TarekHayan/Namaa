@@ -3,7 +3,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../domain/today_adhkar_qiyam_reference.dart';
+import 'dashboard_preview_data.dart';
 import 'today_cubit.dart';
 import 'today_dashboard_view.dart';
 import 'today_state.dart';
@@ -24,7 +24,6 @@ class TodayScreen extends StatefulWidget {
     required this.stringsResolver,
     required this.onTasks,
     required this.onHabits,
-    required this.onMindMaps,
     this.onPrayer,
     this.onAdhkar,
     this.onQiyam,
@@ -33,14 +32,13 @@ class TodayScreen extends StatefulWidget {
     this.onNewHabit,
     this.onTaskMatrix,
     this.onTaskOverdue,
-    this.watchAdhkarQiyam,
+    this.onOpenPreview,
   });
 
   final TodayCubit cubit;
   final TodayStrings Function(BuildContext) stringsResolver;
   final VoidCallback onTasks;
   final VoidCallback onHabits;
-  final VoidCallback onMindMaps;
   final VoidCallback? onPrayer;
   final VoidCallback? onAdhkar;
   final VoidCallback? onQiyam;
@@ -49,7 +47,7 @@ class TodayScreen extends StatefulWidget {
   final VoidCallback? onNewHabit;
   final VoidCallback? onTaskMatrix;
   final VoidCallback? onTaskOverdue;
-  final Stream<TodayAdhkarQiyamReference> Function()? watchAdhkarQiyam;
+  final ValueChanged<DashboardPreviewFeature>? onOpenPreview;
 
   @override
   State<TodayScreen> createState() => _TodayScreenState();
@@ -98,7 +96,6 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
         onRefresh: widget.cubit.refresh,
         onTasks: widget.onTasks,
         onHabits: widget.onHabits,
-        onMindMaps: widget.onMindMaps,
         onPrayer: widget.onPrayer,
         onAdhkar: widget.onAdhkar,
         onQiyam: widget.onQiyam,
@@ -112,7 +109,7 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
         onRetryXp: widget.cubit.retryXp,
         onRetryPrayer: widget.cubit.retryPrayer,
         onRetryAdhkarQiyam: widget.cubit.retryAdhkarQiyam,
-        watchAdhkarQiyam: widget.watchAdhkarQiyam,
+        onOpenPreview: widget.onOpenPreview,
         onSetTaskCompleted: widget.cubit.setTaskCompleted,
         onSetHabitCompleted: widget.cubit.setHabitCompleted,
       ),

@@ -13,6 +13,9 @@ dependencies:
   # Pinned offline Prayer calculations; raw solar API reviewed for 008.
   adhan_dart: 2.0.1
 
+  # Bundled Focus end chime on all five targets (010 D1, owner-approved).
+  audioplayers: 6.7.1
+
   # Local-first encrypted persistence (Constitution III/IX: Drift over SQLite).
   connectivity_plus: ^7.3.1
   # Development-only device size, safe-area, and text-scale simulation.
@@ -27,6 +30,9 @@ dependencies:
 
   # Presentation state (Constitution VI: BLoC/Cubit).
   flutter_bloc: ^9.1.1
+
+  # Device notification when a Focus timer ends (010 D1, owner-approved).
+  flutter_local_notifications: 22.3.3
 
   flutter_localizations:
     sdk: flutter
@@ -54,6 +60,7 @@ dependencies:
 
   # Encrypted-database file location on device targets (Constitution III:
   # local-first persistence needs a per-target app-support directory).
+  lucide_icons_flutter: ^4.0.3
   path_provider: ^2.1.5
 
   # Raw connection for post-mortem migration-journal writes (T030).
@@ -66,6 +73,8 @@ dependencies:
   # Embedded full IANA database and stable per-date/prayer report identity.
   timezone: 0.11.2
   uuid: 4.6.0
+  wakelock_plus: 1.7.0
+  window_manager: 0.5.2
 
 dev_dependencies:
   bloc_test: ^10.0.0
@@ -99,9 +108,11 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/namaa_icon.png
     # Reviewed adhkar catalog (009 T006); texts come from content-sources.md.
     - assets/religious/adhkar_catalog_v1.json
+    # Focus end chime (010 T003), synthesized for the project; the recipe and
+    # SHA-256 are in specs/010-focus-pomodoro/verification.md.
+    - assets/sounds/
 
   fonts:
     - family: ThmanyahSans

@@ -1,21 +1,35 @@
-/// Namaa's default Emerald palette from prototype/src/utils/personalization.ts.
+/// Namaa's color tokens: the active theme's base and accent family for one
+/// world.
+///
+/// The values are defined once, in the theme object (`namaa_theme.dart`).
+/// Widgets read `AppColors.of(context)` and use a token by name; a redesign
+/// (or a second theme) changes a value there, once.
 library;
 
 import 'package:flutter/material.dart';
 
-/// Reference tokens shared by the app theme and feature screens.
+import 'app_world.dart';
+import 'namaa_theme.dart';
+
+/// The color tokens of the active theme for one world. They travel in the
+/// [ThemeData] as an extension, so a world screen wrapped in `AppWorldTheme`
+/// gets its world's base and accent everywhere without any widget naming a
+/// world or a color.
 @immutable
-final class AppColors {
+final class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
+    required this.world,
     required this.primary,
     required this.secondary,
     required this.background,
     required this.surface,
     required this.surfaceSecondary,
+    required this.surfaceTertiary,
     required this.textPrimary,
     required this.textSecondary,
     required this.textMuted,
     required this.border,
+    required this.borderStrong,
     required this.accentSoft,
     required this.inputBackground,
     required this.inputBorder,
@@ -23,9 +37,12 @@ final class AppColors {
     required this.cardGlow,
     required this.success,
     required this.warning,
+    required this.warningText,
     required this.error,
     required this.info,
+    required this.infoText,
     required this.accentStrong,
+    required this.accentText,
     required this.onAccentStrong,
     required this.track,
     required this.warningSoft,
@@ -33,121 +50,161 @@ final class AppColors {
     required this.errorText,
     required this.onError,
     required this.scrim,
+    required this.skeleton,
     required this.glow,
     required this.cardShadow,
-    required this.buttonShadow,
+    required this.raisedShadow,
+    required this.overlayShadow,
+    required this.mapNodes,
+    required this.atmosphere,
   });
 
-  /// The tokens of the active theme brightness. Shared widgets and feature
-  /// views read their colors through this.
+  /// The tokens of the surrounding theme: the active theme and, inside an
+  /// `AppWorldTheme`, its world. Shared widgets and feature views read their
+  /// colors through this.
   static AppColors of(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? dark : light;
+      Theme.of(context).extension<AppColors>() ?? home;
 
-  static const light = AppColors(
-    primary: Color(0xFF059669),
-    secondary: Color(0xFF047857),
-    background: Color(0xFFF8FAF8),
-    surface: Color(0xFFFFFFFF),
-    surfaceSecondary: Color(0xFFF0F4F1),
-    textPrimary: Color(0xFF0D1410),
-    textSecondary: Color(0xFF374151),
-    textMuted: Color(0xFF6B7280),
-    border: Color(0x14000000),
-    accentSoft: Color(0x1F059669),
-    inputBackground: Color(0xFFF3F4F6),
-    inputBorder: Color(0x1F000000),
-    navigationBackground: Color(0xF0FFFFFF),
-    cardGlow: Color(0x26059669),
-    success: Color(0xFF059669),
-    warning: Color(0xFFD97706),
-    error: Color(0xFFDC2626),
-    info: Color(0xFF2563EB),
-    accentStrong: Color(0xFF047857),
-    onAccentStrong: Color(0xFFFFFFFF),
-    track: Color(0x29059669),
-    warningSoft: Color(0x1FD97706),
-    errorSoft: Color(0x14DC2626),
-    errorText: Color(0xFFB91C1C),
-    onError: Color(0xFFFFFFFF),
-    scrim: Color(0x6B0D1410),
-    glow: Color(0x1F059669),
-    cardShadow: [
-      BoxShadow(color: Color(0x1F059669), blurRadius: 18, offset: Offset(0, 4)),
-    ],
-    buttonShadow: [
-      BoxShadow(color: Color(0x57059669), blurRadius: 24, offset: Offset(0, 6)),
-    ],
-  );
+  /// The tokens of the surrounding theme for another [world]: a navigation
+  /// item takes its own world's accent whatever world the page is in.
+  static AppColors inWorld(BuildContext context, AppWorld world) =>
+      forWorld(world, Theme.of(context).extension<NamaaTheme>());
 
-  static const dark = AppColors(
-    primary: Color(0xFF10B981),
-    secondary: Color(0xFF059669),
-    background: Color(0xFF050805),
-    surface: Color(0xFF0A0F0C),
-    surfaceSecondary: Color(0xFF111A14),
-    textPrimary: Color(0xFFFFFFFF),
-    textSecondary: Color(0xB8FFFFFF),
-    textMuted: Color(0x6BFFFFFF),
-    border: Color(0x1AFFFFFF),
-    accentSoft: Color(0x2910B981),
-    inputBackground: Color(0xFF0A0D0B),
-    inputBorder: Color(0x1AFFFFFF),
-    navigationBackground: Color(0xEB0A0F0C),
-    cardGlow: Color(0x4010B981),
-    success: Color(0xFF10B981),
-    warning: Color(0xFFF59E0B),
-    error: Color(0xFFEF4444),
-    info: Color(0xFF3B82F6),
-    accentStrong: Color(0xFF10B981),
-    onAccentStrong: Color(0xFF050805),
-    track: Color(0x3310B981),
-    warningSoft: Color(0x24F59E0B),
-    errorSoft: Color(0x24EF4444),
-    errorText: Color(0xFFF87171),
-    onError: Color(0xFF050805),
-    scrim: Color(0xA8000000),
-    glow: Color(0x2410B981),
-    cardShadow: [
-      BoxShadow(color: Color(0x2410B981), spreadRadius: 1),
-      BoxShadow(color: Color(0x2410B981), blurRadius: 22),
-    ],
-    buttonShadow: [BoxShadow(color: Color(0x6B10B981), blurRadius: 30)],
-  );
+  /// The tokens of the default theme for Home (outside any world: boot,
+  /// sign-in, checking the account).
+  static final AppColors home = forWorld(AppWorld.home);
 
+  /// The tokens of [theme] (the default «نماء» when null) for [world].
+  static AppColors forWorld(AppWorld world, [NamaaTheme? theme]) {
+    final active = theme ?? NamaaTheme.namaa;
+    return _cache.putIfAbsent((active.id, world), () => _build(active, world));
+  }
+
+  static final Map<(String, AppWorld), AppColors> _cache = {};
+
+  static AppColors _build(NamaaTheme theme, AppWorld world) {
+    final base = theme.baseOf(world);
+    final accent = theme.accentOf(world);
+    final semantic = theme.semantic;
+    final elevations = theme.elevations;
+    return AppColors(
+      world: world,
+      primary: accent.accent,
+      secondary: accent.strong,
+      background: base.background,
+      surface: base.surface,
+      surfaceSecondary: base.surfaceSecondary,
+      surfaceTertiary: base.surfaceTertiary,
+      textPrimary: base.textPrimary,
+      textSecondary: base.textSecondary,
+      textMuted: base.textMuted,
+      border: base.border,
+      borderStrong: base.borderStrong,
+      accentSoft: accent.soft,
+      inputBackground: base.surfaceSecondary,
+      inputBorder: base.border,
+      navigationBackground: base.surface.withValues(alpha: 0.92),
+      cardGlow: accent.soft,
+      success: accent.accent,
+      warning: semantic.warning,
+      warningText: semantic.warningText,
+      error: semantic.error,
+      info: semantic.info,
+      infoText: semantic.infoText,
+      accentStrong: accent.accent,
+      accentText: accent.text,
+      onAccentStrong: accent.onAccent,
+      track: accent.track,
+      warningSoft: semantic.warningSoft,
+      errorSoft: semantic.errorSoft,
+      errorText: semantic.errorText,
+      onError: semantic.onError,
+      scrim: semantic.scrim,
+      skeleton: semantic.skeleton,
+      glow: accent.soft,
+      cardShadow: elevations.card,
+      raisedShadow: elevations.raised,
+      overlayShadow: elevations.overlay,
+      mapNodes: theme.mapNodes,
+      atmosphere: theme.atmosphere,
+    );
+  }
+
+  /// The world these tokens belong to.
+  final AppWorld world;
+
+  /// The world accent: filled actions, active navigation, progress.
   final Color primary;
+
+  /// The world's pressed accent (the brighter step).
   final Color secondary;
+
+  /// The page.
   final Color background;
+
+  /// Surface 1: cards.
   final Color surface;
+
+  /// Surface 2: raised parts.
   final Color surfaceSecondary;
+
+  /// Surface 3: hover on a secondary surface, tracks, sheets.
+  final Color surfaceTertiary;
+
   final Color textPrimary;
   final Color textSecondary;
   final Color textMuted;
+
+  /// Hairline 1 px borders.
   final Color border;
+
+  /// Borders that must be seen: inputs, outlined controls.
+  final Color borderStrong;
+
+  /// The world accent's soft fill (a selected item, a cover, a soft badge).
   final Color accentSoft;
+
   final Color inputBackground;
   final Color inputBorder;
   final Color navigationBackground;
+
+  /// Legacy: older screens' glow tint. Now the world's soft accent.
   final Color cardGlow;
+
+  /// A finished state (a completed task or habit): the world accent.
   final Color success;
+
   final Color warning;
+
+  /// Warning text on the page surfaces.
+  final Color warningText;
+
+  /// A filled error surface (a destructive button).
   final Color error;
+
+  /// Neutral information (slate, so it never reads as a world accent).
   final Color info;
 
-  /// Accent for text, icons and filled actions. Deeper than [primary] in the
-  /// light theme so it reads on light surfaces; the same as [primary] in dark.
+  /// Neutral information text on the page surfaces.
+  final Color infoText;
+
+  /// Accent for icons and filled actions; the same as [primary].
   final Color accentStrong;
+
+  /// Accent-colored text on the page surfaces.
+  final Color accentText;
 
   /// Text and icons on a filled [accentStrong] surface.
   final Color onAccentStrong;
 
-  /// The unfilled part of a progress ring.
+  /// The unfilled part of a progress ring or bar.
   final Color track;
 
   /// Soft fills for warning and error notices.
   final Color warningSoft;
   final Color errorSoft;
 
-  /// Error text and icons on the page surface (stronger than [error] in light).
+  /// Error text and icons on the page surface.
   final Color errorText;
 
   /// Text and icons on a filled [error] surface.
@@ -156,12 +213,92 @@ final class AppColors {
   /// The dimmed layer behind sheets and dialogs.
   final Color scrim;
 
-  /// The soft glow color (menu shadows).
+  /// A skeleton block (a loading placeholder).
+  final Color skeleton;
+
+  /// The soft accent glow (focus halos, menu tints).
   final Color glow;
 
-  /// The soft glow around raised cards, sheets and floating controls.
+  /// Elevation 1 (resting cards and bars). Empty in «نماء»: the border
+  /// carries it.
   final List<BoxShadow> cardShadow;
 
-  /// The stronger glow under a filled accent button.
-  final List<BoxShadow> buttonShadow;
+  /// Elevation 2 (menus, tooltips, a dragged card).
+  final List<BoxShadow> raisedShadow;
+
+  /// Elevation 3 (sheets, dialogs, drawers).
+  final List<BoxShadow> overlayShadow;
+
+  /// The ten idea colors of a mind map, in their fixed order.
+  final List<Color> mapNodes;
+
+  /// The theme's atmosphere parameters (symbols, strengths, reach).
+  final AppAtmosphere atmosphere;
+
+  /// The visible keyboard focus ring: a surface gap, then the world accent.
+  List<BoxShadow> get focusRing => [
+    BoxShadow(color: surface, spreadRadius: 2),
+    BoxShadow(color: primary, spreadRadius: 4),
+  ];
+
+  /// A page that lets the world's atmosphere show through it.
+  Color get clear => const Color(0x00000000);
+
+  /// These tokens for [target] in the same theme. A theme change never goes
+  /// through here: the theme object itself is swapped.
+  @override
+  AppColors copyWith({AppWorld? world}) =>
+      world == null || world == this.world ? this : forWorld(world);
+
+  /// The base and accent glide between two worlds' tokens; the theme-level
+  /// values that cannot blend (lists, the atmosphere) switch half-way.
+  @override
+  AppColors lerp(covariant AppColors? other, double t) {
+    if (other == null) return this;
+    if (t <= 0) return this;
+    if (t >= 1) return other;
+    Color c(Color a, Color b) => Color.lerp(a, b, t)!;
+    final late = t < 0.5 ? this : other;
+    return AppColors(
+      world: late.world,
+      primary: c(primary, other.primary),
+      secondary: c(secondary, other.secondary),
+      background: c(background, other.background),
+      surface: c(surface, other.surface),
+      surfaceSecondary: c(surfaceSecondary, other.surfaceSecondary),
+      surfaceTertiary: c(surfaceTertiary, other.surfaceTertiary),
+      textPrimary: c(textPrimary, other.textPrimary),
+      textSecondary: c(textSecondary, other.textSecondary),
+      textMuted: c(textMuted, other.textMuted),
+      border: c(border, other.border),
+      borderStrong: c(borderStrong, other.borderStrong),
+      accentSoft: c(accentSoft, other.accentSoft),
+      inputBackground: c(inputBackground, other.inputBackground),
+      inputBorder: c(inputBorder, other.inputBorder),
+      navigationBackground: c(navigationBackground, other.navigationBackground),
+      cardGlow: c(cardGlow, other.cardGlow),
+      success: c(success, other.success),
+      warning: c(warning, other.warning),
+      warningText: c(warningText, other.warningText),
+      error: c(error, other.error),
+      info: c(info, other.info),
+      infoText: c(infoText, other.infoText),
+      accentStrong: c(accentStrong, other.accentStrong),
+      accentText: c(accentText, other.accentText),
+      onAccentStrong: c(onAccentStrong, other.onAccentStrong),
+      track: c(track, other.track),
+      warningSoft: c(warningSoft, other.warningSoft),
+      errorSoft: c(errorSoft, other.errorSoft),
+      errorText: c(errorText, other.errorText),
+      onError: c(onError, other.onError),
+      scrim: c(scrim, other.scrim),
+      skeleton: c(skeleton, other.skeleton),
+      glow: c(glow, other.glow),
+      cardShadow: BoxShadow.lerpList(cardShadow, other.cardShadow, t)!,
+      raisedShadow: BoxShadow.lerpList(raisedShadow, other.raisedShadow, t)!,
+      overlayShadow: BoxShadow.lerpList(overlayShadow, other.overlayShadow, t)!,
+      mapNodes: late.mapNodes,
+      atmosphere: late.atmosphere,
+    );
+  }
 }

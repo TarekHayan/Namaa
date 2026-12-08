@@ -37,9 +37,6 @@ import 'package:namma_project/features/today/domain/today_scope.dart';
 import 'package:namma_project/features/today/domain/today_section.dart';
 import 'package:namma_project/features/today/presentation/today_cubit.dart';
 import 'package:namma_project/features/today/presentation/today_screen.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_bottom_navigation.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_coming_soon_page.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_sidebar.dart';
 import 'package:namma_project/features/xp/data/drift_award_ledger.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
@@ -101,10 +98,6 @@ class _RecoveringTasks implements TodayTasksPort {
     completed: completed,
   );
 }
-
-/// The device back button: tabs have no on-screen back arrow.
-Future<void> _deviceBack(WidgetTester tester) =>
-    tester.state<NavigatorState>(find.byType(Navigator).first).maybePop();
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -732,7 +725,6 @@ void main() {
 
       var didOpenTasks = false;
       var didOpenHabits = false;
-      var didOpenMindMaps = false;
 
       final clock = _Clock();
       final cubit = TodayCubit(
@@ -759,7 +751,6 @@ void main() {
             stringsResolver: resolveTodayStrings,
             onTasks: () => didOpenTasks = true,
             onHabits: () => didOpenHabits = true,
-            onMindMaps: () => didOpenMindMaps = true,
             onPreferences: () {},
           ),
         ),
@@ -776,46 +767,31 @@ void main() {
         alignment: 0.5,
       );
       await tester.pumpAndSettle();
+      // A sample control only names its section; Home stays as it was.
       await tester.tap(incrementFinder);
       await tester.pumpAndSettle();
-      expect(find.byType(TodayComingSoonPage), findsOneWidget);
-      await _deviceBack(tester);
-      await tester.pumpAndSettle();
+      expect(find.byKey(kTodayScreenKey), findsOneWidget);
 
       // Assert table counts in SQLite encrypted database did not mutate at all
       final afterSampleCounts = await tableCounts(database);
       expect(afterSampleCounts, beforeCounts);
 
-      // 3. Owner navigation access (supports both desktop sidebar and mobile bottom navigation)
-      if (find.byKey(kTodaySidebarKey).evaluate().isNotEmpty) {
-        await tester.tap(find.byKey(kTodaySidebarTasksKey));
+      // 3. Owner navigation access from Home's own links (the app frame's
+      // navigation is tested on its own).
+      for (final link in [
+        kTodayTasksNavigationKey,
+        kTodayHabitsNavigationKey,
+      ]) {
+        await Scrollable.ensureVisible(
+          tester.element(find.byKey(link)),
+          alignment: 0.5,
+        );
         await tester.pumpAndSettle();
-        expect(didOpenTasks, isTrue);
-
-        await tester.tap(find.byKey(kTodaySidebarHabitsKey));
+        await tester.tap(find.byKey(link));
         await tester.pumpAndSettle();
-        expect(didOpenHabits, isTrue);
-
-        await tester.tap(find.byKey(kTodaySidebarMindMapsKey));
-        await tester.pumpAndSettle();
-        expect(didOpenMindMaps, isTrue);
-      } else {
-        await tester.tap(find.byKey(kTodayBottomTasksKey));
-        await tester.pumpAndSettle();
-        expect(didOpenTasks, isTrue);
-
-        await tester.tap(find.byKey(kTodayBottomMoreKey));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(kTodayBottomHabitsKey));
-        await tester.pumpAndSettle();
-        expect(didOpenHabits, isTrue);
-
-        await tester.tap(find.byKey(kTodayBottomMoreKey));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(kTodayMoreMindMapsKey));
-        await tester.pumpAndSettle();
-        expect(didOpenMindMaps, isTrue);
       }
+      expect(didOpenTasks, isTrue);
+      expect(didOpenHabits, isTrue);
 
       // 4. Offline return: update task in owner repository and return/refresh
       final updatedTask = task.copyWith(

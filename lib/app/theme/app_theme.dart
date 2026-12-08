@@ -5,22 +5,46 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 import 'app_menu_design.dart';
+import 'app_motion.dart';
+import 'app_shape.dart';
 import 'app_typography.dart';
+import 'app_world.dart';
+import 'namaa_theme.dart';
 
 export 'app_typography.dart' show kProjectFontFamily;
 
-/// The application root owns the three approved appearance modes; this class
-/// supplies only the shared light and dark ThemeData definitions.
+/// Builds [ThemeData] from the active theme. Every value comes from
+/// `AppColors`, `AppRadii`, `AppSizes`, `AppMotion` and `AppTypography`; this
+/// file only maps them onto Material's themes. Material's own brightness
+/// follows the theme's base: this is the only place it is named.
 abstract final class AppTheme {
-  static ThemeData get light => _build(AppColors.light, Brightness.light);
+  /// The app's [ThemeData]: the default «نماء» theme on Home's base.
+  static ThemeData get namaa => forTheme(NamaaTheme.namaa);
 
-  static ThemeData get dark => _build(AppColors.dark, Brightness.dark);
+  /// The [ThemeData] of [theme] on Home's base (outside any world).
+  static ThemeData forTheme(NamaaTheme theme) =>
+      _build(AppColors.forWorld(AppWorld.home, theme), theme, 390);
+
+  /// The theme for a set of (possibly world-based) color tokens.
+  static ThemeData forColors(AppColors colors, [NamaaTheme? theme]) =>
+      _build(colors, theme ?? NamaaTheme.namaa, 390);
+
+  /// [base] with the base and accent of [world], keeping its width-based
+  /// type and its active theme.
+  static ThemeData forWorld(ThemeData base, AppWorld world) {
+    final theme = base.extension<NamaaTheme>() ?? NamaaTheme.namaa;
+    final rebuilt = _build(AppColors.forWorld(world, theme), theme, 390);
+    return rebuilt.copyWith(
+      textTheme: base.textTheme,
+      appBarTheme: rebuilt.appBarTheme.copyWith(
+        titleTextStyle: base.appBarTheme.titleTextStyle,
+      ),
+    );
+  }
 
   /// Re-evaluated by the app root when the window crosses a width breakpoint.
   static ThemeData forWidth(ThemeData base, double width) {
-    final colors = base.brightness == Brightness.dark
-        ? AppColors.dark
-        : AppColors.light;
+    final colors = base.extension<AppColors>() ?? AppColors.home;
     final type = AppTypography.textTheme(colors, width);
     return base.copyWith(
       textTheme: type,
@@ -28,23 +52,34 @@ abstract final class AppTheme {
     );
   }
 
-  static ThemeData _build(AppColors colors, Brightness brightness) {
+  static bool _active(Set<WidgetState> states) =>
+      states.contains(WidgetState.hovered) ||
+      states.contains(WidgetState.focused);
+
+  static ThemeData _build(AppColors colors, NamaaTheme theme, double width) {
+    final brightness = theme.materialBrightness;
+    final motion = AppMotion.of(colors.world).duration;
+    final type = AppTypography.textTheme(colors, width);
+    final controlShape = RoundedRectangleBorder(borderRadius: AppRadii.mdAll);
     final scheme =
         ColorScheme.fromSeed(
           seedColor: colors.primary,
           brightness: brightness,
         ).copyWith(
           primary: colors.primary,
+          onPrimary: colors.onAccentStrong,
           secondary: colors.secondary,
           surface: colors.surface,
           onSurface: colors.textPrimary,
           error: colors.error,
+          onError: colors.onError,
         );
     return ThemeData(
       brightness: brightness,
       fontFamily: kProjectFontFamily,
-      textTheme: AppTypography.textTheme(colors, 390),
+      textTheme: type,
       colorScheme: scheme,
+      extensions: [colors, theme],
       scaffoldBackgroundColor: colors.background,
       canvasColor: colors.surface,
       cardColor: colors.surface,
@@ -58,63 +93,39 @@ abstract final class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: AppTypography.textTheme(colors, 390).titleLarge,
+        titleTextStyle: type.titleLarge,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style:
             FilledButton.styleFrom(
               backgroundColor: colors.primary,
-              foregroundColor: colors.primary.computeLuminance() > 0.22
-                  ? const Color(0xFF062016)
-                  : Colors.white,
-              minimumSize: const Size(0, 44),
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              textStyle: const TextStyle(fontWeight: FontWeight.w800),
+              foregroundColor: colors.onAccentStrong,
+              minimumSize: const Size(0, AppSizes.touchTarget),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s5),
+              shape: controlShape,
+              textStyle: type.labelLarge,
+              elevation: 0,
             ).copyWith(
-              animationDuration: const Duration(milliseconds: 180),
-              overlayColor: WidgetStatePropertyAll(
-                colors.primary.withValues(alpha: 0.14),
-              ),
-              shadowColor: WidgetStatePropertyAll(colors.cardGlow),
-              elevation: WidgetStateProperty.resolveWith(
-                (states) =>
-                    states.contains(WidgetState.hovered) ||
-                        states.contains(WidgetState.focused)
-                    ? 6
-                    : 0,
-              ),
+              animationDuration: motion,
+              overlayColor: WidgetStatePropertyAll(colors.glow),
             ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style:
             OutlinedButton.styleFrom(
               foregroundColor: colors.textPrimary,
-              minimumSize: const Size(0, 44),
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              side: BorderSide(color: colors.border),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              textStyle: const TextStyle(fontWeight: FontWeight.w700),
+              minimumSize: const Size(0, AppSizes.touchTarget),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s5),
+              shape: controlShape,
+              textStyle: type.labelLarge,
             ).copyWith(
-              animationDuration: const Duration(milliseconds: 180),
+              animationDuration: motion,
               backgroundColor: WidgetStateProperty.resolveWith(
-                (states) =>
-                    states.contains(WidgetState.hovered) ||
-                        states.contains(WidgetState.focused)
-                    ? colors.accentSoft
-                    : null,
+                (states) => _active(states) ? colors.accentSoft : null,
               ),
               side: WidgetStateProperty.resolveWith(
                 (states) => BorderSide(
-                  color:
-                      states.contains(WidgetState.hovered) ||
-                          states.contains(WidgetState.focused)
-                      ? colors.primary.withValues(alpha: 0.65)
-                      : colors.border,
+                  color: _active(states) ? colors.primary : colors.borderStrong,
                 ),
               ),
             ),
@@ -122,57 +133,50 @@ abstract final class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style:
             TextButton.styleFrom(
-              foregroundColor: colors.primary,
-              minimumSize: const Size(0, 40),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              textStyle: const TextStyle(fontWeight: FontWeight.w700),
+              foregroundColor: colors.accentText,
+              minimumSize: const Size(0, AppSizes.touchTarget),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
+              shape: controlShape,
+              textStyle: type.labelLarge,
             ).copyWith(
-              animationDuration: const Duration(milliseconds: 180),
+              animationDuration: motion,
               backgroundColor: WidgetStateProperty.resolveWith(
-                (states) =>
-                    states.contains(WidgetState.hovered) ||
-                        states.contains(WidgetState.focused)
-                    ? colors.accentSoft
-                    : null,
+                (states) => _active(states) ? colors.accentSoft : null,
               ),
             ),
       ),
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
-          animationDuration: const Duration(milliseconds: 180),
+          animationDuration: motion,
+          minimumSize: const WidgetStatePropertyAll(
+            Size.square(AppSizes.touchTarget),
+          ),
           backgroundColor: WidgetStateProperty.resolveWith(
-            (states) =>
-                states.contains(WidgetState.hovered) ||
-                    states.contains(WidgetState.focused)
-                ? colors.accentSoft
-                : null,
+            (states) => _active(states) ? colors.accentSoft : null,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
             (states) =>
-                states.contains(WidgetState.hovered) ||
-                    states.contains(WidgetState.focused)
-                ? colors.primary
-                : colors.textSecondary,
+                _active(states) ? colors.accentText : colors.textSecondary,
           ),
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: colors.primary,
-        linearTrackColor: colors.surfaceSecondary,
-        circularTrackColor: colors.surfaceSecondary,
+        linearTrackColor: colors.track,
+        circularTrackColor: colors.track,
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: colors.surfaceSecondary,
-        contentTextStyle: TextStyle(color: colors.textPrimary),
-        actionTextColor: colors.primary,
+        contentTextStyle: type.bodyMedium,
+        actionTextColor: colors.accentText,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: AppRadii.lgAll),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: AppRadii.xlAll,
           side: BorderSide(color: colors.border),
         ),
       ),

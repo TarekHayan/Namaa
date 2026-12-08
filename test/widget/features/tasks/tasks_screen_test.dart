@@ -1,67 +1,33 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:namma_project/app/l10n/generated/app_localizations.dart';
-import 'package:namma_project/app/l10n/tasks_strings_adapter.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:namma_project/app/routing/owner_entry_intent.dart';
-import 'package:namma_project/core/application/ports/foundation_ports.dart';
-import 'package:namma_project/core/domain/results/app_result.dart';
-import 'package:namma_project/features/tasks/application/task_commands.dart';
-import 'package:namma_project/features/tasks/application/task_completion_service.dart';
-import 'package:namma_project/features/tasks/application/task_completion_unit_of_work.dart';
+import 'package:namma_project/app/theme/app_motion.dart';
+import 'package:namma_project/app/widgets/app_world_scene.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
-import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
-import 'package:namma_project/features/xp/application/award_ledger.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
 import '../../../support/tasks_test_support.dart';
+import '../../../support/tasks_widget_harness.dart';
+
+const Size _tablet = Size(834, 1194);
+const Size _desktop = Size(1440, 900);
 
 void main() {
-  late TasksTestClock clock;
-  late _WidgetTaskRepository repository;
-  late _WidgetAwardLedger awardLedger;
-  late TasksCubit cubit;
+  late TasksWidgetHarness harness;
 
-  setUp(() {
-    clock = TasksTestClock();
-    repository = _WidgetTaskRepository();
-    awardLedger = _WidgetAwardLedger();
-    final ids = TasksTestIds();
-    const session = _Session(kTasksTestAccountA);
-    cubit = TasksCubit(
-      repository: repository,
-      commands: TaskCommands(
-        repository: repository,
-        session: session,
-        nowUtc: clock.utcNow,
-        localDate: clock.localDate,
-        nextTaskId: ids.nextTaskId,
-        nextOperationId: ids.nextOperationId,
-      ),
-      completionService: TaskCompletionService(
-        repository: repository,
-        unitOfWork: _WidgetCompletionUnitOfWork(repository, awardLedger),
-        session: session,
-        nowUtc: clock.utcNow,
-        nextOperationId: ids.nextOperationId,
-      ),
-      awardLedger: awardLedger,
-      localDate: clock.localDate,
-    );
-  });
+  setUp(() => harness = TasksWidgetHarness());
 
-  tearDown(() async {
-    if (!cubit.isClosed) await cubit.close();
-    await repository.close();
-    await awardLedger.close();
-  });
+  tearDown(() => harness.dispose());
 
-  void taskTestWidgets(
+  void taskTest(
     String description,
     Future<void> Function(WidgetTester tester) body,
   ) {
@@ -69,723 +35,1417 @@ void main() {
       try {
         await body(tester);
       } finally {
-        cubit.pause();
+        harness.cubit.pause();
       }
     });
   }
 
-  taskTestWidgets('title-only form applies verified defaults immediately', (
-    tester,
-  ) async {
-    await _pumpTasks(tester, cubit: cubit);
+  ValueKey<String> row(String id) => ValueKey<String>('task-$id');
 
-    await tester.tap(find.byKey(kTaskAddButtonKey));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Plan the week');
-    await tester.tap(find.byKey(kTaskSaveButtonKey));
-    await tester.pumpAndSettle();
-
-    final saved = repository.tasks.single;
-    expect(saved.title, 'Plan the week');
-    expect(saved.scheduledDate, clock.localDate());
-    expect(saved.category, TaskCategory.work);
-    expect(saved.quadrant, EisenhowerQuadrant.urgentImportant);
-    expect(saved.estimatedDurationMinutes, 30);
-    expect(find.byKey(ValueKey<String>('task-${saved.id}')), findsOneWidget);
-  });
-
-  taskTestWidgets(
-    'new-Task entry intent opens owner editor once and cancel writes nothing',
-    (tester) async {
-      await _pumpTasks(
-        tester,
-        cubit: cubit,
-        entryIntent: OwnerEntryIntent.newTask,
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(kTaskTitleFieldKey), findsOneWidget);
-      final editor = tester.widget<TaskEditor>(find.byType(TaskEditor));
-      expect(editor.inline, isTrue);
-      final now = DateTime.now();
-      expect(
-        editor.initialScheduledDate,
-        DateTime(now.year, now.month, now.day),
-      );
-      await tester.tap(find.byKey(kTaskInlineCancelKey));
-      await tester.pumpAndSettle();
-      expect(find.byKey(kTaskTitleFieldKey), findsNothing);
-      expect(repository.tasks, isEmpty);
-      await tester.pump();
-      expect(find.byKey(kTaskTitleFieldKey), findsNothing);
-    },
-  );
-
-  taskTestWidgets(
-    'blank title shows localized validation and persists nothing',
-    (tester) async {
-      await _pumpTasks(tester, cubit: cubit);
-
-      await tester.tap(find.byKey(kTaskAddButtonKey));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(kTaskTitleFieldKey), '   ');
-      await tester.tap(find.byKey(kTaskSaveButtonKey));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(kTaskTitleValidationKey), findsOneWidget);
-      expect(repository.tasks, isEmpty);
-    },
-  );
-
-  taskTestWidgets('editor exposes the supported scheduling fields', (
-    tester,
-  ) async {
-    await _pumpTasks(tester, cubit: cubit);
-
-    await tester.tap(find.byKey(kTaskAddButtonKey));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(kTaskInlineEditorKey), findsOneWidget);
-    expect(find.byKey(kTaskScheduledDateButtonKey), findsNothing);
-    await tester.tap(find.byKey(kTaskMoreDetailsButtonKey));
-    await tester.pumpAndSettle();
-    expect(find.byKey(kTaskScheduledDateButtonKey), findsOneWidget);
-    expect(find.byKey(kTaskScheduledTimeButtonKey), findsOneWidget);
-    expect(find.byKey(kTaskDeadlineButtonKey), findsOneWidget);
-  });
-
-  taskTestWidgets('editor closes when the active account changes', (
-    tester,
-  ) async {
-    final session = _MutableSession(kTasksTestAccountA);
-    addTearDown(session.close);
-    await _pumpTasks(tester, cubit: cubit, session: session);
-    await tester.tap(find.byKey(kTaskAddButtonKey));
-    await tester.pumpAndSettle();
-    expect(find.byKey(kTaskTitleFieldKey), findsOneWidget);
-
-    session.switchTo(kTasksTestAccountB);
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(kTaskTitleFieldKey), findsNothing);
-    expect(repository.tasks, isEmpty);
-  });
-
-  taskTestWidgets(
-    'detailed edit preserves identity and delete hides the tombstone',
-    (tester) async {
-      final original = _task(id: kTasksTestTaskId, title: 'Original');
-      repository.replace(<Task>[original]);
-      await _pumpTasks(tester, cubit: cubit);
-
-      await tester.tap(
-        find.byKey(ValueKey<String>('task-edit-${original.id}')),
-      );
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Edited title');
-      await tester.enterText(find.byKey(kTaskDescriptionFieldKey), 'Details');
-      await tester.enterText(find.byKey(kTaskDurationFieldKey), '45');
-      await tester.tap(find.byKey(kTaskSaveButtonKey));
-      await tester.pumpAndSettle();
-
-      expect(repository.tasks.single.id, original.id);
-      expect(repository.tasks.single.title, 'Edited title');
-      expect(repository.tasks.single.description, 'Details');
-      expect(repository.tasks.single.estimatedDurationMinutes, 45);
-
-      await tester.tap(
-        find.byKey(ValueKey<String>('task-delete-${original.id}')),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(ValueKey<String>('task-${original.id}')), findsNothing);
-      expect(repository.stored.single.isDeleted, isTrue);
-    },
-  );
-
-  taskTestWidgets('editing a Task with no duration keeps it unset', (
-    tester,
-  ) async {
-    final original = _task(
-      id: 'no-duration',
-      title: 'Optional duration',
-    ).copyWith(estimatedDurationMinutes: null);
-    repository.replace(<Task>[original]);
-    await _pumpTasks(tester, cubit: cubit);
-
-    await tester.tap(
-      find.byKey(const ValueKey<String>('task-edit-no-duration')),
+  /// Taps [finder] after bringing it into view: scrolls the open sheet when
+  /// there is one, the chip row otherwise.
+  Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+    final sheet = find.descendant(
+      of: find.byKey(kTaskSheetKey),
+      matching: find.byType(Scrollable),
     );
+    for (var i = 0; i < 8 && finder.hitTestable().evaluate().isEmpty; i++) {
+      final inSheet =
+          sheet.evaluate().isNotEmpty &&
+          find
+              .descendant(of: find.byKey(kTaskSheetKey), matching: finder)
+              .evaluate()
+              .isNotEmpty;
+      if (inSheet) {
+        // Scroll toward the target: down the sheet if it is below the middle
+        // of the scroll area, back up if it is above.
+        final above =
+            tester.getCenter(finder).dy < tester.getCenter(sheet.first).dy;
+        await tester.drag(sheet.first, Offset(0, above ? 200 : -200));
+      } else {
+        await tester.ensureVisible(finder);
+      }
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(finder);
     await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<TextField>(find.byKey(kTaskDurationFieldKey))
-          .controller
-          ?.text,
-      isEmpty,
-    );
-    await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Still optional');
-    await tester.tap(find.byKey(kTaskSaveButtonKey));
+  }
+
+  Future<void> openMenu(WidgetTester tester, String id) async {
+    await tester.tap(find.byKey(ValueKey<String>('task-menu-$id')));
     await tester.pumpAndSettle();
+  }
 
-    expect(repository.tasks.single.estimatedDurationMinutes, isNull);
-  });
-
-  taskTestWidgets(
-    'list and matrix reuse identity with filters and categories',
-    (tester) async {
-      final work = _task(id: 'work-id', title: 'Work');
-      final study = _task(
-        id: 'study-id',
-        title: 'Study',
-        category: TaskCategory.study,
-        quadrant: EisenhowerQuadrant.notUrgentImportant,
-      );
-      repository.replace(<Task>[work, study]);
-      await _pumpTasks(tester, cubit: cubit);
-
-      await tester.tap(find.byKey(kTasksAllFilterKey));
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey<String>('task-work-id')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey<String>('task-study-id')),
-        findsOneWidget,
-      );
-
-      await tester.tap(find.byKey(kTasksCategoryFilterKey));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey<String>('category-study')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey<String>('task-work-id')), findsNothing);
-      expect(
-        find.byKey(const ValueKey<String>('task-study-id')),
-        findsOneWidget,
-      );
-
-      await tester.tap(find.byKey(kTasksMatrixToggleKey));
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey<String>('matrix-task-study-id')),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(kTasksCategoryFilterKey));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('All Categories'));
-      await tester.pumpAndSettle();
-      expect((cubit.state as TasksReady).selectedCategory, isNull);
-      expect(
-        find.byKey(const ValueKey<String>('matrix-task-work-id')),
-        findsOneWidget,
-      );
-      expect(repository.tasks.map((task) => task.id).toSet(), {
-        'work-id',
-        'study-id',
-      });
-    },
-  );
-
-  taskTestWidgets(
-    'prototype tabs open Mind Maps and matrix moves a real task',
-    (tester) async {
-      final task = _task(id: 'move-id', title: 'Move me');
-      repository.replace(<Task>[task]);
-      var mindMapsOpened = false;
-      await _pumpTasks(
-        tester,
-        cubit: cubit,
-        onMindMaps: () => mindMapsOpened = true,
-      );
-
-      expect(find.byKey(kTasksListTabKey), findsOneWidget);
-      await tester.tap(find.byKey(kTasksMindMapsTabKey));
-      expect(mindMapsOpened, isTrue);
-      await tester.tap(find.byKey(kTasksMatrixToggleKey));
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey<String>('matrix-task-move-id')),
-        findsOneWidget,
-      );
-
-      await tester.tap(find.byKey(const ValueKey<String>('task-move-move-id')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Schedule').last);
-      await tester.pumpAndSettle();
-      expect(
-        repository.tasks.single.quadrant,
-        EisenhowerQuadrant.notUrgentImportant,
-      );
-    },
-  );
-
-  taskTestWidgets('narrow Arabic task layouts fit at 150% text', (
-    tester,
-  ) async {
-    repository.replace(<Task>[
-      _task(id: 'narrow', title: 'مهمة طويلة للتأكد من عرض النص على الهاتف'),
-    ]);
-    await _pumpTasks(
+  group('filters and the list', () {
+    taskTest('four filter chips and a category chip, no «Urgent»', (
       tester,
-      cubit: cubit,
-      size: const Size(320, 700),
-      locale: const Locale('ar'),
-      onMindMaps: () {},
-      textScaleFactor: 1.5,
-    );
-    expect(find.byKey(const ValueKey<String>('task-narrow')), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.byKey(kTasksMatrixToggleKey));
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey<String>('matrix-task-narrow')),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
+    ) async {
+      await harness.pump(tester);
 
-  taskTestWidgets('new task card stays usable on a narrow Arabic phone', (
-    tester,
-  ) async {
-    await _pumpTasks(
-      tester,
-      cubit: cubit,
-      size: const Size(320, 700),
-      locale: const Locale('ar'),
-      textScaleFactor: 1.5,
-    );
-    await tester.tap(find.byKey(kTaskAddButtonKey));
-    await tester.pumpAndSettle();
-    expect(find.byKey(kTaskInlineEditorKey), findsOneWidget);
-    expect(tester.takeException(), isNull);
+      expect(find.byKey(kTasksTodayFilterKey), findsOneWidget);
+      expect(find.byKey(kTasksOverdueFilterKey), findsOneWidget);
+      expect(find.byKey(kTasksAllFilterKey), findsOneWidget);
+      expect(find.byKey(kTasksCompletedFilterKey), findsOneWidget);
+      expect(find.byKey(kTasksCategoryFilterKey), findsOneWidget);
+      expect(find.text('Urgent'), findsNothing);
+      expect(find.text('History'), findsNothing);
+      // No app bar, title or view toggle of its own.
+      expect(find.byType(AppBar), findsNothing);
+      expect(find.text('Tasks'), findsNothing);
+    });
 
-    await tester.enterText(find.byKey(kTaskTitleFieldKey), 'مهمة جديدة');
-    await tester.scrollUntilVisible(
-      find.byKey(kTaskSaveButtonKey),
-      250,
-      scrollable: find
-          .ancestor(
-            of: find.byKey(kTaskInlineEditorKey),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    await tester.tap(find.byKey(kTaskSaveButtonKey));
-    await tester.pumpAndSettle();
-    expect(repository.tasks.single.title, 'مهمة جديدة');
-    expect(tester.takeException(), isNull);
-  });
-
-  taskTestWidgets(
-    'recoverable conflict remains visible beside local Task state',
-    (tester) async {
-      repository.replace(<Task>[
-        _task(id: 'conflicted', title: 'Active local'),
-      ]);
-      await _pumpTasks(tester, cubit: cubit);
-      expect(cubit.state, isA<TasksReady>());
-      cubit.reportSynchronization(
-        status: TasksSyncStatus.recoverableFailure,
-        conflicts: const <TaskConflictView>[
-          TaskConflictView(
-            conflictId: 'conflict-1',
-            taskId: 'conflicted',
-            activeTitle: 'Active local',
-            retainedTitle: 'Remote candidate',
+    taskTest(
+      'Today lists today open first, completed in a group, with the count',
+      (tester) async {
+        harness.repository.replace(<Task>[
+          testTask(
+            id: 'done',
+            title: 'Finished one',
+            completedAt: DateTime.utc(2026, 10, 8, 8),
           ),
-        ],
-      );
-      expect((cubit.state as TasksReady).conflicts, hasLength(1));
-      await tester.pumpAndSettle();
+          testTask(id: 'open-a', title: 'Open A'),
+          testTask(id: 'open-b', title: 'Open B'),
+          testTask(id: 'tomorrow', scheduledDate: DateTime(2026, 10, 9)),
+        ]);
+        await harness.pump(tester);
 
-      expect(find.byKey(kTasksConflictBannerKey), findsOneWidget);
-      expect(find.text('Active local'), findsWidgets);
-      expect(find.text('Remote candidate'), findsOneWidget);
-    },
-  );
+        expect(find.byKey(row('open-a')), findsOneWidget);
+        expect(find.byKey(row('open-b')), findsOneWidget);
+        expect(find.byKey(row('done')), findsOneWidget);
+        expect(find.byKey(row('tomorrow')), findsNothing);
+        expect(find.byKey(kTasksCompletedGroupKey), findsOneWidget);
+        expect(find.text('Completed today'), findsOneWidget);
+        expect(find.text('1 of 3 done'), findsOneWidget);
+        expect(find.text('Today · Thu 8 Oct'), findsOneWidget);
+        // Open tasks are above the group, the completed one below it.
+        final group = tester.getTopLeft(find.byKey(kTasksCompletedGroupKey)).dy;
+        expect(
+          tester.getTopLeft(find.byKey(row('open-b'))).dy,
+          lessThan(group),
+        );
+        expect(
+          tester.getTopLeft(find.byKey(row('done'))).dy,
+          greaterThan(group),
+        );
+      },
+    );
 
-  taskTestWidgets(
-    'explicit complete and reopen controls preserve an incomplete checklist',
-    (tester) async {
-      final incompleteStep = ChecklistItem(
-        id: 'step-1',
-        text: 'Still open',
-        completed: false,
-        order: 0,
-      );
-      final task = _task(
-        id: 'completion-control',
-        title: 'Use the explicit control',
-        checklistItems: <ChecklistItem>[incompleteStep],
-      );
-      repository.replace(<Task>[task]);
-      await _pumpTasks(tester, cubit: cubit);
-      await tester.tap(find.byKey(kTasksAllFilterKey));
-      await tester.pumpAndSettle();
+    taskTest(
+      'a calm line counts open tasks from earlier days and opens Overdue',
+      (tester) async {
+        harness.repository.replace(<Task>[
+          testTask(id: 'today'),
+          testTask(id: 'earlier-a', scheduledDate: DateTime(2026, 10, 5)),
+          testTask(id: 'earlier-b', scheduledDate: DateTime(2026, 10, 6)),
+        ]);
+        await harness.pump(tester);
 
-      await tester.tap(
-        find.byKey(const ValueKey<String>('task-complete-completion-control')),
-      );
-      await tester.pumpAndSettle();
+        expect(find.text('2 tasks from earlier days'), findsOneWidget);
+        expect(find.byKey(row('earlier-a')), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byKey(kTasksOverdueFilterKey),
+            matching: find.text('2'),
+          ),
+          findsOneWidget,
+        );
 
-      expect(repository.tasks.single.isCompleted, isTrue);
-      expect(repository.tasks.single.checklistItems, <ChecklistItem>[
-        incompleteStep,
+        await tester.tap(find.byKey(kTasksEarlierKey));
+        await tester.pumpAndSettle();
+
+        expect(harness.cubit.state, isA<TasksReady>());
+        expect(
+          (harness.cubit.state as TasksReady).filter,
+          TaskListFilter.overdue,
+        );
+        expect(find.byKey(row('earlier-a')), findsOneWidget);
+        expect(find.byKey(row('earlier-b')), findsOneWidget);
+        expect(find.byKey(row('today')), findsNothing);
+      },
+    );
+
+    taskTest('overdue rows say why, calmly', (tester) async {
+      final deadline = DateTime.utc(2026, 10, 8, 8);
+      harness.repository.replace(<Task>[
+        testTask(id: 'weekday', scheduledDate: DateTime(2026, 10, 5)),
+        testTask(id: 'dated', scheduledDate: DateTime(2026, 9, 24)),
+        testTask(id: 'deadline', targetDeadline: deadline),
       ]);
+      await harness.pump(tester);
+      await tapVisible(tester, find.byKey(kTasksOverdueFilterKey));
+
+      expect(find.text('From Monday'), findsOneWidget);
+      expect(find.text('From Thu 24 Sep'), findsOneWidget);
+      final time = DateFormat.Hm('en').format(deadline.toLocal());
+      expect(find.text('Deadline was $time'), findsOneWidget);
+    });
+
+    taskTest('Completed rows show when they were completed', (tester) async {
+      final at = DateTime.utc(2026, 10, 8, 8, 15);
+      harness.repository.replace(<Task>[
+        testTask(id: 'done', completedAt: at),
+        testTask(id: 'open'),
+      ]);
+      await harness.pump(tester);
+      await tapVisible(tester, find.byKey(kTasksCompletedFilterKey));
+
+      expect(find.byKey(row('open')), findsNothing);
+      final local = at.toLocal();
       expect(
-        find.byKey(const ValueKey<String>('task-reopen-completion-control')),
-        findsOneWidget,
+        tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(const ValueKey('task-completed-at-done')),
+                matching: find.byType(Text),
+              ),
+            )
+            .data,
+        'Completed ${DateFormat('EEE d MMM').format(local)}, '
+        '${DateFormat.Hm('en').format(local)}',
       );
-      expect(
-        find.byKey(
-          const ValueKey<String>('task-completed-at-completion-control'),
+    });
+
+    taskTest('the category chip filters, shows «Work ×» and clears', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'work', title: 'Work item'),
+        testTask(
+          id: 'study',
+          title: 'Study item',
+          category: TaskCategory.study,
         ),
-        findsOneWidget,
-      );
-      expect((cubit.state as TasksReady).earnedTaskXp, 20);
+      ]);
+      await harness.pump(tester);
 
-      await tester.tap(
-        find.byKey(const ValueKey<String>('task-reopen-completion-control')),
+      await tapVisible(tester, find.byKey(kTasksCategoryFilterKey));
+      await tester.tap(find.byKey(const ValueKey('category-study')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(row('work')), findsNothing);
+      expect(find.byKey(row('study')), findsOneWidget);
+      expect(find.text('Today · Study'), findsOneWidget);
+
+      await tapVisible(tester, find.byKey(kTasksCategoryFilterKey));
+      expect(find.byKey(row('work')), findsOneWidget);
+      expect((harness.cubit.state as TasksReady).selectedCategory, isNull);
+    });
+  });
+
+  group('states', () {
+    taskTest('no tasks: the first-use state with a «New Task» button', (
+      tester,
+    ) async {
+      await harness.pump(tester);
+
+      expect(find.text('No tasks yet'), findsOneWidget);
+      expect(find.byKey(kTasksEmptyCreateKey), findsOneWidget);
+      // The empty state shows the Achieve «empty» scene.
+      final scene = tester.widget<AppWorldScene>(find.byType(AppWorldScene));
+      expect(scene.moment, AppSceneMoment.empty);
+      expect(scene.motion, AppSceneMotion.none);
+
+      await tester.tap(find.byKey(kTasksEmptyCreateKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTaskSheetKey), findsOneWidget);
+    });
+
+    taskTest('all of today done: the warm card, completed still listed', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'done', completedAt: DateTime.utc(2026, 10, 8, 8)),
+      ]);
+      await harness.pump(tester);
+
+      expect(find.byKey(kTasksAllDoneKey), findsOneWidget);
+      expect(find.text('All of today’s tasks are done'), findsOneWidget);
+      expect(find.byKey(row('done')), findsOneWidget);
+      // Opened already done: the finished scene, with no celebration.
+      final scene = tester.widget<AppWorldScene>(find.byType(AppWorldScene));
+      expect(scene.moment, AppSceneMoment.done);
+      expect(scene.motion, AppSceneMotion.none);
+    });
+
+    taskTest('completing the last open task celebrates once the card shows', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'last', title: 'Last'),
+        testTask(id: 'before', completedAt: DateTime.utc(2026, 10, 8, 8)),
+      ]);
+      await harness.pump(tester);
+      expect(find.byKey(kTasksAllDoneKey), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('task-complete-last')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      // The row holds its place first, so the card is not there yet.
+      expect(find.byKey(kTasksAllDoneKey), findsNothing);
+
+      await tester.pump(AppMotion.completedRowHold);
+      await tester.pump();
+      expect(find.byKey(kTasksAllDoneKey), findsOneWidget);
+      final scene = tester.widget<AppWorldScene>(find.byType(AppWorldScene));
+      expect(scene.moment, AppSceneMoment.done);
+      expect(scene.motion, AppSceneMotion.celebration);
+      expect(scene.announcement, 'All of today’s tasks are done');
+      await tester.pumpAndSettle();
+    });
+
+    taskTest('with tasks still open nothing celebrates', (tester) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'one'),
+        testTask(id: 'two'),
+      ]);
+      await harness.pump(tester);
+      await tester.tap(find.byKey(const ValueKey('task-complete-one')));
+      await tester.pump();
+      await tester.pump(AppMotion.completedRowHold);
+      await tester.pump();
+      expect(find.byKey(kTasksAllDoneKey), findsNothing);
+      expect(find.byType(AppWorldScene), findsNothing);
+      await tester.pumpAndSettle();
+    });
+
+    taskTest('empty Overdue and Completed say so', (tester) async {
+      harness.repository.replace(<Task>[testTask(id: 'open')]);
+      await harness.pump(tester);
+
+      await tapVisible(tester, find.byKey(kTasksOverdueFilterKey));
+      expect(find.text('No overdue tasks'), findsOneWidget);
+      expect(find.text('All your open tasks are on time.'), findsOneWidget);
+
+      await tapVisible(tester, find.byKey(kTasksCompletedFilterKey));
+      expect(find.text('No completed tasks yet'), findsOneWidget);
+    });
+
+    taskTest('a category with no tasks offers to clear it', (tester) async {
+      harness.repository.replace(<Task>[testTask(id: 'work')]);
+      await harness.pump(tester);
+      await tapVisible(tester, find.byKey(kTasksCategoryFilterKey));
+      await tester.tap(find.byKey(const ValueKey('category-health')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No Health tasks today'), findsOneWidget);
+      await tester.tap(find.byKey(kTasksClearCategoryKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(row('work')), findsOneWidget);
+    });
+
+    taskTest('loading shows skeleton rows, then the list', (tester) async {
+      harness.repository
+        ..replace(<Task>[testTask(id: 'later')])
+        ..gate = Completer<void>();
+      await harness.pump(tester, settle: false);
+      expect(find.byKey(kTasksLoadingKey), findsOneWidget);
+      expect(find.byKey(kTaskQuickAddFieldKey), findsNothing);
+
+      harness.repository.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTasksLoadingKey), findsNothing);
+      expect(find.byKey(row('later')), findsOneWidget);
+    });
+
+    taskTest('sync failure shows a quiet banner without a button', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[testTask(id: 'open')]);
+      await harness.pump(tester);
+      harness.cubit.reportSynchronization(
+        status: TasksSyncStatus.recoverableFailure,
       );
       await tester.pumpAndSettle();
 
-      expect(repository.tasks.single.isCompleted, isFalse);
-      expect(repository.tasks.single.checklistItems, <ChecklistItem>[
-        incompleteStep,
-      ]);
+      expect(find.byKey(kTasksSyncFailedBannerKey), findsOneWidget);
+      expect(find.byKey(kTasksConflictBannerKey), findsNothing);
       expect(
-        find.byKey(const ValueKey<String>('task-complete-completion-control')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(
-          const ValueKey<String>('task-completed-at-completion-control'),
+        find.descendant(
+          of: find.byKey(kTasksSyncFailedBannerKey),
+          matching: find.byType(TextButton),
         ),
         findsNothing,
       );
-      expect((cubit.state as TasksReady).earnedTaskXp, 20);
-      expect(awardLedger.awards, hasLength(1));
-    },
-  );
+    });
 
-  taskTestWidgets('signed-out access renders guard and never reads Task data', (
-    tester,
-  ) async {
-    await _pumpTasks(tester, cubit: cubit, accountId: null);
-
-    expect(find.byKey(kTasksSignedOutGuardKey), findsOneWidget);
-    expect(repository.watchCount, 0);
-    expect(find.byKey(kTaskAddButtonKey), findsNothing);
-  });
-
-  taskTestWidgets('mobile and desktop layouts expose the same Task identity', (
-    tester,
-  ) async {
-    repository.replace(<Task>[_task(id: 'responsive', title: 'Responsive')]);
-
-    await _pumpTasks(tester, cubit: cubit, size: const Size(390, 844));
-    expect(find.byKey(kTasksMobileLayoutKey), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('task-responsive')),
-      findsOneWidget,
-    );
-
-    await _pumpTasks(tester, cubit: cubit, size: const Size(1280, 800));
-    expect(find.byKey(kTasksDesktopLayoutKey), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('task-responsive')),
-      findsOneWidget,
-    );
-  });
-
-  taskTestWidgets('Arabic Tasks content inherits RTL directionality', (
-    tester,
-  ) async {
-    repository.replace(<Task>[_task(id: 'rtl', title: 'مهمة')]);
-
-    await _pumpTasks(
-      tester,
-      cubit: cubit,
-      locale: const Locale('ar'),
-      size: const Size(390, 844),
-    );
-
-    expect(find.text('المهام'), findsOneWidget);
-    expect(
-      Directionality.of(tester.element(find.byKey(kTasksMobileLayoutKey))),
-      TextDirection.rtl,
-    );
-  });
-}
-
-Future<void> _pumpTasks(
-  WidgetTester tester, {
-  required TasksCubit cubit,
-  String? accountId = kTasksTestAccountA,
-  Size size = const Size(800, 700),
-  Locale locale = const Locale('en'),
-  CloudSessionPort? session,
-  OwnerEntryIntent? entryIntent,
-  VoidCallback? onMindMaps,
-  double textScaleFactor = 1,
-}) async {
-  tester.view.physicalSize = size;
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.resetPhysicalSize);
-  addTearDown(tester.view.resetDevicePixelRatio);
-
-  await tester.pumpWidget(
-    MaterialApp(
-      locale: locale,
-      builder: textScaleFactor == 1
-          ? null
-          : (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: TextScaler.linear(textScaleFactor)),
-              child: child!,
-            ),
-      supportedLocales: FoundationLocalizations.supportedLocales,
-      localizationsDelegates: FoundationLocalizations.localizationsDelegates,
-      home: TasksScreen(
-        cubit: cubit,
-        accountId: accountId,
-        stringsResolver: resolveTasksStrings,
-        session: session,
-        entryIntent: entryIntent,
-        onMindMaps: onMindMaps,
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
-
-Task _task({
-  required String id,
-  required String title,
-  TaskCategory category = TaskCategory.work,
-  EisenhowerQuadrant quadrant = EisenhowerQuadrant.urgentImportant,
-  List<ChecklistItem> checklistItems = const <ChecklistItem>[],
-  DateTime? completedAt,
-}) => Task.create(
-  id: id,
-  accountId: kTasksTestAccountA,
-  title: title,
-  scheduledDate: DateTime(2026, 10, 8),
-  category: category,
-  quadrant: quadrant,
-  checklistItems: checklistItems,
-  completedAt: completedAt,
-  createdAt: DateTime.utc(2026, 10, 8, 9),
-);
-
-final class _Session implements CloudSessionPort {
-  const _Session(this.accountId);
-
-  final String accountId;
-
-  @override
-  Future<AppResult<void>> initialize() async => AppResult<void>.success(null);
-
-  @override
-  Future<AppResult<CloudSyncContext>> obtainSyncContext() async =>
-      AppResult<CloudSyncContext>.success(
-        CloudSyncContext(accountId: accountId),
+    taskTest('syncing shows its note only after two seconds', (tester) async {
+      harness.repository.replace(<Task>[testTask(id: 'open')]);
+      await harness.pump(tester);
+      harness.cubit.reportSynchronization(
+        status: TasksSyncStatus.synchronizing,
       );
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(kTasksSyncingKey), findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.byKey(kTasksSyncingKey), findsOneWidget);
+      expect(find.text('Syncing…'), findsOneWidget);
 
-  @override
-  Stream<CloudSessionSnapshot> observeSession() =>
-      Stream<CloudSessionSnapshot>.value(
-        CloudSessionSnapshot(
-          status: CloudSessionStatus.signedIn,
-          accountId: accountId,
+      harness.cubit.reportSynchronization(status: TasksSyncStatus.ready);
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTasksSyncingKey), findsNothing);
+    });
+
+    taskTest('a conflict banner opens the shared differences page', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[testTask(id: 'conflicted')]);
+      await harness.pump(tester);
+      harness.repository.emitConflicts(const <TaskConflictRecord>[
+        TaskConflictRecord(
+          id: 'conflict-1',
+          taskId: 'conflicted',
+          activeTitle: 'Active local',
+          retainedTitle: 'Remote candidate',
+        ),
+      ]);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(kTasksConflictBannerKey), findsOneWidget);
+      await tester.tap(find.byKey(kTasksConflictViewKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(kTasksConflictsPageKey), findsOneWidget);
+      expect(find.text('Sync differences'), findsOneWidget);
+      expect(find.text('Active local'), findsOneWidget);
+      expect(find.text('Remote candidate'), findsOneWidget);
+
+      await tester.tap(find.byKey(kTasksConflictsBackKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTasksConflictsPageKey), findsNothing);
+      expect(find.byKey(kTasksConflictBannerKey), findsOneWidget);
+    });
+
+    taskTest('signed-out access renders the guard and never reads tasks', (
+      tester,
+    ) async {
+      await harness.pump(tester, accountId: null);
+
+      expect(find.byKey(kTasksSignedOutGuardKey), findsOneWidget);
+      expect(harness.repository.watchCount, 0);
+      expect(find.byKey(kTaskQuickAddFieldKey), findsNothing);
+    });
+  });
+
+  group('quick add', () {
+    taskTest('Enter saves the title with the defaults and keeps the focus', (
+      tester,
+    ) async {
+      await harness.pump(tester);
+
+      await tester.enterText(
+        find.byKey(kTaskQuickAddFieldKey),
+        '  Plan the week ',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      final saved = harness.repository.tasks.single;
+      expect(saved.title, 'Plan the week');
+      expect(saved.scheduledDate, harness.clock.localDate());
+      expect(saved.scheduledTime, isNull);
+      expect(saved.quadrant, EisenhowerQuadrant.notUrgentImportant);
+      expect(saved.category, TaskCategory.other);
+      expect(saved.estimatedDurationMinutes, 30);
+      expect(find.byKey(row(saved.id)), findsOneWidget);
+      final field = tester.widget<TextField>(find.byKey(kTaskQuickAddFieldKey));
+      expect(field.controller!.text, isEmpty);
+      expect(field.focusNode!.hasFocus, isTrue);
+    });
+
+    taskTest('the add button saves, an empty field does nothing', (
+      tester,
+    ) async {
+      await harness.pump(tester);
+
+      await tester.tap(find.byKey(kTaskQuickAddButtonKey));
+      await tester.pumpAndSettle();
+      expect(harness.repository.tasks, isEmpty);
+      expect(find.byKey(kTaskSheetKey), findsNothing);
+
+      await tester.enterText(
+        find.byKey(kTaskQuickAddFieldKey),
+        'Call the bank',
+      );
+      await tester.tap(find.byKey(kTaskQuickAddButtonKey));
+      await tester.pumpAndSettle();
+      expect(harness.repository.tasks.single.title, 'Call the bank');
+    });
+
+    taskTest('the details button opens the sheet with the typed title', (
+      tester,
+    ) async {
+      await harness.pump(tester);
+
+      await tester.enterText(find.byKey(kTaskQuickAddFieldKey), 'Big project');
+      await tester.tap(find.byKey(kTaskAddButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(kTaskSheetKey), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(kTaskTitleFieldKey))
+            .controller!
+            .text,
+        'Big project',
+      );
+      expect(harness.repository.tasks, isEmpty);
+    });
+
+    taskTest('the new-task entry intent opens the sheet once on today', (
+      tester,
+    ) async {
+      await harness.pump(tester, entryIntent: OwnerEntryIntent.newTask);
+
+      expect(find.byKey(kTaskSheetKey), findsOneWidget);
+      expect(find.text('Today, Thu 8 Oct'), findsOneWidget);
+      await tester.tap(find.byKey(kTaskCancelButtonKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTaskSheetKey), findsNothing);
+      expect(harness.repository.tasks, isEmpty);
+    });
+
+    taskTest('the overdue entry intent selects Overdue', (tester) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'earlier', scheduledDate: DateTime(2026, 10, 5)),
+      ]);
+      await harness.pump(tester, entryIntent: OwnerEntryIntent.taskOverdue);
+
+      expect(
+        (harness.cubit.state as TasksReady).filter,
+        TaskListFilter.overdue,
+      );
+      expect(find.byKey(row('earlier')), findsOneWidget);
+    });
+  });
+
+  group('the task row', () {
+    taskTest('shows the full title, two lines of description and the meta', (
+      tester,
+    ) async {
+      const longTitle =
+          'مهمة بعنوان طويل جدًا يحتاج إلى أكثر من سطر واحد حتى يظهر كاملًا '
+          'على شاشة الهاتف الضيقة من غير أي قص';
+      harness.repository.replace(<Task>[
+        testTask(
+          id: 'rich',
+          title: longTitle,
+          description: 'one two three four five six seven eight nine ten ' * 8,
+          scheduledTime: DateTime(2026, 10, 8, 9, 30),
+          durationMinutes: 45,
+          checklistItems: const <ChecklistItem>[
+            ChecklistItem(id: 's1', text: 'a', completed: true, order: 0),
+            ChecklistItem(id: 's2', text: 'b', completed: false, order: 1),
+          ],
+        ),
+      ]);
+      await harness.pump(tester);
+
+      final title = tester.widget<Text>(find.text(longTitle));
+      expect(title.maxLines, isNull);
+      expect(title.overflow, isNull);
+      expect(find.text('09:30'), findsOneWidget);
+      expect(find.text('45 min'), findsOneWidget);
+      expect(find.text('1/2'), findsOneWidget);
+      expect(find.text('Do First'), findsOneWidget);
+      expect(find.text('Work'), findsWidgets);
+      final description = tester.widget<Text>(
+        find.textContaining('one two three'),
+      );
+      expect(description.maxLines, 2);
+    });
+
+    taskTest('+20 XP shows only on open tasks that never earned points', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'fresh'),
+        testTask(id: 'rewarded'),
+        testTask(id: 'done', completedAt: DateTime.utc(2026, 10, 8, 8)),
+      ]);
+      harness.awardLedger.seed(
+        TaskCompletionAward(
+          accountId: kTasksTestAccountA,
+          source: kTaskDoneAwardSource,
+          sourceId: 'rewarded',
+          amount: kTaskCompletionXp,
+          awardedAt: DateTime.utc(2026, 10, 7),
         ),
       );
-}
+      await harness.pump(tester);
 
-final class _MutableSession implements CloudSessionPort {
-  _MutableSession(this.accountId);
-
-  String accountId;
-  final _changes = StreamController<CloudSessionSnapshot>.broadcast(sync: true);
-
-  void switchTo(String id) {
-    accountId = id;
-    _changes.add(
-      CloudSessionSnapshot(status: CloudSessionStatus.signedIn, accountId: id),
-    );
-  }
-
-  Future<void> close() => _changes.close();
-
-  @override
-  Future<AppResult<void>> initialize() async => AppResult<void>.success(null);
-
-  @override
-  Stream<CloudSessionSnapshot> observeSession() => _changes.stream;
-
-  @override
-  Future<AppResult<CloudSyncContext>> obtainSyncContext() async =>
-      AppResult<CloudSyncContext>.success(
-        CloudSyncContext(accountId: accountId),
-      );
-}
-
-final class _WidgetTaskRepository implements TaskRepository {
-  @override
-  Stream<List<TaskConflictRecord>> watchConflicts(String accountId) =>
-      Stream<List<TaskConflictRecord>>.value(const []);
-  @override
-  Future<AppResult<T>> runInTransaction<T>(
-    Future<AppResult<T>> Function() action,
-  ) => action();
-  final StreamController<List<Task>> _controller =
-      StreamController<List<Task>>.broadcast(sync: true);
-  final Map<String, Task> _stored = <String, Task>{};
-  int watchCount = 0;
-
-  List<Task> get stored => _stored.values.toList(growable: false);
-  List<Task> get tasks => stored.where((task) => !task.isDeleted).toList();
-
-  void replace(List<Task> tasks) {
-    _stored
-      ..clear()
-      ..addEntries(
-        tasks.map((task) => MapEntry('${task.accountId}/${task.id}', task)),
-      );
-  }
-
-  Future<void> close() => _controller.close();
-
-  @override
-  Future<AppResult<void>> applyInboundTask(Task task) async {
-    _stored['${task.accountId}/${task.id}'] = task;
-    _emit(task.accountId);
-    return AppResult<void>.success(null);
-  }
-
-  @override
-  Future<AppResult<void>> commitTask(TaskWriteRequest request) async {
-    final task = request.task;
-    _stored['${task.accountId}/${task.id}'] = task;
-    _emit(task.accountId);
-    return AppResult<void>.success(null);
-  }
-
-  void _emit(String accountId) {
-    _controller.add(
-      stored.where((task) => task.accountId == accountId).toList(),
-    );
-  }
-
-  @override
-  Future<AppResult<bool>> hasPendingChange({
-    required String accountId,
-    required String taskId,
-  }) async => AppResult<bool>.success(false);
-
-  @override
-  Future<AppResult<Task?>> readTask({
-    required String accountId,
-    required String taskId,
-  }) async => AppResult<Task?>.success(_stored['$accountId/$taskId']);
-
-  @override
-  Stream<List<Task>> watchTasks(String accountId) {
-    watchCount++;
-    return Stream<List<Task>>.multi((controller) {
-      controller.add(
-        stored.where((task) => task.accountId == accountId).toList(),
-      );
-      final subscription = _controller.stream.listen(controller.add);
-      controller.onCancel = subscription.cancel;
+      expect(find.byKey(const ValueKey('task-xp-fresh')), findsOneWidget);
+      expect(find.byKey(const ValueKey('task-xp-rewarded')), findsNothing);
+      expect(find.byKey(const ValueKey('task-xp-done')), findsNothing);
+      expect(find.text('+20 XP'), findsOneWidget);
     });
-  }
-}
 
-final class _WidgetCompletionUnitOfWork implements TaskCompletionUnitOfWork {
-  _WidgetCompletionUnitOfWork(this.repository, this.awardLedger);
+    taskTest('tapping the row opens the sheet to edit it', (tester) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'edit-me', title: 'Edit me'),
+      ]);
+      await harness.pump(tester);
 
-  final _WidgetTaskRepository repository;
-  final _WidgetAwardLedger awardLedger;
+      await tester.tap(find.byKey(row('edit-me')));
+      await tester.pumpAndSettle();
 
-  @override
-  Future<AppResult<void>> commit(TaskCompletionCommit request) async {
-    final award = request.firstAward;
-    if (award != null) {
-      final awardResult = await awardLedger.insertOnce(award);
-      if (awardResult.failureOrNull != null) {
-        return AppResult<void>.failure(awardResult.failureOrNull!);
-      }
-    }
-    return repository.commitTask(
-      TaskWriteRequest(
-        task: request.task,
-        operationId: request.operationId,
-        kind: ChangeKind.update,
-        queuedAt: request.queuedAt,
-      ),
-    );
-  }
-}
+      expect(find.byKey(kTaskSheetKey), findsOneWidget);
+      expect(find.text('Edit Task'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(kTaskTitleFieldKey))
+            .controller!
+            .text,
+        'Edit me',
+      );
+    });
 
-final class _WidgetAwardLedger implements AwardLedgerPort {
-  final Map<String, TaskCompletionAward> _stored =
-      <String, TaskCompletionAward>{};
-  final StreamController<List<TaskCompletionAward>> _controller =
-      StreamController<List<TaskCompletionAward>>.broadcast(sync: true);
+    taskTest('«Edit» in the menu opens the sheet too', (tester) async {
+      harness.repository.replace(<Task>[testTask(id: 'm')]);
+      await harness.pump(tester);
+      await openMenu(tester, 'm');
+      await tester.tap(find.byKey(const ValueKey('task-edit-m')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTaskSheetKey), findsOneWidget);
+    });
 
-  List<TaskCompletionAward> get awards =>
-      _stored.values.toList(growable: false);
+    taskTest('«Move priority» swaps the menu for the four, current marked', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[testTask(id: 'move')]);
+      await harness.pump(tester);
+      await openMenu(tester, 'move');
 
-  Future<void> close() => _controller.close();
+      await tester.tap(find.byKey(const ValueKey('task-move-move')));
+      await tester.pumpAndSettle();
+      expect(find.text('Urgent & Important'), findsWidgets);
+      expect(find.text('Not Urgent & Not Important'), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsNothing);
 
-  void _emit(String accountId) {
-    _controller.add(
-      awards
-          .where((award) => award.accountId == accountId)
-          .toList(growable: false),
-    );
-  }
+      await tester.tap(
+        find.byKey(const ValueKey('task-priority-notUrgentImportant-move')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        harness.repository.task('move').quadrant,
+        EisenhowerQuadrant.notUrgentImportant,
+      );
+      expect(find.text('Not Urgent & Not Important'), findsNothing);
+    });
 
-  @override
-  Future<AppResult<AwardInsertOutcome>> insertOnce(
-    TaskCompletionAward award,
-  ) async {
-    final previous = _stored.putIfAbsent(award.uniqueKey, () => award);
-    _emit(award.accountId);
-    return AppResult<AwardInsertOutcome>.success(
-      identical(previous, award)
-          ? AwardInsertOutcome.inserted
-          : AwardInsertOutcome.alreadyExists,
-    );
-  }
+    taskTest('delete asks in place first: cancel keeps, confirm removes', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'doomed', title: 'Doomed task'),
+        testTask(id: 'safe'),
+      ]);
+      await harness.pump(tester);
+      await openMenu(tester, 'doomed');
+      await tester.tap(find.byKey(const ValueKey('task-delete-doomed')));
+      await tester.pumpAndSettle();
 
-  @override
-  Future<AppResult<void>> applyRemoteAward(TaskCompletionAward award) async {
-    _stored[award.uniqueKey] = award;
-    _emit(award.accountId);
-    return AppResult<void>.success(null);
-  }
+      expect(find.text('Delete this task?'), findsOneWidget);
+      expect(harness.repository.tasks, hasLength(2));
+      expect(find.byKey(row('doomed')), findsNothing);
+      expect(find.byKey(row('safe')), findsOneWidget);
 
-  @override
-  Future<AppResult<TaskCompletionAward?>> readAward({
-    required String accountId,
-    required String source,
-    required String sourceId,
-  }) async => AppResult<TaskCompletionAward?>.success(
-    _stored['$accountId/$source/$sourceId'],
-  );
+      await tester.tap(find.byKey(const ValueKey('task-delete-cancel-doomed')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(row('doomed')), findsOneWidget);
+      expect(harness.repository.tasks, hasLength(2));
 
-  @override
-  Stream<List<TaskCompletionAward>> watchAwards(String accountId) =>
-      Stream<List<TaskCompletionAward>>.multi((controller) {
-        controller.add(
-          awards
-              .where((award) => award.accountId == accountId)
-              .toList(growable: false),
+      await openMenu(tester, 'doomed');
+      await tester.tap(find.byKey(const ValueKey('task-delete-doomed')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('task-delete-confirm-doomed')),
+      );
+      await tester.pumpAndSettle();
+      expect(harness.repository.tasks.single.id, 'safe');
+      expect(harness.repository.task('doomed').isDeleted, isTrue);
+    });
+
+    taskTest('Esc cancels the delete confirmation', (tester) async {
+      harness.repository.replace(<Task>[testTask(id: 'esc')]);
+      await harness.pump(tester);
+      await openMenu(tester, 'esc');
+      await tester.tap(find.byKey(const ValueKey('task-delete-esc')));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this task?'), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this task?'), findsNothing);
+      expect(find.byKey(row('esc')), findsOneWidget);
+    });
+  });
+
+  group('completing', () {
+    taskTest('the first completion thanks you with +20 XP and an undo', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[testTask(id: 'first', title: 'First')]);
+      await harness.pump(tester);
+
+      await tester.tap(find.byKey(const ValueKey('task-complete-first')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(harness.repository.task('first').isCompleted, isTrue);
+      expect(harness.awardLedger.awards, hasLength(1));
+      expect(find.text('Well done! +20 XP'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
+      // The row stays among the open ones, filled, for a moment.
+      expect(find.byKey(kTasksCompletedGroupKey), findsNothing);
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(find.byKey(kTasksCompletedGroupKey), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+
+    taskTest('undo reopens the task and the points stay', (tester) async {
+      harness.repository.replace(<Task>[testTask(id: 'undo')]);
+      await harness.pump(tester);
+
+      await tester.tap(find.byKey(const ValueKey('task-complete-undo')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byKey(kTaskUndoKey));
+      await tester.pumpAndSettle();
+
+      expect(harness.repository.task('undo').isCompleted, isFalse);
+      expect(harness.awardLedger.awards, hasLength(1));
+      expect(find.byKey(kTasksCompletedGroupKey), findsNothing);
+      // It earned its points, so the badge is gone for good.
+      expect(find.byKey(const ValueKey('task-xp-undo')), findsNothing);
+    });
+
+    taskTest('a task that earned points completes with a plain toast', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[testTask(id: 'again')]);
+      harness.awardLedger.seed(
+        TaskCompletionAward(
+          accountId: kTasksTestAccountA,
+          source: kTaskDoneAwardSource,
+          sourceId: 'again',
+          amount: kTaskCompletionXp,
+          awardedAt: DateTime.utc(2026, 10, 7),
+        ),
+      );
+      await harness.pump(tester);
+
+      await tester.tap(find.byKey(const ValueKey('task-complete-again')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Task completed'), findsOneWidget);
+      expect(find.text('Well done! +20 XP'), findsNothing);
+      expect(find.text('Undo'), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+
+    taskTest('tapping a completed circle reopens at once, with no toast', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'back', completedAt: DateTime.utc(2026, 10, 8, 8)),
+      ]);
+      await harness.pump(tester);
+
+      await tester.tap(find.byKey(const ValueKey('task-reopen-back')));
+      await tester.pumpAndSettle();
+
+      expect(harness.repository.task('back').isCompleted, isFalse);
+      expect(find.text('Task completed'), findsNothing);
+      expect(find.text('Undo'), findsNothing);
+    });
+
+    taskTest('checking every step never completes the task', (tester) async {
+      harness.repository.replace(<Task>[
+        testTask(
+          id: 'steps',
+          checklistItems: const <ChecklistItem>[
+            ChecklistItem(id: 's1', text: 'one', completed: true, order: 0),
+          ],
+        ),
+      ]);
+      await harness.pump(tester);
+      expect(harness.repository.task('steps').isCompleted, isFalse);
+      expect(find.byKey(const ValueKey('task-complete-steps')), findsOneWidget);
+    });
+
+    taskTest('a failed save shows a calm toast and the row is unchanged', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[testTask(id: 'fails')]);
+      await harness.pump(tester);
+      harness.unitOfWork.failure = testFailure();
+
+      await tester.tap(find.byKey(const ValueKey('task-complete-fails')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Could not save. Try again.'), findsOneWidget);
+      expect(harness.repository.task('fails').isCompleted, isFalse);
+      expect(find.byKey(const ValueKey('task-complete-fails')), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+
+    taskTest('a stale day refreshes the list and says so', (tester) async {
+      harness.repository.replace(<Task>[testTask(id: 'stale')]);
+      await harness.pump(tester);
+      harness.unitOfWork.failure = testFailure('tasks.validation.stale_day');
+
+      await tester.tap(find.byKey(const ValueKey('task-complete-stale')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(
+        find.text(
+          'A new day started and the list refreshed, so the completion was '
+          'not saved. Try again.',
+        ),
+        findsOneWidget,
+      );
+      expect(harness.repository.task('stale').isCompleted, isFalse);
+      await tester.pumpAndSettle();
+    });
+
+    taskTest('Space completes the focused row and Enter opens it', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[testTask(id: 'kb')]);
+      await harness.pump(tester, size: _desktop);
+      final inkWell = tester.element(find.byKey(row('kb')));
+      Focus.of(inkWell).requestFocus();
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(harness.repository.task('kb').isCompleted, isTrue);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+
+      Focus.of(tester.element(find.byKey(row('kb')))).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTasksSidePanelKey), findsOneWidget);
+    });
+  });
+
+  group('swipe', () {
+    taskTest('toward the reading start completes, past the threshold only', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[testTask(id: 'swipe')]);
+      await harness.pump(tester);
+
+      await tester.drag(find.byKey(row('swipe')), const Offset(-60, 0));
+      await tester.pumpAndSettle();
+      expect(harness.repository.task('swipe').isCompleted, isFalse);
+
+      await tester.drag(find.byKey(row('swipe')), const Offset(-160, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(harness.repository.task('swipe').isCompleted, isTrue);
+      await tester.pumpAndSettle();
+    });
+
+    taskTest('toward the end asks to delete and never deletes', (tester) async {
+      harness.repository.replace(<Task>[testTask(id: 'swipe-del')]);
+      await harness.pump(tester);
+
+      await tester.drag(find.byKey(row('swipe-del')), const Offset(160, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Delete this task?'), findsOneWidget);
+      expect(harness.repository.tasks, hasLength(1));
+      expect(harness.repository.task('swipe-del').isDeleted, isFalse);
+    });
+
+    taskTest('in Arabic the directions mirror', (tester) async {
+      harness.repository.replace(<Task>[testTask(id: 'rtl-swipe')]);
+      await harness.pump(tester, locale: const Locale('ar'));
+
+      await tester.drag(find.byKey(row('rtl-swipe')), const Offset(160, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(harness.repository.task('rtl-swipe').isCompleted, isTrue);
+      await tester.pumpAndSettle();
+    });
+
+    taskTest('is off outside the phone layout', (tester) async {
+      harness.repository.replace(<Task>[testTask(id: 'wide')]);
+      await harness.pump(tester, size: _tablet);
+
+      await tester.drag(find.byKey(row('wide')), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      expect(harness.repository.task('wide').isCompleted, isFalse);
+      expect(find.text('Delete this task?'), findsNothing);
+    });
+  });
+
+  group('the task sheet', () {
+    taskTest('creates a task with steps, saved together', (tester) async {
+      await harness.pump(tester);
+      await tester.tap(find.byKey(kTaskAddButtonKey));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Launch plan');
+      await tapVisible(tester, find.byKey(kTaskMoreDetailsButtonKey));
+      await tapVisible(tester, find.byKey(kTaskChecklistAddButtonKey));
+      await tester.enterText(
+        find.byKey(const ValueKey('task-checklist-text-new-0')),
+        'Draft',
+      );
+      await tapVisible(tester, find.byKey(kTaskChecklistAddButtonKey));
+      await tester.enterText(
+        find.byKey(const ValueKey('task-checklist-text-new-1')),
+        'Review',
+      );
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('task-checklist-toggle-new-1')),
+      );
+      await tester.pumpAndSettle();
+      // Nothing is written before «Save».
+      expect(harness.repository.tasks, isEmpty);
+
+      await tester.tap(find.byKey(kTaskSaveButtonKey));
+      await tester.pumpAndSettle();
+
+      final saved = harness.repository.tasks.single;
+      expect(saved.title, 'Launch plan');
+      expect(saved.quadrant, EisenhowerQuadrant.notUrgentImportant);
+      expect(saved.category, TaskCategory.other);
+      expect(saved.estimatedDurationMinutes, 30);
+      expect(saved.checklistItems.map((step) => step.text), <String>[
+        'Draft',
+        'Review',
+      ]);
+      expect(saved.checklistItems.map((step) => step.completed), <bool>[
+        false,
+        true,
+      ]);
+      expect(saved.isCompleted, isFalse);
+      expect(find.byKey(kTaskSheetKey), findsNothing);
+    });
+
+    taskTest('edit saves the field and step differences together', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        testTask(
+          id: 'diff',
+          title: 'Before',
+          checklistItems: const <ChecklistItem>[
+            ChecklistItem(id: 'keep', text: 'Keep', completed: false, order: 0),
+            ChecklistItem(id: 'edit', text: 'Edit', completed: false, order: 1),
+            ChecklistItem(id: 'drop', text: 'Drop', completed: false, order: 2),
+          ],
+        ),
+      ]);
+      await harness.pump(tester);
+      await tester.tap(find.byKey(row('diff')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'After');
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('task-checklist-toggle-keep')),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('task-checklist-text-edit')),
+        'Edited',
+      );
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('task-checklist-remove-drop')),
+      );
+      await tapVisible(tester, find.byKey(kTaskChecklistAddButtonKey));
+      await tester.enterText(
+        find.byKey(const ValueKey('task-checklist-text-new-0')),
+        'Added',
+      );
+      await tapVisible(
+        tester,
+        find.byKey(
+          const ValueKey<String>('task-priority-option-urgentNotImportant'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(harness.repository.task('diff').title, 'Before');
+
+      await tester.tap(find.byKey(kTaskSaveButtonKey));
+      await tester.pumpAndSettle();
+
+      final saved = harness.repository.task('diff');
+      expect(saved.title, 'After');
+      expect(saved.quadrant, EisenhowerQuadrant.urgentNotImportant);
+      expect(saved.checklistItems.map((step) => step.id), contains('keep'));
+      expect(
+        saved.checklistItems.map((step) => step.id),
+        isNot(contains('drop')),
+      );
+      expect(
+        saved.checklistItems.firstWhere((step) => step.id == 'keep').completed,
+        isTrue,
+      );
+      expect(
+        saved.checklistItems.firstWhere((step) => step.id == 'edit').text,
+        'Edited',
+      );
+      expect(saved.checklistItems.map((step) => step.text), contains('Added'));
+      expect(saved.isCompleted, isFalse);
+    });
+
+    taskTest('cancel throws every change away, steps included', (tester) async {
+      harness.repository.replace(<Task>[
+        testTask(
+          id: 'keep-it',
+          title: 'Original',
+          checklistItems: const <ChecklistItem>[
+            ChecklistItem(id: 's', text: 'Step', completed: false, order: 0),
+          ],
+        ),
+      ]);
+      await harness.pump(tester);
+      final before = harness.repository.task('keep-it');
+      await tester.tap(find.byKey(row('keep-it')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Changed');
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('task-checklist-toggle-s')),
+      );
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('task-checklist-remove-s')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kTaskCancelButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(kTaskSheetKey), findsNothing);
+      expect(harness.repository.task('keep-it'), before);
+      expect(harness.repository.writes, isEmpty);
+    });
+
+    taskTest('closing with changes asks once; «Keep editing» and «Discard»', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[testTask(id: 'ask', title: 'Ask')]);
+      await harness.pump(tester);
+      await tester.tap(find.byKey(row('ask')));
+      await tester.pumpAndSettle();
+
+      // Nothing changed: closing is immediate.
+      await tester.tap(find.byKey(kTaskSheetCloseKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTaskSheetKey), findsNothing);
+
+      await tester.tap(find.byKey(row('ask')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Edited');
+      await tester.tap(find.byKey(kTaskSheetCloseKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Discard changes?'), findsOneWidget);
+      expect(find.byKey(kTaskSaveButtonKey), findsNothing);
+
+      await tester.tap(find.byKey(kTaskKeepEditingKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTaskSheetKey), findsOneWidget);
+      expect(find.byKey(kTaskSaveButtonKey), findsOneWidget);
+
+      await tester.tap(find.byKey(kTaskSheetCloseKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kTaskDiscardConfirmKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTaskSheetKey), findsNothing);
+      expect(harness.repository.task('ask').title, 'Ask');
+    });
+
+    taskTest('pulling the phone sheet down closes it, asking when changed', (
+      tester,
+    ) async {
+      await harness.pump(tester);
+      await tester.tap(find.byKey(kTaskAddButtonKey));
+      await tester.pumpAndSettle();
+
+      final top =
+          tester.getRect(find.byKey(kTaskSheetKey)).topCenter +
+          const Offset(0, 12);
+      await tester.dragFrom(top, const Offset(0, 220));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTaskSheetKey), findsNothing);
+
+      await tester.tap(find.byKey(kTaskAddButtonKey));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Typed');
+      final again =
+          tester.getRect(find.byKey(kTaskSheetKey)).topCenter +
+          const Offset(0, 12);
+      await tester.dragFrom(again, const Offset(0, 220));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTaskSheetKey), findsOneWidget);
+      expect(find.text('Discard changes?'), findsOneWidget);
+    });
+
+    taskTest('Esc asks the same way when something changed', (tester) async {
+      await harness.pump(tester);
+      await tester.tap(find.byKey(kTaskAddButtonKey));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Typed');
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Discard changes?'), findsOneWidget);
+    });
+
+    taskTest('validation shows under the fields and focuses the first', (
+      tester,
+    ) async {
+      await harness.pump(tester);
+      await tester.tap(find.byKey(kTaskAddButtonKey));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.byKey(kTaskMoreDetailsButtonKey));
+      await tester.enterText(find.byKey(kTaskDurationFieldKey), '0');
+      await tapVisible(tester, find.byKey(kTaskChecklistAddButtonKey));
+
+      await tester.tap(find.byKey(kTaskSaveButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Title is required'), findsOneWidget);
+      expect(find.text('Duration must be positive'), findsOneWidget);
+      expect(find.text('Step text is required'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(kTaskTitleFieldKey))
+            .focusNode!
+            .hasFocus,
+        isTrue,
+      );
+      expect(harness.repository.tasks, isEmpty);
+    });
+
+    taskTest('details open by themselves when they hold content', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'with-desc', description: 'Some notes'),
+        testTask(id: 'plain'),
+      ]);
+      await harness.pump(tester);
+
+      await tester.tap(find.byKey(row('plain')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTaskDescriptionFieldKey), findsNothing);
+      await tester.tap(find.byKey(kTaskSheetCloseKey));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(row('with-desc')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTaskDescriptionFieldKey), findsOneWidget);
+    });
+
+    taskTest('a failure after the task was created switches to editing it', (
+      tester,
+    ) async {
+      await harness.pump(tester);
+      await tester.tap(find.byKey(kTaskAddButtonKey));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Half saved');
+      await tapVisible(tester, find.byKey(kTaskMoreDetailsButtonKey));
+      await tapVisible(tester, find.byKey(kTaskChecklistAddButtonKey));
+      await tester.enterText(
+        find.byKey(const ValueKey('task-checklist-text-new-0')),
+        'Step one',
+      );
+      // The task is created, then adding its step fails.
+      harness.repository.failWhen = (request) =>
+          request.task.checklistItems.isNotEmpty;
+
+      await tester.tap(find.byKey(kTaskSaveButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(kTaskSheetFailureKey), findsOneWidget);
+      expect(find.text('Could not save. Try again.'), findsOneWidget);
+      expect(find.byKey(kTaskSheetKey), findsOneWidget);
+      expect(find.text('Edit Task'), findsOneWidget);
+      expect(harness.repository.tasks, hasLength(1));
+
+      harness.repository.failWhen = null;
+      await tester.tap(find.byKey(kTaskSaveButtonKey));
+      await tester.pumpAndSettle();
+
+      // The retry saved the step on the same task: no duplicate.
+      final saved = harness.repository.tasks.single;
+      expect(saved.title, 'Half saved');
+      expect(saved.checklistItems.map((step) => step.text), <String>[
+        'Step one',
+      ]);
+      expect(find.byKey(kTaskSheetKey), findsNothing);
+    });
+
+    taskTest('an open task completes from the sheet, a done one reopens', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[testTask(id: 'from-sheet')]);
+      await harness.pump(tester);
+      await tester.tap(find.byKey(row('from-sheet')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(kTaskSheetCompleteKey));
+      await tester.pumpAndSettle();
+      expect(harness.repository.task('from-sheet').isCompleted, isTrue);
+      expect(find.byKey(kTaskSheetReopenKey), findsOneWidget);
+      expect(
+        find.text(
+          'Your completion points stay, and are not given again if you complete it again.',
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(kTaskSheetReopenKey));
+      await tester.pumpAndSettle();
+      expect(harness.repository.task('from-sheet').isCompleted, isFalse);
+      expect(find.byKey(kTaskSheetCompleteKey), findsOneWidget);
+    });
+
+    taskTest('delete asks in place and closes the sheet', (tester) async {
+      harness.repository.replace(<Task>[testTask(id: 'gone')]);
+      await harness.pump(tester);
+      await tester.tap(find.byKey(row('gone')));
+      await tester.pumpAndSettle();
+
+      await tapVisible(tester, find.byKey(kTaskSheetDeleteKey));
+      expect(find.text('Delete this task?'), findsOneWidget);
+      await tapVisible(tester, find.byKey(kTaskSheetDeleteCancelKey));
+      expect(harness.repository.task('gone').isDeleted, isFalse);
+
+      await tapVisible(tester, find.byKey(kTaskSheetDeleteKey));
+      await tapVisible(tester, find.byKey(kTaskSheetDeleteConfirmKey));
+      expect(harness.repository.task('gone').isDeleted, isTrue);
+      expect(find.byKey(kTaskSheetKey), findsNothing);
+    });
+
+    taskTest('a change from another device is noted, never applied', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[testTask(id: 'remote', title: 'Mine')]);
+      await harness.pump(tester);
+      await tester.tap(find.byKey(row('remote')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'My edit');
+
+      final current = harness.repository.task('remote');
+      await harness.repository.applyInboundTask(
+        current.copyWith(
+          title: 'Theirs',
+          updatedAt: current.updatedAt.add(const Duration(seconds: 5)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(kTaskChangedElsewhereKey), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(kTaskTitleFieldKey))
+            .controller!
+            .text,
+        'My edit',
+      );
+    });
+
+    taskTest('closes by itself when the account changes', (tester) async {
+      final session = MutableSession(kTasksTestAccountA);
+      addTearDown(session.close);
+      await harness.pump(tester, sessionOverride: session);
+      await tester.tap(find.byKey(kTaskAddButtonKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTaskSheetKey), findsOneWidget);
+
+      session.switchTo(kTasksTestAccountB);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(kTaskSheetKey), findsNothing);
+      expect(harness.repository.tasks, isEmpty);
+    });
+
+    taskTest('a phone shows a bottom sheet, a tablet a dialog', (tester) async {
+      await harness.pump(tester);
+      await tester.tap(find.byKey(kTaskAddButtonKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      final sheetHeight = tester.getSize(find.byKey(kTaskSheetKey)).height;
+      expect(sheetHeight, closeTo(844 * 0.92, 60));
+      await tester.tap(find.byKey(kTaskCancelButtonKey));
+      await tester.pumpAndSettle();
+
+      await harness.pump(tester, size: _tablet);
+      await tester.tap(find.byKey(kTaskAddButtonKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(
+        tester.getSize(find.byKey(kTaskSheetKey)).width,
+        lessThanOrEqualTo(560),
+      );
+    });
+
+    taskTest('a desktop shows a 440 px side panel beside a usable list', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'one', title: 'One'),
+        testTask(id: 'two', title: 'Two'),
+      ]);
+      await harness.pump(tester, size: _desktop);
+
+      await tester.tap(find.byKey(row('one')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(kTasksSidePanelKey), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(tester.getSize(find.byKey(kTasksSidePanelKey)).width, 440);
+      // The list is still there and usable.
+      expect(find.byKey(row('two')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('task-complete-two')));
+      await tester.pumpAndSettle();
+      expect(harness.repository.task('two').isCompleted, isTrue);
+
+      await tester.tap(find.byKey(kTaskCancelButtonKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTasksSidePanelKey), findsNothing);
+    });
+
+    taskTest('Esc closes the panel and returns focus to the row', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[testTask(id: 'focus')]);
+      await harness.pump(tester, size: _desktop);
+
+      await tester.tap(find.byKey(row('focus')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTasksSidePanelKey), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(kTasksSidePanelKey), findsNothing);
+      expect(
+        Focus.of(tester.element(find.byKey(row('focus')))).hasFocus,
+        isTrue,
+      );
+    });
+  });
+
+  group('layout and appearance', () {
+    for (final locale in const <Locale>[Locale('en'), Locale('ar')]) {
+      taskTest('${locale.languageCode}: list and '
+          'sheet lay out with the right direction', (tester) async {
+        harness.repository.replace(<Task>[
+          testTask(
+            id: 'one',
+            title: locale.languageCode == 'ar' ? 'مهمة' : 'Task',
+            description: 'Notes',
+            checklistItems: const <ChecklistItem>[
+              ChecklistItem(id: 's', text: 'x', completed: false, order: 0),
+            ],
+          ),
+          testTask(id: 'late', scheduledDate: DateTime(2026, 10, 2)),
+        ]);
+        await harness.pump(tester, locale: locale);
+
+        final layout = find.byKey(kTasksMobileLayoutKey);
+        expect(layout, findsOneWidget);
+        expect(
+          Directionality.of(tester.element(layout)),
+          locale.languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
         );
-        final subscription = _controller.stream.listen(controller.add);
-        controller.onCancel = subscription.cancel;
+        await tester.tap(find.byKey(row('one')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(kTaskSheetKey), findsOneWidget);
+        expect(tester.takeException(), isNull);
       });
+    }
+
+    taskTest('320 px at 200% text: list and sheet do not overflow', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        testTask(
+          id: 'long',
+          title:
+              'مهمة طويلة للتأكد من عرض النص كاملًا على شاشة الهاتف الضيقة '
+              'عندما يكبر الخط إلى الضعف',
+          description: 'وصف طويل نسبيًا يظهر في سطرين على الأكثر داخل الصف',
+          scheduledTime: DateTime(2026, 10, 8, 9),
+          targetDeadline: DateTime.utc(2026, 10, 8, 23),
+          durationMinutes: 45,
+          checklistItems: const <ChecklistItem>[
+            ChecklistItem(id: 's', text: 'خطوة', completed: false, order: 0),
+          ],
+        ),
+      ]);
+      await harness.pump(
+        tester,
+        size: const Size(320, 700),
+        locale: const Locale('ar'),
+        textScale: 2,
+      );
+      expect(tester.takeException(), isNull);
+
+      // The tall row's centre may be off screen: tap near its top.
+      await tester.tapAt(
+        tester.getTopLeft(find.byKey(row('long'))) + const Offset(100, 30),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTaskSheetKey), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tapVisible(tester, find.byKey(kTaskMoreDetailsButtonKey));
+      expect(tester.takeException(), isNull);
+    });
+
+    taskTest('the quick add field keeps its place while the list scrolls', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        for (var i = 0; i < 30; i++) testTask(id: 'bulk-$i', title: 'Bulk $i'),
+      ]);
+      await harness.pump(tester, size: const Size(390, 600));
+      final before = tester.getTopLeft(find.byKey(kTaskQuickAddFieldKey));
+
+      await tester.drag(find.byType(ListView).first, const Offset(0, -800));
+      await tester.pumpAndSettle();
+
+      expect(tester.getTopLeft(find.byKey(kTaskQuickAddFieldKey)), before);
+    });
+  });
+
+  taskTest('a completed circle is a 48 px target and the menu too', (
+    tester,
+  ) async {
+    harness.repository.replace(<Task>[testTask(id: 'targets')]);
+    await harness.pump(tester);
+
+    final circle = tester.getSize(
+      find.byKey(const ValueKey('task-complete-targets')),
+    );
+    final menu = tester.getSize(
+      find.byKey(const ValueKey('task-menu-targets')),
+    );
+    expect(circle.width, greaterThanOrEqualTo(48));
+    expect(circle.height, greaterThanOrEqualTo(48));
+    expect(menu.width, greaterThanOrEqualTo(48));
+    expect(menu.height, greaterThanOrEqualTo(48));
+  });
 }

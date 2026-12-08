@@ -69,17 +69,9 @@ final class _AppTodayStrings implements TodayStrings {
   @override
   String get language => _l10n.todayLanguage;
   @override
-  String get appearance => _l10n.todayAppearance;
-  @override
   String get english => _l10n.todayEnglish;
   @override
   String get arabic => _l10n.todayArabic;
-  @override
-  String get system => _l10n.todaySystem;
-  @override
-  String get light => _l10n.todayLight;
-  @override
-  String get dark => _l10n.todayDark;
   @override
   String get newTask => _l10n.todayNewTask;
   @override

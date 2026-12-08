@@ -186,33 +186,44 @@ void main() {
       ]);
     });
 
-    test('Today, Urgent and matrix contain open canonical identities only', () {
-      final todayTask = projectionTask(id: 'today', date: today);
-      final urgentFuture = projectionTask(
-        id: 'urgent-future',
-        date: tomorrow,
-        quadrant: EisenhowerQuadrant.urgentNotImportant,
-      );
-      final nonUrgent = projectionTask(
-        id: 'non-urgent',
-        date: today,
-        quadrant: EisenhowerQuadrant.notUrgentImportant,
-      );
-      final completed = projectionTask(
-        id: 'completed',
-        date: today,
-        completedAt: createdAt,
-      );
-      final source = <Task>[todayTask, urgentFuture, nonUrgent, completed];
+    test(
+      'Scheduled-on, earlier-days and matrix project canonical identities',
+      () {
+        final todayTask = projectionTask(id: 'today', date: today);
+        final urgentFuture = projectionTask(
+          id: 'urgent-future',
+          date: tomorrow,
+          quadrant: EisenhowerQuadrant.urgentNotImportant,
+        );
+        final nonUrgent = projectionTask(
+          id: 'non-urgent',
+          date: today,
+          quadrant: EisenhowerQuadrant.notUrgentImportant,
+        );
+        final completed = projectionTask(
+          id: 'completed',
+          date: today,
+          completedAt: createdAt,
+        );
+        final source = <Task>[todayTask, urgentFuture, nonUrgent, completed];
 
-      expect(TaskRules.today(source, today), <Task>[todayTask, nonUrgent]);
-      expect(TaskRules.urgent(source), <Task>[todayTask, urgentFuture]);
-      final matrix = TaskRules.matrix(source);
-      final matrixTasks = matrix.values.expand((tasks) => tasks).toList();
-      expect(matrixTasks.toSet(), <Task>{todayTask, urgentFuture, nonUrgent});
-      expect(matrixTasks, everyElement(isIn(source)));
-      expect(matrixTasks.map((task) => task.id).toSet(), hasLength(3));
-    });
+        expect(TaskRules.scheduledOn(source, today), <Task>[
+          todayTask,
+          nonUrgent,
+          completed,
+        ]);
+        expect(TaskRules.openBefore(source, tomorrow), <Task>[
+          todayTask,
+          nonUrgent,
+        ]);
+        expect(TaskRules.openBefore(source, today), isEmpty);
+        final matrix = TaskRules.matrix(source);
+        final matrixTasks = matrix.values.expand((tasks) => tasks).toList();
+        expect(matrixTasks.toSet(), <Task>{todayTask, urgentFuture, nonUrgent});
+        expect(matrixTasks, everyElement(isIn(source)));
+        expect(matrixTasks.map((task) => task.id).toSet(), hasLength(3));
+      },
+    );
 
     test('Completed and category filters reuse the same Task instances', () {
       final work = projectionTask(id: 'work', date: today);

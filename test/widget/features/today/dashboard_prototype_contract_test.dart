@@ -9,7 +9,6 @@ import 'package:namma_project/features/today/domain/today_section.dart';
 import 'package:namma_project/features/today/presentation/today_dashboard_view.dart';
 import 'package:namma_project/features/today/presentation/today_state.dart';
 import 'package:namma_project/features/today/presentation/today_strings.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_bottom_navigation.dart';
 import 'package:namma_project/features/today/presentation/widgets/today_dashboard_header.dart';
 
 void main() {
@@ -30,7 +29,6 @@ void main() {
           onRefresh: () {},
           onTasks: () {},
           onHabits: () {},
-          onMindMaps: () {},
           onPreferences: () {},
           onRetryTasks: () {},
           onRetryHabits: () {},
@@ -70,7 +68,6 @@ void main() {
             onRefresh: () {},
             onTasks: () {},
             onHabits: () {},
-            onMindMaps: () {},
             onPreferences: () {},
             onRetryTasks: () {},
             onRetryHabits: () {},
@@ -159,7 +156,6 @@ void main() {
           onRefresh: () {},
           onTasks: () {},
           onHabits: () {},
-          onMindMaps: () {},
           onPreferences: () {},
           onRetryTasks: () => taskRetries++,
           onRetryHabits: () => habitRetries++,
@@ -175,79 +171,58 @@ void main() {
     expect((taskRetries, habitRetries, xpRetries), (1, 1, 1));
   });
 
-  testWidgets(
-    'Home preserves the eight prototype groups and five destinations',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates:
-              FoundationLocalizations.localizationsDelegates,
-          supportedLocales: FoundationLocalizations.supportedLocales,
-          home: Builder(
-            builder: (context) => TodayDashboardView(
-              state: _state(),
-              strings: const _Strings(),
-              onRefresh: () {},
-              onTasks: () {},
-              onHabits: () {},
-              onMindMaps: () {},
-              onPreferences: () {},
-              onRetryTasks: () {},
-              onRetryHabits: () {},
-              onRetryXp: () {},
-              onSetTaskCompleted: (_, _) {},
-              onSetHabitCompleted: (_, _) {},
-            ),
+  testWidgets('Home preserves the eight prototype groups', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: FoundationLocalizations.localizationsDelegates,
+        supportedLocales: FoundationLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => TodayDashboardView(
+            state: _state(),
+            strings: const _Strings(),
+            onRefresh: () {},
+            onTasks: () {},
+            onHabits: () {},
+            onPreferences: () {},
+            onRetryTasks: () {},
+            onRetryHabits: () {},
+            onRetryXp: () {},
+            onSetTaskCompleted: (_, _) {},
+            onSetHabitCompleted: (_, _) {},
           ),
         ),
-      );
-      await tester.pump();
+      ),
+    );
+    await tester.pump();
 
-      const groups = [
-        kDashboardProgressGroup,
-        kDashboardPrayerGroup,
-        kDashboardQuranGroup,
-        kDashboardHubsGroup,
-        kDashboardTimelineGroup,
-        kDashboardPriorityGroup,
-        kDashboardFinanceGroup,
-        kDashboardCountersGroup,
-      ];
-      final yPositions = <double>[];
-      for (final group in groups) {
-        final finder = find.byKey(group);
-        expect(finder, findsOneWidget);
-        yPositions.add(tester.getTopLeft(finder).dy);
-      }
-      for (var index = 1; index < yPositions.length; index++) {
-        expect(yPositions[index], greaterThan(yPositions[index - 1]));
-      }
+    const groups = [
+      kDashboardProgressGroup,
+      kDashboardPrayerGroup,
+      kDashboardQuranGroup,
+      kDashboardHubsGroup,
+      kDashboardTimelineGroup,
+      kDashboardPriorityGroup,
+      kDashboardFinanceGroup,
+      kDashboardCountersGroup,
+    ];
+    final yPositions = <double>[];
+    for (final group in groups) {
+      final finder = find.byKey(group);
+      expect(finder, findsOneWidget);
+      yPositions.add(tester.getTopLeft(finder).dy);
+    }
+    for (var index = 1; index < yPositions.length; index++) {
+      expect(yPositions[index], greaterThan(yPositions[index - 1]));
+    }
 
-      expect(find.byKey(const Key('dashboard_group_habits')), findsNothing);
-      expect(find.byKey(const Key('dashboard_group_explore')), findsNothing);
-      expect(find.text('Prayer'), findsWidgets);
-      expect(find.text('Focus'), findsWidgets);
-      expect(find.text('Quran'), findsWidgets);
-      expect(find.text('Adhkar'), findsWidgets);
-      expect(find.text('Qiyam'), findsWidgets);
-      expect(find.text('Counters'), findsWidgets);
-
-      final destinations = tester.widgetList<NavigationDestination>(
-        find.descendant(
-          of: find.byKey(kTodayBottomNavigationKey),
-          matching: find.byType(NavigationDestination),
-        ),
-      );
-      expect(destinations.map((destination) => destination.label).toList(), [
-        'Home',
-        'Tasks',
-        'Track',
-        // The prototype's short tab label; the tooltip keeps the full name.
-        'Finance',
-        'More',
-      ]);
-    },
-  );
+    expect(find.byKey(const Key('dashboard_group_habits')), findsNothing);
+    expect(find.byKey(const Key('dashboard_group_explore')), findsNothing);
+    expect(find.text('Prayer'), findsWidgets);
+    expect(find.text('Quran'), findsWidgets);
+    expect(find.text('Adhkar'), findsWidgets);
+    expect(find.text('Qiyam'), findsWidgets);
+    expect(find.text('Counters'), findsWidgets);
+  });
 }
 
 TodayState _state() {
@@ -282,8 +257,6 @@ class _Strings implements TodayStrings {
   @override
   String get agenda => 'Agenda';
   @override
-  String get appearance => 'Appearance';
-  @override
   String get arabic => 'Arabic';
   @override
   String get completed => 'Completed';
@@ -292,8 +265,6 @@ class _Strings implements TodayStrings {
   @override
   String get completeTask => 'Complete task';
   @override
-  String get dark => 'Dark';
-  @override
   String get doFirst => 'Do first';
   @override
   String get english => 'English';
@@ -301,8 +272,6 @@ class _Strings implements TodayStrings {
   String get habits => 'Habits';
   @override
   String get language => 'Language';
-  @override
-  String get light => 'Light';
   @override
   String get loading => 'Loading';
   @override
@@ -343,8 +312,6 @@ class _Strings implements TodayStrings {
   String get staleDay => 'Stale day';
   @override
   String get streak => 'Streak';
-  @override
-  String get system => 'System';
   @override
   String get tasks => 'Tasks';
   @override

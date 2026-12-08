@@ -1,48 +1,112 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
-import 'package:namma_project/app/widgets/app_button.dart';
-import 'package:namma_project/app/widgets/app_hover_surface.dart';
+import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_layout.dart';
+import 'package:namma_project/app/theme/app_motion.dart';
+import 'package:namma_project/app/theme/app_shape.dart';
+import 'package:namma_project/app/theme/app_typography.dart';
+import 'package:namma_project/app/widgets/app_conflicts.dart';
+import 'package:namma_project/app/widgets/app_list_skeleton.dart';
+import 'package:namma_project/app/widgets/app_notice.dart';
+import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
+import 'package:namma_project/app/widgets/app_toast.dart';
 import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
-import 'package:namma_project/features/tasks/presentation/task_editor.dart';
+import 'package:namma_project/features/tasks/presentation/task_actions.dart';
+import 'package:namma_project/features/tasks/presentation/task_defaults.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/task_filter_bar.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/task_list_view.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/task_matrix_view.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/task_quick_add.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/task_sheet.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/task_states.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
-export 'task_editor.dart'
+export 'widgets/task_filter_bar.dart'
     show
+        kTasksTodayFilterKey,
+        kTasksOverdueFilterKey,
+        kTasksAllFilterKey,
+        kTasksCompletedFilterKey,
+        kTasksCategoryFilterKey;
+export 'widgets/task_list_view.dart'
+    show
+        kTasksEmptyCreateKey,
+        kTasksClearCategoryKey,
+        kTasksEarlierKey,
+        kTasksAllDoneKey,
+        kTasksCompletedGroupKey,
+        kTasksProgressKey;
+export 'widgets/task_matrix_view.dart'
+    show
+        kMatrixAllChipKey,
+        kMatrixEmptyAddKey,
+        matrixAddKey,
+        matrixCardKey,
+        matrixChipKey,
+        matrixMoreKey,
+        matrixPreviewKey,
+        matrixTileKey;
+export 'widgets/task_quick_add.dart'
+    show kTaskQuickAddFieldKey, kTaskQuickAddButtonKey, kTaskAddButtonKey;
+export 'widgets/task_sheet.dart'
+    show
+        kTaskSheetKey,
+        kTaskSheetCloseKey,
         kTaskTitleFieldKey,
+        kTaskTitleValidationKey,
         kTaskDescriptionFieldKey,
         kTaskDurationFieldKey,
+        kTaskDurationValidationKey,
         kTaskScheduledDateButtonKey,
         kTaskScheduledTimeButtonKey,
+        kTaskTimeClearKey,
         kTaskDeadlineButtonKey,
-        kTaskSaveButtonKey,
-        kTaskTitleValidationKey,
-        kTaskChecklistNewFieldKey,
-        kTaskChecklistAddButtonKey,
+        kTaskDeadlineClearKey,
         kTaskMoreDetailsButtonKey,
-        kTaskInlineEditorKey,
-        kTaskInlineCancelKey,
-        TaskEditor;
+        kTaskChecklistAddButtonKey,
+        kTaskSaveButtonKey,
+        kTaskCancelButtonKey,
+        kTaskDiscardConfirmKey,
+        kTaskKeepEditingKey,
+        kTaskSheetFailureKey,
+        kTaskChangedElsewhereKey,
+        kTaskSheetCompleteKey,
+        kTaskSheetReopenKey,
+        kTaskSheetDeleteKey,
+        kTaskSheetDeleteConfirmKey,
+        kTaskSheetDeleteCancelKey,
+        TaskSheet;
+export 'widgets/task_states.dart' show kTasksSyncingKey;
 
-const Key kTaskAddButtonKey = Key('task_add_button');
-const Key kTasksAllFilterKey = Key('tasks_all_filter');
-const Key kTasksOverdueFilterKey = Key('tasks_overdue_filter');
-const Key kTasksHistoryFilterKey = Key('tasks_history_filter');
-const Key kTasksCategoryFilterKey = Key('tasks_category_filter');
-const Key kTasksMatrixToggleKey = Key('tasks_matrix_toggle');
 const Key kTasksConflictBannerKey = Key('tasks_conflict_banner');
+const Key kTasksConflictViewKey = Key('tasks_conflict_view');
+const Key kTasksConflictsPageKey = Key('tasks_conflicts_page');
+const Key kTasksConflictsBackKey = Key('tasks_conflicts_back');
+const Key kTasksSyncFailedBannerKey = Key('tasks_sync_failed_banner');
 const Key kTasksSignedOutGuardKey = Key('tasks_signed_out_guard');
 const Key kTasksMobileLayoutKey = Key('tasks_mobile_layout');
 const Key kTasksDesktopLayoutKey = Key('tasks_desktop_layout');
-const Key kTasksListTabKey = Key('tasks_list_tab');
-const Key kTasksMindMapsTabKey = Key('tasks_mind_maps_tab');
+const Key kTasksSidePanelKey = Key('tasks_side_panel');
+const Key kTasksLoadingKey = Key('tasks_loading');
+const Key kTaskUndoKey = Key('task_undo');
 
+/// Which tab of the «إنجاز» world the screen shows. The route decides: the
+/// Tasks tab shows the list, the Matrix tab the matrix.
+enum TasksView { list, matrix }
+
+/// The Tasks tab of «إنجاز» (and, for the Matrix tab, the matrix): the quick
+/// add field and filters pinned on top, the list below, and the task sheet as
+/// a bottom sheet, a dialog or, from 1100 px, a panel beside the list. It
+/// draws no app bar, title or view switch: the world's header and tabs do.
 class TasksScreen extends StatefulWidget {
   const TasksScreen({
     super.key,
@@ -51,7 +115,7 @@ class TasksScreen extends StatefulWidget {
     required this.stringsResolver,
     this.session,
     this.entryIntent,
-    this.onMindMaps,
+    this.view = TasksView.list,
   });
 
   final TasksCubit cubit;
@@ -59,16 +123,48 @@ class TasksScreen extends StatefulWidget {
   final TasksStringsResolver stringsResolver;
   final CloudSessionPort? session;
   final OwnerEntryIntent? entryIntent;
-  final VoidCallback? onMindMaps;
+  final TasksView view;
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
 }
 
-class _TasksScreenState extends State<TasksScreen> with WidgetsBindingObserver {
+/// What the side panel was opened for.
+final class _PanelRequest {
+  const _PanelRequest({
+    this.task,
+    this.title = '',
+    this.date,
+    this.quadrant = TaskDefaults.quadrant,
+  });
+
+  final Task? task;
+  final String title;
+  final DateTime? date;
+  final EisenhowerQuadrant quadrant;
+}
+
+class _TasksScreenState extends State<TasksScreen>
+    with WidgetsBindingObserver
+    implements TaskActions {
   bool _intentConsumed = false;
-  bool _showAddForm = false;
-  DateTime? _inlineScheduledDate;
+  bool _showConflicts = false;
+  bool _syncingVisible = false;
+  Timer? _syncingTimer;
+  String? _confirmingDeleteId;
+  final Set<String> _justCompleted = {};
+
+  /// A task was completed on this screen and not reopened since: the card
+  /// that says today is done celebrates when it appears.
+  bool _celebrate = false;
+  final Map<String, Timer> _holdTimers = {};
+  final Map<String, FocusNode> _rowNodes = {};
+  String? _returnFocusTo;
+
+  _PanelRequest? _panel;
+  int _panelRevision = 0;
+  AppSheetController _panelHandle = AppSheetController();
+
   @override
   void initState() {
     super.initState();
@@ -89,6 +185,13 @@ class _TasksScreenState extends State<TasksScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.cubit.pause();
+    _syncingTimer?.cancel();
+    for (final timer in _holdTimers.values) {
+      timer.cancel();
+    }
+    for (final node in _rowNodes.values) {
+      node.dispose();
+    }
     super.dispose();
   }
 
@@ -99,16 +202,300 @@ class _TasksScreenState extends State<TasksScreen> with WidgetsBindingObserver {
         widget.accountId != oldWidget.accountId) {
       _intentConsumed = false;
     }
+    if (widget.accountId != oldWidget.accountId) {
+      _panel = null;
+      _showConflicts = false;
+    }
     if (widget.accountId != null && widget.accountId != oldWidget.accountId) {
       widget.cubit.load(widget.accountId!);
     }
   }
 
+  TasksStrings get _l10n => widget.stringsResolver(context);
+
+  FocusNode _focusNodeFor(String taskId) =>
+      _rowNodes.putIfAbsent(taskId, FocusNode.new);
+
+  // Reacting to the cubit -----------------------------------------------
+
+  void _onState(TasksState state) {
+    if (state is! TasksReady) return;
+    // «جارٍ المزامنة…» only shows after a sync has lasted a while.
+    if (state.syncStatus == TasksSyncStatus.synchronizing) {
+      _syncingTimer ??= Timer(AppMotion.syncNoteDelay, () {
+        if (mounted) setState(() => _syncingVisible = true);
+      });
+    } else {
+      _syncingTimer?.cancel();
+      _syncingTimer = null;
+      if (_syncingVisible) setState(() => _syncingVisible = false);
+    }
+    final known = {for (final task in state.allTasks) task.id};
+    final gone = [
+      for (final id in _rowNodes.keys)
+        if (!known.contains(id)) id,
+    ];
+    if (gone.isNotEmpty) {
+      final nodes = [for (final id in gone) _rowNodes.remove(id)!];
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final node in nodes) {
+          node.dispose();
+        }
+      });
+    }
+  }
+
+  void _consumeIntent(TasksReady state) {
+    final intent = widget.entryIntent;
+    if (_intentConsumed || intent == null) return;
+    _intentConsumed = true;
+    final accountId = widget.accountId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          widget.accountId != accountId ||
+          widget.entryIntent != intent) {
+        return;
+      }
+      switch (intent) {
+        case OwnerEntryIntent.newTask:
+          _openSheet(date: state.today);
+        case OwnerEntryIntent.taskOverdue:
+          widget.cubit.selectFilter(TaskListFilter.overdue);
+        case OwnerEntryIntent.taskMatrix:
+        case OwnerEntryIntent.newHabit:
+          break;
+      }
+    });
+  }
+
+  // The sheet ------------------------------------------------------------
+
+  Widget _sheet(
+    AppSheetPlacement placement,
+    VoidCallback close, {
+    Key? key,
+    Task? task,
+    String title = '',
+    DateTime? date,
+    EisenhowerQuadrant quadrant = TaskDefaults.quadrant,
+    AppSheetController? handle,
+  }) => TaskSheet(
+    key: key,
+    cubit: widget.cubit,
+    stringsResolver: widget.stringsResolver,
+    accountId: widget.accountId!,
+    session: widget.session,
+    actions: this,
+    placement: placement,
+    onClose: close,
+    handle: handle,
+    task: task,
+    initialTitle: title,
+    initialScheduledDate: date,
+    initialQuadrant: quadrant,
+  );
+
+  Future<void> _openSheet({
+    Task? task,
+    String title = '',
+    DateTime? date,
+    EisenhowerQuadrant quadrant = TaskDefaults.quadrant,
+  }) async {
+    final state = widget.cubit.state;
+    final today = state is TasksReady ? state.today : null;
+    _returnFocusTo = task?.id;
+    if (MediaQuery.sizeOf(context).width >= AppLayout.sideBarBreakpoint) {
+      if (_panel != null && _panelHandle.isDirty) {
+        _panelHandle.requestClose();
+        return;
+      }
+      setState(() {
+        _panel = _PanelRequest(
+          task: task,
+          title: title,
+          date: date ?? today,
+          quadrant: quadrant,
+        );
+        _panelRevision++;
+        _panelHandle = AppSheetController();
+      });
+      return;
+    }
+    await showAppSheetHost(
+      context,
+      (placement, close) => _sheet(
+        placement,
+        close,
+        task: task,
+        title: title,
+        date: date ?? today,
+        quadrant: quadrant,
+      ),
+    );
+    _restoreFocus();
+  }
+
+  void _closePanel() {
+    if (!mounted) return;
+    setState(() => _panel = null);
+    _restoreFocus();
+  }
+
+  void _restoreFocus() {
+    final id = _returnFocusTo;
+    _returnFocusTo = null;
+    if (id == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _rowNodes[id]?.requestFocus();
+    });
+  }
+
+  // Actions: rows, sheet and quick add -------------------------------------
+
+  @override
+  Future<Task?> complete(Task task) async {
+    final toast = AppToast.of(context);
+    final l10n = _l10n;
+    final current = widget.cubit.state;
+    final firstAward =
+        current is TasksReady && current.awardForTask(task.id) == null;
+    final result = await widget.cubit.completeTask(task.id);
+    final failure = result.failureOrNull;
+    if (failure != null) {
+      final staleDay = failure.messageKey == 'tasks.validation.stale_day';
+      if (staleDay) widget.cubit.refresh();
+      toast.show(
+        staleDay ? l10n.taskStaleDay : l10n.taskSaveFailed,
+        icon: staleDay ? AppIcons.info : AppIcons.alert,
+      );
+      return null;
+    }
+    if (mounted) {
+      _hold(task.id);
+      setState(() => _celebrate = true);
+    }
+    toast.show(
+      firstAward
+          ? l10n.taskToastCompletedXp(kTaskCompletionXp)
+          : l10n.taskToastCompleted,
+      icon: firstAward ? AppIcons.sparkle : AppIcons.check,
+      actionLabel: l10n.taskUndo,
+      actionKey: kTaskUndoKey,
+      duration: AppMotion.undoToast,
+      onAction: () => _undoCompletion(task.id),
+    );
+    return result.valueOrNull;
+  }
+
+  @override
+  Future<Task?> reopen(Task task) async {
+    final toast = AppToast.of(context);
+    final l10n = _l10n;
+    final result = await widget.cubit.reopenTask(task.id);
+    if (result.failureOrNull != null) {
+      toast.show(l10n.taskSaveFailed, icon: AppIcons.alert);
+      return null;
+    }
+    return result.valueOrNull;
+  }
+
+  @override
+  Future<bool> delete(Task task) async {
+    final toast = AppToast.of(context);
+    final l10n = _l10n;
+    final result = await widget.cubit.deleteTask(task.id);
+    if (result.failureOrNull != null) {
+      toast.show(l10n.taskSaveFailed, icon: AppIcons.alert);
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> _undoCompletion(String taskId) async {
+    final toast = AppToast.of(context);
+    final l10n = _l10n;
+    final result = await widget.cubit.reopenTask(taskId);
+    _release(taskId);
+    if (result.failureOrNull != null) {
+      toast.show(l10n.taskSaveFailed, icon: AppIcons.alert);
+    }
+  }
+
+  /// Keeps a just-completed row where it was, filled, before it moves down.
+  void _hold(String taskId) {
+    _holdTimers[taskId]?.cancel();
+    setState(() => _justCompleted.add(taskId));
+    _holdTimers[taskId] = Timer(AppMotion.completedRowHold, () {
+      _holdTimers.remove(taskId);
+      if (mounted) setState(() => _justCompleted.remove(taskId));
+    });
+  }
+
+  void _release(String taskId) {
+    _celebrate = false;
+    _holdTimers.remove(taskId)?.cancel();
+    if (mounted && _justCompleted.contains(taskId)) {
+      setState(() => _justCompleted.remove(taskId));
+    }
+  }
+
+  Future<void> _toggleComplete(Task task) async {
+    if (task.isCompleted) {
+      _release(task.id);
+      await reopen(task);
+    } else {
+      await complete(task);
+    }
+  }
+
+  Future<void> _movePriority(Task task, EisenhowerQuadrant quadrant) async {
+    if (quadrant == task.quadrant) return;
+    final toast = AppToast.of(context);
+    final l10n = _l10n;
+    final result = await widget.cubit.moveTask(
+      taskId: task.id,
+      quadrant: quadrant,
+    );
+    if (result.failureOrNull != null) {
+      toast.show(l10n.taskSaveFailed, icon: AppIcons.alert);
+    }
+  }
+
+  Future<void> _confirmDelete(Task task) async {
+    setState(() => _confirmingDeleteId = null);
+    await delete(task);
+  }
+
+  Future<bool> _quickAdd(String title) async {
+    final toast = AppToast.of(context);
+    final l10n = _l10n;
+    final result = await widget.cubit.quickAddTask(title);
+    if (result.failureOrNull != null) {
+      toast.show(l10n.taskSaveFailed, icon: AppIcons.alert);
+      return false;
+    }
+    return true;
+  }
+
+  Future<bool> _onBack() async {
+    if (ModalRoute.of(context)?.isCurrent == false) return false;
+    if (_showConflicts) {
+      setState(() => _showConflicts = false);
+      return true;
+    }
+    if (_panel != null) {
+      _panelHandle.requestClose();
+      return true;
+    }
+    return false;
+  }
+
+  // Building ---------------------------------------------------------------
+
   @override
   Widget build(BuildContext context) {
-    final l10n = widget.stringsResolver(context);
+    final l10n = _l10n;
     final accountId = widget.accountId;
-
     if (accountId == null) {
       return Scaffold(
         body: Center(
@@ -120,1091 +507,275 @@ class _TasksScreenState extends State<TasksScreen> with WidgetsBindingObserver {
         ),
       );
     }
-
-    return BlocBuilder<TasksCubit, TasksState>(
+    final page = BlocConsumer<TasksCubit, TasksState>(
       bloc: widget.cubit,
+      listener: (context, state) => _onState(state),
       builder: (context, state) {
-        final colors = Theme.of(context).brightness == Brightness.dark
-            ? AppColors.dark
-            : AppColors.light;
-        final entryIntent = widget.entryIntent;
-        if (!_intentConsumed && state is TasksReady && entryIntent != null) {
-          _intentConsumed = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted ||
-                widget.accountId != accountId ||
-                widget.entryIntent != entryIntent) {
-              return;
-            }
-            switch (entryIntent) {
-              case OwnerEntryIntent.newTask:
-                final now = DateTime.now();
-                setState(() {
-                  _inlineScheduledDate = DateTime(now.year, now.month, now.day);
-                  _showAddForm = true;
-                });
-              case OwnerEntryIntent.taskMatrix:
-                widget.cubit.showMatrix();
-              case OwnerEntryIntent.taskOverdue:
-                widget.cubit.selectFilter(TaskListFilter.overdue);
-              default:
-                break;
-            }
-          });
-        }
-        return Scaffold(
-          backgroundColor: colors.background,
-          appBar: AppBar(
-            backgroundColor: colors.background,
-            surfaceTintColor: Colors.transparent,
-            title: Text(
-              l10n.tasksTitle,
-              style: TextStyle(
-                color: colors.textPrimary,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
+        final colors = AppColors.of(context);
+        return switch (state) {
+          TasksInitial() || TasksLoading() => Scaffold(
+            backgroundColor: colors.clear,
+            body: SafeArea(
+              child: ListView(
+                padding: _pagePadding(context),
+                children: [
+                  if (widget.view == TasksView.matrix)
+                    TaskMatrixSkeleton(
+                      key: kTasksLoadingKey,
+                      label: l10n.tasksLoading,
+                    )
+                  else
+                    AppListSkeleton(
+                      key: kTasksLoadingKey,
+                      label: l10n.tasksLoading,
+                    ),
+                ],
               ),
             ),
           ),
-          body: switch (state) {
-            TasksInitial() || TasksLoading() => const AppStatusView.loading(),
-            TasksFailure() => AppStatusView.error(
+          TasksFailure() => Scaffold(
+            backgroundColor: colors.clear,
+            body: AppStatusView.error(
               title: l10n.tasksFailure,
+              message: l10n.tasksFailureBody,
               actionLabel: l10n.retry,
               onAction: () => widget.cubit.load(accountId),
             ),
-            TasksReady() => LayoutBuilder(
-              builder: (context, constraints) {
-                final isDesktop = constraints.maxWidth >= 720;
-                return KeyedSubtree(
-                  key: isDesktop
-                      ? kTasksDesktopLayoutKey
-                      : kTasksMobileLayoutKey,
-                  child: _buildReadyView(context, state, isDesktop),
-                );
-              },
-            ),
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildReadyView(
-    BuildContext context,
-    TasksReady state,
-    bool isDesktop,
-  ) {
-    final l10n = widget.stringsResolver(context);
-    final colors = _colors(context);
-    final showConflictBanner =
-        state.syncStatus == TasksSyncStatus.recoverableFailure ||
-        state.conflicts.isNotEmpty;
-
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1220),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 24 : 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 12),
-              _buildTopBar(context, state, l10n, colors, isDesktop),
-              if (showConflictBanner)
-                _buildConflictBanner(context, state, l10n),
-              const SizedBox(height: 12),
-              _buildControls(context, state, l10n, colors),
-              const SizedBox(height: 14),
-              Expanded(
-                child: _showAddForm
-                    ? _buildInlineCreateView(context, state, l10n, isDesktop)
-                    : state.viewMode == TasksViewMode.matrix
-                    ? _buildMatrixView(context, state, l10n, isDesktop)
-                    : _buildListView(context, state, l10n),
-              ),
-            ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInlineCreateView(
-    BuildContext context,
-    TasksReady state,
-    TasksStrings l10n,
-    bool isDesktop,
-  ) {
-    final editor = TaskEditor(
-      key: const ValueKey('new_task_inline_form'),
-      cubit: widget.cubit,
-      stringsResolver: widget.stringsResolver,
-      accountId: widget.accountId!,
-      session: widget.session,
-      initialScheduledDate: _inlineScheduledDate,
-      inline: true,
-      onFinished: () {
-        if (mounted) {
-          setState(() {
-            _showAddForm = false;
-            _inlineScheduledDate = null;
-          });
-        }
+          TasksReady() => _ready(context, state, l10n),
+        };
       },
     );
+    // Outside a Router (a bare MaterialApp) there is no dispatcher to
+    // listen to.
+    if (Router.maybeOf(context) == null) return page;
+    return BackButtonListener(onBackButtonPressed: _onBack, child: page);
+  }
 
-    if (state.viewMode == TasksViewMode.matrix) {
-      return SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            editor,
-            const SizedBox(height: 20),
-            _buildMatrixView(context, state, l10n, isDesktop, shrinkWrap: true),
-          ],
-        ),
+  EdgeInsets _pagePadding(BuildContext context) => EdgeInsets.fromLTRB(
+    AppLayout.pagePaddingFor(MediaQuery.sizeOf(context).width),
+    AppSpacing.s4,
+    AppLayout.pagePaddingFor(MediaQuery.sizeOf(context).width),
+    AppSpacing.s6,
+  );
+
+  Widget _ready(BuildContext context, TasksReady state, TasksStrings l10n) {
+    _consumeIntent(state);
+    final colors = AppColors.of(context);
+    if (_showConflicts) {
+      return AppConflictsPage(
+        pageKey: kTasksConflictsPageKey,
+        backKey: kTasksConflictsBackKey,
+        title: l10n.tasksConflictsTitle,
+        backLabel: l10n.tasksConflictsBack,
+        footer: l10n.tasksConflictsFooter,
+        onBack: () => setState(() => _showConflicts = false),
+        entries: [
+          for (final conflict in state.conflicts)
+            AppConflictEntryCard(
+              titleKey: ValueKey<String>(
+                'task-conflict-${conflict.conflictId}',
+              ),
+              title: l10n.tasksConflictEntry,
+              active: AppConflictVersionCard(
+                label: l10n.tasksConflictActive,
+                activeVersion: true,
+                child: _conflictTitle(conflict.activeTitle),
+              ),
+              saved: AppConflictVersionCard(
+                label: l10n.tasksConflictSaved,
+                activeVersion: false,
+                child: _conflictTitle(conflict.retainedTitle),
+              ),
+            ),
+        ],
       );
     }
-
-    return SingleChildScrollView(
+    final width = MediaQuery.sizeOf(context).width;
+    final panelMode = width >= AppLayout.sideBarBreakpoint;
+    final padding = _pagePadding(context);
+    final sidePadding = padding.left;
+    final matrix = widget.view == TasksView.matrix;
+    final rows = TaskRowsContext(
+      confirmingDeleteId: _confirmingDeleteId,
+      justCompleted: _justCompleted,
+      swipeEnabled:
+          AppLayout.navigationFor(width) == AppNavigationLayout.bottomBar,
+      focusNodeFor: _focusNodeFor,
+    );
+    final actions = TaskRowActions(
+      onOpen: (task) => _openSheet(task: task),
+      onToggleComplete: _toggleComplete,
+      onMovePriority: _movePriority,
+      onRequestDelete: (task) => setState(() => _confirmingDeleteId = task.id),
+      onConfirmDelete: _confirmDelete,
+      onCancelDelete: () => setState(() => _confirmingDeleteId = null),
+    );
+    final bodyPadding = EdgeInsets.fromLTRB(
+      sidePadding,
+      AppSpacing.s2,
+      sidePadding,
+      AppSpacing.s6,
+    );
+    final pinned = Padding(
+      padding: EdgeInsets.fromLTRB(sidePadding, AppSpacing.s4, sidePadding, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          editor,
-          const SizedBox(height: 20),
-          if (state.visibleTasks.isEmpty)
-            _buildEmptyCard(context, l10n)
+          if (!matrix) ...[
+            TaskQuickAdd(
+              l10n: l10n,
+              onAdd: _quickAdd,
+              onOpenDetails: (title) => _openSheet(title: title),
+            ),
+            const SizedBox(height: AppSpacing.s1),
+          ],
+          if (matrix)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TaskCategoryChip(
+                  l10n: l10n,
+                  category: state.selectedCategory,
+                  onChanged: widget.cubit.selectCategory,
+                ),
+                if (_syncingVisible)
+                  Flexible(
+                    child: AppSyncingNote(
+                      key: kTasksSyncingKey,
+                      text: l10n.tasksSyncing,
+                    ),
+                  ),
+              ],
+            )
           else
-            for (final task in state.visibleTasks)
-              _buildTaskCard(context, task, l10n),
+            TaskFilterBar(
+              l10n: l10n,
+              filter: state.filter,
+              overdueCount: state.overdueCount,
+              category: state.selectedCategory,
+              onFilter: widget.cubit.selectFilter,
+              onCategory: widget.cubit.selectCategory,
+            ),
+          if (state.conflicts.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.s2),
+            KeyedSubtree(
+              key: kTasksConflictBannerKey,
+              child: AppBanner(
+                message: l10n.tasksConflictNotice,
+                icon: AppIcons.alert,
+                actionLabel: l10n.tasksConflictView,
+                actionKey: kTasksConflictViewKey,
+                onAction: () => setState(() => _showConflicts = true),
+              ),
+            ),
+          ],
+          if (state.syncStatus == TasksSyncStatus.recoverableFailure) ...[
+            const SizedBox(height: AppSpacing.s2),
+            KeyedSubtree(
+              key: kTasksSyncFailedBannerKey,
+              child: AppBanner(
+                message: l10n.tasksSyncFailed,
+                icon: AppIcons.offline,
+              ),
+            ),
+          ],
         ],
       ),
     );
-  }
-
-  AppColors _colors(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark
-      ? AppColors.dark
-      : AppColors.light;
-
-  Widget _buildTopBar(
-    BuildContext context,
-    TasksReady state,
-    TasksStrings l10n,
-    AppColors colors,
-    bool isDesktop,
-  ) {
-    final modes = SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: colors.surfaceSecondary,
-          border: Border.all(color: colors.border),
-          borderRadius: BorderRadius.circular(16),
+    final body = matrix
+        ? TaskMatrixView(
+            state: state,
+            l10n: l10n,
+            actions: actions,
+            rows: rows,
+            padding: bodyPadding,
+            onAdd: (quadrant) =>
+                _openSheet(date: state.today, quadrant: quadrant),
+            onCreate: () => _openSheet(date: state.today),
+            onClearCategory: () => widget.cubit.selectCategory(null),
+          )
+        : TaskListView(
+            state: state,
+            l10n: l10n,
+            actions: actions,
+            rows: rows,
+            syncingVisible: _syncingVisible,
+            padding: bodyPadding,
+            celebrate: _celebrate,
+            onCreate: () => _openSheet(date: state.today),
+            onClearCategory: () => widget.cubit.selectCategory(null),
+            onShowOverdue: () =>
+                widget.cubit.selectFilter(TaskListFilter.overdue),
+          );
+    final main = Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: matrix
+              ? double.infinity
+              : AppLayout.columnMaxWidth + sidePadding * 2,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _modeButton(
-              key: kTasksListTabKey,
-              icon: Icons.view_list_rounded,
-              label: l10n.tasksViewList,
-              selected: state.viewMode == TasksViewMode.list,
-              colors: colors,
-              onTap: widget.cubit.showList,
-            ),
-            _modeButton(
-              key: kTasksMatrixToggleKey,
-              icon: Icons.grid_view_rounded,
-              label: l10n.tasksViewMatrix,
-              selected: state.viewMode == TasksViewMode.matrix,
-              colors: colors,
-              onTap: widget.cubit.showMatrix,
-            ),
-            if (widget.onMindMaps != null)
-              _modeButton(
-                key: kTasksMindMapsTabKey,
-                icon: Icons.hub_outlined,
-                label: l10n.mindMapsTitle,
-                selected: false,
-                colors: colors,
-                onTap: widget.onMindMaps!,
-              ),
+            pinned,
+            Expanded(child: body),
           ],
         ),
       ),
     );
-    final addButton = AppButton(
-      key: kTaskAddButtonKey,
-      onPressed: () => setState(() {
-        _showAddForm = !_showAddForm;
-        _inlineScheduledDate = null;
-      }),
-      icon: Icons.add_rounded,
-      label: l10n.taskCreate,
-    );
-    if (isDesktop) {
-      return Row(
-        children: [
-          Flexible(child: modes),
-          const SizedBox(width: 12),
-          addButton,
-        ],
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [modes, const SizedBox(height: 10), addButton],
+    final panel = _panel;
+    final layoutKey = width >= AppLayout.wideBreakpoint
+        ? kTasksDesktopLayoutKey
+        : kTasksMobileLayoutKey;
+    return Scaffold(
+      backgroundColor: colors.clear,
+      body: SafeArea(
+        child: KeyedSubtree(
+          key: layoutKey,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: main),
+              if (panelMode && panel != null)
+                Container(
+                  key: kTasksSidePanelKey,
+                  width: AppLayout.sidePanelWidth,
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    border: BorderDirectional(
+                      start: BorderSide(color: colors.border),
+                    ),
+                  ),
+                  child: _sheet(
+                    AppSheetPlacement.panel,
+                    _closePanel,
+                    key: ValueKey<int>(_panelRevision),
+                    task: panel.task,
+                    title: panel.title,
+                    date: panel.date,
+                    quadrant: panel.quadrant,
+                    handle: _panelHandle,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _modeButton({
-    required Key key,
-    required IconData icon,
-    required String label,
-    required bool selected,
-    required AppColors colors,
-    required VoidCallback onTap,
-  }) => InkWell(
-    key: key,
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(12),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: selected ? colors.primary : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+  Widget _conflictTitle(String title) => Builder(
+    builder: (context) => Text(
+      title,
+      textDirection: AppTypography.directionFor(
+        title,
+        Directionality.of(context),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 18,
-            color: selected ? Colors.white : colors.textSecondary,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: selected ? Colors.white : colors.textSecondary,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
+      style: AppTypography.role(
+        AppTextRole.bodyStrong,
+        AppColors.of(context).textPrimary,
       ),
     ),
   );
-
-  Widget _buildConflictBanner(
-    BuildContext context,
-    TasksReady state,
-    TasksStrings l10n,
-  ) {
-    final theme = Theme.of(context);
-    return Card(
-      key: kTasksConflictBannerKey,
-      color: theme.colorScheme.errorContainer,
-      margin: const EdgeInsets.all(16.0),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              l10n.tasksConflictNotice,
-              style: TextStyle(
-                color: theme.colorScheme.onErrorContainer,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            for (final conflict in state.conflicts) ...[
-              const SizedBox(height: 8),
-              Text(
-                conflict.activeTitle,
-                style: TextStyle(color: theme.colorScheme.onErrorContainer),
-              ),
-              Text(
-                conflict.retainedTitle,
-                style: TextStyle(color: theme.colorScheme.onErrorContainer),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildControls(
-    BuildContext context,
-    TasksReady state,
-    TasksStrings l10n,
-    AppColors colors,
-  ) {
-    final category = PopupMenuButton<Object>(
-      key: kTasksCategoryFilterKey,
-      tooltip: l10n.tasksCategoryFilter,
-      initialValue: state.selectedCategory,
-      onSelected: (selection) => widget.cubit.selectCategory(
-        selection is TaskCategory ? selection : null,
-      ),
-      itemBuilder: (context) => [
-        PopupMenuItem<Object>(
-          value: 'all',
-          child: Text(l10n.tasksAllCategories),
-        ),
-        const PopupMenuDivider(),
-        for (final cat in TaskCategory.values)
-          PopupMenuItem<Object>(
-            key: ValueKey<String>('category-${cat.name}'),
-            value: cat,
-            child: Text(_localizedCategory(cat, l10n)),
-          ),
-      ],
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: colors.surfaceSecondary,
-          border: Border.all(color: colors.border),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.filter_list_rounded, size: 16, color: colors.textMuted),
-            const SizedBox(width: 6),
-            Text(
-              state.selectedCategory != null
-                  ? _localizedCategory(state.selectedCategory!, l10n)
-                  : l10n.tasksCategoryFilter,
-              style: TextStyle(
-                color: colors.textSecondary,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (state.viewMode == TasksViewMode.matrix) {
-      return Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: category,
-      );
-    }
-    return Row(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _filterChip(
-                  l10n.tasksFilterToday,
-                  TaskListFilter.today,
-                  state,
-                  colors,
-                ),
-                const SizedBox(width: 8),
-                _filterChip(
-                  l10n.tasksFilterUrgent,
-                  TaskListFilter.urgent,
-                  state,
-                  colors,
-                ),
-                const SizedBox(width: 8),
-                _filterChip(
-                  l10n.tasksFilterAll,
-                  TaskListFilter.all,
-                  state,
-                  colors,
-                  key: kTasksAllFilterKey,
-                ),
-                const SizedBox(width: 8),
-                _filterChip(
-                  l10n.tasksFilterCompleted,
-                  TaskListFilter.completed,
-                  state,
-                  colors,
-                ),
-                const SizedBox(width: 8),
-                Container(width: 1, height: 22, color: colors.border),
-                const SizedBox(width: 8),
-                _filterChip(
-                  l10n.tasksFilterOverdue,
-                  TaskListFilter.overdue,
-                  state,
-                  colors,
-                  key: kTasksOverdueFilterKey,
-                ),
-                const SizedBox(width: 8),
-                _filterChip(
-                  l10n.tasksFilterHistory,
-                  TaskListFilter.completed,
-                  state,
-                  colors,
-                  key: kTasksHistoryFilterKey,
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        category,
-      ],
-    );
-  }
-
-  Widget _filterChip(
-    String label,
-    TaskListFilter filter,
-    TasksReady state,
-    AppColors colors, {
-    Key? key,
-  }) {
-    final selected = state.filter == filter;
-    return InkWell(
-      key: key,
-      onTap: () => widget.cubit.selectFilter(filter),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? colors.accentSoft : colors.surfaceSecondary,
-          border: Border.all(
-            color: selected
-                ? colors.primary.withValues(alpha: 0.45)
-                : colors.border,
-          ),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Text(
-          label,
-          maxLines: 1,
-          style: TextStyle(
-            color: selected ? colors.primary : colors.textSecondary,
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildListView(
-    BuildContext context,
-    TasksReady state,
-    TasksStrings l10n,
-  ) {
-    if (state.visibleTasks.isEmpty) {
-      return Center(child: _buildEmptyCard(context, l10n));
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 24),
-      itemCount: state.visibleTasks.length,
-      itemBuilder: (context, index) {
-        final task = state.visibleTasks[index];
-        return _buildTaskCard(context, task, l10n);
-      },
-    );
-  }
-
-  Widget _buildEmptyCard(BuildContext context, TasksStrings l10n) {
-    final compact = MediaQuery.sizeOf(context).width < 360;
-    return Card(
-      color: _colors(context).surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(28),
-        side: BorderSide(color: _colors(context).border),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(compact ? 16 : 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.task_alt_rounded,
-              size: 32,
-              color: _colors(context).primary,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.tasksEmpty,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              l10n.tasksEmptyHint,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: _colors(context).textMuted,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMatrixView(
-    BuildContext context,
-    TasksReady state,
-    TasksStrings l10n,
-    bool isDesktop, {
-    bool shrinkWrap = false,
-  }) {
-    final quadrants = [
-      (
-        EisenhowerQuadrant.urgentImportant,
-        l10n.quadrantDo,
-        l10n.quadrantUrgentImportant,
-        state.matrix[EisenhowerQuadrant.urgentImportant] ?? const <Task>[],
-      ),
-      (
-        EisenhowerQuadrant.notUrgentImportant,
-        l10n.quadrantSchedule,
-        l10n.quadrantNotUrgentImportant,
-        state.matrix[EisenhowerQuadrant.notUrgentImportant] ?? const <Task>[],
-      ),
-      (
-        EisenhowerQuadrant.urgentNotImportant,
-        l10n.quadrantDelegate,
-        l10n.quadrantUrgentNotImportant,
-        state.matrix[EisenhowerQuadrant.urgentNotImportant] ?? const <Task>[],
-      ),
-      (
-        EisenhowerQuadrant.notUrgentNotImportant,
-        l10n.quadrantEliminate,
-        l10n.quadrantNotUrgentNotImportant,
-        state.matrix[EisenhowerQuadrant.notUrgentNotImportant] ??
-            const <Task>[],
-      ),
-    ];
-
-    if (isDesktop) {
-      return GridView.count(
-        shrinkWrap: shrinkWrap,
-        physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-        crossAxisCount: 2,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-        mainAxisExtent: 260,
-        padding: const EdgeInsets.only(bottom: 24),
-        children: quadrants.map((q) {
-          return _buildQuadrantSection(
-            context,
-            q.$1,
-            q.$2,
-            q.$3,
-            q.$4,
-            l10n,
-            constrainTaskList: true,
-          );
-        }).toList(),
-      );
-    }
-
-    return ListView(
-      shrinkWrap: shrinkWrap,
-      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-      padding: const EdgeInsets.only(bottom: 24),
-      children: quadrants.map((q) {
-        return _buildQuadrantSection(
-          context,
-          q.$1,
-          q.$2,
-          q.$3,
-          q.$4,
-          l10n,
-          constrainTaskList: false,
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildQuadrantSection(
-    BuildContext context,
-    EisenhowerQuadrant quadrant,
-    String shortLabel,
-    String fullLabel,
-    List<Task> tasks,
-    TasksStrings l10n, {
-    required bool constrainTaskList,
-  }) {
-    final theme = Theme.of(context);
-    final colors = _colors(context);
-    final (accent, quadrantIcon) = switch (quadrant) {
-      EisenhowerQuadrant.urgentImportant => (colors.error, Icons.bolt_rounded),
-      EisenhowerQuadrant.notUrgentImportant => (
-        colors.primary,
-        Icons.calendar_today_rounded,
-      ),
-      EisenhowerQuadrant.urgentNotImportant => (
-        colors.warning,
-        Icons.people_outline_rounded,
-      ),
-      EisenhowerQuadrant.notUrgentNotImportant => (
-        colors.textMuted,
-        Icons.cleaning_services_rounded,
-      ),
-    };
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 240),
-      child: Card(
-        color: Color.alphaBlend(accent.withValues(alpha: 0.04), colors.surface),
-        margin: EdgeInsets.only(bottom: constrainTaskList ? 0 : 16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
-          side: BorderSide(
-            color: Color.alphaBlend(
-              accent.withValues(alpha: 0.25),
-              colors.border,
-            ),
-            width: 1.2,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(quadrantIcon, size: 16, color: accent),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          shortLabel,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: accent,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Text(
-                          fullLabel,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.textMuted,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: accent.withValues(alpha: 0.2)),
-                    ),
-                    child: Text(
-                      '${tasks.length}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: accent,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Divider(color: colors.border),
-              if (constrainTaskList)
-                Expanded(child: _buildQuadrantTasks(context, tasks, l10n))
-              else
-                _buildQuadrantTasks(context, tasks, l10n, shrinkWrap: true),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildQuadrantTasks(
-    BuildContext context,
-    List<Task> tasks,
-    TasksStrings l10n, {
-    bool shrinkWrap = false,
-  }) {
-    if (tasks.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: Center(
-          child: Text(
-            l10n.tasksEmpty,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-      );
-    }
-    return ListView.builder(
-      shrinkWrap: shrinkWrap,
-      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-      itemCount: tasks.length,
-      itemBuilder: (context, index) =>
-          _buildMatrixTaskCard(context, tasks[index], l10n),
-    );
-  }
-
-  Widget _buildMatrixTaskCard(
-    BuildContext context,
-    Task task,
-    TasksStrings l10n,
-  ) {
-    final colors = _colors(context);
-    return Container(
-      key: ValueKey<String>('matrix-task-${task.id}'),
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: colors.surfaceSecondary,
-        border: Border.all(color: colors.border),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            key: ValueKey<String>(
-              task.isCompleted
-                  ? 'task-reopen-${task.id}'
-                  : 'task-complete-${task.id}',
-            ),
-            visualDensity: VisualDensity.compact,
-            tooltip: task.isCompleted ? l10n.taskReopen : l10n.taskComplete,
-            onPressed: () => _changeCompletion(context, task, l10n),
-            icon: Icon(
-              task.isCompleted
-                  ? Icons.check_circle_rounded
-                  : Icons.radio_button_unchecked_rounded,
-              color: task.isCompleted ? colors.primary : colors.textMuted,
-              size: 20,
-            ),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  task.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                if (task.scheduledTime != null ||
-                    task.estimatedDurationMinutes != null)
-                  Text(
-                    [
-                      if (task.scheduledTime != null)
-                        MaterialLocalizations.of(context).formatTimeOfDay(
-                          TimeOfDay.fromDateTime(task.scheduledTime!),
-                        ),
-                      if (task.estimatedDurationMinutes != null)
-                        '${task.estimatedDurationMinutes} ${l10n.taskDurationUnit}',
-                    ].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 10, color: colors.textMuted),
-                  ),
-              ],
-            ),
-          ),
-          PopupMenuButton<EisenhowerQuadrant>(
-            key: ValueKey<String>('task-move-${task.id}'),
-            tooltip: l10n.tasksViewMatrix,
-            icon: Icon(
-              Icons.swap_horiz_rounded,
-              color: colors.textMuted,
-              size: 19,
-            ),
-            onSelected: (quadrant) => _moveTask(context, task, quadrant, l10n),
-            itemBuilder: (_) => [
-              for (final quadrant in EisenhowerQuadrant.values)
-                PopupMenuItem(
-                  value: quadrant,
-                  child: Text(_quadrantLabel(quadrant, l10n)),
-                ),
-            ],
-          ),
-          IconButton(
-            key: ValueKey<String>('task-delete-${task.id}'),
-            tooltip: l10n.taskDelete,
-            visualDensity: VisualDensity.compact,
-            onPressed: () => _deleteTask(context, task, l10n),
-            icon: Icon(
-              Icons.delete_outline_rounded,
-              color: colors.textMuted,
-              size: 18,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTaskCard(
-    BuildContext context,
-    Task task,
-    TasksStrings l10n, {
-    bool isMatrix = false,
-  }) {
-    final theme = Theme.of(context);
-    final colors = _colors(context);
-    final cardKey = isMatrix
-        ? ValueKey<String>('matrix-task-${task.id}')
-        : ValueKey<String>('task-${task.id}');
-
-    return AppHoverSurface(
-      radius: 18,
-      child: Card(
-        key: cardKey,
-        color: isMatrix ? colors.surfaceSecondary : colors.surface,
-        margin: const EdgeInsets.only(bottom: 10),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: colors.border),
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(isMatrix ? 8 : 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              IconButton(
-                key: ValueKey<String>(
-                  task.isCompleted
-                      ? 'task-reopen-${task.id}'
-                      : 'task-complete-${task.id}',
-                ),
-                icon: Icon(
-                  task.isCompleted
-                      ? Icons.check_circle_rounded
-                      : Icons.radio_button_unchecked_rounded,
-                  size: 23,
-                ),
-                color: task.isCompleted ? colors.primary : colors.textMuted,
-                tooltip: task.isCompleted ? l10n.taskReopen : l10n.taskComplete,
-                onPressed: () => _changeCompletion(context, task, l10n),
-              ),
-              const SizedBox(width: 2),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 7),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        task.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.textPrimary,
-                          fontWeight: FontWeight.w800,
-                          decoration: task.isCompleted
-                              ? TextDecoration.lineThrough
-                              : null,
-                        ),
-                      ),
-                      if (task.description != null &&
-                          task.description!.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          task.description!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.textMuted,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 6),
-                      Text(
-                        [
-                          if (task.scheduledTime != null)
-                            MaterialLocalizations.of(context).formatTimeOfDay(
-                              TimeOfDay.fromDateTime(task.scheduledTime!),
-                            ),
-                          if (task.estimatedDurationMinutes != null)
-                            '${task.estimatedDurationMinutes} ${l10n.taskDurationUnit}',
-                          _quadrantLabel(task.quadrant, l10n),
-                          '+$kTaskCompletionXp XP',
-                        ].join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colors.textMuted,
-                          fontSize: 11,
-                        ),
-                      ),
-                      if (task.completedAt != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.taskCompletedAt(
-                            _localizedTimestamp(context, task.completedAt!),
-                          ),
-                          key: ValueKey<String>('task-completed-at-${task.id}'),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colors.textMuted,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    key: ValueKey<String>('task-edit-${task.id}'),
-                    icon: const Icon(Icons.edit_outlined, size: 19),
-                    tooltip: l10n.taskEdit,
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    onPressed: () => TaskEditor.show(
-                      context,
-                      cubit: widget.cubit,
-                      stringsResolver: widget.stringsResolver,
-                      initialTask: task,
-                      accountId: widget.accountId!,
-                      session: widget.session,
-                    ),
-                  ),
-                  IconButton(
-                    key: ValueKey<String>('task-delete-${task.id}'),
-                    icon: const Icon(Icons.delete_outline_rounded, size: 19),
-                    tooltip: l10n.taskDelete,
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    onPressed: () => _deleteTask(context, task, l10n),
-                  ),
-                  if (isMatrix)
-                    PopupMenuButton<EisenhowerQuadrant>(
-                      key: ValueKey<String>('task-move-${task.id}'),
-                      tooltip: l10n.tasksViewMatrix,
-                      icon: const Icon(Icons.swap_horiz_rounded, size: 20),
-                      onSelected: (quadrant) =>
-                          _moveTask(context, task, quadrant, l10n),
-                      itemBuilder: (_) => [
-                        for (final quadrant in EisenhowerQuadrant.values)
-                          PopupMenuItem(
-                            value: quadrant,
-                            child: Text(_quadrantLabel(quadrant, l10n)),
-                          ),
-                      ],
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _deleteTask(
-    BuildContext context,
-    Task task,
-    TasksStrings l10n,
-  ) async {
-    final result = await widget.cubit.deleteTask(task.id);
-    if (result.failureOrNull != null && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.tasksFailure)));
-    }
-  }
-
-  Future<void> _moveTask(
-    BuildContext context,
-    Task task,
-    EisenhowerQuadrant quadrant,
-    TasksStrings l10n,
-  ) async {
-    final result = await widget.cubit.moveTask(
-      taskId: task.id,
-      quadrant: quadrant,
-    );
-    if (result.failureOrNull != null && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.tasksFailure)));
-    }
-  }
-
-  String _quadrantLabel(EisenhowerQuadrant quadrant, TasksStrings l10n) =>
-      switch (quadrant) {
-        EisenhowerQuadrant.urgentImportant => l10n.quadrantDo,
-        EisenhowerQuadrant.notUrgentImportant => l10n.quadrantSchedule,
-        EisenhowerQuadrant.urgentNotImportant => l10n.quadrantDelegate,
-        EisenhowerQuadrant.notUrgentNotImportant => l10n.quadrantEliminate,
-      };
-
-  Future<void> _changeCompletion(
-    BuildContext context,
-    Task task,
-    TasksStrings l10n,
-  ) async {
-    final result = task.isCompleted
-        ? await widget.cubit.reopenTask(task.id)
-        : await widget.cubit.completeTask(task.id);
-    if (result.failureOrNull != null && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.tasksFailure)));
-    }
-  }
-
-  static String _localizedTimestamp(BuildContext context, DateTime timestamp) {
-    final local = timestamp.toLocal();
-    final material = MaterialLocalizations.of(context);
-    final date = material.formatMediumDate(local);
-    final time = material.formatTimeOfDay(
-      TimeOfDay.fromDateTime(local),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
-    return '$date, $time';
-  }
-
-  static String _localizedCategory(TaskCategory category, TasksStrings l10n) =>
-      switch (category) {
-        TaskCategory.work => l10n.taskCategoryWork,
-        TaskCategory.study => l10n.taskCategoryStudy,
-        TaskCategory.personal => l10n.taskCategoryPersonal,
-        TaskCategory.health => l10n.taskCategoryHealth,
-        TaskCategory.spiritual => l10n.taskCategorySpiritual,
-        TaskCategory.finance => l10n.taskCategoryFinance,
-        TaskCategory.other => l10n.taskCategoryOther,
-      };
 }

@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:device_preview/device_preview.dart';
 import 'package:flutter/material.dart';
@@ -11,22 +12,29 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:namma_project/app/composition/adhkar_preview_adapters.dart';
+import 'package:namma_project/app/composition/focus_preview_adapters.dart';
 import 'package:namma_project/app/composition/habits_preview_adapters.dart';
 import 'package:namma_project/app/composition/prayer_preview_adapters.dart';
 import 'package:namma_project/app/composition/qiyam_preview_adapters.dart';
 import 'package:namma_project/app/composition/today_scope_resolver.dart';
+import 'package:namma_project/app/frame/app_frame.dart';
+import 'package:namma_project/app/l10n/focus_strings_adapter.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/l10n/habits_strings_adapter.dart';
 import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
+import 'package:namma_project/app/l10n/overview_strings_adapter.dart';
 import 'package:namma_project/app/l10n/tasks_strings_adapter.dart';
 import 'package:namma_project/app/l10n/today_localization_adapter.dart';
 import 'package:namma_project/app/preferences/app_preferences_sheet.dart';
 import 'package:namma_project/app/routing/app_router.dart';
 import 'package:namma_project/app/routing/owner_entry_intent.dart';
-import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
+import 'package:namma_project/core/application/ports/intro_store_port.dart';
+import 'package:namma_project/features/achieve_overview/presentation/overview_cubit.dart';
+import 'package:namma_project/features/achieve_overview/presentation/overview_screen.dart';
+import 'package:namma_project/features/achieve_overview/presentation/overview_state.dart';
 import 'package:namma_project/features/adhkar/application/adhkar_catalog_port.dart';
 import 'package:namma_project/features/adhkar/application/adhkar_conflict_reader.dart';
 import 'package:namma_project/features/adhkar/application/adhkar_sync_service.dart';
@@ -37,11 +45,17 @@ import 'package:namma_project/features/adhkar/presentation/adhkar_conflicts_view
 import 'package:namma_project/features/adhkar/presentation/adhkar_cubit.dart';
 import 'package:namma_project/features/adhkar/presentation/adhkar_screen.dart';
 import 'package:namma_project/features/adhkar/presentation/my_adhkar_cubit.dart';
+import 'package:namma_project/features/focus/application/focus_clock_port.dart';
+import 'package:namma_project/features/focus/application/focus_sync_service.dart';
+import 'package:namma_project/features/focus/application/focus_timer_service.dart';
+import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
+import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
+import 'package:namma_project/features/focus/presentation/focus_floating_timer.dart';
+import 'package:namma_project/features/focus/presentation/focus_screen.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_state.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/synchronization_cubit.dart';
-import 'package:namma_project/features/foundation/presentation/state/theme_cubit.dart';
 import 'package:namma_project/features/habits/presentation/habits_cubit.dart';
 import 'package:namma_project/features/habits/presentation/habits_screen.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_cubit.dart';
@@ -61,12 +75,13 @@ import 'package:namma_project/features/qiyam/presentation/qiyam_screen.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
 import 'package:namma_project/features/today/application/today_adhkar_qiyam_port.dart';
+import 'package:namma_project/features/today/application/today_xp_port.dart';
 import 'package:namma_project/features/today/domain/today_adhkar_qiyam_reference.dart';
 import 'package:namma_project/features/today/domain/today_scope.dart';
+import 'package:namma_project/features/today/presentation/dashboard_preview_data.dart';
 import 'package:namma_project/features/today/presentation/today_cubit.dart';
 import 'package:namma_project/features/today/presentation/today_screen.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_shell.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_sidebar.dart';
+import 'package:namma_project/features/today/presentation/widgets/prayer_track_hub.dart';
 
 export 'theme/app_theme.dart' show kProjectFontFamily;
 
@@ -85,7 +100,6 @@ class FoundationApp extends StatefulWidget {
     super.key,
     this.cubitOverride,
     this.localeCubitOverride,
-    this.themeCubitOverride,
     this.synchronizationCubitOverride,
   });
 
@@ -96,10 +110,6 @@ class FoundationApp extends StatefulWidget {
   /// Optional locale binding for widget tests. Production resolves it from
   /// the composition root and restores the persisted Foundation preference.
   final LocaleCubit? localeCubitOverride;
-
-  /// Optional appearance binding for widget tests. Production resolves it
-  /// from the composition root and restores the persisted preference.
-  final ThemeCubit? themeCubitOverride;
 
   /// Optional synchronization binding for widget tests. Production resolves it
   /// from the composition root and starts it after a successful bootstrap.
@@ -112,7 +122,6 @@ class FoundationApp extends StatefulWidget {
 class _FoundationAppState extends State<FoundationApp> {
   FoundationCubit? _cubit;
   LocaleCubit? _localeCubit;
-  ThemeCubit? _themeCubit;
   SynchronizationCubit? _synchronizationCubit;
 
   /// True only when this shell resolved the Cubit from the composition root.
@@ -121,16 +130,21 @@ class _FoundationAppState extends State<FoundationApp> {
   /// semantics); only a shell-resolved Cubit is closed here.
   bool _ownsCubit = false;
   bool _ownsLocaleCubit = false;
-  bool _ownsThemeCubit = false;
   bool _ownsSynchronizationCubit = false;
 
   /// Set when the composition root itself cannot provide a Cubit; the shell
   /// then renders a safe blocking failure instead of crashing.
   bool _bootFailed = false;
+  bool _openFocusOnLaunch = false;
 
   @override
   void initState() {
     super.initState();
+    final getIt = GetIt.instance;
+    if (getIt.isRegistered<LocalNotificationFocusAlerts>()) {
+      _openFocusOnLaunch = getIt<LocalNotificationFocusAlerts>()
+          .consumePendingTap();
+    }
     unawaited(_boot());
   }
 
@@ -147,10 +161,6 @@ class _FoundationAppState extends State<FoundationApp> {
     if (_ownsLocaleCubit) {
       unawaited(_localeCubit?.close());
       _localeCubit = null;
-    }
-    if (_ownsThemeCubit) {
-      unawaited(_themeCubit?.close());
-      _themeCubit = null;
     }
     super.dispose();
   }
@@ -176,7 +186,6 @@ class _FoundationAppState extends State<FoundationApp> {
     _ownsCubit = owns;
     setState(() => _cubit = cubit);
     await _restoreLocale();
-    await _restoreTheme();
     // Bootstrap failures are mapped to failure states inside the Cubit.
     await cubit.bootstrap();
     if (!mounted || cubit.state is! FoundationReady) {
@@ -235,29 +244,6 @@ class _FoundationAppState extends State<FoundationApp> {
     await cubit.restore();
   }
 
-  /// Resolves the app-wide appearance independently from bootstrap.
-  ///
-  /// A missing registration leaves the root in system appearance, so a
-  /// composition problem never blocks a safe Foundation launch.
-  Future<void> _restoreTheme() async {
-    ThemeCubit? cubit;
-    try {
-      cubit = widget.themeCubitOverride ?? GetIt.instance<ThemeCubit>();
-    } catch (_) {
-      return;
-    }
-    final owns = !identical(cubit, widget.themeCubitOverride);
-    if (!mounted) {
-      if (owns) {
-        unawaited(cubit.close());
-      }
-      return;
-    }
-    _ownsThemeCubit = owns;
-    setState(() => _themeCubit = cubit);
-    await cubit.restore();
-  }
-
   @override
   Widget build(BuildContext context) {
     final home = _bootFailed
@@ -266,45 +252,17 @@ class _FoundationAppState extends State<FoundationApp> {
         ? const _StartupShell()
         : BlocProvider.value(value: _cubit!, child: const _FoundationShell());
     final localeCubit = _localeCubit;
-    final themeCubit = _themeCubit;
-    Widget appFor(Locale locale, ThemeMode themeMode) =>
-        _LocalizedFoundationApp(
-          locale: locale,
-          themeMode: themeMode,
-          home: home,
-        );
+    Widget appFor(Locale locale) => _LocalizedFoundationApp(
+      locale: locale,
+      home: home,
+      openFocusOnLaunch: _openFocusOnLaunch,
+    );
 
-    if (localeCubit == null && themeCubit == null) {
-      return appFor(const Locale('en'), ThemeMode.system);
-    }
-    if (localeCubit == null) {
-      return BlocProvider.value(
-        value: themeCubit!,
-        child: BlocBuilder<ThemeCubit, ThemeState>(
-          builder: (context, state) =>
-              appFor(const Locale('en'), state.themeMode),
-        ),
-      );
-    }
-    if (themeCubit == null) {
-      return BlocProvider.value(
-        value: localeCubit,
-        child: BlocBuilder<LocaleCubit, LocaleState>(
-          builder: (context, state) =>
-              appFor(Locale(state.languageCode), ThemeMode.system),
-        ),
-      );
-    }
-    return MultiBlocProvider(
-      providers: <BlocProvider<dynamic>>[
-        BlocProvider<LocaleCubit>.value(value: localeCubit),
-        BlocProvider<ThemeCubit>.value(value: themeCubit),
-      ],
+    if (localeCubit == null) return appFor(const Locale('en'));
+    return BlocProvider.value(
+      value: localeCubit,
       child: BlocBuilder<LocaleCubit, LocaleState>(
-        builder: (context, localeState) => BlocBuilder<ThemeCubit, ThemeState>(
-          builder: (context, themeState) =>
-              appFor(Locale(localeState.languageCode), themeState.themeMode),
-        ),
+        builder: (context, state) => appFor(Locale(state.languageCode)),
       ),
     );
   }
@@ -316,13 +274,13 @@ class _FoundationAppState extends State<FoundationApp> {
 class _LocalizedFoundationApp extends StatefulWidget {
   const _LocalizedFoundationApp({
     required this.locale,
-    required this.themeMode,
     required this.home,
+    this.openFocusOnLaunch = false,
   });
 
   final Locale locale;
-  final ThemeMode themeMode;
   final Widget home;
+  final bool openFocusOnLaunch;
 
   @override
   State<_LocalizedFoundationApp> createState() =>
@@ -331,11 +289,18 @@ class _LocalizedFoundationApp extends StatefulWidget {
 
 class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
   late final FoundationAppRouter _router;
+  AppLifecycleListener? _lifecycle;
+  StreamSubscription<void>? _focusAlertTapSub;
+  FocusFloatingTimerCubit? _focusFloatingCubit;
 
   @override
   void initState() {
     super.initState();
+    _syncFocusAlertLocale();
     final getIt = GetIt.instance;
+    final overviewAvailable =
+        getIt.isRegistered<CloudSessionPort>() &&
+        getIt.isRegistered<OverviewCubit>();
     final tasksAvailable =
         getIt.isRegistered<CloudSessionPort>() &&
         getIt.isRegistered<TasksCubit>();
@@ -355,8 +320,68 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
     final qiyamAvailable =
         getIt.isRegistered<QiyamCubit>() &&
         getIt.isRegistered<CloudSessionPort>();
+    final focusAvailable =
+        getIt.isRegistered<FocusCubit>() &&
+        getIt.isRegistered<FocusTimerService>() &&
+        getIt.isRegistered<CloudSessionPort>();
+    if (getIt.isRegistered<FocusTimerService>()) {
+      final focusService = getIt<FocusTimerService>();
+      _lifecycle = AppLifecycleListener(
+        onResume: () {
+          unawaited(focusService.setAppForeground(true));
+          unawaited(focusService.recheck());
+        },
+        onInactive: () => unawaited(focusService.setAppForeground(false)),
+        onHide: () => unawaited(focusService.setAppForeground(false)),
+        // A desktop window closed while in the foreground: schedule the end
+        // alert before the process exits.
+        onExitRequested: () async {
+          await focusService.setAppForeground(false);
+          return AppExitResponse.exit;
+        },
+      );
+      if (getIt.isRegistered<FocusClockPort>()) {
+        _focusFloatingCubit = FocusFloatingTimerCubit(
+          service: focusService,
+          clock: getIt<FocusClockPort>(),
+        );
+      }
+    }
     _router = FoundationAppRouter(
       rootBuilder: (_) => widget.home,
+      frame: AppFrameServices(
+        onPreferences: (context) =>
+            showAppPreferencesSheet(context, introStore: _introStore()),
+        introStore: _introStore(),
+        focusOverlay: _focusFloatingCubit == null
+            ? null
+            : (context) => FocusFloatingTimer(
+                cubit: _focusFloatingCubit!,
+                stringsResolver: resolveFocusStrings,
+                onOpenFocus: () => GoRouter.of(context).go(kFocusRoute),
+              ),
+        sideBarStore: getIt.isRegistered<LocalStorePort>()
+            ? _LocalSideBarStore(getIt<LocalStorePort>())
+            : null,
+        watchPoints: _watchPoints(),
+        serenityOverview: (context) => PrayerTrackHub(
+          watchAdhkarQiyam: _trackAdhkarQiyam(),
+          onPrayer: () => GoRouter.of(context).go(kPrayerRoute),
+          onAdhkar: adhkarAvailable
+              ? () => GoRouter.of(context).go(kAdhkarRoute)
+              : null,
+          onQiyam: qiyamAvailable
+              ? () => GoRouter.of(context).go(kQiyamRoute)
+              : null,
+        ),
+      ),
+      overviewSession: overviewAvailable ? getIt<CloudSessionPort>() : null,
+      overviewBuilder: overviewAvailable
+          ? (_, accountId) => _OverviewRouteScope(
+              key: ValueKey(accountId),
+              accountId: accountId,
+            )
+          : null,
       cloudSession: tasksAvailable ? getIt<CloudSessionPort>() : null,
       tasksBuilder: tasksAvailable
           ? (_, accountId) => _TasksRouteScope(accountId: accountId)
@@ -410,11 +435,48 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
           ? (_, accountId) =>
                 _QiyamRouteScope(key: ValueKey(accountId), accountId: accountId)
           : null,
+      focusSession: focusAvailable
+          ? (getIt.isRegistered<FocusPreviewSession>()
+                ? getIt<FocusPreviewSession>()
+                : getIt<CloudSessionPort>())
+          : null,
+      focusBuilder: focusAvailable
+          ? (_, accountId) =>
+                _FocusRouteScope(key: ValueKey(accountId), accountId: accountId)
+          : null,
     );
+    if (widget.openFocusOnLaunch) {
+      _router.go(kFocusRoute);
+    }
+    if (getIt.isRegistered<LocalNotificationFocusAlerts>()) {
+      _focusAlertTapSub = getIt<LocalNotificationFocusAlerts>().taps.listen(
+        (_) => _router.go(kFocusRoute),
+      );
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _LocalizedFoundationApp oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.locale != widget.locale) {
+      _syncFocusAlertLocale();
+    }
+  }
+
+  void _syncFocusAlertLocale() {
+    final getIt = GetIt.instance;
+    if (getIt.isRegistered<LocalizedFocusAlertTitles>()) {
+      getIt<LocalizedFocusAlertTitles>().setLocale(widget.locale);
+    }
   }
 
   @override
   void dispose() {
+    unawaited(_focusFloatingCubit?.close());
+    _focusFloatingCubit = null;
+    unawaited(_focusAlertTapSub?.cancel());
+    _focusAlertTapSub = null;
+    _lifecycle?.dispose();
     _router.dispose();
     super.dispose();
   }
@@ -425,9 +487,9 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
     supportedLocales: FoundationLocalizations.supportedLocales,
     localizationsDelegates: FoundationLocalizations.localizationsDelegates,
     onGenerateTitle: (context) => FoundationLocalizations.of(context).appTitle,
-    theme: AppTheme.light,
-    darkTheme: AppTheme.dark,
-    themeMode: widget.themeMode,
+    // One active theme with fixed colors: the app never follows the device's
+    // light or dark appearance.
+    theme: AppTheme.namaa,
     routerConfig: _router.router,
     builder: (context, child) => Theme(
       data: AppTheme.forWidth(
@@ -692,14 +754,11 @@ class _TodayBoundViewState extends State<_TodayBoundView> {
       // Sections are tabs: switching replaces the page instead of
       // stacking it, so no back arrow appears.
       onTasks: () => GoRouter.of(context).go(kTasksRoute),
-      onTaskMatrix: () => GoRouter.of(
-        context,
-      ).go(kTasksRoute, extra: OwnerEntryIntent.taskMatrix),
+      onTaskMatrix: () => GoRouter.of(context).go(kMatrixRoute),
       onTaskOverdue: () => GoRouter.of(
         context,
       ).go(kTasksRoute, extra: OwnerEntryIntent.taskOverdue),
       onHabits: () => GoRouter.of(context).go(kHabitsRoute),
-      onMindMaps: () => GoRouter.of(context).go(kMindMapsRoute),
       onPrayer: () => GoRouter.of(context).go(kPrayerRoute),
       onAdhkar: GetIt.instance.isRegistered<AdhkarCubit>()
           ? () => GoRouter.of(context).go(kAdhkarRoute)
@@ -707,13 +766,21 @@ class _TodayBoundViewState extends State<_TodayBoundView> {
       onQiyam: GetIt.instance.isRegistered<QiyamCubit>()
           ? () => GoRouter.of(context).go(kQiyamRoute)
           : null,
-      onPreferences: () => showAppPreferencesSheet(context),
+      onPreferences: () =>
+          showAppPreferencesSheet(context, introStore: _introStore()),
       onNewTask: () =>
           GoRouter.of(context).go(kTasksRoute, extra: OwnerEntryIntent.newTask),
       onNewHabit: () => GoRouter.of(
         context,
       ).go(kHabitsRoute, extra: OwnerEntryIntent.newHabit),
-      watchAdhkarQiyam: _trackAdhkarQiyam(),
+      onOpenPreview: (feature) => GoRouter.of(context).go(switch (feature) {
+        DashboardPreviewFeature.prayer => kPrayerRoute,
+        DashboardPreviewFeature.quran => kQuranRoute,
+        DashboardPreviewFeature.qiyam => kQiyamRoute,
+        DashboardPreviewFeature.adhkar => kAdhkarRoute,
+        DashboardPreviewFeature.finance => kBalanceRoute,
+        DashboardPreviewFeature.counters => kCountersRoute,
+      }),
     ),
   );
 }
@@ -750,6 +817,55 @@ Stream<TodayAdhkarQiyamReference> Function()? _trackAdhkarQiyam() {
   };
 }
 
+/// Owns the overview Cubit for one authenticated visit of «نظرة عامة». The
+/// Habits preview keeps its own trial owner, so the habits owner is resolved
+/// here, like the Habits route does.
+class _OverviewRouteScope extends StatefulWidget {
+  const _OverviewRouteScope({super.key, required this.accountId});
+
+  final String accountId;
+
+  @override
+  State<_OverviewRouteScope> createState() => _OverviewRouteScopeState();
+}
+
+class _OverviewRouteScopeState extends State<_OverviewRouteScope> {
+  late final OverviewCubit _cubit = GetIt.instance<OverviewCubit>();
+
+  @override
+  void dispose() {
+    unawaited(_cubit.close());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final router = GoRouter.of(context);
+    return OverviewScreen(
+      cubit: _cubit,
+      scope: OverviewScope(
+        taskOwnerId: widget.accountId,
+        habitOwnerId: GetIt.instance.isRegistered<HabitsPreviewSession>()
+            ? kHabitsPreviewAccountId
+            : widget.accountId,
+        mapOwnerId: widget.accountId,
+        focusOwnerId: GetIt.instance.isRegistered<FocusPreviewSession>()
+            ? kFocusPreviewAccountId
+            : widget.accountId,
+      ),
+      stringsResolver: resolveOverviewStrings,
+      habitsStringsResolver: resolveHabitsStrings,
+      onOpenTasks: () => router.go(kTasksRoute),
+      onOpenHabits: () => router.go(kHabitsRoute),
+      onOpenLatestMap: () =>
+          router.go(kMindMapsRoute, extra: OpenLatestMapRequest()),
+      onOpenFocus: () => router.go(kFocusRoute),
+      onAddFirstTask: () =>
+          router.go(kTasksRoute, extra: OwnerEntryIntent.newTask),
+    );
+  }
+}
+
 /// Owns the feature Cubit for one authenticated Tasks route visit. The Cubit
 /// is created only after the router has resolved a non-secret account ID and
 /// is closed when the route leaves the tree.
@@ -772,17 +888,19 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
   }
 
   @override
-  Widget build(BuildContext context) => _FeatureNavigationShell(
-    section: TodayNavigationSection.tasks,
-    child: TasksScreen(
+  Widget build(BuildContext context) {
+    final entryIntent = OwnerEntryIntentScope.maybeOf(context);
+    return TasksScreen(
       cubit: _cubit,
       accountId: widget.accountId,
       stringsResolver: resolveTasksStrings,
       session: GetIt.instance<CloudSessionPort>(),
-      entryIntent: OwnerEntryIntentScope.maybeOf(context),
-      onMindMaps: () => GoRouter.of(context).go(kMindMapsRoute),
-    ),
-  );
+      entryIntent: entryIntent,
+      view: entryIntent == OwnerEntryIntent.taskMatrix
+          ? TasksView.matrix
+          : TasksView.list,
+    );
+  }
 }
 
 /// Creates an account-scoped controller only after the router resolves the
@@ -804,14 +922,14 @@ class _HabitsRouteScopeState extends State<_HabitsRouteScope> {
   }
 
   @override
-  Widget build(BuildContext context) => _FeatureNavigationShell(
-    section: TodayNavigationSection.habits,
-    child: HabitsScreen(
-      cubit: _cubit,
-      accountId: widget.accountId,
-      stringsResolver: resolveHabitsStrings,
-      entryIntent: OwnerEntryIntentScope.maybeOf(context),
-    ),
+  Widget build(BuildContext context) => HabitsScreen(
+    cubit: _cubit,
+    accountId: widget.accountId,
+    stringsResolver: resolveHabitsStrings,
+    session: GetIt.instance.isRegistered<HabitsPreviewSession>()
+        ? GetIt.instance<HabitsPreviewSession>()
+        : GetIt.instance<CloudSessionPort>(),
+    entryIntent: OwnerEntryIntentScope.maybeOf(context),
   );
 }
 
@@ -833,65 +951,12 @@ class _MindMapsRouteScopeState extends State<_MindMapsRouteScope> {
   }
 
   @override
-  Widget build(BuildContext context) => _FeatureNavigationShell(
-    section: TodayNavigationSection.mindMaps,
-    child: MapLibraryScreen(
-      cubit: _cubit,
-      ownerId: widget.accountId,
-      stringsResolver: resolveMindMapsStrings,
-    ),
+  Widget build(BuildContext context) => MapLibraryScreen(
+    cubit: _cubit,
+    ownerId: widget.accountId,
+    stringsResolver: resolveMindMapsStrings,
+    openLatest: OwnerEntryIntentScope.mapRequestOf(context),
   );
-}
-
-class _FeatureNavigationShell extends StatelessWidget {
-  const _FeatureNavigationShell({required this.section, required this.child});
-
-  final TodayNavigationSection section;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.dark
-        : AppColors.light;
-    final router = GoRouter.of(context);
-    return TodayNavigationShell(
-      colors: colors,
-      section: section,
-      onHome: () => router.go(kTodayRoute),
-      onTasks: () {
-        if (section != TodayNavigationSection.tasks) router.go(kTasksRoute);
-      },
-      onHabits: () {
-        if (section != TodayNavigationSection.habits) router.go(kHabitsRoute);
-      },
-      onMindMaps: () {
-        if (section != TodayNavigationSection.mindMaps) {
-          router.go(kMindMapsRoute);
-        }
-      },
-      onPrayer: () {
-        if (section != TodayNavigationSection.prayer) router.go(kPrayerRoute);
-      },
-      onAdhkar: GetIt.instance.isRegistered<AdhkarCubit>()
-          ? () {
-              if (section != TodayNavigationSection.adhkar) {
-                router.go(kAdhkarRoute);
-              }
-            }
-          : null,
-      onQiyam: GetIt.instance.isRegistered<QiyamCubit>()
-          ? () {
-              if (section != TodayNavigationSection.qiyam) {
-                router.go(kQiyamRoute);
-              }
-            }
-          : null,
-      onPreferences: () => showAppPreferencesSheet(context),
-      watchAdhkarQiyam: _trackAdhkarQiyam(),
-      child: child,
-    );
-  }
 }
 
 class _PrayerRouteScope extends StatefulWidget {
@@ -933,15 +998,12 @@ class _PrayerRouteScopeState extends State<_PrayerRouteScope> {
   }
 
   @override
-  Widget build(BuildContext context) => _FeatureNavigationShell(
-    section: TodayNavigationSection.prayer,
-    child: PrayerScreen(
-      ownerId: widget.accountId,
-      cubit: _cubit,
-      commands: GetIt.instance<PrayerPreferencesCommands>(),
-      location: GetIt.instance<PrayerDeviceLocationPort>(),
-      conflicts: _conflicts,
-    ),
+  Widget build(BuildContext context) => PrayerScreen(
+    ownerId: widget.accountId,
+    cubit: _cubit,
+    commands: GetIt.instance<PrayerPreferencesCommands>(),
+    location: GetIt.instance<PrayerDeviceLocationPort>(),
+    conflicts: _conflicts,
   );
 }
 
@@ -1014,10 +1076,6 @@ class _AdhkarRouteScopeState extends State<_AdhkarRouteScope> {
       // above it (contracts/adhkar-qiyam-ui.md).
       child: AdhkarScreen(
         conflicts: _conflicts,
-        shellBuilder: (context, page) => _FeatureNavigationShell(
-          section: TodayNavigationSection.adhkar,
-          child: page,
-        ),
         onOpenPrayerSetup: () => GoRouter.of(context).go(kPrayerRoute),
       ),
     );
@@ -1064,13 +1122,45 @@ class _QiyamRouteScopeState extends State<_QiyamRouteScope> {
     value: _cubit,
     child: QiyamScreen(
       conflicts: _conflicts,
-      shellBuilder: (context, page) => _FeatureNavigationShell(
-        section: TodayNavigationSection.qiyam,
-        child: page,
-      ),
       onOpenPrayerSetup: () => GoRouter.of(context).go(kPrayerRoute),
     ),
   );
+}
+
+class _FocusRouteScope extends StatefulWidget {
+  const _FocusRouteScope({super.key, required this.accountId});
+  final String accountId;
+
+  @override
+  State<_FocusRouteScope> createState() => _FocusRouteScopeState();
+}
+
+/// One route visit owns the Focus Cubit for one owner and closes it on leave.
+/// Closing the Cubit leaves the app-scoped [FocusTimerService] running.
+class _FocusRouteScopeState extends State<_FocusRouteScope> {
+  late final FocusCubit _cubit = GetIt.instance<FocusCubit>(
+    param1: widget.accountId,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    // Building the service starts its sign-in and reconnect passes; a Focus
+    // sync failure never blocks the page, which reads the local store.
+    if (GetIt.instance.isRegistered<FocusSyncService>()) {
+      unawaited(GetIt.instance<FocusSyncService>().synchronize());
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_cubit.close());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FocusScreen(cubit: _cubit, stringsResolver: resolveFocusStrings);
 }
 
 class _StartupShell extends StatelessWidget {
@@ -1112,7 +1202,53 @@ String _localizedFoundationMessage(BuildContext context, String messageKey) {
     kMessageKeyBootstrapRecoverable => l10n.foundationBootstrapRecoverable,
     kMessageKeyBootstrapBlocking => l10n.foundationBootstrapBlocking,
     kMessageKeyLocaleRecoverable => l10n.foundationLocaleRecoverable,
-    kMessageKeyThemeRecoverable => l10n.foundationThemeRecoverable,
     _ => l10n.foundationGenericFailure,
   };
+}
+
+/// The user's total points for the frame's side bar: every award the XP
+/// owner holds, counted once. Null when the XP port is not registered.
+Stream<int> Function()? _watchPoints() {
+  final getIt = GetIt.instance;
+  if (!getIt.isRegistered<TodayScopeResolver>() ||
+      !getIt.isRegistered<TodayXpPort>()) {
+    return null;
+  }
+  return () async* {
+    final scope = await getIt<TodayScopeResolver>().resolveInitial();
+    if (scope == null) return;
+    final owner = scope.xpOwnerId;
+    yield* getIt<TodayXpPort>().watchAwards(owner).map((awards) {
+      final seen = <String>{};
+      var total = 0;
+      for (final award in awards) {
+        if (award.ownerId == owner && seen.add(award.uniqueKey)) {
+          total += award.amount;
+        }
+      }
+      return total;
+    });
+  };
+}
+
+/// The intro store of this build, or null where there is no local store (no
+/// intro shows then).
+IntroStorePort? _introStore() => GetIt.instance.isRegistered<IntroStorePort>()
+    ? GetIt.instance<IntroStorePort>()
+    : null;
+
+/// Keeps the side bar's collapsed state on this device only.
+final class _LocalSideBarStore implements AppFrameSideBarStore {
+  _LocalSideBarStore(this._store);
+
+  static const String _key = 'frame.side_bar_collapsed';
+  final LocalStorePort _store;
+
+  @override
+  Future<bool> readCollapsed() async =>
+      (await _store.readPreference(_key)).valueOrNull == 'true';
+
+  @override
+  Future<void> saveCollapsed(bool collapsed) =>
+      _store.savePreference(_key, '$collapsed');
 }

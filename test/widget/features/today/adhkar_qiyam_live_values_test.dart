@@ -13,10 +13,7 @@ import 'package:namma_project/features/today/domain/today_section.dart';
 import 'package:namma_project/features/today/presentation/today_dashboard_view.dart';
 import 'package:namma_project/features/today/presentation/today_state.dart';
 import 'package:namma_project/features/today/presentation/widgets/prayer_track_hub.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_bottom_navigation.dart';
 import 'package:namma_project/features/today/presentation/widgets/today_focus_reflection_card.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_shell.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_sidebar.dart';
 import 'package:namma_project/features/today/presentation/widgets/today_progress_hero.dart';
 
 /// T057: Home and the Track hub show the Adhkar/Qiyam port's live values, the
@@ -96,7 +93,6 @@ void main() {
         onRefresh: () {},
         onTasks: () {},
         onHabits: () {},
-        onMindMaps: () {},
         onPreferences: () {},
         onAdhkar: onAdhkar,
         onQiyam: onQiyam,
@@ -135,8 +131,8 @@ void main() {
         ),
       );
       // Until the first value the tiles stay active, without subtitles.
+      expect(find.byKey(const Key('prayer_track_subtitle_2')), findsNothing);
       expect(find.byKey(const Key('prayer_track_subtitle_3')), findsNothing);
-      expect(find.byKey(const Key('prayer_track_subtitle_4')), findsNothing);
       controller.add(reference());
       await tester.pump();
       await tester.pump();
@@ -235,23 +231,23 @@ void main() {
       );
       await tester.pump();
       await tester.pump();
+      expect(find.byKey(const Key('prayer_track_subtitle_2')), findsNothing);
       expect(find.byKey(const Key('prayer_track_subtitle_3')), findsNothing);
-      expect(find.byKey(const Key('prayer_track_subtitle_4')), findsNothing);
       controller.add(reference(adhkarLoadFailed: true, qiyamLoadFailed: true));
       await tester.pump();
       await tester.pump();
+      expect(find.byKey(const Key('prayer_track_subtitle_2')), findsNothing);
       expect(find.byKey(const Key('prayer_track_subtitle_3')), findsNothing);
-      expect(find.byKey(const Key('prayer_track_subtitle_4')), findsNothing);
       controller.addError(StateError('offline'));
       await tester.pump();
       await tester.pump();
-      expect(find.byKey(const Key('prayer_track_subtitle_3')), findsNothing);
+      expect(find.byKey(const Key('prayer_track_subtitle_2')), findsNothing);
+      await tester.tap(find.byKey(const Key('prayer_track_2')));
       await tester.tap(find.byKey(const Key('prayer_track_3')));
-      await tester.tap(find.byKey(const Key('prayer_track_4')));
       expect(opened, 2);
     });
 
-    testWidgets('Quran and Focus stay coming soon and never get a live '
+    testWidgets('Quran stays coming soon and never gets a live '
         'subtitle', (tester) async {
       phone(tester);
       await tester.pumpWidget(
@@ -268,7 +264,7 @@ void main() {
       final copy = FoundationLocalizations.of(
         tester.element(find.byType(PrayerTrackHub)),
       );
-      for (final index in [1, 2]) {
+      for (final index in [1]) {
         expect(
           find.descendant(
             of: find.byKey(Key('prayer_track_$index')),
@@ -284,37 +280,6 @@ void main() {
           findsOneWidget,
         );
       }
-    });
-
-    testWidgets('the shell passes the live source to the hub it opens', (
-      tester,
-    ) async {
-      phone(tester);
-      var opened = 0;
-      await tester.pumpWidget(
-        app(
-          TodayNavigationShell(
-            colors: AppColors.light,
-            section: TodayNavigationSection.home,
-            onHome: () {},
-            onTasks: () {},
-            onHabits: () {},
-            onMindMaps: () {},
-            onPrayer: () {},
-            onAdhkar: () => opened++,
-            onQiyam: () {},
-            onPreferences: () {},
-            watchAdhkarQiyam: () => Stream.value(reference()),
-            child: const Scaffold(body: Text('home')),
-          ),
-        ),
-      );
-      await tester.tap(find.byKey(kTodayBottomTrackKey));
-      await tester.pumpAndSettle();
-      expect(find.text('Morning 3/10 · Evening 0/9'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('prayer_track_3')));
-      await tester.pumpAndSettle();
-      expect(opened, 1);
     });
   });
 
@@ -335,7 +300,7 @@ void main() {
                 child: TodayProgressHero(
                   state: stateWith(section),
                   strings: resolveTodayStrings(context),
-                  colors: AppColors.light,
+                  colors: AppColors.home,
                   onOpenAdhkar: onAdhkar,
                   onOpenQiyam: onQiyam,
                 ),
@@ -460,7 +425,7 @@ void main() {
       expect(find.text('0/0'), findsNothing);
     });
 
-    testWidgets('Quran and Focus keep their sample label', (tester) async {
+    testWidgets('Quran keeps its sample label', (tester) async {
       await pumpHero(tester, TodaySection.available(reference()));
       final copy = FoundationLocalizations.of(
         tester.element(find.byType(TodayProgressHero)),
@@ -472,7 +437,6 @@ void main() {
         ).evaluate().length,
         1,
       );
-      expect(find.text('50m'), findsOneWidget);
     });
 
     testWidgets('the Home dashboard shows the live values in Arabic and '
@@ -525,7 +489,7 @@ void main() {
           Scaffold(
             body: SingleChildScrollView(
               child: TodayFocusReflectionCard(
-                colors: AppColors.light,
+                colors: AppColors.home,
                 adhkarQiyam: section,
                 onAdhkar: onAdhkar,
                 onQiyam: onQiyam,
@@ -562,13 +526,13 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
-    testWidgets('the Pomodoro block and the quote keep their sample label '
+    testWidgets('the quote keeps its sample label '
         'while the Adhkar rows carry none', (tester) async {
       await pumpCard(tester, TodaySection.available(reference()));
       final copy = FoundationLocalizations.of(
         tester.element(find.byType(TodayFocusReflectionCard)),
       );
-      expect(find.text(copy.dashboardSampleBadge), findsNWidgets(2));
+      expect(find.text(copy.dashboardSampleBadge), findsOneWidget);
     });
 
     testWidgets('without a source the rows show their label alone', (
@@ -626,7 +590,7 @@ void main() {
                             ),
                           ),
                           strings: resolveTodayStrings(context),
-                          colors: AppColors.light,
+                          colors: AppColors.home,
                         ),
                       ),
                       SizedBox(
@@ -639,7 +603,7 @@ void main() {
                         ),
                       ),
                       TodayFocusReflectionCard(
-                        colors: AppColors.light,
+                        colors: AppColors.home,
                         adhkarQiyam: TodaySection.available(reference()),
                         onAdhkar: () {},
                         onQiyam: () {},

@@ -57,22 +57,10 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get todayLanguage => 'اللغة';
 
   @override
-  String get todayAppearance => 'المظهر';
-
-  @override
   String get todayEnglish => 'English';
 
   @override
   String get todayArabic => 'العربية';
-
-  @override
-  String get todaySystem => 'حسب النظام';
-
-  @override
-  String get todayLight => 'فاتح';
-
-  @override
-  String get todayDark => 'داكن';
 
   @override
   String get foundationReady => 'نماء جاهز';
@@ -86,9 +74,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get foundationLocaleRecoverable => 'تعذر حفظ تفضيل اللغة.';
-
-  @override
-  String get foundationThemeRecoverable => 'تعذر حفظ تفضيل المظهر.';
 
   @override
   String get foundationRouteUnavailable => 'هذا المسار غير متاح.';
@@ -109,13 +94,11 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get tasksTitle => 'المهام';
 
   @override
-  String get tasksEmptyHint => 'أضف مهمة جديدة لتبدأ تنظيم يومك.';
+  String get tasksEmptyHint =>
+      'اكتب أول مهمة في الحقل أعلاه واضغط Enter، أو افتح النموذج الكامل.';
 
   @override
   String get tasksFilterToday => 'اليوم';
-
-  @override
-  String get tasksFilterUrgent => 'عاجل';
 
   @override
   String get tasksFilterAll => 'الكل';
@@ -124,22 +107,10 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get tasksFilterCompleted => 'المكتملة';
 
   @override
-  String get tasksFilterHistory => 'السجل';
-
-  @override
   String get tasksFilterOverdue => 'المتأخرة';
 
   @override
-  String get tasksViewList => 'قائمة';
-
-  @override
-  String get tasksViewMatrix => 'المصفوفة';
-
-  @override
   String get tasksCategoryFilter => 'التصنيف';
-
-  @override
-  String get tasksAllCategories => 'جميع التصنيفات';
 
   @override
   String get taskCategoryWork => 'عمل';
@@ -196,7 +167,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get taskDelete => 'حذف';
 
   @override
-  String get taskComplete => 'إكمال';
+  String get taskComplete => 'إنجاز';
 
   @override
   String get taskReopen => 'إعادة الفتح';
@@ -205,16 +176,10 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get taskChecklistTitle => 'قائمة الخطوات';
 
   @override
-  String get taskChecklistNewHint => 'أضف خطوة';
+  String get taskChecklistAdd => 'أضف خطوة';
 
   @override
-  String get taskChecklistAdd => 'إضافة خطوة';
-
-  @override
-  String get taskChecklistSave => 'حفظ الخطوة';
-
-  @override
-  String get taskChecklistRemove => 'حذف الخطوة';
+  String get taskChecklistRemove => 'إزالة الخطوة';
 
   @override
   String get taskChecklistTextRequired => 'نص الخطوة مطلوب';
@@ -234,12 +199,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get taskMoreDetails => 'تفاصيل إضافية';
 
   @override
-  String get taskLessDetails => 'إخفاء التفاصيل';
-
-  @override
-  String get taskMatrixLabel => 'مصفوفة آيزنهاور';
-
-  @override
   String get taskTitleLabel => 'العنوان';
 
   @override
@@ -249,13 +208,10 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get taskDescriptionLabel => 'الوصف';
 
   @override
-  String get taskDescriptionHint => 'أضف ملاحظات أو تفاصيل اختيارية...';
+  String get taskDescriptionHint => 'اختياري';
 
   @override
   String get taskDurationLabel => 'المدة التقديرية (بالدقائق)';
-
-  @override
-  String get taskDurationHint => '30';
 
   @override
   String get taskScheduledDateLabel => 'التاريخ المجدول';
@@ -265,12 +221,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get taskDeadlineLabel => 'الموعد النهائي';
-
-  @override
-  String get taskDateTodayDefault => 'اليوم (افتراضي)';
-
-  @override
-  String get taskNotSet => 'غير محدد';
 
   @override
   String get taskClear => 'مسح';
@@ -288,32 +238,284 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get taskDurationInvalid => 'يجب أن تكون المدة إيجابية';
 
   @override
-  String get taskDurationUnit => 'دقيقة';
-
-  @override
   String get tasksEmpty => 'لا توجد مهام حتى الآن';
 
   @override
-  String get tasksLoading => 'جاري تحميل المهام...';
+  String get tasksFailure => 'تعذّر تحميل المهام.';
 
   @override
-  String get tasksFailure => 'تعذر تحميل المهام';
+  String get tasksConflictNotice => 'اختلفت نسختان من مهمة واحدة بين أجهزتك.';
 
   @override
-  String get tasksConflictNotice =>
-      'تم اكتشاف تعارض في المزامنة. تم الاحتفاظ بالتغييرات المحلية بجانب التغييرات البعيدة.';
+  String get tasksLoading => 'جارٍ تحميل المهام…';
 
   @override
-  String get tasksActiveLocal => 'النسخة المحلية';
+  String get tasksQuickAdd => 'أضف مهمة…';
 
   @override
-  String get tasksRetainedRemote => 'النسخة البعيدة';
+  String get tasksQuickAddButton => 'إضافة';
+
+  @override
+  String get tasksQuickAddDetails => 'مهمة بتفاصيل كاملة';
+
+  @override
+  String get tasksFilters => 'تصفية المهام';
+
+  @override
+  String tasksTodayHeading(String date) {
+    return 'اليوم · $date';
+  }
+
+  @override
+  String get tasksHeadingOverdue =>
+      'المتأخرة · مفتوحة من أيام سابقة أو انتهى موعدها';
+
+  @override
+  String tasksProgress(int done, int total) {
+    return '$done من $total مكتملة';
+  }
+
+  @override
+  String get tasksCompletedToday => 'مكتملة اليوم';
+
+  @override
+  String tasksEarlierDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مهمة من أيام سابقة',
+      many: '$count مهمة من أيام سابقة',
+      few: '$count مهام من أيام سابقة',
+      two: 'مهمتان من أيام سابقة',
+      one: 'مهمة واحدة من أيام سابقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tasksSyncing => 'جارٍ المزامنة…';
+
+  @override
+  String get tasksSyncFailed =>
+      'تعذّرت المزامنة؛ تغييراتك محفوظة على هذا الجهاز وستُعاد المحاولة تلقائيًا.';
+
+  @override
+  String get tasksConflictView => 'عرض الاختلافات';
+
+  @override
+  String get tasksConflictsTitle => 'اختلافات المزامنة';
+
+  @override
+  String get tasksConflictsBack => 'العودة إلى المهام';
+
+  @override
+  String get tasksConflictEntry => 'مهمة';
+
+  @override
+  String get tasksConflictActive => 'النسخة النشطة';
+
+  @override
+  String get tasksConflictSaved => 'النسخة المحفوظة';
+
+  @override
+  String get tasksConflictsFooter => 'للعرض فقط؛ لا يوجد إجراء.';
+
+  @override
+  String get tasksAllDone => 'أنجزت كل مهام اليوم';
+
+  @override
+  String get tasksAllDoneBody => 'يوم مرتب. خذ استراحة، أو جهّز شيئًا للغد.';
+
+  @override
+  String get tasksOverdueEmpty => 'لا مهام متأخرة';
+
+  @override
+  String get tasksOverdueEmptyBody => 'كل مهامك المفتوحة في موعدها.';
+
+  @override
+  String get tasksCompletedEmpty => 'لا مهام مكتملة بعد';
+
+  @override
+  String get tasksCompletedEmptyBody => 'تظهر هنا المهام التي تنجزها.';
+
+  @override
+  String tasksCategoryEmptyToday(String category) {
+    return 'لا مهام في «$category» اليوم';
+  }
+
+  @override
+  String tasksCategoryEmpty(String category) {
+    return 'لا مهام في «$category»';
+  }
+
+  @override
+  String get tasksClearCategory => 'مسح التصنيف';
+
+  @override
+  String get tasksMatrixEmpty => 'لا مهام مفتوحة';
+
+  @override
+  String get tasksMatrixEmptyBody => 'أضف مهمة وحدد أولويتها لتظهر هنا.';
+
+  @override
+  String tasksMatrixQuadrantEmpty(String name) {
+    return 'لا مهام في «$name»';
+  }
+
+  @override
+  String get tasksMatrixAddHere => 'أضف مهمة هنا';
+
+  @override
+  String tasksMatrixAddIn(String name) {
+    return 'أضف مهمة في «$name»';
+  }
+
+  @override
+  String tasksMatrixMore(int count) {
+    return '+ $count أخرى';
+  }
+
+  @override
+  String tasksMatrixShowAll(int count) {
+    return 'عرض الكل ($count)';
+  }
+
+  @override
+  String get tasksMatrixAll => 'الكل';
+
+  @override
+  String tasksMatrixDropHere(String name) {
+    return 'أفلت هنا لنقلها إلى «$name»';
+  }
+
+  @override
+  String get tasksMatrixDropHint => 'أفلت على مربع لنقلها إليه';
+
+  @override
+  String get tasksFailureBody => 'مهامك محفوظة على هذا الجهاز؛ حاول مرة أخرى.';
+
+  @override
+  String get taskSaveFailed => 'تعذّر الحفظ. حاول مرة أخرى.';
+
+  @override
+  String get taskStaleDay =>
+      'بدأ يوم جديد فتحدّثت القائمة، ولم يُحفظ الإنجاز. حاول مرة أخرى.';
+
+  @override
+  String taskToastCompletedXp(int xp) {
+    return 'أحسنت! +$xp XP';
+  }
+
+  @override
+  String get taskToastCompleted => 'اكتملت المهمة';
+
+  @override
+  String get taskUndo => 'تراجع';
+
+  @override
+  String get tasksMoreActions => 'إجراءات أخرى';
+
+  @override
+  String get taskEditAction => 'تعديل';
+
+  @override
+  String get taskMovePriority => 'نقل الأولوية';
+
+  @override
+  String get taskCompleteAction => 'إنجاز المهمة';
+
+  @override
+  String get taskPointsKept =>
+      'نقاط الإنجاز تبقى محفوظة، ولا تتكرر عند الإنجاز مرة أخرى.';
+
+  @override
+  String get taskChangedElsewhere =>
+      'تغيّرت هذه المهمة على جهاز آخر. تعديلاتك هنا باقية، و«حفظ» يعتمدها.';
+
+  @override
+  String taskTodayDay(String day) {
+    return 'اليوم، $day';
+  }
+
+  @override
+  String get taskNoTime => 'بلا وقت';
+
+  @override
+  String get taskNoDeadline => 'بلا موعد';
+
+  @override
+  String get taskMoreDetailsHint => 'الوصف، الموعد، المدة، الخطوات';
+
+  @override
+  String get taskStepCheck => 'تحديد الخطوة';
+
+  @override
+  String get taskStepText => 'نص الخطوة';
+
+  @override
+  String get taskDeleteTask => 'حذف المهمة';
+
+  @override
+  String get taskDeleteQuestion => 'حذف هذه المهمة؟';
+
+  @override
+  String get taskDiscardQuestion => 'تجاهل التغييرات؟';
+
+  @override
+  String get taskDiscard => 'تجاهل';
+
+  @override
+  String get taskKeepEditing => 'متابعة التعديل';
+
+  @override
+  String get taskSaving => 'جارٍ الحفظ…';
+
+  @override
+  String get taskClose => 'إغلاق';
+
+  @override
+  String taskMinutesShort(int count) {
+    return '$count د';
+  }
+
+  @override
+  String taskDeadlineMeta(String when) {
+    return 'الموعد النهائي $when';
+  }
+
+  @override
+  String taskOverdueWeekday(String weekday) {
+    return 'من يوم $weekday';
+  }
+
+  @override
+  String taskOverdueDate(String date) {
+    return 'من $date';
+  }
+
+  @override
+  String taskOverdueDeadline(String time) {
+    return 'انتهى الموعد $time';
+  }
+
+  @override
+  String get tasksDayPattern => 'EEEE d MMMM';
+
+  @override
+  String taskDayTime(String day, String time) {
+    return '$day، $time';
+  }
+
+  @override
+  String taskXpBadge(int xp) {
+    return '+$xp XP';
+  }
 
   @override
   String get habitsTitle => 'العادات';
 
   @override
-  String get habitsEmpty => 'لا توجد عادات بعد';
+  String get habitsSignInRequired => 'سجّل الدخول للوصول إلى عاداتك.';
 
   @override
   String get habitsCreate => 'عادة جديدة';
@@ -322,107 +524,116 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get habitEdit => 'تعديل العادة';
 
   @override
-  String get habitDelete => 'حذف العادة';
+  String get habitsEmpty => 'لا توجد عادات بعد';
 
   @override
-  String get habitDeleteConfirmation =>
-      'هل تريد حذف هذه العادة؟ سيُحتفظ بسجلها للاسترجاع، لكنها ستختفي من قائمة العادات.';
+  String get habitsEmptyHint => 'ابدأ بعادة صغيرة واحدة، يكفي أن تتكرر.';
 
   @override
-  String get habitReminderTime => 'وقت التذكير';
+  String get habitsLoading => 'جارٍ تحميل العادات…';
 
   @override
-  String get habitReminderClear => 'مسح الوقت';
+  String get habitsLoadFailure => 'تعذّر تحميل العادات.';
 
   @override
-  String get habitReminderInactive =>
-      'الإشعارات غير مفعّلة بعد. سيُحفظ الوقت المختار لتفعيلها لاحقًا.';
+  String get habitsLoadFailureBody =>
+      'عاداتك محفوظة على هذا الجهاز؛ حاول مرة أخرى.';
 
   @override
-  String get habitsSyncing => 'جارٍ مزامنة العادات…';
+  String get habitsSyncing => 'جارٍ المزامنة…';
 
   @override
   String get habitsSyncFailed =>
-      'تعذر إكمال مزامنة العادات. تغييراتك المحفوظة ما زالت على هذا الجهاز.';
+      'تعذّرت المزامنة؛ تغييراتك محفوظة على هذا الجهاز وستُعاد المحاولة تلقائيًا.';
 
   @override
-  String get habitsSyncRetry => 'إعادة المزامنة';
+  String get habitsConflictNotice => 'اختلفت نسختان من عادة واحدة بين أجهزتك.';
 
   @override
-  String get habitsConflict => 'تغيير في العادة يحتاج للمراجعة';
+  String get habitsConflictView => 'عرض الاختلافات';
 
   @override
-  String get habitsActiveVersion => 'النسخة الحالية';
+  String get habitsConflictsTitle => 'اختلافات المزامنة';
 
   @override
-  String get habitsRetainedVersion => 'النسخة المحفوظة';
+  String get habitsConflictsBack => 'العودة إلى العادات';
 
   @override
-  String get habitsUnresolvedConflict =>
-      'للنسختين التوقيت نفسه وتحتاجان للمراجعة.';
+  String get habitsConflictEntry => 'عادة';
 
   @override
-  String get habitNameLabel => 'اسم العادة';
+  String get habitsConflictActive => 'النسخة النشطة';
 
   @override
-  String get habitNameRequired => 'اكتب اسم العادة';
+  String get habitsConflictSaved => 'النسخة المحفوظة';
 
   @override
-  String get habitWeekdaysRequired => 'اختر يومًا واحدًا على الأقل';
+  String get habitsConflictsFooter => 'للعرض فقط؛ لا يوجد إجراء.';
 
   @override
-  String get habitSave => 'حفظ العادة';
+  String get habitsSaveFailed => 'تعذّر الحفظ. حاول مرة أخرى.';
 
   @override
-  String get habitCancel => 'إلغاء';
+  String habitsSummary(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'أنجزت $done من $total عادة مطلوبة اليوم',
+      many: 'أنجزت $done من $total عادة مطلوبة اليوم',
+      few: 'أنجزت $done من $total عادات مطلوبة اليوم',
+      two: 'أنجزت $done من عادتين مطلوبتين اليوم',
+      one: 'أنجزت $done من عادة واحدة مطلوبة اليوم',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get habitComplete => 'إنجاز اليوم';
+  String get habitsNoneDue => 'لا عادات مطلوبة اليوم';
 
   @override
-  String get habitUndo => 'التراجع عن إنجاز اليوم';
+  String get habitsGroupDue => 'مطلوبة اليوم';
 
   @override
-  String get habitDueToday => 'مطلوبة اليوم';
+  String get habitsGroupNotDue => 'غير مطلوبة اليوم';
 
   @override
-  String get habitNotDueToday => 'غير مطلوبة اليوم';
+  String habitStreak(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'سلسلة $count يوم',
+      many: 'سلسلة $count يومًا',
+      few: 'سلسلة $count أيام',
+      two: 'سلسلة يومين',
+      one: 'سلسلة يوم واحد',
+      zero: 'سلسلة 0 أيام',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get habitsLoadFailure => 'تعذر تحميل العادات. حاول مرة أخرى.';
+  String habitRowLine(String days, String streak) {
+    return '$days · $streak';
+  }
 
   @override
-  String get habitsSaveFailure => 'تعذر حفظ التغيير. حاول مرة أخرى.';
+  String get habitEveryDay => 'كل يوم';
 
   @override
-  String get habitsSignInRequired => 'سجّل الدخول للوصول إلى عاداتك.';
+  String get habitEveryDaySentence => 'كل يوم';
 
   @override
-  String get habitHistory => 'السجل';
+  String habitDayRange(String from, String to) {
+    return '$from–$to';
+  }
 
   @override
-  String get habitCurrentStreak => 'السلسلة الحالية (أيام)';
+  String habitDayRangeSentence(String from, String to) {
+    return '$from إلى $to';
+  }
 
   @override
-  String get habitCompletedDates => 'تواريخ الإنجاز';
-
-  @override
-  String get habitNoCompletedDates => 'لا توجد أيام مكتملة بعد';
-
-  @override
-  String get habitPendingToday => 'اليوم لم ينته بعد';
-
-  @override
-  String get habitScheduleHistory => 'سجل الجدول';
-
-  @override
-  String get habitEffectiveFrom => 'سارٍ من';
-
-  @override
-  String get habitCompletedOn => 'أُنجزت في';
-
-  @override
-  String get habitCloseHistory => 'إغلاق السجل';
+  String get habitDaySeparator => '، ';
 
   @override
   String get habitMonday => 'الاثنين';
@@ -446,6 +657,223 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get habitSunday => 'الأحد';
 
   @override
+  String habitWeekdayShort(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'الاثنين',
+      'tue': 'الثلاثاء',
+      'wed': 'الأربعاء',
+      'thu': 'الخميس',
+      'fri': 'الجمعة',
+      'sat': 'السبت',
+      'sun': 'الأحد',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String habitWeekdayLetter(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'ن',
+      'tue': 'ث',
+      'wed': 'ر',
+      'thu': 'خ',
+      'fri': 'ج',
+      'sat': 'س',
+      'sun': 'ح',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get habitCheckIn => 'إنجاز اليوم';
+
+  @override
+  String get habitUndoCheckIn => 'التراجع عن إنجاز اليوم';
+
+  @override
+  String get habitPlusOne => 'زيادة 1';
+
+  @override
+  String get habitMinusOne => 'إنقاص 1';
+
+  @override
+  String get habitPlusFive => 'زيادة 5';
+
+  @override
+  String get habitReset => 'تصفير';
+
+  @override
+  String habitCountOf(int count, int target) {
+    return '$count من $target';
+  }
+
+  @override
+  String get habitClose => 'إغلاق';
+
+  @override
+  String get habitSave => 'حفظ';
+
+  @override
+  String get habitSaving => 'جارٍ الحفظ…';
+
+  @override
+  String get habitCancel => 'إلغاء';
+
+  @override
+  String get habitDiscardQuestion => 'تجاهل التغييرات؟';
+
+  @override
+  String get habitDiscard => 'تجاهل';
+
+  @override
+  String get habitKeepEditing => 'متابعة التعديل';
+
+  @override
+  String get habitChangedElsewhere =>
+      'تغيّرت هذه العادة على جهاز آخر. تعديلاتك هنا باقية، و«حفظ» يعتمدها.';
+
+  @override
+  String get habitToday => 'اليوم';
+
+  @override
+  String get habitSavedAtOnce => 'يُحفظ كل تغيير فورًا.';
+
+  @override
+  String get habitDoneToday => 'تم اليوم';
+
+  @override
+  String get habitNameLabel => 'اسم العادة';
+
+  @override
+  String get habitNamePlaceholder => 'مثال: قراءة 10 صفحات';
+
+  @override
+  String get habitNameRequired => 'اكتب اسم العادة';
+
+  @override
+  String get habitDaysLabel => 'أيام التكرار';
+
+  @override
+  String get habitDaysRequired => 'اختر يومًا واحدًا على الأقل';
+
+  @override
+  String get habitScheduleNote =>
+      'تغيير الأيام يبدأ جدولًا جديدًا من اليوم؛ الأيام الماضية تبقى على جدولها القديم.';
+
+  @override
+  String get habitTargetLabel => 'الهدف اليومي';
+
+  @override
+  String get habitTargetDecrease => 'إنقاص';
+
+  @override
+  String get habitTargetIncrease => 'زيادة';
+
+  @override
+  String get habitTargetInvalid => 'اكتب هدفًا من 1 إلى 9999';
+
+  @override
+  String get habitTargetHelp =>
+      'الهدف 1 يعني إنجاز اليوم مرة واحدة، وما فوقه عدّاد.';
+
+  @override
+  String get habitTargetFixed =>
+      'يُحدَّد الهدف عند إنشاء العادة ولا يتغير بعدها.';
+
+  @override
+  String habitTargetPerDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count في اليوم',
+      one: 'مرة واحدة في اليوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String habitPerDaySentence(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count في اليوم',
+      one: 'مرة واحدة في اليوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get habitReminderLabel => 'وقت التذكير (اختياري)';
+
+  @override
+  String get habitReminderNone => 'بلا وقت';
+
+  @override
+  String get habitReminderClear => 'مسح الوقت';
+
+  @override
+  String get habitReminderNote =>
+      'الإشعارات غير مفعّلة بعد. سيُحفظ الوقت المختار لتفعيلها لاحقًا.';
+
+  @override
+  String get habitHistory => 'السجل والسلسلة';
+
+  @override
+  String get habitNoCompletedDays => 'لا توجد أيام مكتملة بعد';
+
+  @override
+  String get habitLegendDone => 'مكتمل';
+
+  @override
+  String get habitLegendOpen => 'مطلوب ولم يكتمل';
+
+  @override
+  String get habitLegendNotDue => 'غير مطلوب';
+
+  @override
+  String get habitLegendToday => 'اليوم';
+
+  @override
+  String habitCellLabel(String date, String state) {
+    return '$date، $state';
+  }
+
+  @override
+  String habitStarted(String days, String perDay) {
+    return 'بدأت العادة: $days، $perDay';
+  }
+
+  @override
+  String habitDaysChanged(String days, String previous) {
+    return 'تغيّرت الأيام إلى $days (كانت $previous)';
+  }
+
+  @override
+  String habitFromDate(String date) {
+    return 'من $date';
+  }
+
+  @override
+  String get habitDatePattern => 'EEEE d MMMM';
+
+  @override
+  String get habitDeleteAction => 'حذف العادة';
+
+  @override
+  String get habitDeleteQuestion => 'حذف هذه العادة؟';
+
+  @override
+  String get habitDeleteBody => 'ستختفي العادة من قائمتك، ويبقى سجلها محفوظًا.';
+
+  @override
+  String get habitDeleteConfirm => 'حذف';
+
+  @override
+  String get habitKeepAction => 'إبقاء العادة';
+
+  @override
   String get mindMapsTitle => 'الخرائط الذهنية';
 
   @override
@@ -455,19 +883,73 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapsSearch => 'ابحث في الخرائط';
 
   @override
+  String get mindMapsClearSearch => 'مسح البحث';
+
+  @override
   String get mindMapsEmptyLibrary => 'لا توجد خرائط بعد. أنشئ خريطتك الأولى.';
 
   @override
-  String get mindMapsEmptySearch => 'لا توجد خرائط تطابق البحث.';
+  String get mindMapsEmptyHint =>
+      'رتّب فكرة كبيرة في عقد صغيرة، واربطها بمهامك.';
 
   @override
-  String get mindMapTitleLabel => 'عنوان الخريطة';
+  String mindMapsEmptySearch(String query) {
+    return 'لا توجد خرائط تطابق «$query».';
+  }
 
   @override
-  String get mindMapDescriptionLabel => 'الوصف';
+  String get mindMapsEmptySearchHint => 'جرّب كلمة أخرى من العنوان أو الوصف.';
 
   @override
-  String get mindMapEditTitle => 'تغيير الاسم';
+  String get mindMapsLoading => 'جارٍ تحميل الخرائط…';
+
+  @override
+  String get mindMapsLoadFailure => 'تعذر تحميل الخرائط. حاول مرة أخرى.';
+
+  @override
+  String get mindMapsRetry => 'إعادة المحاولة';
+
+  @override
+  String get mindMapsNotFound => 'هذه الخريطة لم تعد متاحة.';
+
+  @override
+  String get mindMapsSignInRequired => 'سجّل الدخول للوصول إلى خرائطك الذهنية.';
+
+  @override
+  String get mindMapSaveFailed => 'تعذر حفظ التعديل. حاول مرة أخرى.';
+
+  @override
+  String mindMapCardCounts(int count, int done) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عقدة',
+      many: '$count عقدة',
+      few: '$count عقد',
+      two: 'عقدتان',
+      one: 'عقدة واحدة',
+    );
+    return '$_temp0 · $done مكتملة';
+  }
+
+  @override
+  String mindMapEditedToday(String time) {
+    return 'عُدّلت اليوم $time';
+  }
+
+  @override
+  String get mindMapEditedYesterday => 'عُدّلت أمس';
+
+  @override
+  String mindMapEditedOn(String date) {
+    return 'عُدّلت $date';
+  }
+
+  @override
+  String get mindMapCardMenu => 'إجراءات أخرى';
+
+  @override
+  String get mindMapRename => 'تغيير الاسم';
 
   @override
   String get mindMapEditDescription => 'تعديل الوصف';
@@ -479,154 +961,103 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapDelete => 'حذف';
 
   @override
-  String get mindMapDeleteConfirmation =>
-      'هل تريد حذف هذه الخريطة؟ ستختفي من القائمة، وستظل المهام المرتبطة بها محفوظة.';
+  String get mindMapDuplicated => 'نُسخت الخريطة';
 
   @override
-  String get mindMapSave => 'حفظ';
+  String mindMapDeleteMapQuestion(String title) {
+    return 'حذف «$title»؟';
+  }
+
+  @override
+  String get mindMapDeleteMapBody =>
+      'ستبقى المهام المرتبطة بها في قائمة مهامك.';
 
   @override
   String get mindMapCancel => 'إلغاء';
 
   @override
-  String get mindMapTitleRequired => 'اكتب عنوانًا للخريطة';
-
-  @override
-  String get mindMapsLoadFailure => 'تعذر تحميل الخرائط. حاول مرة أخرى.';
-
-  @override
-  String get mindMapsSaveFailure => 'تعذر حفظ تغيير الخريطة. حاول مرة أخرى.';
-
-  @override
-  String get mindMapsAccountFailure => 'لا يمكن لهذا الحساب تعديل الخريطة.';
-
-  @override
-  String get mindMapsNotFound => 'هذه الخريطة لم تعد متاحة.';
-
-  @override
-  String get mindMapsRetry => 'إعادة المحاولة';
-
-  @override
-  String get mindMapSyncing => 'جارٍ مزامنة الخرائط الذهنية…';
+  String get mindMapSyncing => 'جارٍ المزامنة…';
 
   @override
   String get mindMapSyncFailed =>
-      'تعذرت مزامنة الخرائط الذهنية. التغييرات المحلية محفوظة.';
+      'تعذّرت المزامنة؛ تغييراتك محفوظة على هذا الجهاز وستُعاد المحاولة تلقائيًا.';
 
   @override
-  String get mindMapSyncRetry => 'إعادة المزامنة';
+  String get mindMapLibraryConflictNotice =>
+      'اختلفت نسختان من خريطة واحدة بين أجهزتك.';
 
   @override
-  String get mindMapConflicts => 'مراجعة النسخ الأخرى';
+  String get mindMapEditorConflictNotice =>
+      'اختلفت نسختان من هذه الخريطة بين أجهزتك.';
 
   @override
-  String get mindMapConflictActive => 'النسخة الحالية';
+  String get mindMapConflictView => 'عرض الاختلافات';
 
   @override
-  String get mindMapConflictRetained => 'النسخة الأخرى';
+  String get mindMapConflictsTitle => 'اختلافات المزامنة';
 
   @override
-  String get mindMapConflictUnresolved => 'تحتاج مراجعة';
+  String get mindMapConflictsBackLibrary => 'العودة إلى الخرائط';
 
   @override
-  String get mindMapNodeCount => 'العقد';
+  String get mindMapConflictsBackEditor => 'العودة إلى الخريطة';
 
   @override
-  String get mindMapCompletedCount => 'المكتملة';
+  String get mindMapConflictEntry => 'خريطة';
 
   @override
-  String get mindMapCentralNode => 'الفكرة الرئيسية';
+  String get mindMapConflictActive => 'النسخة النشطة';
 
   @override
-  String get mindMapsSignInRequired => 'سجّل الدخول للوصول إلى خرائطك الذهنية.';
+  String get mindMapConflictSaved => 'النسخة المحفوظة';
 
   @override
-  String get mindMapsBack => 'العودة للخرائط';
+  String get mindMapConflictsFooter => 'للعرض فقط؛ لا يوجد إجراء.';
 
   @override
-  String get mindMapEditMap => 'تعديل الخريطة';
+  String get mindMapSheetCreate => 'خريطة جديدة';
 
   @override
-  String get mindMapAddNode => 'إضافة عقدة';
+  String get mindMapSheetEdit => 'الخريطة';
 
   @override
-  String get mindMapEditNode => 'تعديل العقدة';
+  String get mindMapTitleLabel => 'عنوان الخريطة';
 
   @override
-  String get mindMapNodeTitle => 'عنوان العقدة';
+  String get mindMapTitleHint => 'مثال: خطة الموقع الجديد';
 
   @override
-  String get mindMapNodeDescription => 'وصف العقدة';
+  String get mindMapTitleRequired => 'اكتب عنوانًا للخريطة';
 
   @override
-  String get mindMapNodeKind => 'النوع';
+  String get mindMapDescriptionLabel => 'الوصف (اختياري)';
 
   @override
-  String get mindMapNodePriority => 'الأولوية';
+  String get mindMapDescriptionHint => 'عمّ تدور هذه الخريطة؟';
 
   @override
-  String get mindMapNodeStatus => 'الحالة';
+  String get mindMapClose => 'إغلاق';
 
   @override
-  String get mindMapKindCentral => 'الفكرة المركزية';
+  String get mindMapSave => 'حفظ';
 
   @override
-  String get mindMapKindMainIdea => 'فكرة رئيسية';
+  String get mindMapSaving => 'جارٍ الحفظ…';
 
   @override
-  String get mindMapKindBranch => 'فرع';
+  String get mindMapCreateAction => 'إنشاء';
 
   @override
-  String get mindMapKindTask => 'فكرة مهمة';
+  String get mindMapDiscardQuestion => 'تجاهل التغييرات؟';
 
   @override
-  String get mindMapKindNote => 'ملاحظة';
+  String get mindMapDiscard => 'تجاهل';
 
   @override
-  String get mindMapStatusNotStarted => 'لم تبدأ';
+  String get mindMapKeepEditing => 'متابعة التعديل';
 
   @override
-  String get mindMapStatusInProgress => 'قيد التنفيذ';
-
-  @override
-  String get mindMapStatusCompleted => 'مكتملة';
-
-  @override
-  String get mindMapPriorityLow => 'منخفضة';
-
-  @override
-  String get mindMapPriorityMedium => 'متوسطة';
-
-  @override
-  String get mindMapPriorityHigh => 'مرتفعة';
-
-  @override
-  String get mindMapNodeTitleRequired => 'اكتب عنوان العقدة';
-
-  @override
-  String get mindMapDeleteNode => 'حذف العقدة';
-
-  @override
-  String get mindMapDeleteNodeConfirmation =>
-      'حذف هذه العقدة؟ سيبقى أبناؤها عقدًا مستقلة.';
-
-  @override
-  String get mindMapParent => 'العقدة الأم';
-
-  @override
-  String get mindMapDetach => 'فصل عن الأم';
-
-  @override
-  String get mindMapSideLink => 'رابط مرئي';
-
-  @override
-  String get mindMapConnect => 'توصيل';
-
-  @override
-  String get mindMapDisconnect => 'فصل الرابط';
-
-  @override
-  String get mindMapMoveNode => 'تحريك العقدة';
+  String get mindMapAllMaps => 'كل الخرائط';
 
   @override
   String get mindMapUndo => 'تراجع';
@@ -635,60 +1066,18 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapRedo => 'إعادة';
 
   @override
-  String get mindMapGraphError =>
-      'تعذر حفظ التعديل في الخريطة. راجع الرابط وحاول مرة أخرى.';
+  String get mindMapArrange => 'ترتيب';
 
   @override
-  String get mindMapNoParent => 'مستقلة';
+  String mindMapArrangeCurrent(String name) {
+    return 'ترتيب · $name';
+  }
 
   @override
-  String get mindMapProgress => 'التقدم';
+  String get mindMapAppearance => 'مظهر الخريطة';
 
   @override
-  String get mindMapChooseTask => 'اختر مهمة';
-
-  @override
-  String get mindMapLinkTask => 'ربط مهمة';
-
-  @override
-  String get mindMapChangeTask => 'تغيير المهمة المرتبطة';
-
-  @override
-  String get mindMapUnlinkTask => 'فصل المهمة';
-
-  @override
-  String get mindMapLinkedTask => 'مهمة مرتبطة';
-
-  @override
-  String get mindMapTaskUnavailable => 'المهمة المرتبطة غير متاحة';
-
-  @override
-  String get mindMapCompleteTask => 'إكمال المهمة';
-
-  @override
-  String get mindMapReopenTask => 'إعادة فتح المهمة';
-
-  @override
-  String get mindMapLoadingTasks => 'جارٍ تحميل المهام…';
-
-  @override
-  String get mindMapRetryTasks => 'إعادة تحميل المهام';
-
-  @override
-  String get mindMapNoTasks => 'لا توجد مهام متاحة';
-
-  @override
-  String get mindMapTaskLinkFailure =>
-      'تعذر تحميل المهمة أو ربطها. حاول مرة أخرى.';
-
-  @override
-  String get mindMapSettings => 'إعدادات الخريطة';
-
-  @override
-  String get mindMapLayout => 'التخطيط';
-
-  @override
-  String get mindMapApplyLayout => 'تطبيق التخطيط';
+  String get mindMapMoreOptions => 'خيارات أخرى';
 
   @override
   String get mindMapLayoutRadial => 'دائري';
@@ -706,52 +1095,270 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapLayoutFreeform => 'حر';
 
   @override
-  String get mindMapBackground => 'خلفية مساحة الرسم';
+  String mindMapProgressLine(int done, int total, int percent) {
+    return '$done من $total · $percent%';
+  }
 
   @override
-  String get mindMapDefaultNode => 'مظهر العقد الجديدة';
+  String get mindMapZoomIn => 'تكبير';
 
   @override
-  String get mindMapConnectionStyle => 'مظهر الروابط الجديدة';
+  String get mindMapZoomOut => 'تصغير';
 
   @override
-  String get mindMapSpacing => 'المسافة بين العقد';
+  String get mindMapFit => 'احتواء الخريطة';
 
   @override
-  String get mindMapNodeColor => 'لون العقدة';
+  String get mindMapCanvasLabel =>
+      'مساحة الخريطة. استخدم الأسهم للتنقل بين الأفكار.';
 
   @override
-  String get mindMapConnectionColor => 'لون الرابط';
+  String get mindMapCentralHintPhone =>
+      'المس الفكرة واضغط «+» لإضافة فكرة رئيسية';
 
   @override
-  String get mindMapConnectionWidth => 'سُمك الرابط';
+  String get mindMapCentralHintDesktop => 'اضغط Tab لإضافة فكرة رئيسية';
 
   @override
-  String get mindMapNodeIcon => 'رمز العقدة';
+  String get mindMapAddMainIdea => 'إضافة فكرة رئيسية';
 
   @override
-  String get mindMapNodeShape => 'شكل العقدة';
+  String get mindMapAddBranch => 'إضافة فرع';
 
   @override
-  String get mindMapNodeSize => 'حجم العقدة';
+  String get mindMapEdit => 'تعديل';
 
   @override
-  String get mindMapTextSize => 'حجم النص';
+  String get mindMapLink => 'ربط';
 
   @override
-  String get mindMapShapeRectangle => 'مستطيل';
+  String get mindMapAddSibling => 'إضافة أخ';
 
   @override
-  String get mindMapShapeRounded => 'مستدير';
+  String get mindMapDeleteIdea => 'حذف العقدة';
 
   @override
-  String get mindMapShapeCircle => 'دائرة';
+  String get mindMapDeleteIdeaQuestion =>
+      'حذف هذه العقدة؟ سيبقى أبناؤها عقدًا مستقلة.';
 
   @override
-  String get mindMapShapePill => 'كبسولة';
+  String get mindMapAdd => 'إضافة';
 
   @override
-  String get mindMapShapeGlass => 'زجاجي';
+  String get mindMapIdeaTitle => 'عنوان الفكرة';
+
+  @override
+  String get mindMapQuickAddHint => 'عنوان الفكرة…';
+
+  @override
+  String get mindMapQuickAddNextHint => 'عنوان الفكرة التالية…';
+
+  @override
+  String mindMapQuickAddUnder(String title) {
+    return 'تحت «$title»';
+  }
+
+  @override
+  String get mindMapKindCentral => 'الفكرة المركزية';
+
+  @override
+  String get mindMapKindMainIdea => 'فكرة رئيسية';
+
+  @override
+  String get mindMapKindBranch => 'فرع';
+
+  @override
+  String get mindMapKindTask => 'مهمة';
+
+  @override
+  String get mindMapKindNote => 'ملاحظة';
+
+  @override
+  String get mindMapRenameLabel => 'إعادة التسمية';
+
+  @override
+  String get mindMapIdeaTitleRequired => 'اكتب عنوان العقدة';
+
+  @override
+  String mindMapDropUnder(String title) {
+    return 'نقل تحت «$title»';
+  }
+
+  @override
+  String get mindMapDropInvalidBranch => 'لا يمكن النقل تحت أحد فروعها';
+
+  @override
+  String get mindMapDropInvalidCentral =>
+      'لا يمكن نقل الفكرة المركزية تحت فكرة أخرى';
+
+  @override
+  String get mindMapDropInvalidLinked =>
+      'لا يمكن النقل تحت فكرة مرتبطة بها برابط';
+
+  @override
+  String mindMapLinkHint(String title) {
+    return 'اختر العقدة اللي هتربطها بـ «$title»';
+  }
+
+  @override
+  String mindMapTaskCompleted(String title) {
+    return 'اكتملت المهمة «$title»';
+  }
+
+  @override
+  String get mindMapStatusNotStarted => 'لم تبدأ';
+
+  @override
+  String get mindMapStatusOpen => 'مفتوحة';
+
+  @override
+  String get mindMapStatusInProgress => 'قيد التنفيذ';
+
+  @override
+  String get mindMapStatusCompleted => 'مكتملة';
+
+  @override
+  String get mindMapPriorityLow => 'منخفضة';
+
+  @override
+  String get mindMapPriorityMedium => 'متوسطة';
+
+  @override
+  String get mindMapPriorityHigh => 'مرتفعة';
+
+  @override
+  String mindMapNodeParent(String parent) {
+    return 'الأم: $parent';
+  }
+
+  @override
+  String get mindMapNodeIndependent => 'مستقلة';
+
+  @override
+  String get mindMapNodeLinkedTask => 'مرتبطة بمهمة';
+
+  @override
+  String mindMapNodeAnnouncement(
+    String title,
+    String kind,
+    String status,
+    String parent,
+  ) {
+    return '$title، $kind، $status، $parent';
+  }
+
+  @override
+  String mindMapNodeAnnouncementLinked(
+    String title,
+    String kind,
+    String status,
+    String parent,
+    String link,
+  ) {
+    return '$title، $kind، $status، $parent، $link';
+  }
+
+  @override
+  String get mindMapIdeaSheetTitle => 'العقدة';
+
+  @override
+  String get mindMapIdeaTitleLabel => 'العنوان';
+
+  @override
+  String get mindMapIdeaDescriptionHint => 'وصف قصير (اختياري)';
+
+  @override
+  String get mindMapStatusLabel => 'الحالة';
+
+  @override
+  String get mindMapStatusFollowsTask => '«مكتملة» تتبع المهمة المرتبطة.';
+
+  @override
+  String get mindMapPriorityLabel => 'الأولوية';
+
+  @override
+  String get mindMapLinkedTask => 'المهمة المرتبطة';
+
+  @override
+  String get mindMapLinkTask => 'ربط مهمة';
+
+  @override
+  String get mindMapCompleteTask => 'إكمال المهمة';
+
+  @override
+  String get mindMapReopenTask => 'إعادة فتح المهمة';
+
+  @override
+  String get mindMapChangeTask => 'تغيير المهمة المرتبطة';
+
+  @override
+  String get mindMapUnlinkTask => 'فصل المهمة';
+
+  @override
+  String get mindMapTaskUnavailable => 'المهمة المرتبطة غير متاحة';
+
+  @override
+  String get mindMapPickTask => 'اختر مهمة';
+
+  @override
+  String get mindMapTaskOpen => 'مهمة مفتوحة';
+
+  @override
+  String get mindMapTaskDone => 'مهمة مكتملة';
+
+  @override
+  String get mindMapChooserTitle => 'ربط مهمة';
+
+  @override
+  String get mindMapSearchTasks => 'ابحث في المهام';
+
+  @override
+  String get mindMapNoTasks => 'لا توجد مهام متاحة';
+
+  @override
+  String get mindMapLoadingTasks => 'جارٍ تحميل المهام…';
+
+  @override
+  String get mindMapTasksFailure => 'تعذر تحميل المهام. حاول مرة أخرى.';
+
+  @override
+  String get mindMapBack => 'رجوع';
+
+  @override
+  String get mindMapLinkAction => 'ربط';
+
+  @override
+  String get mindMapLinksLabel => 'الروابط';
+
+  @override
+  String get mindMapParentIdea => 'العقدة الأم';
+
+  @override
+  String get mindMapIndependent => 'مستقلة';
+
+  @override
+  String get mindMapUnlinkSide => 'فصل الرابط';
+
+  @override
+  String get mindMapAddLink => 'إضافة رابط';
+
+  @override
+  String get mindMapAppearanceLabel => 'المظهر';
+
+  @override
+  String get mindMapColorLabel => 'اللون';
+
+  @override
+  String get mindMapShapeLabel => 'الشكل';
+
+  @override
+  String get mindMapSizeLabel => 'الحجم';
+
+  @override
+  String get mindMapIconLabel => 'الأيقونة';
+
+  @override
+  String get mindMapIconNone => 'بدون';
 
   @override
   String get mindMapSizeSmall => 'صغير';
@@ -763,71 +1370,136 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapSizeLarge => 'كبير';
 
   @override
-  String get mindMapIconIdea => 'فكرة';
+  String get mindMapShapeRounded => 'مستدير';
 
   @override
-  String get mindMapIconTask => 'مهمة';
+  String get mindMapShapeRectangle => 'مستطيل';
 
   @override
-  String get mindMapIconNote => 'ملاحظة';
+  String get mindMapShapeCircle => 'دائرة';
 
   @override
-  String get mindMapIconStar => 'نجمة';
+  String get mindMapShapePill => 'كبسولة';
 
   @override
-  String get mindMapIconFlag => 'علم';
+  String get mindMapShapeGlass => 'زجاجي';
 
   @override
-  String get mindMapColorWhite => 'أبيض';
+  String get mindMapColorSea => 'بحري';
 
   @override
-  String get mindMapColorBlue => 'أزرق';
+  String get mindMapColorPlum => 'برقوقي';
+
+  @override
+  String get mindMapColorSand => 'رملي';
+
+  @override
+  String get mindMapColorClay => 'طيني';
 
   @override
   String get mindMapColorGreen => 'أخضر';
 
   @override
-  String get mindMapColorAmber => 'كهرماني';
+  String get mindMapColorSlate => 'رمادي';
 
   @override
-  String get mindMapColorPurple => 'بنفسجي';
+  String get mindMapColorRose => 'وردي';
 
   @override
-  String get mindMapColorDark => 'داكن';
+  String get mindMapColorMoss => 'زيتي';
 
   @override
-  String get mindMapColorCurrent => 'اللون الحالي';
+  String get mindMapColorIndigo => 'نيلي';
 
   @override
-  String get mindMapFit => 'احتواء الخريطة';
+  String get mindMapColorUmber => 'بني';
 
   @override
-  String get mindMapCenter => 'توسيط الخريطة';
+  String get mindMapIconTarget => 'هدف';
 
   @override
-  String get mindMapZoomIn => 'تكبير';
+  String get mindMapIconFlag => 'علم';
 
   @override
-  String get mindMapZoomOut => 'تصغير';
+  String get mindMapIconSparkle => 'لمعة';
 
   @override
-  String get mindMapPanLeft => 'تحريك لليسار';
+  String get mindMapIconList => 'قائمة';
 
   @override
-  String get mindMapPanRight => 'تحريك لليمين';
+  String get mindMapIconCalendar => 'تقويم';
 
   @override
-  String get mindMapPanUp => 'تحريك لأعلى';
+  String get mindMapIconClock => 'ساعة';
 
   @override
-  String get mindMapPanDown => 'تحريك لأسفل';
+  String get mindMapIconHome => 'بيت';
 
   @override
-  String get mindMapDragNode => 'اسحب العقدة لتحريكها';
+  String get mindMapIconText => 'نص';
 
   @override
-  String get mindMapKeyboardHelp =>
-      'لوحة المفاتيح: الأسهم للتحريك، زائد وناقص للتكبير والتصغير، F لاحتواء الخريطة، C للتوسيط';
+  String get mindMapIconTag => 'وسم';
+
+  @override
+  String get mindMapIconSun => 'شمس';
+
+  @override
+  String get mindMapIconMoon => 'قمر';
+
+  @override
+  String get mindMapIconGlobe => 'كرة أرضية';
+
+  @override
+  String get mindMapIconUser => 'شخص';
+
+  @override
+  String get mindMapIconPencil => 'قلم';
+
+  @override
+  String get mindMapIconCheck => 'صح';
+
+  @override
+  String get mindMapIconMaps => 'خرائط';
+
+  @override
+  String get mindMapBackgroundLabel => 'خلفية مساحة الرسم';
+
+  @override
+  String get mindMapBackgroundBasic => 'أساسية';
+
+  @override
+  String get mindMapBackgroundGrid => 'شبكة';
+
+  @override
+  String get mindMapBackgroundDots => 'نقاط';
+
+  @override
+  String get mindMapBackgroundDark => 'داكنة';
+
+  @override
+  String get mindMapBackgroundPlain => 'سادة';
+
+  @override
+  String get mindMapNewIdeaColor => 'لون العقد الجديدة';
+
+  @override
+  String get mindMapNewLinks => 'مظهر الروابط الجديدة';
+
+  @override
+  String get mindMapLineSolid => 'متصل';
+
+  @override
+  String get mindMapLineDashed => 'متقطع';
+
+  @override
+  String get mindMapLineDotted => 'منقط';
+
+  @override
+  String get mindMapSpacingLabel => 'المسافة بين العقد';
+
+  @override
+  String get mindMapStyleNote => 'تنطبق على العقد والروابط الجديدة فقط.';
 
   @override
   String get todayNewTask => 'مهمة جديدة';
@@ -911,9 +1583,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get dashboardMindMapsHint => 'حوّل أفكارك إلى خطوات واضحة';
 
   @override
-  String get dashboardPreviewTitle => 'مساحات قادمة';
-
-  @override
   String get dashboardPreviewDescription =>
       'لمحة عن الأقسام التي نجهزها لاحقًا.';
 
@@ -954,16 +1623,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get dashboardFinance => 'المالية الشخصية';
 
   @override
-  String get dashboardNavFinance => 'المالية';
-
-  @override
   String get dashboardFinanceDetail => 'هدف الشهر · ٤٬٢٥٠ / ٨٬٠٠٠';
-
-  @override
-  String get dashboardFocus => 'وقت التركيز';
-
-  @override
-  String get dashboardFocusDetail => 'جلستان مخططتان · ٥٠ دقيقة';
 
   @override
   String get dashboardEncryptedBadge => 'محفوظ محلياً ومشفّر';
@@ -1101,15 +1761,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get dashboardFocusSectionTitle => 'جلسات التركيز والأوراد الروحية';
 
   @override
-  String get dashboardFocusPomodoroTitle => 'جلسة تركيز مقترحة';
-
-  @override
-  String get dashboardFocusPomodoroDuration => 'المدة: ٢٥ دقيقة';
-
-  @override
-  String get dashboardFocusStart => 'بدء الجلسة';
-
-  @override
   String get dashboardFocusCompletedToday => '٥٠ دقيقة منجزة اليوم';
 
   @override
@@ -1125,6 +1776,14 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get dashboardAdhkarQiyam => 'الوتر والقيام';
 
   @override
+  String dashboardTrackAdhkarSubtitle(String morning, String evening) {
+    return 'الصباح $morning · المساء $evening';
+  }
+
+  @override
+  String get dashboardTrackQiyamRecorded => 'تم التسجيل';
+
+  @override
   String get dashboardReflectionTitle => 'إشراقة اليوم';
 
   @override
@@ -1132,9 +1791,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get dashboardReflectionAction => 'تدوين خاطرة';
-
-  @override
-  String get dashboardHome => 'الرئيسية';
 
   @override
   String get dashboardTrack => 'المتابعة';
@@ -1238,13 +1894,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get dashboardHijriDhuAlHijjah => 'ذو الحجة';
 
   @override
-  String get dashboardComingSoonTrackTitle => 'المتابعة';
-
-  @override
   String get dashboardComingSoonPrayerTitle => 'مواقيت الصلاة';
-
-  @override
-  String get dashboardComingSoonFocusTitle => 'التركيز';
 
   @override
   String get dashboardComingSoonQuranTitle => 'القرآن';
@@ -1260,13 +1910,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get dashboardComingSoonFinanceTitle => 'المالية';
-
-  @override
-  String get dashboardComingSoonDescription =>
-      'نعمل على تجهيز هذه المساحة وستتوفر قريبًا.';
-
-  @override
-  String get dashboardBackToHome => 'العودة إلى الرئيسية';
 
   @override
   String get prayerSaveFailed => 'تعذر الحفظ. حاول مرة أخرى.';
@@ -1462,6 +2105,12 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get prayerSignInRequired => 'افتح مواقيت الصلاة بعد تسجيل الدخول.';
 
   @override
+  String get adhkarSignInRequired => 'افتح الأذكار بعد تسجيل الدخول.';
+
+  @override
+  String get qiyamSignInRequired => 'افتح قيام الليل بعد تسجيل الدخول.';
+
+  @override
   String get prayerStatusOnTime => 'في وقتها';
 
   @override
@@ -1512,7 +2161,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get prayerSettingsSave => 'حفظ';
 
   @override
-  String get adhkarTitle => 'الأذكار اليومية';
+  String get adhkarTitle => 'الأذكار';
 
   @override
   String get adhkarSubtitle =>
@@ -1535,55 +2184,12 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   }
 
   @override
-  String adhkarCompletedSummary(int completed) {
-    String _temp0 = intl.Intl.pluralLogic(
-      completed,
-      locale: localeName,
-      other: '$completed عنصرًا مكتملًا',
-      many: '$completed عنصرًا مكتملًا',
-      few: '$completed عناصر مكتملة',
-      two: 'عنصران مكتملان',
-      one: 'عنصر واحد مكتمل',
-      zero: 'لا عناصر مكتملة بعد',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String adhkarStartsAt(String time) {
     return 'وقتها يبدأ من $time';
   }
 
   @override
   String get adhkarSetupPrompt => 'فعّل موقع الصلاة لتُطبَّق أوقات الأذكار';
-
-  @override
-  String get adhkarVirtueAndSource => 'فضل الذكر ومصدر الحديث';
-
-  @override
-  String get adhkarVirtueLabel => 'الفضل:';
-
-  @override
-  String get adhkarSourceLabel => 'المصدر:';
-
-  @override
-  String get adhkarResetTooltip => 'إعادة ضبط العداد';
-
-  @override
-  String adhkarTarget(int count, int target) {
-    return 'الهدف $count / $target';
-  }
-
-  @override
-  String get adhkarTapToCount => 'انقر للعدّ';
-
-  @override
-  String adhkarTapToCountN(int count) {
-    return 'انقر للعدّ ($count)';
-  }
-
-  @override
-  String get adhkarCompleted => 'مكتمل';
 
   @override
   String adhkarCountSemantic(int count, int target) {
@@ -1596,7 +2202,175 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   }
 
   @override
-  String get adhkarSetComplete => 'اكتملت الأذكار! +15 نقطة';
+  String get quranAttribution =>
+      'نص القرآن والخط: مجمع الملك فهد لطباعة المصحف الشريف، مصحف المدينة، برواية حفص — من خلال مؤسسة القرآن.';
+
+  @override
+  String get myAdhkarTab => 'أذكاري';
+
+  @override
+  String get myAdhkarHeading => 'أذكارك وأدعيتك الخاصة';
+
+  @override
+  String get myAdhkarNote =>
+      'مجموعتك الشخصية. التطبيق لا يراجعها، وليس لها نقاط ولا أيام متتالية.';
+
+  @override
+  String get myAdhkarLoadFailed => 'تعذّر تحميل مجموعتك.';
+
+  @override
+  String get myAdhkarCreateGroup => 'إنشاء مجموعة';
+
+  @override
+  String get myAdhkarCreateGroupDisabled => 'وصلت إلى الحد الأقصى: 100 مجموعة.';
+
+  @override
+  String myAdhkarGroupEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ذكر',
+      many: '$count ذكرًا',
+      few: '$count أذكار',
+      two: 'ذكران',
+      one: 'ذكر واحد',
+      zero: 'لا أذكار',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myAdhkarRename => 'إعادة تسمية';
+
+  @override
+  String get myAdhkarDelete => 'حذف';
+
+  @override
+  String get myAdhkarGroupSheetTitleCreate => 'إنشاء مجموعة';
+
+  @override
+  String get myAdhkarGroupSheetTitleRename => 'إعادة تسمية المجموعة';
+
+  @override
+  String get myAdhkarGroupNameLabel => 'اسم المجموعة';
+
+  @override
+  String myAdhkarCounter(int used, int limit) {
+    return '$used / $limit';
+  }
+
+  @override
+  String get myAdhkarGroupNameInvalid => 'اكتب اسمًا من 1 إلى 60 حرفًا.';
+
+  @override
+  String get myAdhkarGroupDeleteTitle => 'حذف هذه المجموعة؟';
+
+  @override
+  String myAdhkarGroupDeleteBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'سيُحذف $count ذكر.',
+      many: 'سيُحذف $count ذكرًا.',
+      few: 'سيُحذف $count أذكار.',
+      two: 'سيُحذف ذكران.',
+      one: 'سيُحذف ذكر واحد.',
+      zero: 'لن يُحذف أي ذكر.',
+    );
+    return '$_temp0 الأذكار الموجودة أيضًا في مجموعات أخرى تبقى فيها.';
+  }
+
+  @override
+  String get myAdhkarCancel => 'إلغاء';
+
+  @override
+  String get myAdhkarSave => 'حفظ';
+
+  @override
+  String get myAdhkarEmptyTitle => 'ابدأ مجموعتك الخاصة';
+
+  @override
+  String get myAdhkarEmptyBody =>
+      'أنشئ مجموعات مثل «الفجر» و«رمضان» و«أدعية الكرب»، ثم احفظ فيها أدعيتك وأذكارك.';
+
+  @override
+  String get myAdhkarAdd => 'إضافة';
+
+  @override
+  String get myAdhkarAddDisabled => 'وصلت إلى الحد الأقصى: 1000 ذكر.';
+
+  @override
+  String get myAdhkarGroupEmpty =>
+      'لا توجد أذكار في هذه المجموعة بعد. استخدم «إضافة» لحفظ أول ذكر.';
+
+  @override
+  String get myAdhkarBackToGroups => 'العودة إلى المجموعات';
+
+  @override
+  String myAdhkarOtherGroups(String names) {
+    return 'موجود أيضًا في: $names';
+  }
+
+  @override
+  String get myAdhkarEdit => 'تعديل';
+
+  @override
+  String get myAdhkarCopy => 'نسخ';
+
+  @override
+  String get myAdhkarCopied => 'تم النسخ';
+
+  @override
+  String get myAdhkarEntrySheetTitleAdd => 'إضافة ذكر أو دعاء';
+
+  @override
+  String get myAdhkarEntrySheetTitleEdit => 'تعديل الذكر أو الدعاء';
+
+  @override
+  String get myAdhkarTextLabel => 'النص';
+
+  @override
+  String get myAdhkarTextHint => 'اكتب نص الذكر أو الدعاء';
+
+  @override
+  String get myAdhkarSourceLabel => 'المصدر (اختياري)';
+
+  @override
+  String get myAdhkarSourceHint => 'كتاب أو عالم أو رابط';
+
+  @override
+  String get myAdhkarGroupsLabel => 'المجموعات';
+
+  @override
+  String get myAdhkarTextInvalid => 'اكتب نصًا من 1 إلى 2000 حرف.';
+
+  @override
+  String get myAdhkarSourceInvalid => 'المصدر لا يزيد عن 500 حرف.';
+
+  @override
+  String get myAdhkarGroupSetInvalid => 'اختر مجموعة واحدة على الأقل.';
+
+  @override
+  String get myAdhkarGroupDeleted => 'حُذفت هذه المجموعة.';
+
+  @override
+  String get myAdhkarItemDeleted => 'حُذف هذا الذكر.';
+
+  @override
+  String get myAdhkarGroupUnknown => 'هذه المجموعة لم تعد موجودة.';
+
+  @override
+  String get myAdhkarItemUnknown => 'هذا الذكر لم يعد موجودًا.';
+
+  @override
+  String get myAdhkarSaveFailed => 'تعذّر الحفظ. حاول مرة أخرى.';
+
+  @override
+  String get myAdhkarEntryDeleteTitle => 'حذف هذا الذكر؟';
+
+  @override
+  String get myAdhkarEntryDeleteBody =>
+      'سيُحذف من كل مجموعاته على كل أجهزتك، ولن يعود.';
 
   @override
   String get adhkarContentUnavailable => 'تعذّر تحميل محتوى الأذكار.';
@@ -1607,6 +2381,111 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get adhkarOpenPrayerSetup => 'إعداد موقع الصلاة';
+
+  @override
+  String get adhkarListMorning => 'أذكار الصباح';
+
+  @override
+  String get adhkarListEvening => 'أذكار المساء';
+
+  @override
+  String adhkarDoneCount(int count) {
+    return '$count مكتملة';
+  }
+
+  @override
+  String get adhkarStart => 'ابدأ';
+
+  @override
+  String adhkarContinueFrom(int position) {
+    return 'متابعة من الذكر $position';
+  }
+
+  @override
+  String get adhkarReadAgain => 'قراءة القائمة مرة أخرى';
+
+  @override
+  String get adhkarCompleteTitle => 'اكتملت الأذكار!';
+
+  @override
+  String get adhkarPoints => '+15 نقطة';
+
+  @override
+  String get adhkarListButton => 'قائمة الأذكار';
+
+  @override
+  String get adhkarClose => 'إغلاق';
+
+  @override
+  String get adhkarResetCount => 'إعادة العدّ';
+
+  @override
+  String get adhkarVirtue => 'فضل الذكر';
+
+  @override
+  String get adhkarDone => 'تمّ الذكر';
+
+  @override
+  String get adhkarNext => 'التالي';
+
+  @override
+  String adhkarRepeat(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مرة',
+      many: '$count مرة',
+      few: '$count مرات',
+      two: 'مرتان',
+      one: 'مرة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adhkarPosition(int position, int total) {
+    return '$position | $total';
+  }
+
+  @override
+  String get adhkarBackToAdhkar => 'العودة إلى الأذكار';
+
+  @override
+  String get adhkarRetry => 'إعادة المحاولة';
+
+  @override
+  String get adhkarResetTitle => 'إعادة العدّ؟';
+
+  @override
+  String get adhkarResetBody => 'سيعود عدّ هذا الذكر إلى الصفر.';
+
+  @override
+  String get adhkarResetConfirm => 'إعادة';
+
+  @override
+  String get adhkarKeyCount => 'عدّ';
+
+  @override
+  String get adhkarKeyMove => 'تنقّل';
+
+  @override
+  String get adhkarPreviousItem => 'الذكر السابق';
+
+  @override
+  String get adhkarNextItem => 'الذكر التالي';
+
+  @override
+  String get myAdhkarMenuLabel => 'خيارات';
+
+  @override
+  String adhkarSyncToday(String time) {
+    return 'اليوم $time';
+  }
+
+  @override
+  String adhkarSyncYesterday(String time) {
+    return 'أمس $time';
+  }
 
   @override
   String get qiyamTitle => 'قيام الليل';
@@ -1693,10 +2572,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
       'اختر عددًا صحيحًا من الركعات (2 أو 4 أو 8 أو 11).';
 
   @override
-  String get qiyamNightInvalidTime =>
-      'أدخل وقتًا صحيحًا بتنسيق 24 ساعة مثل 02:41.';
-
-  @override
   String get qiyamNightNoteTooLong => 'الملاحظة أطول من 500 حرف.';
 
   @override
@@ -1760,4 +2635,888 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get qiyamHistoryFailed => 'تعذّر تحميل الليالي السابقة.';
+
+  @override
+  String get qiyamSegYes => 'نعم';
+
+  @override
+  String get qiyamNoCalm =>
+      'ما زال الوقت متاحًا؛ يمكنك تغيير إجابتك إلى «نعم» في أي وقت الليلة.';
+
+  @override
+  String get qiyamDetailsTitle => 'التفاصيل (اختيارية)';
+
+  @override
+  String get qiyamSupplicationWitr => 'دعاء الوتر';
+
+  @override
+  String get qiyamSupplicationQunut => 'القنوت';
+
+  @override
+  String get qiyamShowAll => 'عرض الكل';
+
+  @override
+  String get qiyamShowLess => 'عرض أقل';
+
+  @override
+  String get qiyamPickTime => 'اختيار الوقت';
+
+  @override
+  String qiyamTimeOutsideWindow(String isha, String fajr) {
+    return 'اختر وقتًا بين العشاء ($isha) والفجر ($fajr).';
+  }
+
+  @override
+  String get qiyamEndAfterStart => 'وقت النهاية بعد وقت البداية.';
+
+  @override
+  String get qiyamStartBeforeEnd => 'وقت البداية قبل وقت النهاية.';
+
+  @override
+  String get qiyamNightDetailsTitle => 'تفاصيل الليلة';
+
+  @override
+  String get qiyamDetailStatus => 'الحالة';
+
+  @override
+  String get qiyamDetailWitr => 'الوتر';
+
+  @override
+  String get qiyamDetailPrayed => 'صلى';
+
+  @override
+  String get qiyamDetailNo => 'لا';
+
+  @override
+  String get qiyamClose => 'إغلاق';
+
+  @override
+  String get qiyamNoNote => 'بلا ملاحظة';
+
+  @override
+  String get qiyamConflictBack => 'العودة إلى القيام';
+
+  @override
+  String get qiyamConflictTonight => 'قيام الليل · الليلة';
+
+  @override
+  String qiyamConflictNight(String date) {
+    return 'قيام الليل · $date';
+  }
+
+  @override
+  String qiyamConflictAnswerYes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ركعات',
+      two: 'ركعتان',
+    );
+    return 'نعم · $_temp0';
+  }
+
+  @override
+  String qiyamConflictAnswerYesWitr(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ركعات',
+      two: 'ركعتان',
+    );
+    return 'نعم · $_temp0 · بالوتر';
+  }
+
+  @override
+  String get adhkarConflicts => 'اختلافات المزامنة';
+
+  @override
+  String get adhkarConflictActive => 'النسخة النشطة';
+
+  @override
+  String get adhkarConflictRetained => 'النسخة المحفوظة';
+
+  @override
+  String get adhkarConflictReadOnly => 'للعرض فقط؛ لا يوجد إجراء.';
+
+  @override
+  String adhkarConflictCount(int count) {
+    return 'العد: $count';
+  }
+
+  @override
+  String get qiyamConflicts => 'اختلافات المزامنة';
+
+  @override
+  String get qiyamConflictActive => 'النسخة النشطة';
+
+  @override
+  String get qiyamConflictRetained => 'النسخة المحفوظة';
+
+  @override
+  String get qiyamConflictReadOnly => 'للعرض فقط؛ لا يوجد إجراء.';
+
+  @override
+  String get adhkarConflictListMorning => 'أذكار الصباح';
+
+  @override
+  String get adhkarConflictListEvening => 'أذكار المساء';
+
+  @override
+  String get myAdhkarConflictGroup => 'أذكاري · مجموعة';
+
+  @override
+  String get myAdhkarConflictEntry => 'أذكاري · ذكر';
+
+  @override
+  String get myAdhkarConflictDeleted => 'محذوف';
+
+  @override
+  String adhkarConflictItem(int position) {
+    return 'الذكر $position';
+  }
+
+  @override
+  String get worldHome => 'الرئيسية';
+
+  @override
+  String get worldAchieve => 'إنجاز';
+
+  @override
+  String get worldSerenity => 'سكينة';
+
+  @override
+  String get worldBalance => 'ميزان';
+
+  @override
+  String get worldWellbeing => 'عافية';
+
+  @override
+  String get tabOverview => 'نظرة عامة';
+
+  @override
+  String get tabTasks => 'المهام';
+
+  @override
+  String get tabMatrix => 'المصفوفة';
+
+  @override
+  String get tabHabits => 'العادات';
+
+  @override
+  String get tabMindMaps => 'الخرائط';
+
+  @override
+  String get tabFocus => 'التركيز';
+
+  @override
+  String get tabTimes => 'المواقيت';
+
+  @override
+  String get tabAdhkar => 'الأذكار';
+
+  @override
+  String get tabQiyam => 'القيام';
+
+  @override
+  String get tabQuran => 'القرآن';
+
+  @override
+  String get tabCounters => 'العدادات';
+
+  @override
+  String get frameCollapse => 'طيّ الشريط الجانبي';
+
+  @override
+  String get frameExpand => 'توسيع الشريط الجانبي';
+
+  @override
+  String get framePoints => 'مجموع نقاطك';
+
+  @override
+  String get frameWellbeingLater => 'عافية · لاحقًا';
+
+  @override
+  String get frameChecking => 'جارٍ التحقق من الحساب';
+
+  @override
+  String get frameNotFoundTitle => 'لم نجد هذه الصفحة';
+
+  @override
+  String get frameNotFoundBody => 'ربما نُقلت أو لم تعد موجودة.';
+
+  @override
+  String get frameBackHome => 'العودة إلى الرئيسية';
+
+  @override
+  String get soonQuranTitle => 'القرآن قريبًا';
+
+  @override
+  String get soonQuranBody =>
+      'قراءة القرآن ووردك اليومي في مكان واحد. لا شيء لتفعله هنا الآن.';
+
+  @override
+  String get soonCountersTitle => 'العدادات قريبًا';
+
+  @override
+  String get soonCountersBody =>
+      'عدّادات التسبيح والأذكار الحرة. لا شيء لتفعله هنا الآن.';
+
+  @override
+  String get soonBalanceTitle => 'ميزان قريبًا';
+
+  @override
+  String get soonBalanceBody =>
+      'المصروفات والدخل والميزانيات في مكان واحد. لا شيء لتفعله هنا الآن.';
+
+  @override
+  String get overviewCoverLabel => 'اليوم في «إنجاز»';
+
+  @override
+  String get overviewGreetingMorning => 'صباح الخير';
+
+  @override
+  String get overviewGreetingEvening => 'مساء الخير';
+
+  @override
+  String get overviewDatePattern => 'EEEE d MMMM';
+
+  @override
+  String overviewTasksChip(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$done من $total مهمة اليوم',
+      many: '$done من $total مهمة اليوم',
+      few: '$done من $total مهام اليوم',
+      two: '$done من مهمتين اليوم',
+      one: '$done من مهمة واحدة اليوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewTodayTitle => 'مهام اليوم';
+
+  @override
+  String get overviewAllTasks => 'كل المهام';
+
+  @override
+  String get overviewNoOpenTasks => 'لا مهام مفتوحة لليوم.';
+
+  @override
+  String overviewCompleteTask(String title) {
+    return 'إنجاز «$title»';
+  }
+
+  @override
+  String get overviewOpenHabits => 'فتح العادات';
+
+  @override
+  String get overviewLastMap => 'آخر خريطة';
+
+  @override
+  String overviewMapProgress(int done, int total, int percent) {
+    return '$done من $total · $percent%';
+  }
+
+  @override
+  String overviewMapLabel(String title, int done, int total) {
+    return 'آخر خريطة: $title، $done من $total';
+  }
+
+  @override
+  String get overviewFocus => 'التركيز';
+
+  @override
+  String get overviewNewTitle => 'خطوتك الأولى';
+
+  @override
+  String get overviewNewBody => 'مكان هادئ لمهامك وعاداتك. ابدأ بخطوة واحدة.';
+
+  @override
+  String get overviewFirstTask => 'أضف مهمتك الأولى';
+
+  @override
+  String get overviewWhatHere => 'ما ستجده في «إنجاز»';
+
+  @override
+  String get overviewIntroTasks => 'ما تريد إنجازه اليوم وبعده.';
+
+  @override
+  String get overviewIntroHabits => 'خطوات صغيرة تتكرر.';
+
+  @override
+  String get overviewIntroMaps => 'أفكار كبيرة مقسّمة إلى فروع.';
+
+  @override
+  String get overviewLoading => 'جارٍ تحميل النظرة العامة';
+
+  @override
+  String get overviewLoadFailed => 'تعذر تحميل النظرة العامة.';
+
+  @override
+  String get introClose => 'إغلاق';
+
+  @override
+  String get introSkip => 'تخطٍّ';
+
+  @override
+  String get introNext => 'التالي';
+
+  @override
+  String get introPrev => 'السابق';
+
+  @override
+  String get introStart => 'ابدأ';
+
+  @override
+  String get introGotIt => 'فهمت';
+
+  @override
+  String get introNever => 'لا تعرض هذا مرة أخرى';
+
+  @override
+  String introStepText(int i, int n) {
+    return '$i من $n';
+  }
+
+  @override
+  String introStepLabel(int i, int n) {
+    return 'الخطوة $i من $n';
+  }
+
+  @override
+  String get introSoon => 'قريبًا';
+
+  @override
+  String get introAchieveWelcome1Title => 'أهلًا بك في «إنجاز»';
+
+  @override
+  String get introAchieveWelcome1Line =>
+      'مكان هادئ لمهامك وعاداتك وأفكارك الكبيرة، نعرّفك به في دقيقة.';
+
+  @override
+  String get introAchieveWelcome2Title => 'فكرة «إنجاز»';
+
+  @override
+  String get introAchieveWelcome2Line =>
+      'نحوّل ما تريده إلى خطوات صغيرة، ونراها تكبر يومًا بعد يوم.';
+
+  @override
+  String get introAchieveLineOverview => 'نجمع يومك في نظرة واحدة.';
+
+  @override
+  String get introAchieveLineTasks => 'نكتب ما تريد إنجازه ونتابعه.';
+
+  @override
+  String get introAchieveLineMatrix => 'نفرّق بين الأهم والأعجل.';
+
+  @override
+  String get introAchieveLineHabits => 'نبني الأشياء الصغيرة التي تتكرر.';
+
+  @override
+  String get introAchieveLineMaps => 'نفتح الفكرة الكبيرة إلى فروع.';
+
+  @override
+  String get introAchieveLineFocus =>
+      'جلسات قصيرة بلا تشتّت، تتخللها استراحات.';
+
+  @override
+  String get introAchieveWelcome3Title => 'نعرّفك ثم نترك لك المكان';
+
+  @override
+  String get introAchieveWelcome3Line => 'كل جزء جديد يعرّف نفسه في جملتين.';
+
+  @override
+  String get introPromiseLabel => 'وعد';
+
+  @override
+  String get introAchieveWelcome3Promise =>
+      'اختر «لا تعرض هذا مرة أخرى» فلا يظهر هذا التعريف ثانية.';
+
+  @override
+  String get introTasksLead => 'هنا نحوّل ما في رأسك إلى مهام واضحة.';
+
+  @override
+  String get introTasksPoint1 =>
+      'المهمة تُضاف بسطر واحد، وتفاصيلها يمكن أن تنتظر.';
+
+  @override
+  String get introTasksPoint2 =>
+      'لكل مهمة تاريخ ووقت وتصنيف ومهام فرعية، ومكانها في المصفوفة.';
+
+  @override
+  String get introTasksPoint3 =>
+      'عند إكمالها أول مرة تنال نقاطًا، والتراجع متاح دائمًا.';
+
+  @override
+  String get introMatrixLead => 'هنا نفرّق بين الأهم والأعجل.';
+
+  @override
+  String get introMatrixPoint1 =>
+      'أربعة أقسام: «افعل أولاً» و«خطط له» و«فوّض» و«تجاهل».';
+
+  @override
+  String get introMatrixPoint2 =>
+      'تنتقل المهمة بين الأقسام بالسحب كلما تغيّرت أولويتها. على الهاتف تفتح القسم لترى مهامه.';
+
+  @override
+  String get introMatrixPoint3 => 'ويمكن إضافة مهمة مباشرة داخل أي قسم.';
+
+  @override
+  String get introHabitsLead => 'هنا نبني الأشياء الصغيرة التي تتكرر.';
+
+  @override
+  String get introHabitsPoint1 =>
+      'لكل عادة أيامها وهدفها اليومي: مرة واحدة أو عدّ.';
+
+  @override
+  String get introHabitsPoint2 => 'يُسجَّل إنجاز اليوم بلمسة، أو «+1» للعدّاد.';
+
+  @override
+  String get introHabitsPoint3 =>
+      'ويظهر تتابع العادة وآخر خمسة أسابيع في ورقتها.';
+
+  @override
+  String get introMapsLead => 'هنا تتفرّع الفكرة الكبيرة إلى أفكار أصغر.';
+
+  @override
+  String get introMapsPoint1 => 'كل خريطة تبدأ من فكرة مركزية واحدة.';
+
+  @override
+  String get introMapsPoint2 =>
+      'تُضاف الفروع بزر «+»، وتُنقل الفكرة بسحبها فوق أخرى لتصير تحتها.';
+
+  @override
+  String get introMapsPoint3 =>
+      'ويمكن ربط أي فكرة بمهمة، فتتحول الفكرة إلى خطوة.';
+
+  @override
+  String get introFocusLead =>
+      'هنا تعمل على شيء واحد في كل مرة، بجلسات قصيرة تتخللها استراحات.';
+
+  @override
+  String get introFocusPoint1 => 'اختر 25/5 أو 50/10، أو عدّل الدقائق بنفسك.';
+
+  @override
+  String get introFocusPoint2 => 'اربط الجلسة بمهمة مفتوحة، أو ابدأ بدون مهمة.';
+
+  @override
+  String get introFocusPoint3 =>
+      'تنال نقاطًا عن كل جلسة مكتملة بحسب طولها، بحد أقصى 120 نقطة في اليوم.';
+
+  @override
+  String get introReplayTitle => 'إعادة عرض التعريفات';
+
+  @override
+  String get introReplayHelp =>
+      'تظهر كل التعريفات مرة أخرى عند دخول كل عالم وتبويب.';
+
+  @override
+  String get introReplayToast => 'ستظهر التعريفات مرة أخرى';
+
+  @override
+  String get focusModeFocus => 'تركيز';
+
+  @override
+  String get focusModeShortBreak => 'استراحة قصيرة';
+
+  @override
+  String get focusModeLongBreak => 'استراحة طويلة';
+
+  @override
+  String get focusModeGroupLabel => 'نوع الجلسة';
+
+  @override
+  String get focusTimerLabel => 'المؤقت';
+
+  @override
+  String get focusStart => 'ابدأ';
+
+  @override
+  String get focusPause => 'إيقاف مؤقت';
+
+  @override
+  String get focusResume => 'استئناف';
+
+  @override
+  String get focusReset => 'إعادة';
+
+  @override
+  String get focusSkip => 'تخطّي';
+
+  @override
+  String get focusMinusMinute => 'إنقاص دقيقة';
+
+  @override
+  String get focusPlusMinute => 'إضافة دقيقة';
+
+  @override
+  String get focusMinuteShort => 'دقيقة';
+
+  @override
+  String get focusPausedMark => 'متوقف مؤقتًا';
+
+  @override
+  String get focusChimeOn => 'الصوت';
+
+  @override
+  String get focusChimeOff => 'صامت';
+
+  @override
+  String get focusChimeOnLabel => 'صوت التنبيه عند الانتهاء: مفعّل';
+
+  @override
+  String get focusChimeOffLabel => 'صوت التنبيه عند الانتهاء: صامت';
+
+  @override
+  String get focusPresetLabel => 'الإعداد المسبق';
+
+  @override
+  String get focusPreset25 => '25/5';
+
+  @override
+  String get focusPreset50 => '50/10';
+
+  @override
+  String get focusPresetCustom => 'مخصص';
+
+  @override
+  String get focusSettingsLabel => 'إعدادات الجلسة';
+
+  @override
+  String get focusLoading => 'جارٍ التحميل';
+
+  @override
+  String get focusLoadError => 'تعذّر تحميل جلساتك. حاول مرة أخرى.';
+
+  @override
+  String get focusRetry => 'حاول مرة أخرى';
+
+  @override
+  String get focusSaveFailed => 'تعذّر الحفظ. حاول مرة أخرى.';
+
+  @override
+  String focusCompleted(int xp) {
+    String _temp0 = intl.Intl.pluralLogic(
+      xp,
+      locale: localeName,
+      other: '$xp نقطة',
+      many: '$xp نقطة',
+      few: '$xp نقاط',
+      two: '$xp نقطة',
+      one: '$xp نقطة',
+      zero: '$xp نقطة',
+    );
+    return 'اكتملت جلسة التركيز · +$_temp0';
+  }
+
+  @override
+  String get focusCompletedCapped =>
+      'اكتملت جلسة التركيز · بلغت حد نقاط التركيز اليوم';
+
+  @override
+  String get focusBreakFinished => 'انتهت الاستراحة';
+
+  @override
+  String focusSemanticsRemaining(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'متبقٍ $minutes دقيقة',
+      many: 'متبقٍ $minutes دقيقة',
+      few: 'متبقٍ $minutes دقائق',
+      two: 'متبقٍ دقيقتان',
+      one: 'متبقٍ دقيقة واحدة',
+      zero: 'متبقٍ $minutes دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get focusSemanticsUnderMinute => 'متبقٍ أقل من دقيقة';
+
+  @override
+  String get focusRemainingUnderMinuteInline => 'متبقٍ أقل من دقيقة';
+
+  @override
+  String focusSemanticsCountdown(String mode, String remaining) {
+    return '$mode · $remaining';
+  }
+
+  @override
+  String focusAnnounceStarted(String mode, int minutes) {
+    String _temp0 = intl.Intl.selectLogic(mode, {
+      'focus': 'بدأت جلسة التركيز',
+      'shortBreak': 'بدأت الاستراحة القصيرة',
+      'other': 'بدأت الاستراحة الطويلة',
+    });
+    String _temp1 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      many: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+      zero: '$minutes دقيقة',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String focusAnnouncePaused(String remaining) {
+    return 'أُوقف المؤقت مؤقتًا، $remaining';
+  }
+
+  @override
+  String focusAnnounceResumed(String remaining) {
+    return 'استؤنف المؤقت، $remaining';
+  }
+
+  @override
+  String focusAnnounceModeChanged(String mode, int minutes) {
+    String _temp0 = intl.Intl.selectLogic(mode, {
+      'focus': 'التركيز',
+      'shortBreak': 'الاستراحة القصيرة',
+      'other': 'الاستراحة الطويلة',
+    });
+    String _temp1 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      many: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+      zero: '$minutes دقيقة',
+    );
+    return 'تم اختيار $_temp0، $_temp1';
+  }
+
+  @override
+  String get focusTaskLabel => 'المهمة المرتبطة';
+
+  @override
+  String get focusNoTask => 'بدون مهمة';
+
+  @override
+  String get focusNoOpenTasks => 'لا مهام مفتوحة';
+
+  @override
+  String get focusNoOpenTasksHint =>
+      'أضف مهمة من «المهام» وستظهر هنا لتربطها بجلسة التركيز.';
+
+  @override
+  String get focusTaskPickerTitle => 'اختيار مهمة';
+
+  @override
+  String get focusClose => 'إغلاق';
+
+  @override
+  String get focusTaskToday => 'اليوم';
+
+  @override
+  String get focusTaskTomorrow => 'غدًا';
+
+  @override
+  String get focusStatsLabel => 'الإجمالي';
+
+  @override
+  String get focusStatsSessions => 'جلسة';
+
+  @override
+  String get focusStatsMinutes => 'دقيقة تركيز';
+
+  @override
+  String get focusStatsXp => 'نقطة تركيز';
+
+  @override
+  String get focusHistoryTitle => 'الجلسات المكتملة';
+
+  @override
+  String focusMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      many: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: '$minutes دقيقة',
+      one: '$minutes دقيقة',
+      zero: '$minutes دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String focusXpAwarded(int xp) {
+    String _temp0 = intl.Intl.pluralLogic(
+      xp,
+      locale: localeName,
+      other: '⁦+$xp⁩ نقطة',
+      many: '⁦+$xp⁩ نقطة',
+      few: '⁦+$xp⁩ نقاط',
+      two: '⁦+$xp⁩ نقطة',
+      one: '⁦+$xp⁩ نقطة',
+      zero: '⁦+$xp⁩ نقطة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get focusHistoryYesterday => 'أمس';
+
+  @override
+  String get focusHistoryDayPattern => 'd MMMM';
+
+  @override
+  String get focusHistoryDayYearPattern => 'd MMMM y';
+
+  @override
+  String get focusLoadingMore => 'جارٍ تحميل المزيد';
+
+  @override
+  String get focusEmptyTitle => 'ستظهر هنا جلسات التركيز التي تكملها.';
+
+  @override
+  String get focusEmptyStart => 'ابدأ جلسة تركيز';
+
+  @override
+  String get focusHistoryErrorTitle => 'تعذّر تحميل جلساتك';
+
+  @override
+  String get focusHistoryErrorBody =>
+      'المؤقت يعمل كالمعتاد. تحقق من الاتصال ثم حاول مرة أخرى.';
+
+  @override
+  String get focusNotifyFocusEnded => 'انتهت جلسة التركيز';
+
+  @override
+  String get focusNotifyBreakEnded => 'انتهت الاستراحة';
+
+  @override
+  String get focusFloatingTimer => 'عرض المؤقت فوق الصفحات';
+
+  @override
+  String get focusFloatingTimerHint =>
+      'يبقى مؤقت صغير ظاهرًا في زاوية الصفحة أثناء الجلسة.';
+
+  @override
+  String focusFloatingSemantics(String mode, String time) {
+    return '$mode · $time متبقية. افتح التركيز';
+  }
+
+  @override
+  String focusFloatingSemanticsPaused(String mode, String time) {
+    return '$mode · متوقف مؤقتًا، $time متبقية. افتح التركيز';
+  }
+
+  @override
+  String get focusCustomTitle => 'مدد مخصصة';
+
+  @override
+  String get focusCustomLead => 'اختر مدة كل وضع بالدقائق.';
+
+  @override
+  String get focusCustomUnit => 'دقيقة';
+
+  @override
+  String get focusCustomRangeError => 'أدخل رقمًا من 1 إلى 180';
+
+  @override
+  String get focusCustomStopNote => 'سيتوقف المؤقت الحالي عند الحفظ.';
+
+  @override
+  String get focusCustomSave => 'حفظ';
+
+  @override
+  String get focusCustomCancel => 'إلغاء';
+
+  @override
+  String focusCustomMinus(String mode) {
+    return 'إنقاص دقيقة · $mode';
+  }
+
+  @override
+  String focusCustomPlus(String mode) {
+    return 'إضافة دقيقة · $mode';
+  }
+
+  @override
+  String focusCustomFieldSemantics(String mode, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      many: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+      zero: '$minutes دقيقة',
+    );
+    return '$mode، $_temp0';
+  }
+
+  @override
+  String get focusFullscreenEnter => 'ملء الشاشة';
+
+  @override
+  String get focusFullscreenExit => 'خروج من ملء الشاشة';
+
+  @override
+  String get focusFullscreenEscHint => 'اضغط Esc للخروج';
+
+  @override
+  String focusFullscreenSemantics(String mode, String time) {
+    return '$mode، $time متبقية';
+  }
+
+  @override
+  String get overviewFocusNone => 'لا جلسات تركيز اليوم';
+
+  @override
+  String overviewFocusToday(int sessions, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions جلسة',
+      many: '$sessions جلسة',
+      few: '$sessions جلسات',
+      two: '$sessions جلسات',
+      one: '$sessions جلسة',
+      zero: '$sessions جلسة',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      many: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: '$minutes دقائق',
+      one: '$minutes دقيقة',
+      zero: '$minutes دقيقة',
+    );
+    return '$_temp0 · $_temp1 اليوم';
+  }
+
+  @override
+  String overviewFocusLive(String mode, String time) {
+    return '$mode · $time متبقية';
+  }
+
+  @override
+  String overviewFocusPaused(String mode, String time) {
+    return '$mode · متوقف مؤقتًا · $time';
+  }
+
+  @override
+  String overviewFocusSemantics(String summary) {
+    return 'التركيز: $summary. فتح التركيز';
+  }
+
+  @override
+  String overviewFocusSemanticsLive(String live, String summary) {
+    return 'التركيز: $live، $summary. فتح التركيز';
+  }
 }

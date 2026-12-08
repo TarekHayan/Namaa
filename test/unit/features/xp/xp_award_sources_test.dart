@@ -4,6 +4,7 @@ import 'package:namma_project/features/xp/domain/xp_award.dart';
 /// T013: the 009 XP sources in the shared, single-authority ledger.
 /// `adhkar_set_done` is 15 once per owner/day/list, `qiyam_done` is 30 once
 /// per owner/night. Task 20 and Prayer 10/5 stay unchanged.
+/// 010 T011 adds `focus_done`: 0-108 once per completed session.
 void main() {
   final now = DateTime.utc(2026, 11, 9, 6);
 
@@ -59,6 +60,42 @@ void main() {
     }
   });
 
+  test('focus_done is accepted from 0 to 108', () {
+    XpAward award(int amount) => XpAward(
+      accountId: 'owner',
+      source: kFocusDoneAwardSource,
+      sourceId: 'session-id',
+      amount: amount,
+      awardedAt: now,
+    );
+    expect(kFocusDoneAwardSource, 'focus_done');
+    for (var amount = 0; amount <= 108; amount++) {
+      expect(award(amount).amount, amount);
+    }
+    for (final amount in [-1, 109]) {
+      expect(
+        () => award(amount),
+        throwsArgumentError,
+        reason: 'amount $amount must be rejected',
+      );
+    }
+  });
+
+  test('fromStored accepts focus_done, including an amount of 0', () {
+    for (final amount in [0, 15, 108]) {
+      expect(
+        XpAward.fromStored(
+          accountId: 'owner',
+          source: kFocusDoneAwardSource,
+          sourceId: 'session-id',
+          amount: amount,
+          awardedAt: now,
+        ).amount,
+        amount,
+      );
+    }
+  });
+
   test('fromStored accepts both new sources', () {
     expect(
       XpAward.fromStored(
@@ -94,11 +131,13 @@ void main() {
     );
   });
 
-  test('task_done 20 and prayer_done 10/5 stay unchanged', () {
+  test('the Task, Prayer, Adhkar and Qiyam amounts stay unchanged', () {
     for (final pair in [
       ('task_done', 20),
       (kPrayerDoneAwardSource, 10),
       (kPrayerDoneAwardSource, 5),
+      (kAdhkarSetDoneAwardSource, 15),
+      (kQiyamDoneAwardSource, 30),
     ]) {
       expect(
         () => XpAward(

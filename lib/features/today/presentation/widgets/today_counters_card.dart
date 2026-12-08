@@ -7,7 +7,7 @@ import 'package:namma_project/app/theme/app_colors.dart';
 import '../dashboard_preview_data.dart';
 import '../today_dashboard_view.dart';
 import '../today_strings.dart';
-import 'today_navigation_shell.dart';
+import 'today_preview_scope.dart';
 
 /// Prototype-aligned Habit Counters snippet card presenting at most four sample counters
 /// with increment affordance and non-mutating preview behavior.
@@ -28,12 +28,7 @@ class TodayCountersCard extends StatelessWidget {
       onTap!();
       return;
     }
-    TodayNavigationShell.openPreview(
-      context,
-      title: copy.dashboardComingSoonCountersTitle,
-      feature: DashboardPreviewFeature.counters,
-      colors: colors,
-    );
+    TodayPreviewScope.open(context, DashboardPreviewFeature.counters);
   }
 
   @override

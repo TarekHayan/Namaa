@@ -12,7 +12,8 @@ import 'package:namma_project/features/mind_maps/application/map_queries.dart';
 import 'package:namma_project/features/mind_maps/data/drift_map_repository.dart';
 import 'package:namma_project/features/mind_maps/data/map_payload_codec.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
-import 'package:namma_project/features/mind_maps/presentation/map_canvas.dart';
+import 'package:namma_project/features/mind_maps/presentation/map_editor_cubit.dart';
+import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 
 import '../test/support/foundation_test_support.dart';
 import '../test/support/mind_maps_test_support.dart';
@@ -186,20 +187,20 @@ void main() {
         locale: const Locale('en'),
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
         supportedLocales: FoundationLocalizations.supportedLocales,
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => MapCanvas(
-              graph: graph,
-              selectedId: map.centralNodeId,
-              onSelect: (_) {},
-              onMove: (_, _, _) async => false,
-              strings: resolveMindMapsStrings(context),
-            ),
+        home: MapEditorScreen(
+          cubit: MapEditorCubit(
+            repository: repo,
+            commands: commands,
+            history: history,
+            session: session,
+            ownerId: kTasksPreviewAccountId,
+            mapId: map.id,
           ),
+          stringsResolver: resolveMindMapsStrings,
         ),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.byKey(kMindMapCanvasKey), findsOneWidget);
     for (final id in [a, b, c, e]) {
       expect(find.byKey(ValueKey('mind-map-canvas-node-$id')), findsOneWidget);

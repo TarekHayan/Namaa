@@ -87,7 +87,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
             } else {
               _graph = graph;
               if (!graph.nodes.any((n) => n.id == _selectedId)) {
-                _selectedId = graph.map.centralNodeId;
+                _selectedId = null;
               }
               _emitReady();
             }
@@ -121,8 +121,9 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
   AppFailure? _lastFailure;
   bool _busy = false;
 
-  void select(String id) {
-    if (_graph?.nodes.any((node) => node.id == id) ?? false) {
+  /// Selects an idea, or clears the selection with null.
+  void select(String? id) {
+    if (id == null || (_graph?.nodes.any((node) => node.id == id) ?? false)) {
       _selectedId = id;
       _emitReady();
     }
@@ -349,7 +350,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     if (read.valueOrNull case final graph?) {
       _graph = graph;
       if (!graph.nodes.any((node) => node.id == _selectedId)) {
-        _selectedId = graph.map.centralNodeId;
+        _selectedId = null;
       }
     } else if (read.failureOrNull case final failure?) {
       _lastFailure = failure;
@@ -362,7 +363,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     emit(
       MapEditorReady(
         graph: graph,
-        selectedId: _selectedId ?? graph.map.centralNodeId,
+        selectedId: _selectedId,
         canUndo: _history.canUndo,
         canRedo: _history.canRedo,
         busy: _busy,

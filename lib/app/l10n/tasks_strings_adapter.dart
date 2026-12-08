@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
 
@@ -15,33 +16,27 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get tasksSignInRequired => _l10n.tasksSignInRequired;
   @override
-  String get tasksTitle => _l10n.tasksTitle;
-
-  @override
-  String get mindMapsTitle => _l10n.mindMapsTitle;
-
-  @override
-  String get tasksEmptyHint => _l10n.tasksEmptyHint;
+  String get tasksFilters => _l10n.tasksFilters;
   @override
   String get tasksFilterToday => _l10n.tasksFilterToday;
-  @override
-  String get tasksFilterUrgent => _l10n.tasksFilterUrgent;
   @override
   String get tasksFilterAll => _l10n.tasksFilterAll;
   @override
   String get tasksFilterCompleted => _l10n.tasksFilterCompleted;
   @override
-  String get tasksFilterHistory => _l10n.tasksFilterHistory;
-  @override
   String get tasksFilterOverdue => _l10n.tasksFilterOverdue;
-  @override
-  String get tasksViewList => _l10n.tasksViewList;
-  @override
-  String get tasksViewMatrix => _l10n.tasksViewMatrix;
   @override
   String get tasksCategoryFilter => _l10n.tasksCategoryFilter;
   @override
-  String get tasksAllCategories => _l10n.tasksAllCategories;
+  String tasksTodayHeading(String date) => _l10n.tasksTodayHeading(date);
+  @override
+  String get tasksHeadingOverdue => _l10n.tasksHeadingOverdue;
+  @override
+  String tasksProgress(int done, int total) => _l10n.tasksProgress(done, total);
+  @override
+  String get tasksCompletedToday => _l10n.tasksCompletedToday;
+  @override
+  String tasksEarlierDays(int count) => _l10n.tasksEarlierDays(count);
   @override
   String get taskCategoryWork => _l10n.taskCategoryWork;
   @override
@@ -74,9 +69,17 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get quadrantEliminate => _l10n.quadrantEliminate;
   @override
-  String get taskCreate => _l10n.taskCreate;
+  String get tasksQuickAdd => _l10n.tasksQuickAdd;
   @override
-  String get taskEdit => _l10n.taskEdit;
+  String get tasksQuickAddButton => _l10n.tasksQuickAddButton;
+  @override
+  String get tasksQuickAddDetails => _l10n.tasksQuickAddDetails;
+  @override
+  String get tasksMoreActions => _l10n.tasksMoreActions;
+  @override
+  String get taskEditAction => _l10n.taskEditAction;
+  @override
+  String get taskMovePriority => _l10n.taskMovePriority;
   @override
   String get taskDelete => _l10n.taskDelete;
   @override
@@ -84,41 +87,121 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get taskReopen => _l10n.taskReopen;
   @override
-  String get taskChecklistTitle => _l10n.taskChecklistTitle;
-  @override
-  String get taskChecklistNewHint => _l10n.taskChecklistNewHint;
-  @override
-  String get taskChecklistAdd => _l10n.taskChecklistAdd;
-  @override
-  String get taskChecklistSave => _l10n.taskChecklistSave;
-  @override
-  String get taskChecklistRemove => _l10n.taskChecklistRemove;
-  @override
-  String get taskChecklistTextRequired => _l10n.taskChecklistTextRequired;
-  @override
-  String taskCompletedAt(String timestamp) => _l10n.taskCompletedAt(timestamp);
-  @override
-  String get taskSave => _l10n.taskSave;
+  String get taskDeleteQuestion => _l10n.taskDeleteQuestion;
   @override
   String get taskCancel => _l10n.taskCancel;
   @override
-  String get taskMoreDetails => _l10n.taskMoreDetails;
+  String taskCompletedAt(String timestamp) => _l10n.taskCompletedAt(timestamp);
   @override
-  String get taskLessDetails => _l10n.taskLessDetails;
+  String taskMinutesShort(int count) => _l10n.taskMinutesShort(count);
   @override
-  String get taskMatrixLabel => _l10n.taskMatrixLabel;
+  String taskDeadlineMeta(String when) => _l10n.taskDeadlineMeta(when);
+  @override
+  String taskOverdueWeekday(String weekday) =>
+      _l10n.taskOverdueWeekday(weekday);
+  @override
+  String taskOverdueDate(String date) => _l10n.taskOverdueDate(date);
+  @override
+  String taskOverdueDeadline(String time) => _l10n.taskOverdueDeadline(time);
+  @override
+  String taskXpBadge(int xp) => _l10n.taskXpBadge(xp);
+  @override
+  String taskToastCompletedXp(int xp) => _l10n.taskToastCompletedXp(xp);
+  @override
+  String get taskToastCompleted => _l10n.taskToastCompleted;
+  @override
+  String get taskUndo => _l10n.taskUndo;
+  @override
+  String get taskSaveFailed => _l10n.taskSaveFailed;
+  @override
+  String get taskStaleDay => _l10n.taskStaleDay;
+  @override
+  String get tasksEmpty => _l10n.tasksEmpty;
+  @override
+  String get tasksEmptyHint => _l10n.tasksEmptyHint;
+  @override
+  String get taskCreate => _l10n.taskCreate;
+  @override
+  String get tasksAllDone => _l10n.tasksAllDone;
+  @override
+  String get tasksAllDoneBody => _l10n.tasksAllDoneBody;
+  @override
+  String get tasksOverdueEmpty => _l10n.tasksOverdueEmpty;
+  @override
+  String get tasksOverdueEmptyBody => _l10n.tasksOverdueEmptyBody;
+  @override
+  String get tasksCompletedEmpty => _l10n.tasksCompletedEmpty;
+  @override
+  String get tasksCompletedEmptyBody => _l10n.tasksCompletedEmptyBody;
+  @override
+  String tasksCategoryEmptyToday(String category) =>
+      _l10n.tasksCategoryEmptyToday(category);
+  @override
+  String tasksCategoryEmpty(String category) =>
+      _l10n.tasksCategoryEmpty(category);
+  @override
+  String get tasksClearCategory => _l10n.tasksClearCategory;
+  @override
+  String get tasksMatrixEmpty => _l10n.tasksMatrixEmpty;
+  @override
+  String get tasksMatrixEmptyBody => _l10n.tasksMatrixEmptyBody;
+  @override
+  String tasksMatrixQuadrantEmpty(String name) =>
+      _l10n.tasksMatrixQuadrantEmpty(name);
+  @override
+  String get tasksMatrixAddHere => _l10n.tasksMatrixAddHere;
+  @override
+  String tasksMatrixAddIn(String name) => _l10n.tasksMatrixAddIn(name);
+  @override
+  String tasksMatrixMore(int count) => _l10n.tasksMatrixMore(count);
+  @override
+  String tasksMatrixShowAll(int count) => _l10n.tasksMatrixShowAll(count);
+  @override
+  String get tasksMatrixAll => _l10n.tasksMatrixAll;
+  @override
+  String tasksMatrixDropHere(String name) => _l10n.tasksMatrixDropHere(name);
+  @override
+  String get tasksMatrixDropHint => _l10n.tasksMatrixDropHint;
+  @override
+  String get tasksLoading => _l10n.tasksLoading;
+  @override
+  String get tasksFailure => _l10n.tasksFailure;
+  @override
+  String get tasksFailureBody => _l10n.tasksFailureBody;
+  @override
+  String get tasksSyncing => _l10n.tasksSyncing;
+  @override
+  String get tasksSyncFailed => _l10n.tasksSyncFailed;
+  @override
+  String get tasksConflictNotice => _l10n.tasksConflictNotice;
+  @override
+  String get tasksConflictView => _l10n.tasksConflictView;
+  @override
+  String get tasksConflictsTitle => _l10n.tasksConflictsTitle;
+  @override
+  String get tasksConflictsBack => _l10n.tasksConflictsBack;
+  @override
+  String get tasksConflictEntry => _l10n.tasksConflictEntry;
+  @override
+  String get tasksConflictActive => _l10n.tasksConflictActive;
+  @override
+  String get tasksConflictSaved => _l10n.tasksConflictSaved;
+  @override
+  String get tasksConflictsFooter => _l10n.tasksConflictsFooter;
+  @override
+  String get taskEdit => _l10n.taskEdit;
+  @override
+  String get taskClose => _l10n.taskClose;
+  @override
+  String get taskSave => _l10n.taskSave;
+  @override
+  String get taskSaving => _l10n.taskSaving;
   @override
   String get taskTitleLabel => _l10n.taskTitleLabel;
   @override
   String get taskTitleHint => _l10n.taskTitleHint;
   @override
-  String get taskDescriptionLabel => _l10n.taskDescriptionLabel;
-  @override
-  String get taskDescriptionHint => _l10n.taskDescriptionHint;
-  @override
-  String get taskDurationLabel => _l10n.taskDurationLabel;
-  @override
-  String get taskDurationHint => _l10n.taskDurationHint;
+  String get taskTitleRequired => _l10n.taskTitleRequired;
   @override
   String get taskScheduledDateLabel => _l10n.taskScheduledDateLabel;
   @override
@@ -126,29 +209,69 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get taskDeadlineLabel => _l10n.taskDeadlineLabel;
   @override
-  String get taskDateTodayDefault => _l10n.taskDateTodayDefault;
+  String taskTodayDay(String day) => _l10n.taskTodayDay(day);
   @override
-  String get taskNotSet => _l10n.taskNotSet;
+  String get taskNoTime => _l10n.taskNoTime;
+  @override
+  String get taskNoDeadline => _l10n.taskNoDeadline;
   @override
   String get taskClear => _l10n.taskClear;
   @override
-  String get taskCategoryLabel => _l10n.taskCategoryLabel;
-  @override
   String get taskQuadrantLabel => _l10n.taskQuadrantLabel;
   @override
-  String get taskTitleRequired => _l10n.taskTitleRequired;
+  String get taskCategoryLabel => _l10n.taskCategoryLabel;
+  @override
+  String get taskMoreDetails => _l10n.taskMoreDetails;
+  @override
+  String get taskMoreDetailsHint => _l10n.taskMoreDetailsHint;
+  @override
+  String get taskDescriptionLabel => _l10n.taskDescriptionLabel;
+  @override
+  String get taskDescriptionHint => _l10n.taskDescriptionHint;
+  @override
+  String get taskDurationLabel => _l10n.taskDurationLabel;
   @override
   String get taskDurationInvalid => _l10n.taskDurationInvalid;
   @override
-  String get taskDurationUnit => _l10n.taskDurationUnit;
+  String get taskChecklistTitle => _l10n.taskChecklistTitle;
   @override
-  String get tasksEmpty => _l10n.tasksEmpty;
+  String get taskChecklistAdd => _l10n.taskChecklistAdd;
   @override
-  String get tasksFailure => _l10n.tasksFailure;
+  String get taskChecklistRemove => _l10n.taskChecklistRemove;
   @override
-  String get tasksConflictNotice => _l10n.tasksConflictNotice;
+  String get taskChecklistTextRequired => _l10n.taskChecklistTextRequired;
   @override
-  String get tasksActiveLocal => _l10n.tasksActiveLocal;
+  String get taskStepCheck => _l10n.taskStepCheck;
   @override
-  String get tasksRetainedRemote => _l10n.tasksRetainedRemote;
+  String get taskStepText => _l10n.taskStepText;
+  @override
+  String get taskCompleteAction => _l10n.taskCompleteAction;
+  @override
+  String get taskPointsKept => _l10n.taskPointsKept;
+  @override
+  String get taskChangedElsewhere => _l10n.taskChangedElsewhere;
+  @override
+  String get taskDeleteTask => _l10n.taskDeleteTask;
+  @override
+  String get taskDiscardQuestion => _l10n.taskDiscardQuestion;
+  @override
+  String get taskDiscard => _l10n.taskDiscard;
+  @override
+  String get taskKeepEditing => _l10n.taskKeepEditing;
+
+  @override
+  String formatDay(DateTime day) =>
+      DateFormat(_l10n.tasksDayPattern, _l10n.localeName).format(day);
+
+  @override
+  String formatWeekday(DateTime day) =>
+      DateFormat.EEEE(_l10n.localeName).format(day);
+
+  @override
+  String formatTime(DateTime time) =>
+      DateFormat.Hm(_l10n.localeName).format(time);
+
+  @override
+  String formatDayTime(DateTime moment) =>
+      _l10n.taskDayTime(formatDay(moment), formatTime(moment));
 }

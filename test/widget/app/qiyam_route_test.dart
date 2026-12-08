@@ -4,18 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/composition/qiyam_preview_adapters.dart';
+import 'package:namma_project/app/frame/app_frame.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/routing/app_router.dart';
-import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_theme.dart';
+import 'package:namma_project/app/widgets/app_navigation.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/qiyam/domain/qiyam_conflict_evidence.dart';
 import 'package:namma_project/features/qiyam/presentation/qiyam_cubit.dart';
 import 'package:namma_project/features/qiyam/presentation/qiyam_screen.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_bottom_navigation.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_shell.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_sidebar.dart';
 
 import '../../support/qiyam_test_support.dart';
 
@@ -78,18 +76,6 @@ void main() {
         value: cubit,
         child: QiyamScreen(
           conflicts: replaying(),
-          shellBuilder: (context, page) => TodayNavigationShell(
-            colors: AppColors.light,
-            section: TodayNavigationSection.qiyam,
-            onHome: () => appRouter.go(kTodayRoute),
-            onTasks: () => appRouter.go(kTasksRoute),
-            onHabits: () => appRouter.go(kHabitsRoute),
-            onMindMaps: () => appRouter.go(kMindMapsRoute),
-            onPrayer: () => appRouter.go(kPrayerRoute),
-            onQiyam: () {},
-            onPreferences: () {},
-            child: page,
-          ),
           onOpenPrayerSetup: () => prayerSetups++,
         ),
       ),
@@ -99,7 +85,7 @@ void main() {
       MaterialApp.router(
         routerConfig: appRouter.router,
         locale: const Locale('en'),
-        theme: AppTheme.light,
+        theme: AppTheme.namaa,
         supportedLocales: FoundationLocalizations.supportedLocales,
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
       ),
@@ -131,30 +117,31 @@ void main() {
     },
   );
 
-  qiyamTestWidgets('there is no back arrow, and Track stays highlighted', (
+  qiyamTestWidgets('there is no back arrow, and Serenity stays highlighted', (
     tester,
   ) async {
     await pumpApp(tester, size: const Size(390, 844));
     expect(find.byType(AppBar), findsNothing);
     expect(find.byType(BackButton), findsNothing);
     expect(
-      tester
-          .widget<NavigationBar>(find.byKey(kTodayBottomNavigationKey))
-          .selectedIndex,
+      tester.widget<AppBottomBar>(find.byKey(kFrameBottomBarKey)).selectedIndex,
       2,
     );
   });
 
   qiyamTestWidgets('on desktop the sidebar selects Qiyam', (tester) async {
     await pumpApp(tester, size: const Size(1500, 900));
-    expect(
-      tester.widget<ListTile>(find.byKey(kTodaySidebarQiyamKey)).tileColor,
-      AppColors.light.secondary,
-    );
-    expect(
-      tester.widget<ListTile>(find.byKey(kTodaySidebarAdhkarKey)).tileColor,
-      isNot(AppColors.light.secondary),
-    );
+    final items = tester
+        .widget<AppSideBar>(find.byKey(kFrameSideBarKey))
+        .entries
+        .whereType<AppSideBarItem>();
+    bool selected(String route) => items
+        .firstWhere(
+          (entry) => entry.item.key == ValueKey<String>('frame_side$route'),
+        )
+        .selected;
+    expect(selected(kQiyamRoute), isTrue);
+    expect(selected(kAdhkarRoute), isFalse);
   });
 
   qiyamTestWidgets('the setup button reaches the Prayer setup', (tester) async {
@@ -222,8 +209,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(key('qiyam_sync_page'), findsOneWidget);
       expect(key('qiyam_header'), findsNothing);
-      // The shell stays around the page.
-      expect(find.byKey(kTodayBottomNavigationKey), findsOneWidget);
+      // The frame stays around the page.
+      expect(find.byKey(kFrameBottomBarKey), findsOneWidget);
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -245,19 +232,6 @@ void main() {
       expect(location(), kTodayRoute);
     },
   );
-
-  qiyamTestWidgets('leaving from an open Track overlay closes it first', (
-    tester,
-  ) async {
-    await pumpApp(tester, size: const Size(390, 844));
-    await tester.tap(find.byKey(kTodayBottomTrackKey));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('prayer_track_0')), findsOneWidget);
-    await tester.tap(find.byKey(kTodayBottomTasksKey).last);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('prayer_track_0')), findsNothing);
-    expect(location(), kTasksRoute);
-  });
 
   qiyamTestWidgets('a signed-out session stays at a localized boundary', (
     tester,

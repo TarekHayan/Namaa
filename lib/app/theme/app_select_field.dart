@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_icons.dart';
 import 'app_menu_design.dart';
+import 'app_shape.dart';
 
 /// One consistent form selector for tasks, maps, and future sections.
 /// It preserves Flutter's keyboard, screen-reader, and form behavior.
@@ -24,12 +26,10 @@ class AppSelectField<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.brightness == Brightness.dark
-        ? AppColors.dark
-        : AppColors.light;
+    final colors = AppColors.of(context);
     final input = decoration ?? const InputDecoration();
     final enabledBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: AppRadii.mdAll,
       borderSide: BorderSide(color: colors.border),
     );
 
@@ -43,11 +43,7 @@ class AppSelectField<T> extends StatelessWidget {
       menuMaxHeight: AppMenuDesign.maxHeight,
       elevation: 12,
       itemHeight: 52,
-      icon: Icon(
-        Icons.keyboard_arrow_down_rounded,
-        size: 22,
-        color: colors.textSecondary,
-      ),
+      icon: Icon(AppIcons.expand, size: 22, color: colors.textSecondary),
       style: theme.textTheme.bodyMedium?.copyWith(
         color: colors.textPrimary,
         fontWeight: FontWeight.w600,
@@ -64,7 +60,7 @@ class AppSelectField<T> extends StatelessWidget {
         focusedBorder:
             input.focusedBorder ??
             OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: AppRadii.mdAll,
               borderSide: BorderSide(color: colors.primary, width: 1.4),
             ),
       ),

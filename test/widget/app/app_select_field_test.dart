@@ -6,10 +6,7 @@ import 'package:namma_project/app/theme/app_select_field.dart';
 import 'package:namma_project/app/theme/app_theme.dart';
 
 void main() {
-  for (final (theme, colors) in [
-    (AppTheme.dark, AppColors.dark),
-    (AppTheme.light, AppColors.light),
-  ]) {
+  for (final (theme, colors) in [(AppTheme.namaa, AppColors.home)]) {
     testWidgets('shared selector opens and selects with the app menu design', (
       tester,
     ) async {

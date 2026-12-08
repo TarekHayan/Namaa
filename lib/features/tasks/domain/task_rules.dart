@@ -5,21 +5,23 @@ abstract final class TaskRules {
   static List<Task> all(Iterable<Task> source) =>
       List<Task>.unmodifiable(source.where((task) => !task.isDeleted));
 
-  static List<Task> today(Iterable<Task> source, DateTime localDate) =>
+  /// Every task scheduled on [localDate], open or completed.
+  static List<Task> scheduledOn(Iterable<Task> source, DateTime localDate) =>
       List<Task>.unmodifiable(
         source.where(
-          (task) => _isOpen(task) && _sameDate(task.scheduledDate, localDate),
+          (task) => !task.isDeleted && _sameDate(task.scheduledDate, localDate),
         ),
       );
 
-  static List<Task> urgent(Iterable<Task> source) => List<Task>.unmodifiable(
-    source.where(
-      (task) =>
-          _isOpen(task) &&
-          (task.quadrant == EisenhowerQuadrant.urgentImportant ||
-              task.quadrant == EisenhowerQuadrant.urgentNotImportant),
-    ),
-  );
+  /// Open tasks scheduled on a day before [localDate].
+  static List<Task> openBefore(Iterable<Task> source, DateTime localDate) {
+    final today = DateTime(localDate.year, localDate.month, localDate.day);
+    return List<Task>.unmodifiable(
+      source.where(
+        (task) => _isOpen(task) && task.scheduledDate.isBefore(today),
+      ),
+    );
+  }
 
   static List<Task> completed(Iterable<Task> source) => List<Task>.unmodifiable(
     source.where((task) => !task.isDeleted && task.isCompleted),

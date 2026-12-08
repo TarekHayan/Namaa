@@ -3,17 +3,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/composition/adhkar_preview_adapters.dart';
 import 'package:namma_project/app/composition/tasks_preview_adapters.dart';
+import 'package:namma_project/app/frame/app_frame.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/routing/app_router.dart';
-import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/widgets/app_navigation.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/adhkar/presentation/my_adhkar_cubit.dart';
 import 'package:namma_project/features/adhkar/presentation/widgets/my_adhkar_tab.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_bottom_navigation.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_shell.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_sidebar.dart';
 
 import '../../support/my_adhkar_test_support.dart';
 
@@ -94,7 +92,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(kFoundationUnknownRouteKey), findsOneWidget);
-    expect(find.text('This route is unavailable.'), findsOneWidget);
+    expect(find.text("We couldn't find this page"), findsOneWidget);
+    // It sits inside the frame (the rail at this width), with a way Home.
+    expect(find.byKey(kFrameRailKey), findsOneWidget);
+    await tester.tap(find.text('Back to Home'));
+    await tester.pumpAndSettle();
+    expect(find.text('foundation root'), findsOneWidget);
   });
 
   testWidgets('the Tasks route does not build account data while signed out', (
@@ -201,28 +204,17 @@ void main() {
       appRouter = FoundationAppRouter(
         rootBuilder: (_) => const Scaffold(body: Text('home page')),
         adhkarSession: const AdhkarPreviewSession(),
-        adhkarBuilder: (context, owner) => TodayNavigationShell(
-          colors: AppColors.light,
-          section: TodayNavigationSection.adhkar,
-          onHome: () => appRouter.go(kTodayRoute),
-          onTasks: () => appRouter.go(kTasksRoute),
-          onHabits: () => appRouter.go(kHabitsRoute),
-          onMindMaps: () => appRouter.go(kMindMapsRoute),
-          onPrayer: () => appRouter.go(kPrayerRoute),
-          onAdhkar: () {},
-          onPreferences: () {},
-          child: Scaffold(
-            body: SafeArea(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    Text('owner $owner'),
-                    BlocProvider.value(
-                      value: myAdhkar,
-                      child: const MyAdhkarTab(),
-                    ),
-                  ],
-                ),
+        adhkarBuilder: (context, owner) => Scaffold(
+          body: SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  Text('owner $owner'),
+                  BlocProvider.value(
+                    value: myAdhkar,
+                    child: const MyAdhkarTab(),
+                  ),
+                ],
               ),
             ),
           ),
@@ -259,7 +251,7 @@ void main() {
       );
     });
 
-    testWidgets('there is no back arrow, and Track stays highlighted', (
+    testWidgets('there is no back arrow, and Serenity stays highlighted', (
       tester,
     ) async {
       await pumpApp(tester, size: const Size(390, 844));
@@ -268,7 +260,7 @@ void main() {
       expect(find.byType(BackButtonIcon), findsNothing);
       expect(
         tester
-            .widget<NavigationBar>(find.byKey(kTodayBottomNavigationKey))
+            .widget<AppBottomBar>(find.byKey(kFrameBottomBarKey))
             .selectedIndex,
         2,
       );
@@ -301,38 +293,6 @@ void main() {
       expect(location(), kTodayRoute);
       expect(find.text('home page'), findsOneWidget);
     });
-
-    testWidgets('leaving from an open Track overlay closes it first', (
-      tester,
-    ) async {
-      await pumpApp(tester, size: const Size(390, 844));
-      await tester.tap(find.byKey(kTodayBottomTrackKey));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('prayer_track_0')), findsOneWidget);
-      expect(location(), kAdhkarRoute);
-
-      // Tasks from the overlay: the overlay closes, then the route changes.
-      await tester.tap(find.byKey(kTodayBottomTasksKey).last);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('prayer_track_0')), findsNothing);
-      expect(location(), kTasksRoute);
-    });
-
-    testWidgets(
-      'device back from an open Track overlay closes it and goes Home',
-      (tester) async {
-        await pumpApp(tester, size: const Size(390, 844));
-        await tester.tap(find.byKey(kTodayBottomTrackKey));
-        await tester.pumpAndSettle();
-        expect(find.byKey(const Key('prayer_track_0')), findsOneWidget);
-
-        await tester.binding.handlePopRoute();
-        await tester.pumpAndSettle();
-        expect(find.byKey(const Key('prayer_track_0')), findsNothing);
-        expect(location(), kTodayRoute);
-        expect(find.text('home page'), findsOneWidget);
-      },
-    );
 
     testWidgets('a signed-out session stays at a localized boundary', (
       tester,

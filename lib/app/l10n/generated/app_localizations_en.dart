@@ -58,22 +58,10 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get todayLanguage => 'Language';
 
   @override
-  String get todayAppearance => 'Appearance';
-
-  @override
   String get todayEnglish => 'English';
 
   @override
   String get todayArabic => 'العربية';
-
-  @override
-  String get todaySystem => 'System';
-
-  @override
-  String get todayLight => 'Light';
-
-  @override
-  String get todayDark => 'Dark';
 
   @override
   String get foundationReady => 'Namaa is ready';
@@ -88,10 +76,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   @override
   String get foundationLocaleRecoverable =>
       'Your language preference could not be saved.';
-
-  @override
-  String get foundationThemeRecoverable =>
-      'Your appearance preference could not be saved.';
 
   @override
   String get foundationRouteUnavailable => 'This route is unavailable.';
@@ -114,13 +98,11 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get tasksTitle => 'Tasks';
 
   @override
-  String get tasksEmptyHint => 'Add a task to start organizing your day.';
+  String get tasksEmptyHint =>
+      'Type your first task in the field above and press Enter, or open the full form.';
 
   @override
   String get tasksFilterToday => 'Today';
-
-  @override
-  String get tasksFilterUrgent => 'Urgent';
 
   @override
   String get tasksFilterAll => 'All';
@@ -129,22 +111,10 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get tasksFilterCompleted => 'Completed';
 
   @override
-  String get tasksFilterHistory => 'History';
-
-  @override
   String get tasksFilterOverdue => 'Overdue';
 
   @override
-  String get tasksViewList => 'List';
-
-  @override
-  String get tasksViewMatrix => 'Matrix';
-
-  @override
   String get tasksCategoryFilter => 'Category';
-
-  @override
-  String get tasksAllCategories => 'All Categories';
 
   @override
   String get taskCategoryWork => 'Work';
@@ -210,13 +180,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get taskChecklistTitle => 'Checklist';
 
   @override
-  String get taskChecklistNewHint => 'Add a step';
-
-  @override
   String get taskChecklistAdd => 'Add step';
-
-  @override
-  String get taskChecklistSave => 'Save step';
 
   @override
   String get taskChecklistRemove => 'Remove step';
@@ -239,12 +203,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get taskMoreDetails => 'More details';
 
   @override
-  String get taskLessDetails => 'Less details';
-
-  @override
-  String get taskMatrixLabel => 'Eisenhower Matrix';
-
-  @override
   String get taskTitleLabel => 'Title';
 
   @override
@@ -254,13 +212,10 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get taskDescriptionLabel => 'Description';
 
   @override
-  String get taskDescriptionHint => 'Add optional notes or details...';
+  String get taskDescriptionHint => 'Optional';
 
   @override
   String get taskDurationLabel => 'Estimated Duration (minutes)';
-
-  @override
-  String get taskDurationHint => '30';
 
   @override
   String get taskScheduledDateLabel => 'Scheduled Date';
@@ -270,12 +225,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get taskDeadlineLabel => 'Deadline';
-
-  @override
-  String get taskDateTodayDefault => 'Today (default)';
-
-  @override
-  String get taskNotSet => 'Not set';
 
   @override
   String get taskClear => 'Clear';
@@ -293,32 +242,285 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get taskDurationInvalid => 'Duration must be positive';
 
   @override
-  String get taskDurationUnit => 'min';
-
-  @override
   String get tasksEmpty => 'No tasks yet';
 
   @override
-  String get tasksLoading => 'Loading tasks...';
-
-  @override
-  String get tasksFailure => 'Failed to load tasks';
+  String get tasksFailure => 'Could not load tasks.';
 
   @override
   String get tasksConflictNotice =>
-      'Sync conflict detected. Local changes are preserved beside remote changes.';
+      'Two versions of one task differ between your devices.';
 
   @override
-  String get tasksActiveLocal => 'Local version';
+  String get tasksLoading => 'Loading tasks…';
 
   @override
-  String get tasksRetainedRemote => 'Remote version';
+  String get tasksQuickAdd => 'Add a task…';
+
+  @override
+  String get tasksQuickAddButton => 'Add';
+
+  @override
+  String get tasksQuickAddDetails => 'Task with full details';
+
+  @override
+  String get tasksFilters => 'Filter tasks';
+
+  @override
+  String tasksTodayHeading(String date) {
+    return 'Today · $date';
+  }
+
+  @override
+  String get tasksHeadingOverdue =>
+      'Overdue · open from earlier days or past their deadline';
+
+  @override
+  String tasksProgress(int done, int total) {
+    return '$done of $total done';
+  }
+
+  @override
+  String get tasksCompletedToday => 'Completed today';
+
+  @override
+  String tasksEarlierDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tasks from earlier days',
+      one: '1 task from an earlier day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tasksSyncing => 'Syncing…';
+
+  @override
+  String get tasksSyncFailed =>
+      'Sync failed; your changes are saved on this device and will retry automatically.';
+
+  @override
+  String get tasksConflictView => 'View differences';
+
+  @override
+  String get tasksConflictsTitle => 'Sync differences';
+
+  @override
+  String get tasksConflictsBack => 'Back to Tasks';
+
+  @override
+  String get tasksConflictEntry => 'Task';
+
+  @override
+  String get tasksConflictActive => 'Active version';
+
+  @override
+  String get tasksConflictSaved => 'Saved version';
+
+  @override
+  String get tasksConflictsFooter => 'View only; there is no action to take.';
+
+  @override
+  String get tasksAllDone => 'All of today’s tasks are done';
+
+  @override
+  String get tasksAllDoneBody =>
+      'A tidy day. Take a break, or prepare something for tomorrow.';
+
+  @override
+  String get tasksOverdueEmpty => 'No overdue tasks';
+
+  @override
+  String get tasksOverdueEmptyBody => 'All your open tasks are on time.';
+
+  @override
+  String get tasksCompletedEmpty => 'No completed tasks yet';
+
+  @override
+  String get tasksCompletedEmptyBody => 'Tasks you complete appear here.';
+
+  @override
+  String tasksCategoryEmptyToday(String category) {
+    return 'No $category tasks today';
+  }
+
+  @override
+  String tasksCategoryEmpty(String category) {
+    return 'No $category tasks';
+  }
+
+  @override
+  String get tasksClearCategory => 'Clear category';
+
+  @override
+  String get tasksMatrixEmpty => 'No open tasks';
+
+  @override
+  String get tasksMatrixEmptyBody =>
+      'Add a task and set its priority to see it here.';
+
+  @override
+  String tasksMatrixQuadrantEmpty(String name) {
+    return 'No tasks in “$name”';
+  }
+
+  @override
+  String get tasksMatrixAddHere => 'Add a task here';
+
+  @override
+  String tasksMatrixAddIn(String name) {
+    return 'Add a task in “$name”';
+  }
+
+  @override
+  String tasksMatrixMore(int count) {
+    return '+ $count more';
+  }
+
+  @override
+  String tasksMatrixShowAll(int count) {
+    return 'Show all ($count)';
+  }
+
+  @override
+  String get tasksMatrixAll => 'All';
+
+  @override
+  String tasksMatrixDropHere(String name) {
+    return 'Drop here to move it to “$name”';
+  }
+
+  @override
+  String get tasksMatrixDropHint => 'Drop on a quadrant to move it there';
+
+  @override
+  String get tasksFailureBody =>
+      'Your tasks are saved on this device; try again.';
+
+  @override
+  String get taskSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String get taskStaleDay =>
+      'A new day started and the list refreshed, so the completion was not saved. Try again.';
+
+  @override
+  String taskToastCompletedXp(int xp) {
+    return 'Well done! +$xp XP';
+  }
+
+  @override
+  String get taskToastCompleted => 'Task completed';
+
+  @override
+  String get taskUndo => 'Undo';
+
+  @override
+  String get tasksMoreActions => 'More actions';
+
+  @override
+  String get taskEditAction => 'Edit';
+
+  @override
+  String get taskMovePriority => 'Move priority';
+
+  @override
+  String get taskCompleteAction => 'Complete task';
+
+  @override
+  String get taskPointsKept =>
+      'Your completion points stay, and are not given again if you complete it again.';
+
+  @override
+  String get taskChangedElsewhere =>
+      'This task changed on another device. Your edits here stay, and “Save” keeps them.';
+
+  @override
+  String taskTodayDay(String day) {
+    return 'Today, $day';
+  }
+
+  @override
+  String get taskNoTime => 'No time';
+
+  @override
+  String get taskNoDeadline => 'No deadline';
+
+  @override
+  String get taskMoreDetailsHint => 'Description, deadline, duration, steps';
+
+  @override
+  String get taskStepCheck => 'Check step';
+
+  @override
+  String get taskStepText => 'Step text';
+
+  @override
+  String get taskDeleteTask => 'Delete task';
+
+  @override
+  String get taskDeleteQuestion => 'Delete this task?';
+
+  @override
+  String get taskDiscardQuestion => 'Discard changes?';
+
+  @override
+  String get taskDiscard => 'Discard';
+
+  @override
+  String get taskKeepEditing => 'Keep editing';
+
+  @override
+  String get taskSaving => 'Saving…';
+
+  @override
+  String get taskClose => 'Close';
+
+  @override
+  String taskMinutesShort(int count) {
+    return '$count min';
+  }
+
+  @override
+  String taskDeadlineMeta(String when) {
+    return 'Due $when';
+  }
+
+  @override
+  String taskOverdueWeekday(String weekday) {
+    return 'From $weekday';
+  }
+
+  @override
+  String taskOverdueDate(String date) {
+    return 'From $date';
+  }
+
+  @override
+  String taskOverdueDeadline(String time) {
+    return 'Deadline was $time';
+  }
+
+  @override
+  String get tasksDayPattern => 'EEE d MMM';
+
+  @override
+  String taskDayTime(String day, String time) {
+    return '$day, $time';
+  }
+
+  @override
+  String taskXpBadge(int xp) {
+    return '+$xp XP';
+  }
 
   @override
   String get habitsTitle => 'Habits';
 
   @override
-  String get habitsEmpty => 'No habits yet';
+  String get habitsSignInRequired => 'Sign in to access your habits.';
 
   @override
   String get habitsCreate => 'New habit';
@@ -327,108 +529,111 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get habitEdit => 'Edit habit';
 
   @override
-  String get habitDelete => 'Delete habit';
+  String get habitsEmpty => 'No habits yet';
 
   @override
-  String get habitDeleteConfirmation =>
-      'Delete this habit? Its history will be kept for recovery, but it will disappear from your habits.';
+  String get habitsEmptyHint =>
+      'Start with one small habit; repeating it is enough.';
 
   @override
-  String get habitReminderTime => 'Reminder time';
+  String get habitsLoading => 'Loading habits…';
 
   @override
-  String get habitReminderClear => 'Clear time';
+  String get habitsLoadFailure => 'Could not load habits.';
 
   @override
-  String get habitReminderInactive =>
-      'Notifications are not active yet. A chosen time is saved for later.';
+  String get habitsLoadFailureBody =>
+      'Your habits are saved on this device; try again.';
 
   @override
-  String get habitsSyncing => 'Syncing habits…';
+  String get habitsSyncing => 'Syncing…';
 
   @override
   String get habitsSyncFailed =>
-      'Habits could not finish syncing. Your saved changes remain on this device.';
+      'Sync failed; your changes are saved on this device and will retry automatically.';
 
   @override
-  String get habitsSyncRetry => 'Retry sync';
+  String get habitsConflictNotice =>
+      'Two versions of one habit differ between your devices.';
 
   @override
-  String get habitsConflict => 'A habit change needs review';
+  String get habitsConflictView => 'View differences';
 
   @override
-  String get habitsActiveVersion => 'Current version';
+  String get habitsConflictsTitle => 'Sync differences';
 
   @override
-  String get habitsRetainedVersion => 'Retained version';
+  String get habitsConflictsBack => 'Back to Habits';
 
   @override
-  String get habitsUnresolvedConflict =>
-      'The versions have the same time and need review.';
+  String get habitsConflictEntry => 'Habit';
 
   @override
-  String get habitNameLabel => 'Name';
+  String get habitsConflictActive => 'Active version';
 
   @override
-  String get habitNameRequired => 'Enter a habit name';
+  String get habitsConflictSaved => 'Saved version';
 
   @override
-  String get habitWeekdaysRequired => 'Choose at least one day';
+  String get habitsConflictsFooter => 'View only; there is no action to take.';
 
   @override
-  String get habitSave => 'Save habit';
+  String get habitsSaveFailed => 'Could not save. Try again.';
 
   @override
-  String get habitCancel => 'Cancel';
+  String habitsSummary(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'habits',
+      one: 'habit',
+    );
+    return '$done of $total $_temp0 due today done';
+  }
 
   @override
-  String get habitComplete => 'Complete today';
+  String get habitsNoneDue => 'No habits due today';
 
   @override
-  String get habitUndo => 'Undo today';
+  String get habitsGroupDue => 'Due today';
 
   @override
-  String get habitDueToday => 'Due today';
+  String get habitsGroupNotDue => 'Not due today';
 
   @override
-  String get habitNotDueToday => 'Not due today';
+  String habitStreak(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count-day streak',
+      one: '1-day streak',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get habitsLoadFailure => 'Could not load habits. Try again.';
+  String habitRowLine(String days, String streak) {
+    return '$days · $streak';
+  }
 
   @override
-  String get habitsSaveFailure =>
-      'Could not save your change. Please try again.';
+  String get habitEveryDay => 'Every day';
 
   @override
-  String get habitsSignInRequired => 'Sign in to access your habits.';
+  String get habitEveryDaySentence => 'every day';
 
   @override
-  String get habitHistory => 'History';
+  String habitDayRange(String from, String to) {
+    return '$from–$to';
+  }
 
   @override
-  String get habitCurrentStreak => 'Current streak (days)';
+  String habitDayRangeSentence(String from, String to) {
+    return '$from to $to';
+  }
 
   @override
-  String get habitCompletedDates => 'Completed dates';
-
-  @override
-  String get habitNoCompletedDates => 'No completed dates yet';
-
-  @override
-  String get habitPendingToday => 'Today is still in progress';
-
-  @override
-  String get habitScheduleHistory => 'Schedule history';
-
-  @override
-  String get habitEffectiveFrom => 'Effective from';
-
-  @override
-  String get habitCompletedOn => 'Completed on';
-
-  @override
-  String get habitCloseHistory => 'Close history';
+  String get habitDaySeparator => ', ';
 
   @override
   String get habitMonday => 'Monday';
@@ -452,6 +657,224 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get habitSunday => 'Sunday';
 
   @override
+  String habitWeekdayShort(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'Mon',
+      'tue': 'Tue',
+      'wed': 'Wed',
+      'thu': 'Thu',
+      'fri': 'Fri',
+      'sat': 'Sat',
+      'sun': 'Sun',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String habitWeekdayLetter(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'M',
+      'tue': 'T',
+      'wed': 'W',
+      'thu': 'T',
+      'fri': 'F',
+      'sat': 'S',
+      'sun': 'S',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get habitCheckIn => 'Check in today';
+
+  @override
+  String get habitUndoCheckIn => 'Undo today’s check-in';
+
+  @override
+  String get habitPlusOne => 'Add 1';
+
+  @override
+  String get habitMinusOne => 'Subtract 1';
+
+  @override
+  String get habitPlusFive => 'Add 5';
+
+  @override
+  String get habitReset => 'Reset';
+
+  @override
+  String habitCountOf(int count, int target) {
+    return '$count of $target';
+  }
+
+  @override
+  String get habitClose => 'Close';
+
+  @override
+  String get habitSave => 'Save';
+
+  @override
+  String get habitSaving => 'Saving…';
+
+  @override
+  String get habitCancel => 'Cancel';
+
+  @override
+  String get habitDiscardQuestion => 'Discard changes?';
+
+  @override
+  String get habitDiscard => 'Discard';
+
+  @override
+  String get habitKeepEditing => 'Keep editing';
+
+  @override
+  String get habitChangedElsewhere =>
+      'This habit changed on another device. Your edits here stay, and “Save” keeps them.';
+
+  @override
+  String get habitToday => 'Today';
+
+  @override
+  String get habitSavedAtOnce => 'Each change is saved at once.';
+
+  @override
+  String get habitDoneToday => 'Done today';
+
+  @override
+  String get habitNameLabel => 'Habit name';
+
+  @override
+  String get habitNamePlaceholder => 'For example: read 10 pages';
+
+  @override
+  String get habitNameRequired => 'Write the habit name';
+
+  @override
+  String get habitDaysLabel => 'Repeat on';
+
+  @override
+  String get habitDaysRequired => 'Choose at least one day';
+
+  @override
+  String get habitScheduleNote =>
+      'Changing the days starts a new schedule from today; past days keep the old one.';
+
+  @override
+  String get habitTargetLabel => 'Daily target';
+
+  @override
+  String get habitTargetDecrease => 'Decrease';
+
+  @override
+  String get habitTargetIncrease => 'Increase';
+
+  @override
+  String get habitTargetInvalid => 'Enter a target from 1 to 9999';
+
+  @override
+  String get habitTargetHelp =>
+      'A target of 1 means one check-in a day; anything above is a counter.';
+
+  @override
+  String get habitTargetFixed =>
+      'The target is set when the habit is created and does not change.';
+
+  @override
+  String habitTargetPerDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count a day',
+      one: 'Once a day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String habitPerDaySentence(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count a day',
+      one: 'once a day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get habitReminderLabel => 'Reminder time (optional)';
+
+  @override
+  String get habitReminderNone => 'No time';
+
+  @override
+  String get habitReminderClear => 'Clear time';
+
+  @override
+  String get habitReminderNote =>
+      'Notifications are not active yet. The chosen time is saved to turn them on later.';
+
+  @override
+  String get habitHistory => 'History and streak';
+
+  @override
+  String get habitNoCompletedDays => 'No completed days yet';
+
+  @override
+  String get habitLegendDone => 'Done';
+
+  @override
+  String get habitLegendOpen => 'Due, not done';
+
+  @override
+  String get habitLegendNotDue => 'Not due';
+
+  @override
+  String get habitLegendToday => 'Today';
+
+  @override
+  String habitCellLabel(String date, String state) {
+    return '$date, $state';
+  }
+
+  @override
+  String habitStarted(String days, String perDay) {
+    return 'Habit started: $days, $perDay';
+  }
+
+  @override
+  String habitDaysChanged(String days, String previous) {
+    return 'Days changed to $days (was $previous)';
+  }
+
+  @override
+  String habitFromDate(String date) {
+    return 'From $date';
+  }
+
+  @override
+  String get habitDatePattern => 'EEE d MMM';
+
+  @override
+  String get habitDeleteAction => 'Delete habit';
+
+  @override
+  String get habitDeleteQuestion => 'Delete this habit?';
+
+  @override
+  String get habitDeleteBody =>
+      'The habit leaves your list, and its record is kept.';
+
+  @override
+  String get habitDeleteConfirm => 'Delete';
+
+  @override
+  String get habitKeepAction => 'Keep habit';
+
+  @override
   String get mindMapsTitle => 'Mind Maps';
 
   @override
@@ -461,179 +884,179 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapsSearch => 'Search maps';
 
   @override
-  String get mindMapsEmptyLibrary => 'No maps yet. Create your first map.';
+  String get mindMapsClearSearch => 'Clear search';
 
   @override
-  String get mindMapsEmptySearch => 'No maps match your search.';
+  String get mindMapsEmptyLibrary => 'No maps yet. Create your first one.';
 
   @override
-  String get mindMapTitleLabel => 'Map title';
+  String get mindMapsEmptyHint =>
+      'Break a big idea into small ideas, and link them to your tasks.';
 
   @override
-  String get mindMapDescriptionLabel => 'Description';
+  String mindMapsEmptySearch(String query) {
+    return 'No maps match “$query”.';
+  }
 
   @override
-  String get mindMapEditTitle => 'Rename';
+  String get mindMapsEmptySearchHint =>
+      'Try another word from the title or description.';
 
   @override
-  String get mindMapEditDescription => 'Edit description';
-
-  @override
-  String get mindMapDuplicate => 'Duplicate';
-
-  @override
-  String get mindMapDelete => 'Delete';
-
-  @override
-  String get mindMapDeleteConfirmation =>
-      'Delete this map? It will disappear from your library. Linked tasks will remain.';
-
-  @override
-  String get mindMapSave => 'Save';
-
-  @override
-  String get mindMapCancel => 'Cancel';
-
-  @override
-  String get mindMapTitleRequired => 'Enter a map title';
+  String get mindMapsLoading => 'Loading maps…';
 
   @override
   String get mindMapsLoadFailure => 'Could not load maps. Try again.';
 
   @override
-  String get mindMapsSaveFailure =>
-      'Could not save your map change. Please try again.';
-
-  @override
-  String get mindMapsAccountFailure => 'This account cannot change that map.';
+  String get mindMapsRetry => 'Retry';
 
   @override
   String get mindMapsNotFound => 'This map is no longer available.';
 
   @override
-  String get mindMapsRetry => 'Retry';
-
-  @override
-  String get mindMapSyncing => 'Syncing mind maps…';
-
-  @override
-  String get mindMapSyncFailed =>
-      'Mind maps could not sync. Local changes are saved.';
-
-  @override
-  String get mindMapSyncRetry => 'Retry sync';
-
-  @override
-  String get mindMapConflicts => 'Review other versions';
-
-  @override
-  String get mindMapConflictActive => 'Current version';
-
-  @override
-  String get mindMapConflictRetained => 'Other version';
-
-  @override
-  String get mindMapConflictUnresolved => 'Needs review';
-
-  @override
-  String get mindMapNodeCount => 'Nodes';
-
-  @override
-  String get mindMapCompletedCount => 'Completed';
-
-  @override
-  String get mindMapCentralNode => 'Central idea';
-
-  @override
   String get mindMapsSignInRequired => 'Sign in to access your mind maps.';
 
   @override
-  String get mindMapsBack => 'Back to maps';
+  String get mindMapSaveFailed => 'Could not save the change. Try again.';
 
   @override
-  String get mindMapEditMap => 'Edit map';
+  String mindMapCardCounts(int count, int done) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ideas',
+      one: '1 idea',
+    );
+    return '$_temp0 · $done done';
+  }
 
   @override
-  String get mindMapAddNode => 'Add node';
+  String mindMapEditedToday(String time) {
+    return 'Edited today $time';
+  }
 
   @override
-  String get mindMapEditNode => 'Edit node';
+  String get mindMapEditedYesterday => 'Edited yesterday';
 
   @override
-  String get mindMapNodeTitle => 'Node title';
+  String mindMapEditedOn(String date) {
+    return 'Edited $date';
+  }
 
   @override
-  String get mindMapNodeDescription => 'Node description';
+  String get mindMapCardMenu => 'More actions';
 
   @override
-  String get mindMapNodeKind => 'Type';
+  String get mindMapRename => 'Rename';
 
   @override
-  String get mindMapNodePriority => 'Priority';
+  String get mindMapEditDescription => 'Edit description';
 
   @override
-  String get mindMapNodeStatus => 'Status';
+  String get mindMapDuplicate => 'Duplicate map';
 
   @override
-  String get mindMapKindCentral => 'Central idea';
+  String get mindMapDelete => 'Delete';
 
   @override
-  String get mindMapKindMainIdea => 'Main idea';
+  String get mindMapDuplicated => 'Map duplicated';
 
   @override
-  String get mindMapKindBranch => 'Branch';
+  String mindMapDeleteMapQuestion(String title) {
+    return 'Delete “$title”?';
+  }
 
   @override
-  String get mindMapKindTask => 'Task idea';
+  String get mindMapDeleteMapBody => 'Its linked tasks stay in your task list.';
 
   @override
-  String get mindMapKindNote => 'Note';
+  String get mindMapCancel => 'Cancel';
 
   @override
-  String get mindMapStatusNotStarted => 'Not started';
+  String get mindMapSyncing => 'Syncing…';
 
   @override
-  String get mindMapStatusInProgress => 'In progress';
+  String get mindMapSyncFailed =>
+      'Sync failed; your changes are saved on this device and will retry automatically.';
 
   @override
-  String get mindMapStatusCompleted => 'Completed';
+  String get mindMapLibraryConflictNotice =>
+      'Two versions of one map differ between your devices.';
 
   @override
-  String get mindMapPriorityLow => 'Low';
+  String get mindMapEditorConflictNotice =>
+      'Two versions of this map differ between your devices.';
 
   @override
-  String get mindMapPriorityMedium => 'Medium';
+  String get mindMapConflictView => 'View differences';
 
   @override
-  String get mindMapPriorityHigh => 'High';
+  String get mindMapConflictsTitle => 'Sync differences';
 
   @override
-  String get mindMapNodeTitleRequired => 'Enter a node title';
+  String get mindMapConflictsBackLibrary => 'Back to maps';
 
   @override
-  String get mindMapDeleteNode => 'Delete node';
+  String get mindMapConflictsBackEditor => 'Back to the map';
 
   @override
-  String get mindMapDeleteNodeConfirmation =>
-      'Delete this node? Its children will remain as independent nodes.';
+  String get mindMapConflictEntry => 'Map';
 
   @override
-  String get mindMapParent => 'Parent branch';
+  String get mindMapConflictActive => 'Active version';
 
   @override
-  String get mindMapDetach => 'Detach from parent';
+  String get mindMapConflictSaved => 'Saved version';
 
   @override
-  String get mindMapSideLink => 'Visual link';
+  String get mindMapConflictsFooter =>
+      'For viewing only; there is nothing to do.';
 
   @override
-  String get mindMapConnect => 'Connect';
+  String get mindMapSheetCreate => 'New map';
 
   @override
-  String get mindMapDisconnect => 'Disconnect';
+  String get mindMapSheetEdit => 'Map';
 
   @override
-  String get mindMapMoveNode => 'Move node';
+  String get mindMapTitleLabel => 'Map title';
+
+  @override
+  String get mindMapTitleHint => 'For example: new site plan';
+
+  @override
+  String get mindMapTitleRequired => 'Write a title for the map';
+
+  @override
+  String get mindMapDescriptionLabel => 'Description (optional)';
+
+  @override
+  String get mindMapDescriptionHint => 'What is this map about?';
+
+  @override
+  String get mindMapClose => 'Close';
+
+  @override
+  String get mindMapSave => 'Save';
+
+  @override
+  String get mindMapSaving => 'Saving…';
+
+  @override
+  String get mindMapCreateAction => 'Create';
+
+  @override
+  String get mindMapDiscardQuestion => 'Discard changes?';
+
+  @override
+  String get mindMapDiscard => 'Discard';
+
+  @override
+  String get mindMapKeepEditing => 'Keep editing';
+
+  @override
+  String get mindMapAllMaps => 'All maps';
 
   @override
   String get mindMapUndo => 'Undo';
@@ -642,60 +1065,18 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapRedo => 'Redo';
 
   @override
-  String get mindMapGraphError =>
-      'Could not save this graph change. Check the connection and try again.';
+  String get mindMapArrange => 'Arrange';
 
   @override
-  String get mindMapNoParent => 'Independent';
+  String mindMapArrangeCurrent(String name) {
+    return 'Arrange · $name';
+  }
 
   @override
-  String get mindMapProgress => 'Progress';
+  String get mindMapAppearance => 'Map appearance';
 
   @override
-  String get mindMapChooseTask => 'Choose a task';
-
-  @override
-  String get mindMapLinkTask => 'Link task';
-
-  @override
-  String get mindMapChangeTask => 'Change linked task';
-
-  @override
-  String get mindMapUnlinkTask => 'Unlink task';
-
-  @override
-  String get mindMapLinkedTask => 'Linked task';
-
-  @override
-  String get mindMapTaskUnavailable => 'Linked task unavailable';
-
-  @override
-  String get mindMapCompleteTask => 'Complete task';
-
-  @override
-  String get mindMapReopenTask => 'Reopen task';
-
-  @override
-  String get mindMapLoadingTasks => 'Loading tasks…';
-
-  @override
-  String get mindMapRetryTasks => 'Retry loading tasks';
-
-  @override
-  String get mindMapNoTasks => 'No accessible tasks found';
-
-  @override
-  String get mindMapTaskLinkFailure =>
-      'Could not load or link this task. Try again.';
-
-  @override
-  String get mindMapSettings => 'Map settings';
-
-  @override
-  String get mindMapLayout => 'Layout';
-
-  @override
-  String get mindMapApplyLayout => 'Apply layout';
+  String get mindMapMoreOptions => 'More options';
 
   @override
   String get mindMapLayoutRadial => 'Radial';
@@ -710,55 +1091,273 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapLayoutVertical => 'Vertical';
 
   @override
-  String get mindMapLayoutFreeform => 'Freeform';
+  String get mindMapLayoutFreeform => 'Free';
 
   @override
-  String get mindMapBackground => 'Canvas background';
+  String mindMapProgressLine(int done, int total, int percent) {
+    return '$done of $total · $percent%';
+  }
 
   @override
-  String get mindMapDefaultNode => 'New node default';
+  String get mindMapZoomIn => 'Zoom in';
 
   @override
-  String get mindMapConnectionStyle => 'New connection default';
+  String get mindMapZoomOut => 'Zoom out';
 
   @override
-  String get mindMapSpacing => 'Spacing';
+  String get mindMapFit => 'Fit map';
 
   @override
-  String get mindMapNodeColor => 'Node color';
+  String get mindMapCanvasLabel =>
+      'Map canvas. Use the arrow keys to move between ideas.';
 
   @override
-  String get mindMapConnectionColor => 'Connection color';
+  String get mindMapCentralHintPhone =>
+      'Tap the idea and press “+” to add a main idea';
 
   @override
-  String get mindMapConnectionWidth => 'Connection width';
+  String get mindMapCentralHintDesktop => 'Press Tab to add a main idea';
 
   @override
-  String get mindMapNodeIcon => 'Node icon';
+  String get mindMapAddMainIdea => 'Add main idea';
 
   @override
-  String get mindMapNodeShape => 'Node shape';
+  String get mindMapAddBranch => 'Add branch';
 
   @override
-  String get mindMapNodeSize => 'Node size';
+  String get mindMapEdit => 'Edit';
 
   @override
-  String get mindMapTextSize => 'Text size';
+  String get mindMapLink => 'Link';
 
   @override
-  String get mindMapShapeRectangle => 'Rectangle';
+  String get mindMapAddSibling => 'Add sibling';
 
   @override
-  String get mindMapShapeRounded => 'Rounded';
+  String get mindMapDeleteIdea => 'Delete idea';
 
   @override
-  String get mindMapShapeCircle => 'Circle';
+  String get mindMapDeleteIdeaQuestion =>
+      'Delete this idea? Its children stay as independent ideas.';
 
   @override
-  String get mindMapShapePill => 'Pill';
+  String get mindMapAdd => 'Add';
 
   @override
-  String get mindMapShapeGlass => 'Glass';
+  String get mindMapIdeaTitle => 'Idea title';
+
+  @override
+  String get mindMapQuickAddHint => 'Idea title…';
+
+  @override
+  String get mindMapQuickAddNextHint => 'Next idea title…';
+
+  @override
+  String mindMapQuickAddUnder(String title) {
+    return 'Under “$title”';
+  }
+
+  @override
+  String get mindMapKindCentral => 'Central idea';
+
+  @override
+  String get mindMapKindMainIdea => 'Main idea';
+
+  @override
+  String get mindMapKindBranch => 'Branch';
+
+  @override
+  String get mindMapKindTask => 'Task';
+
+  @override
+  String get mindMapKindNote => 'Note';
+
+  @override
+  String get mindMapRenameLabel => 'Rename';
+
+  @override
+  String get mindMapIdeaTitleRequired => 'Write the idea’s title';
+
+  @override
+  String mindMapDropUnder(String title) {
+    return 'Move under “$title”';
+  }
+
+  @override
+  String get mindMapDropInvalidBranch => 'Cannot move under its own branch';
+
+  @override
+  String get mindMapDropInvalidCentral =>
+      'The central idea cannot move under another idea';
+
+  @override
+  String get mindMapDropInvalidLinked =>
+      'Cannot move under an idea it is linked to';
+
+  @override
+  String mindMapLinkHint(String title) {
+    return 'Choose the idea to link with “$title”';
+  }
+
+  @override
+  String mindMapTaskCompleted(String title) {
+    return 'Task “$title” is done';
+  }
+
+  @override
+  String get mindMapStatusNotStarted => 'Not started';
+
+  @override
+  String get mindMapStatusOpen => 'Open';
+
+  @override
+  String get mindMapStatusInProgress => 'In progress';
+
+  @override
+  String get mindMapStatusCompleted => 'Done';
+
+  @override
+  String get mindMapPriorityLow => 'Low';
+
+  @override
+  String get mindMapPriorityMedium => 'Medium';
+
+  @override
+  String get mindMapPriorityHigh => 'High';
+
+  @override
+  String mindMapNodeParent(String parent) {
+    return 'parent: $parent';
+  }
+
+  @override
+  String get mindMapNodeIndependent => 'independent';
+
+  @override
+  String get mindMapNodeLinkedTask => 'linked to a task';
+
+  @override
+  String mindMapNodeAnnouncement(
+    String title,
+    String kind,
+    String status,
+    String parent,
+  ) {
+    return '$title, $kind, $status, $parent';
+  }
+
+  @override
+  String mindMapNodeAnnouncementLinked(
+    String title,
+    String kind,
+    String status,
+    String parent,
+    String link,
+  ) {
+    return '$title, $kind, $status, $parent, $link';
+  }
+
+  @override
+  String get mindMapIdeaSheetTitle => 'Idea';
+
+  @override
+  String get mindMapIdeaTitleLabel => 'Title';
+
+  @override
+  String get mindMapIdeaDescriptionHint => 'Short description (optional)';
+
+  @override
+  String get mindMapStatusLabel => 'Status';
+
+  @override
+  String get mindMapStatusFollowsTask => '“Done” follows the linked task.';
+
+  @override
+  String get mindMapPriorityLabel => 'Priority';
+
+  @override
+  String get mindMapLinkedTask => 'Linked task';
+
+  @override
+  String get mindMapLinkTask => 'Link a task';
+
+  @override
+  String get mindMapCompleteTask => 'Complete task';
+
+  @override
+  String get mindMapReopenTask => 'Reopen task';
+
+  @override
+  String get mindMapChangeTask => 'Change linked task';
+
+  @override
+  String get mindMapUnlinkTask => 'Unlink task';
+
+  @override
+  String get mindMapTaskUnavailable => 'The linked task is not available';
+
+  @override
+  String get mindMapPickTask => 'Choose a task';
+
+  @override
+  String get mindMapTaskOpen => 'Open task';
+
+  @override
+  String get mindMapTaskDone => 'Done task';
+
+  @override
+  String get mindMapChooserTitle => 'Link a task';
+
+  @override
+  String get mindMapSearchTasks => 'Search tasks';
+
+  @override
+  String get mindMapNoTasks => 'No tasks available';
+
+  @override
+  String get mindMapLoadingTasks => 'Loading tasks…';
+
+  @override
+  String get mindMapTasksFailure => 'Could not load tasks. Try again.';
+
+  @override
+  String get mindMapBack => 'Back';
+
+  @override
+  String get mindMapLinkAction => 'Link';
+
+  @override
+  String get mindMapLinksLabel => 'Links';
+
+  @override
+  String get mindMapParentIdea => 'Parent idea';
+
+  @override
+  String get mindMapIndependent => 'Independent';
+
+  @override
+  String get mindMapUnlinkSide => 'Remove link';
+
+  @override
+  String get mindMapAddLink => 'Add link';
+
+  @override
+  String get mindMapAppearanceLabel => 'Appearance';
+
+  @override
+  String get mindMapColorLabel => 'Color';
+
+  @override
+  String get mindMapShapeLabel => 'Shape';
+
+  @override
+  String get mindMapSizeLabel => 'Size';
+
+  @override
+  String get mindMapIconLabel => 'Icon';
+
+  @override
+  String get mindMapIconNone => 'None';
 
   @override
   String get mindMapSizeSmall => 'Small';
@@ -770,71 +1369,136 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapSizeLarge => 'Large';
 
   @override
-  String get mindMapIconIdea => 'Idea';
+  String get mindMapShapeRounded => 'Rounded';
 
   @override
-  String get mindMapIconTask => 'Task';
+  String get mindMapShapeRectangle => 'Rectangle';
 
   @override
-  String get mindMapIconNote => 'Note';
+  String get mindMapShapeCircle => 'Circle';
 
   @override
-  String get mindMapIconStar => 'Star';
+  String get mindMapShapePill => 'Pill';
 
   @override
-  String get mindMapIconFlag => 'Flag';
+  String get mindMapShapeGlass => 'Glass';
 
   @override
-  String get mindMapColorWhite => 'White';
+  String get mindMapColorSea => 'Sea';
 
   @override
-  String get mindMapColorBlue => 'Blue';
+  String get mindMapColorPlum => 'Plum';
+
+  @override
+  String get mindMapColorSand => 'Sand';
+
+  @override
+  String get mindMapColorClay => 'Clay';
 
   @override
   String get mindMapColorGreen => 'Green';
 
   @override
-  String get mindMapColorAmber => 'Amber';
+  String get mindMapColorSlate => 'Slate';
 
   @override
-  String get mindMapColorPurple => 'Purple';
+  String get mindMapColorRose => 'Rose';
 
   @override
-  String get mindMapColorDark => 'Dark';
+  String get mindMapColorMoss => 'Moss';
 
   @override
-  String get mindMapColorCurrent => 'Current color';
+  String get mindMapColorIndigo => 'Indigo';
 
   @override
-  String get mindMapFit => 'Fit map';
+  String get mindMapColorUmber => 'Umber';
 
   @override
-  String get mindMapCenter => 'Center map';
+  String get mindMapIconTarget => 'Target';
 
   @override
-  String get mindMapZoomIn => 'Zoom in';
+  String get mindMapIconFlag => 'Flag';
 
   @override
-  String get mindMapZoomOut => 'Zoom out';
+  String get mindMapIconSparkle => 'Sparkle';
 
   @override
-  String get mindMapPanLeft => 'Pan left';
+  String get mindMapIconList => 'List';
 
   @override
-  String get mindMapPanRight => 'Pan right';
+  String get mindMapIconCalendar => 'Calendar';
 
   @override
-  String get mindMapPanUp => 'Pan up';
+  String get mindMapIconClock => 'Clock';
 
   @override
-  String get mindMapPanDown => 'Pan down';
+  String get mindMapIconHome => 'Home';
 
   @override
-  String get mindMapDragNode => 'Drag node to move';
+  String get mindMapIconText => 'Text';
 
   @override
-  String get mindMapKeyboardHelp =>
-      'Keyboard: arrow keys pan, plus and minus zoom, F fits, C centers';
+  String get mindMapIconTag => 'Tag';
+
+  @override
+  String get mindMapIconSun => 'Sun';
+
+  @override
+  String get mindMapIconMoon => 'Moon';
+
+  @override
+  String get mindMapIconGlobe => 'Globe';
+
+  @override
+  String get mindMapIconUser => 'Person';
+
+  @override
+  String get mindMapIconPencil => 'Pencil';
+
+  @override
+  String get mindMapIconCheck => 'Check';
+
+  @override
+  String get mindMapIconMaps => 'Maps';
+
+  @override
+  String get mindMapBackgroundLabel => 'Canvas background';
+
+  @override
+  String get mindMapBackgroundBasic => 'Default';
+
+  @override
+  String get mindMapBackgroundGrid => 'Grid';
+
+  @override
+  String get mindMapBackgroundDots => 'Dots';
+
+  @override
+  String get mindMapBackgroundDark => 'Dark';
+
+  @override
+  String get mindMapBackgroundPlain => 'Plain';
+
+  @override
+  String get mindMapNewIdeaColor => 'Color of new ideas';
+
+  @override
+  String get mindMapNewLinks => 'Style of new links';
+
+  @override
+  String get mindMapLineSolid => 'Solid';
+
+  @override
+  String get mindMapLineDashed => 'Dashed';
+
+  @override
+  String get mindMapLineDotted => 'Dotted';
+
+  @override
+  String get mindMapSpacingLabel => 'Spacing between ideas';
+
+  @override
+  String get mindMapStyleNote => 'Applies to new ideas and links only.';
 
   @override
   String get todayNewTask => 'New task';
@@ -919,9 +1583,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get dashboardMindMapsHint => 'Turn ideas into clear paths';
 
   @override
-  String get dashboardPreviewTitle => 'Coming into focus';
-
-  @override
   String get dashboardPreviewDescription =>
       'A glimpse of the spaces we are building next.';
 
@@ -962,16 +1623,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get dashboardFinance => 'Personal finances';
 
   @override
-  String get dashboardNavFinance => 'Finance';
-
-  @override
   String get dashboardFinanceDetail => 'Monthly goal · 4,250 / 8,000';
-
-  @override
-  String get dashboardFocus => 'Focus time';
-
-  @override
-  String get dashboardFocusDetail => 'Two sessions planned · 50 min';
 
   @override
   String get dashboardEncryptedBadge => 'Locally saved & encrypted';
@@ -1111,15 +1763,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get dashboardFocusSectionTitle => 'Focus & Spiritual Routine';
 
   @override
-  String get dashboardFocusPomodoroTitle => 'Suggested Focus Session';
-
-  @override
-  String get dashboardFocusPomodoroDuration => 'Duration: 25 minutes';
-
-  @override
-  String get dashboardFocusStart => 'Start session';
-
-  @override
   String get dashboardFocusCompletedToday => '50 min completed today';
 
   @override
@@ -1135,6 +1778,14 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get dashboardAdhkarQiyam => 'Qiyam & Witr';
 
   @override
+  String dashboardTrackAdhkarSubtitle(String morning, String evening) {
+    return 'Morning $morning · Evening $evening';
+  }
+
+  @override
+  String get dashboardTrackQiyamRecorded => 'Recorded';
+
+  @override
   String get dashboardReflectionTitle => 'Daily Reflection';
 
   @override
@@ -1143,9 +1794,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get dashboardReflectionAction => 'Write reflection';
-
-  @override
-  String get dashboardHome => 'Home';
 
   @override
   String get dashboardTrack => 'Track';
@@ -1249,13 +1897,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get dashboardHijriDhuAlHijjah => 'Dhu al-Hijjah';
 
   @override
-  String get dashboardComingSoonTrackTitle => 'Track';
-
-  @override
   String get dashboardComingSoonPrayerTitle => 'Prayer';
-
-  @override
-  String get dashboardComingSoonFocusTitle => 'Focus';
 
   @override
   String get dashboardComingSoonQuranTitle => 'Quran';
@@ -1271,13 +1913,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get dashboardComingSoonFinanceTitle => 'Finance';
-
-  @override
-  String get dashboardComingSoonDescription =>
-      'This space is being prepared and will be available soon.';
-
-  @override
-  String get dashboardBackToHome => 'Back to Home';
 
   @override
   String get prayerSaveFailed => 'Could not save. Try again.';
@@ -1477,6 +2112,12 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get prayerSignInRequired => 'Open Prayer after signing in.';
 
   @override
+  String get adhkarSignInRequired => 'Open Adhkar after signing in.';
+
+  @override
+  String get qiyamSignInRequired => 'Open Night prayer after signing in.';
+
+  @override
   String get prayerStatusOnTime => 'On time';
 
   @override
@@ -1527,16 +2168,17 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get prayerSettingsSave => 'Save';
 
   @override
-  String get adhkarTitle => 'Adhkar & Remembrance';
+  String get adhkarTitle => 'Adhkar';
 
   @override
-  String get adhkarSubtitle => 'Authentic Morning and Evening supplications';
+  String get adhkarSubtitle =>
+      'Morning and evening adhkar from authentic hadith';
 
   @override
-  String get adhkarTabMorning => 'Morning Adhkar';
+  String get adhkarTabMorning => 'Morning';
 
   @override
-  String get adhkarTabEvening => 'Evening Adhkar';
+  String get adhkarTabEvening => 'Evening';
 
   @override
   String adhkarProgress(String list, int count, int total) {
@@ -1549,53 +2191,13 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   }
 
   @override
-  String adhkarCompletedSummary(int completed) {
-    String _temp0 = intl.Intl.pluralLogic(
-      completed,
-      locale: localeName,
-      other: '$completed items completed',
-      one: 'One item completed',
-      zero: 'No completed items yet',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String adhkarStartsAt(String time) {
-    return 'Its time starts at $time';
+    return 'Starts at $time';
   }
 
   @override
   String get adhkarSetupPrompt =>
-      'Set up the Prayer location so the Adhkar times apply';
-
-  @override
-  String get adhkarVirtueAndSource => 'Virtue & Hadith Reference';
-
-  @override
-  String get adhkarVirtueLabel => 'Virtue:';
-
-  @override
-  String get adhkarSourceLabel => 'Source:';
-
-  @override
-  String get adhkarResetTooltip => 'Reset Counter';
-
-  @override
-  String adhkarTarget(int count, int target) {
-    return 'Target $count / $target';
-  }
-
-  @override
-  String get adhkarTapToCount => 'Tap to Count';
-
-  @override
-  String adhkarTapToCountN(int count) {
-    return 'Tap to Count ($count)';
-  }
-
-  @override
-  String get adhkarCompleted => 'Completed';
+      'Turn on prayer location so adhkar times apply';
 
   @override
   String adhkarCountSemantic(int count, int target) {
@@ -1604,56 +2206,323 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String adhkarStreak(int days) {
-    return 'Streak: $days days';
+    return 'Day streak: $days';
   }
 
   @override
-  String get adhkarSetComplete => 'Set complete! +15 XP';
+  String get quranAttribution =>
+      'Quran text and font: King Fahd Glorious Quran Printing Complex (KFGQPC), Madinah Mushaf, Hafs — provided through the Quran Foundation.';
 
   @override
-  String get adhkarContentUnavailable =>
-      'The Adhkar content could not be loaded.';
+  String get myAdhkarTab => 'My adhkar';
+
+  @override
+  String get myAdhkarHeading => 'Your own adhkar and duas';
+
+  @override
+  String get myAdhkarNote =>
+      'Your personal collection. The app does not review it, and it has no points or streak.';
+
+  @override
+  String get myAdhkarLoadFailed => 'Your collection could not be loaded.';
+
+  @override
+  String get myAdhkarCreateGroup => 'Create group';
+
+  @override
+  String get myAdhkarCreateGroupDisabled =>
+      'You have reached the limit: 100 groups.';
+
+  @override
+  String myAdhkarGroupEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count adhkar',
+      one: '1 dhikr',
+      zero: 'No adhkar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myAdhkarRename => 'Rename';
+
+  @override
+  String get myAdhkarDelete => 'Delete';
+
+  @override
+  String get myAdhkarGroupSheetTitleCreate => 'Create group';
+
+  @override
+  String get myAdhkarGroupSheetTitleRename => 'Rename group';
+
+  @override
+  String get myAdhkarGroupNameLabel => 'Group name';
+
+  @override
+  String myAdhkarCounter(int used, int limit) {
+    return '$used / $limit';
+  }
+
+  @override
+  String get myAdhkarGroupNameInvalid => 'Enter a name of 1 to 60 characters.';
+
+  @override
+  String get myAdhkarGroupDeleteTitle => 'Delete this group?';
+
+  @override
+  String myAdhkarGroupDeleteBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count adhkar will be deleted.',
+      one: 'One dhikr will be deleted.',
+      zero: 'No adhkar will be deleted.',
+    );
+    return '$_temp0 Adhkar that are also in other groups stay there.';
+  }
+
+  @override
+  String get myAdhkarCancel => 'Cancel';
+
+  @override
+  String get myAdhkarSave => 'Save';
+
+  @override
+  String get myAdhkarEmptyTitle => 'Start your own group';
+
+  @override
+  String get myAdhkarEmptyBody =>
+      'Create groups like “Fajr”, “Ramadan” and “Duas for distress”, then save your duas and adhkar in them.';
+
+  @override
+  String get myAdhkarAdd => 'Add';
+
+  @override
+  String get myAdhkarAddDisabled => 'You have reached the limit: 1000 adhkar.';
+
+  @override
+  String get myAdhkarGroupEmpty =>
+      'No adhkar in this group yet. Use “Add” to save your first one.';
+
+  @override
+  String get myAdhkarBackToGroups => 'Back to groups';
+
+  @override
+  String myAdhkarOtherGroups(String names) {
+    return 'Also in: $names';
+  }
+
+  @override
+  String get myAdhkarEdit => 'Edit';
+
+  @override
+  String get myAdhkarCopy => 'Copy';
+
+  @override
+  String get myAdhkarCopied => 'Copied';
+
+  @override
+  String get myAdhkarEntrySheetTitleAdd => 'Add a dhikr or dua';
+
+  @override
+  String get myAdhkarEntrySheetTitleEdit => 'Edit dhikr or dua';
+
+  @override
+  String get myAdhkarTextLabel => 'Text';
+
+  @override
+  String get myAdhkarTextHint => 'The supplication or dhikr text';
+
+  @override
+  String get myAdhkarSourceLabel => 'Source (optional)';
+
+  @override
+  String get myAdhkarSourceHint => 'A book, a scholar or a link';
+
+  @override
+  String get myAdhkarGroupsLabel => 'Groups';
+
+  @override
+  String get myAdhkarTextInvalid => 'Enter text of 1 to 2000 characters.';
+
+  @override
+  String get myAdhkarSourceInvalid =>
+      'The source can have at most 500 characters.';
+
+  @override
+  String get myAdhkarGroupSetInvalid => 'Choose at least one group.';
+
+  @override
+  String get myAdhkarGroupDeleted => 'That group was deleted.';
+
+  @override
+  String get myAdhkarItemDeleted => 'That dhikr was deleted.';
+
+  @override
+  String get myAdhkarGroupUnknown => 'That group no longer exists.';
+
+  @override
+  String get myAdhkarItemUnknown => 'That dhikr no longer exists.';
+
+  @override
+  String get myAdhkarSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String get myAdhkarEntryDeleteTitle => 'Delete this dhikr?';
+
+  @override
+  String get myAdhkarEntryDeleteBody =>
+      'It will be deleted from all its groups on all your devices, and cannot be restored.';
+
+  @override
+  String get adhkarContentUnavailable => 'Could not load the adhkar content.';
 
   @override
   String get adhkarCountingLocked =>
-      'The times are unavailable; counting is paused until they return.';
+      'Prayer times are not available right now; counting is paused until they return.';
 
   @override
-  String get adhkarOpenPrayerSetup => 'Set up Prayer location';
+  String get adhkarOpenPrayerSetup => 'Set up prayer location';
 
   @override
-  String get qiyamTitle => 'Qiyam Al-Layl';
+  String get adhkarListMorning => 'Morning adhkar';
 
   @override
-  String get qiyamSubtitle => 'Night prayer & intimate supplication';
+  String get adhkarListEvening => 'Evening adhkar';
+
+  @override
+  String adhkarDoneCount(int count) {
+    return '$count complete';
+  }
+
+  @override
+  String get adhkarStart => 'Start';
+
+  @override
+  String adhkarContinueFrom(int position) {
+    return 'Continue from dhikr $position';
+  }
+
+  @override
+  String get adhkarReadAgain => 'Read the list again';
+
+  @override
+  String get adhkarCompleteTitle => 'Adhkar complete!';
+
+  @override
+  String get adhkarPoints => '+15 points';
+
+  @override
+  String get adhkarListButton => 'Adhkar list';
+
+  @override
+  String get adhkarClose => 'Close';
+
+  @override
+  String get adhkarResetCount => 'Reset count';
+
+  @override
+  String get adhkarVirtue => 'Virtue of this dhikr';
+
+  @override
+  String get adhkarDone => 'Done';
+
+  @override
+  String get adhkarNext => 'Next';
+
+  @override
+  String adhkarRepeat(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times',
+      two: 'Twice',
+      one: 'Once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adhkarPosition(int position, int total) {
+    return '$position | $total';
+  }
+
+  @override
+  String get adhkarBackToAdhkar => 'Back to Adhkar';
+
+  @override
+  String get adhkarRetry => 'Try again';
+
+  @override
+  String get adhkarResetTitle => 'Reset this count?';
+
+  @override
+  String get adhkarResetBody =>
+      'The count for this dhikr will go back to zero.';
+
+  @override
+  String get adhkarResetConfirm => 'Reset';
+
+  @override
+  String get adhkarKeyCount => 'Count';
+
+  @override
+  String get adhkarKeyMove => 'Move';
+
+  @override
+  String get adhkarPreviousItem => 'Previous dhikr';
+
+  @override
+  String get adhkarNextItem => 'Next dhikr';
+
+  @override
+  String get myAdhkarMenuLabel => 'Options';
+
+  @override
+  String adhkarSyncToday(String time) {
+    return 'Today $time';
+  }
+
+  @override
+  String adhkarSyncYesterday(String time) {
+    return 'Yesterday $time';
+  }
+
+  @override
+  String get qiyamTitle => 'Night prayer';
+
+  @override
+  String get qiyamSubtitle => 'Prayer of the night and quiet supplication';
 
   @override
   String qiyamLastThird(String time) {
-    return 'Last 1/3 of Night $time';
+    return 'Last third of the night $time';
   }
 
   @override
   String get qiyamLastThirdUnavailable =>
-      'The last third of the night cannot be computed now';
+      'Cannot work out the last third of the night right now';
 
   @override
-  String get qiyamOpenPrayerSetup => 'Set up Prayer location';
+  String get qiyamOpenPrayerSetup => 'Set up prayer location';
 
   @override
   String get qiyamDidYouPray => 'Did you pray Qiyam tonight?';
 
   @override
   String get qiyamBestTime =>
-      'The best time for Qiyam is the last third of the night before Fajr.';
+      'The best time for Qiyam is the last third of the night, before Fajr.';
 
   @override
-  String get qiyamYesXp => 'Yes, Alhamdulillah (+30 XP)';
+  String get qiyamYesXp => 'Yes, praise be to God (+30 points)';
 
   @override
   String get qiyamNo => 'Not yet';
 
   @override
-  String get qiyamRakahsLabel => 'Number of Rak\'ahs';
+  String get qiyamRakahsLabel => 'Number of rak’ahs';
 
   @override
   String qiyamRakahsCount(int count) {
@@ -1670,20 +2539,20 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   }
 
   @override
-  String get qiyamStartTime => 'Start Time';
+  String get qiyamStartTime => 'Start time';
 
   @override
-  String get qiyamEndTime => 'End Time';
+  String get qiyamEndTime => 'End time';
 
   @override
-  String get qiyamWitr => 'Include Witr Prayer';
+  String get qiyamWitr => 'I prayed Witr';
 
   @override
-  String get qiyamNotesLabel => 'Reflection / Duas made';
+  String get qiyamNotesLabel => 'Thoughts and supplication';
 
   @override
   String get qiyamNotesPlaceholder =>
-      'Special supplications or reflections (optional)';
+      'Private thoughts or supplications (optional)';
 
   @override
   String qiyamNoteCounter(int count) {
@@ -1692,7 +2561,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get qiyamSupplicationsTitle =>
-      'Recommended Supplication in Sujood & Qunoot';
+      'Transmitted supplications for prostration and Qunut';
 
   @override
   String get qiyamSaving => 'Saving…';
@@ -1705,17 +2574,14 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get qiyamNightInvalidRakahs =>
-      'Choose a valid rak\'ah count: 2, 4, 8 or 11.';
-
-  @override
-  String get qiyamNightInvalidTime => 'Enter a valid 24-hour time, like 02:41.';
+      'Choose a whole number of rak’ahs (2, 4, 8 or 11).';
 
   @override
   String get qiyamNightNoteTooLong => 'The note is longer than 500 characters.';
 
   @override
   String get qiyamNightNotPerformedDetails =>
-      'Details cannot be saved with a \"Not yet\" answer.';
+      'Details are not kept with the answer “Not yet”.';
 
   @override
   String get qiyamNightChanged =>
@@ -1723,13 +2589,13 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get qiyamRecordingLocked =>
-      'The times are unavailable; recording is paused until they return.';
+      'Times are not available right now; recording is paused until they return.';
 
   @override
-  String get qiyamReadOnly => 'This night\'s record is read-only.';
+  String get qiyamReadOnly => 'This night’s record is view only.';
 
   @override
-  String get qiyamXpEarned => 'Qiyam complete! +30 XP';
+  String get qiyamXpEarned => 'Qiyam complete! +30 points';
 
   @override
   String qiyamStreak(int nights) {
@@ -1737,19 +2603,19 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   }
 
   @override
-  String get qiyamStreakFailed => 'Could not load the streak.';
+  String get qiyamStreakFailed => 'Could not load the Qiyam streak.';
 
   @override
   String get qiyamHistoryTitle => 'Previous nights';
 
   @override
   String qiyamHistoryPrayedWithWitr(int count) {
-    return 'Prayed · $count rak\'ahs · Witr';
+    return 'Prayed · $count rak’ahs · with Witr';
   }
 
   @override
   String qiyamHistoryPrayed(int count) {
-    return 'Prayed · $count rak\'ahs';
+    return 'Prayed · $count rak’ahs';
   }
 
   @override
@@ -1762,5 +2628,849 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get qiyamHistoryLoadMore => 'Load more';
 
   @override
-  String get qiyamHistoryFailed => 'Could not load the previous nights.';
+  String get qiyamHistoryFailed => 'Could not load previous nights.';
+
+  @override
+  String get qiyamSegYes => 'Yes';
+
+  @override
+  String get qiyamNoCalm =>
+      'There is still time; you can change your answer to “Yes” at any point tonight.';
+
+  @override
+  String get qiyamDetailsTitle => 'Details (optional)';
+
+  @override
+  String get qiyamSupplicationWitr => 'Witr supplication';
+
+  @override
+  String get qiyamSupplicationQunut => 'Qunut';
+
+  @override
+  String get qiyamShowAll => 'Show all';
+
+  @override
+  String get qiyamShowLess => 'Show less';
+
+  @override
+  String get qiyamPickTime => 'Pick a time';
+
+  @override
+  String qiyamTimeOutsideWindow(String isha, String fajr) {
+    return 'Pick a time between Isha ($isha) and Fajr ($fajr).';
+  }
+
+  @override
+  String get qiyamEndAfterStart => 'The end time comes after the start time.';
+
+  @override
+  String get qiyamStartBeforeEnd => 'The start time comes before the end time.';
+
+  @override
+  String get qiyamNightDetailsTitle => 'Night details';
+
+  @override
+  String get qiyamDetailStatus => 'Status';
+
+  @override
+  String get qiyamDetailWitr => 'Witr';
+
+  @override
+  String get qiyamDetailPrayed => 'Prayed';
+
+  @override
+  String get qiyamDetailNo => 'No';
+
+  @override
+  String get qiyamClose => 'Close';
+
+  @override
+  String get qiyamNoNote => 'No note';
+
+  @override
+  String get qiyamConflictBack => 'Back to Qiyam';
+
+  @override
+  String get qiyamConflictTonight => 'Qiyam · Tonight';
+
+  @override
+  String qiyamConflictNight(String date) {
+    return 'Qiyam · $date';
+  }
+
+  @override
+  String qiyamConflictAnswerYes(int count) {
+    return 'Yes · $count rak’ahs';
+  }
+
+  @override
+  String qiyamConflictAnswerYesWitr(int count) {
+    return 'Yes · $count rak’ahs · with Witr';
+  }
+
+  @override
+  String get adhkarConflicts => 'Sync differences';
+
+  @override
+  String get adhkarConflictActive => 'Active version';
+
+  @override
+  String get adhkarConflictRetained => 'Saved version';
+
+  @override
+  String get adhkarConflictReadOnly => 'View only; there is no action to take.';
+
+  @override
+  String adhkarConflictCount(int count) {
+    return 'Count: $count';
+  }
+
+  @override
+  String get qiyamConflicts => 'Sync differences';
+
+  @override
+  String get qiyamConflictActive => 'Active version';
+
+  @override
+  String get qiyamConflictRetained => 'Saved version';
+
+  @override
+  String get qiyamConflictReadOnly => 'View only; there is no action to take.';
+
+  @override
+  String get adhkarConflictListMorning => 'Morning adhkar';
+
+  @override
+  String get adhkarConflictListEvening => 'Evening adhkar';
+
+  @override
+  String get myAdhkarConflictGroup => 'My adhkar · Group';
+
+  @override
+  String get myAdhkarConflictEntry => 'My adhkar · Dhikr';
+
+  @override
+  String get myAdhkarConflictDeleted => 'Deleted';
+
+  @override
+  String adhkarConflictItem(int position) {
+    return 'Dhikr $position';
+  }
+
+  @override
+  String get worldHome => 'Home';
+
+  @override
+  String get worldAchieve => 'Achieve';
+
+  @override
+  String get worldSerenity => 'Serenity';
+
+  @override
+  String get worldBalance => 'Balance';
+
+  @override
+  String get worldWellbeing => 'Wellbeing';
+
+  @override
+  String get tabOverview => 'Overview';
+
+  @override
+  String get tabTasks => 'Tasks';
+
+  @override
+  String get tabMatrix => 'Matrix';
+
+  @override
+  String get tabHabits => 'Habits';
+
+  @override
+  String get tabMindMaps => 'Maps';
+
+  @override
+  String get tabFocus => 'Focus';
+
+  @override
+  String get tabTimes => 'Times';
+
+  @override
+  String get tabAdhkar => 'Adhkar';
+
+  @override
+  String get tabQiyam => 'Qiyam';
+
+  @override
+  String get tabQuran => 'Quran';
+
+  @override
+  String get tabCounters => 'Counters';
+
+  @override
+  String get frameCollapse => 'Collapse side bar';
+
+  @override
+  String get frameExpand => 'Expand side bar';
+
+  @override
+  String get framePoints => 'Your total points';
+
+  @override
+  String get frameWellbeingLater => 'Wellbeing · later';
+
+  @override
+  String get frameChecking => 'Checking your account';
+
+  @override
+  String get frameNotFoundTitle => 'We couldn\'t find this page';
+
+  @override
+  String get frameNotFoundBody => 'It may have moved or no longer exists.';
+
+  @override
+  String get frameBackHome => 'Back to Home';
+
+  @override
+  String get soonQuranTitle => 'Quran is coming soon';
+
+  @override
+  String get soonQuranBody =>
+      'Quran reading and your daily portion in one place. Nothing to do here yet.';
+
+  @override
+  String get soonCountersTitle => 'Counters are coming soon';
+
+  @override
+  String get soonCountersBody =>
+      'Tasbih and free dhikr counters. Nothing to do here yet.';
+
+  @override
+  String get soonBalanceTitle => 'Balance is coming soon';
+
+  @override
+  String get soonBalanceBody =>
+      'Expenses, income and budgets in one place. Nothing to do here yet.';
+
+  @override
+  String get overviewCoverLabel => 'Today in Achieve';
+
+  @override
+  String get overviewGreetingMorning => 'Good morning';
+
+  @override
+  String get overviewGreetingEvening => 'Good evening';
+
+  @override
+  String get overviewDatePattern => 'EEEE, d MMMM';
+
+  @override
+  String overviewTasksChip(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total tasks',
+      one: '1 task',
+    );
+    return '$done of $_temp0 today';
+  }
+
+  @override
+  String get overviewTodayTitle => 'Today’s tasks';
+
+  @override
+  String get overviewAllTasks => 'All tasks';
+
+  @override
+  String get overviewNoOpenTasks => 'No open tasks for today.';
+
+  @override
+  String overviewCompleteTask(String title) {
+    return 'Complete “$title”';
+  }
+
+  @override
+  String get overviewOpenHabits => 'Open habits';
+
+  @override
+  String get overviewLastMap => 'Latest map';
+
+  @override
+  String overviewMapProgress(int done, int total, int percent) {
+    return '$done of $total · $percent%';
+  }
+
+  @override
+  String overviewMapLabel(String title, int done, int total) {
+    return 'Latest map: $title, $done of $total';
+  }
+
+  @override
+  String get overviewFocus => 'Focus';
+
+  @override
+  String get overviewNewTitle => 'Your first step';
+
+  @override
+  String get overviewNewBody =>
+      'A calm place for your tasks and habits. Start with one step.';
+
+  @override
+  String get overviewFirstTask => 'Add your first task';
+
+  @override
+  String get overviewWhatHere => 'What you will find in Achieve';
+
+  @override
+  String get overviewIntroTasks =>
+      'What you want to get done, today and later.';
+
+  @override
+  String get overviewIntroHabits => 'Small steps that repeat.';
+
+  @override
+  String get overviewIntroMaps => 'Big ideas broken into branches.';
+
+  @override
+  String get overviewLoading => 'Loading the overview';
+
+  @override
+  String get overviewLoadFailed => 'The overview could not be loaded.';
+
+  @override
+  String get introClose => 'Close';
+
+  @override
+  String get introSkip => 'Skip';
+
+  @override
+  String get introNext => 'Next';
+
+  @override
+  String get introPrev => 'Back';
+
+  @override
+  String get introStart => 'Start';
+
+  @override
+  String get introGotIt => 'Got it';
+
+  @override
+  String get introNever => 'Don’t show this again';
+
+  @override
+  String introStepText(int i, int n) {
+    return '$i of $n';
+  }
+
+  @override
+  String introStepLabel(int i, int n) {
+    return 'Step $i of $n';
+  }
+
+  @override
+  String get introSoon => 'Soon';
+
+  @override
+  String get introAchieveWelcome1Title => 'Welcome to Achieve';
+
+  @override
+  String get introAchieveWelcome1Line =>
+      'A calm place for your tasks, your habits and your big ideas. Here it is in a minute.';
+
+  @override
+  String get introAchieveWelcome2Title => 'The idea of Achieve';
+
+  @override
+  String get introAchieveWelcome2Line =>
+      'We turn what you want into small steps, and watch them grow day by day.';
+
+  @override
+  String get introAchieveLineOverview => 'We gather your day in one glance.';
+
+  @override
+  String get introAchieveLineTasks =>
+      'We write down what you want done and follow it.';
+
+  @override
+  String get introAchieveLineMatrix => 'We tell the important from the urgent.';
+
+  @override
+  String get introAchieveLineHabits => 'We build the small things that repeat.';
+
+  @override
+  String get introAchieveLineMaps => 'We open a big idea into branches.';
+
+  @override
+  String get introAchieveLineFocus =>
+      'Short, distraction-free sessions with breaks.';
+
+  @override
+  String get introAchieveWelcome3Title => 'We introduce, then step aside';
+
+  @override
+  String get introAchieveWelcome3Line =>
+      'Each new part introduces itself in two sentences.';
+
+  @override
+  String get introPromiseLabel => 'Promise';
+
+  @override
+  String get introAchieveWelcome3Promise =>
+      'Choose “Don’t show this again” and this intro won’t appear again.';
+
+  @override
+  String get introTasksLead =>
+      'Here we turn what’s in your head into clear tasks.';
+
+  @override
+  String get introTasksPoint1 =>
+      'A task takes one line to add, and its details can wait.';
+
+  @override
+  String get introTasksPoint2 =>
+      'Each task has a date, time, category and subtasks, and its place in the matrix.';
+
+  @override
+  String get introTasksPoint3 =>
+      'Complete it for the first time and you earn points. Undo is always there.';
+
+  @override
+  String get introMatrixLead => 'Here we tell the important from the urgent.';
+
+  @override
+  String get introMatrixPoint1 =>
+      'Four quadrants: “Do first”, “Plan”, “Delegate” and “Ignore”.';
+
+  @override
+  String get introMatrixPoint2 =>
+      'A task moves between quadrants by dragging as its priority changes. On a phone, open a quadrant to see its tasks.';
+
+  @override
+  String get introMatrixPoint3 =>
+      'A task can also be added straight into any quadrant.';
+
+  @override
+  String get introHabitsLead => 'Here we build the small things that repeat.';
+
+  @override
+  String get introHabitsPoint1 =>
+      'Each habit has its days and a daily target: once, or a count.';
+
+  @override
+  String get introHabitsPoint2 =>
+      'Today’s progress is logged with one tap, or “+1” for a counter.';
+
+  @override
+  String get introHabitsPoint3 =>
+      'Each habit’s streak and its last five weeks appear in its sheet.';
+
+  @override
+  String get introMapsLead => 'Here a big idea branches into smaller ones.';
+
+  @override
+  String get introMapsPoint1 => 'Every map starts from one central idea.';
+
+  @override
+  String get introMapsPoint2 =>
+      'Branches are added with “+”, and an idea dragged onto another moves under it.';
+
+  @override
+  String get introMapsPoint3 =>
+      'Any idea can be linked to a task, so it becomes a step.';
+
+  @override
+  String get introFocusLead =>
+      'Work on one thing at a time, in short sessions with breaks between.';
+
+  @override
+  String get introFocusPoint1 =>
+      'Pick 25/5 or 50/10, or adjust the minutes yourself.';
+
+  @override
+  String get introFocusPoint2 =>
+      'Link the session to an open task, or start without one.';
+
+  @override
+  String get introFocusPoint3 =>
+      'Each completed session earns points by its length, up to 120 points a day.';
+
+  @override
+  String get introReplayTitle => 'Show intros again';
+
+  @override
+  String get introReplayHelp =>
+      'All intros will show again when you enter each world and tab.';
+
+  @override
+  String get introReplayToast => 'Intros will show again';
+
+  @override
+  String get focusModeFocus => 'Focus';
+
+  @override
+  String get focusModeShortBreak => 'Short break';
+
+  @override
+  String get focusModeLongBreak => 'Long break';
+
+  @override
+  String get focusModeGroupLabel => 'Timer mode';
+
+  @override
+  String get focusTimerLabel => 'Timer';
+
+  @override
+  String get focusStart => 'Start';
+
+  @override
+  String get focusPause => 'Pause';
+
+  @override
+  String get focusResume => 'Resume';
+
+  @override
+  String get focusReset => 'Reset';
+
+  @override
+  String get focusSkip => 'Skip';
+
+  @override
+  String get focusMinusMinute => 'Subtract one minute';
+
+  @override
+  String get focusPlusMinute => 'Add one minute';
+
+  @override
+  String get focusMinuteShort => 'min';
+
+  @override
+  String get focusPausedMark => 'Paused';
+
+  @override
+  String get focusChimeOn => 'Sound';
+
+  @override
+  String get focusChimeOff => 'Muted';
+
+  @override
+  String get focusChimeOnLabel => 'End chime: on';
+
+  @override
+  String get focusChimeOffLabel => 'End chime: muted';
+
+  @override
+  String get focusPresetLabel => 'Preset';
+
+  @override
+  String get focusPreset25 => '25/5';
+
+  @override
+  String get focusPreset50 => '50/10';
+
+  @override
+  String get focusPresetCustom => 'Custom';
+
+  @override
+  String get focusSettingsLabel => 'Session settings';
+
+  @override
+  String get focusLoading => 'Loading';
+
+  @override
+  String get focusLoadError => 'Could not load your sessions. Try again.';
+
+  @override
+  String get focusRetry => 'Try again';
+
+  @override
+  String get focusSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String focusCompleted(int xp) {
+    String _temp0 = intl.Intl.pluralLogic(
+      xp,
+      locale: localeName,
+      other: '$xp points',
+      one: '1 point',
+    );
+    return 'Focus session complete · +$_temp0';
+  }
+
+  @override
+  String get focusCompletedCapped =>
+      'Focus session complete · you reached today’s Focus points limit';
+
+  @override
+  String get focusBreakFinished => 'Break finished';
+
+  @override
+  String focusSemanticsRemaining(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes left',
+      one: '1 minute left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get focusSemanticsUnderMinute => 'Less than a minute left';
+
+  @override
+  String get focusRemainingUnderMinuteInline => 'less than a minute left';
+
+  @override
+  String focusSemanticsCountdown(String mode, String remaining) {
+    return '$mode · $remaining';
+  }
+
+  @override
+  String focusAnnounceStarted(String mode, int minutes) {
+    String _temp0 = intl.Intl.selectLogic(mode, {
+      'focus': 'Focus session started',
+      'shortBreak': 'Short break started',
+      'other': 'Long break started',
+    });
+    String _temp1 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String focusAnnouncePaused(String remaining) {
+    return 'Timer paused, $remaining';
+  }
+
+  @override
+  String focusAnnounceResumed(String remaining) {
+    return 'Timer resumed, $remaining';
+  }
+
+  @override
+  String focusAnnounceModeChanged(String mode, int minutes) {
+    String _temp0 = intl.Intl.selectLogic(mode, {
+      'focus': 'Focus',
+      'shortBreak': 'Short break',
+      'other': 'Long break',
+    });
+    String _temp1 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0 selected, $_temp1';
+  }
+
+  @override
+  String get focusTaskLabel => 'Linked task';
+
+  @override
+  String get focusNoTask => 'No task';
+
+  @override
+  String get focusNoOpenTasks => 'No open tasks';
+
+  @override
+  String get focusNoOpenTasksHint =>
+      'Add a task in Tasks and it will show up here to link to a focus session.';
+
+  @override
+  String get focusTaskPickerTitle => 'Choose a task';
+
+  @override
+  String get focusClose => 'Close';
+
+  @override
+  String get focusTaskToday => 'Today';
+
+  @override
+  String get focusTaskTomorrow => 'Tomorrow';
+
+  @override
+  String get focusStatsLabel => 'All time';
+
+  @override
+  String get focusStatsSessions => 'sessions';
+
+  @override
+  String get focusStatsMinutes => 'focus minutes';
+
+  @override
+  String get focusStatsXp => 'Focus points';
+
+  @override
+  String get focusHistoryTitle => 'Completed sessions';
+
+  @override
+  String focusMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes min',
+      one: '$minutes min',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String focusXpAwarded(int xp) {
+    String _temp0 = intl.Intl.pluralLogic(
+      xp,
+      locale: localeName,
+      other: '+$xp points',
+      one: '+$xp point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get focusHistoryYesterday => 'Yesterday';
+
+  @override
+  String get focusHistoryDayPattern => 'd MMMM';
+
+  @override
+  String get focusHistoryDayYearPattern => 'd MMMM y';
+
+  @override
+  String get focusLoadingMore => 'Loading more';
+
+  @override
+  String get focusEmptyTitle =>
+      'The focus sessions you finish will show up here.';
+
+  @override
+  String get focusEmptyStart => 'Start a focus session';
+
+  @override
+  String get focusHistoryErrorTitle => 'Could not load your sessions';
+
+  @override
+  String get focusHistoryErrorBody =>
+      'The timer still works. Check your connection and try again.';
+
+  @override
+  String get focusNotifyFocusEnded => 'Focus session finished';
+
+  @override
+  String get focusNotifyBreakEnded => 'Break finished';
+
+  @override
+  String get focusFloatingTimer => 'Show the timer over pages';
+
+  @override
+  String get focusFloatingTimerHint =>
+      'A small timer stays in the page corner during a session.';
+
+  @override
+  String focusFloatingSemantics(String mode, String time) {
+    return '$mode · $time left. Open Focus';
+  }
+
+  @override
+  String focusFloatingSemanticsPaused(String mode, String time) {
+    return '$mode · paused, $time left. Open Focus';
+  }
+
+  @override
+  String get focusCustomTitle => 'Custom lengths';
+
+  @override
+  String get focusCustomLead => 'Choose each mode’s length in minutes.';
+
+  @override
+  String get focusCustomUnit => 'min';
+
+  @override
+  String get focusCustomRangeError => 'Enter a number from 1 to 180';
+
+  @override
+  String get focusCustomStopNote =>
+      'The current timer will stop when you save.';
+
+  @override
+  String get focusCustomSave => 'Save';
+
+  @override
+  String get focusCustomCancel => 'Cancel';
+
+  @override
+  String focusCustomMinus(String mode) {
+    return 'Subtract one minute · $mode';
+  }
+
+  @override
+  String focusCustomPlus(String mode) {
+    return 'Add one minute · $mode';
+  }
+
+  @override
+  String focusCustomFieldSemantics(String mode, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$mode, $_temp0';
+  }
+
+  @override
+  String get focusFullscreenEnter => 'Full screen';
+
+  @override
+  String get focusFullscreenExit => 'Exit full screen';
+
+  @override
+  String get focusFullscreenEscHint => 'Press Esc to exit';
+
+  @override
+  String focusFullscreenSemantics(String mode, String time) {
+    return '$mode, $time left';
+  }
+
+  @override
+  String get overviewFocusNone => 'No focus sessions today';
+
+  @override
+  String overviewFocusToday(int sessions, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions sessions',
+      one: '1 session',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0 · $_temp1 today';
+  }
+
+  @override
+  String overviewFocusLive(String mode, String time) {
+    return '$mode · $time left';
+  }
+
+  @override
+  String overviewFocusPaused(String mode, String time) {
+    return '$mode · paused · $time';
+  }
+
+  @override
+  String overviewFocusSemantics(String summary) {
+    return 'Focus: $summary. Open Focus';
+  }
+
+  @override
+  String overviewFocusSemanticsLive(String live, String summary) {
+    return 'Focus: $live, $summary. Open Focus';
+  }
 }
