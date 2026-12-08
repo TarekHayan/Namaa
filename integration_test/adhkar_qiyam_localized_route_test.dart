@@ -127,6 +127,20 @@ void main() {
       /// Opens [target] the way the variant's user does: a tap, or Tab until
       /// the target has the focus and Enter.
       Future<void> activate(Finder target) async {
+        // The desktop side bar builds its items lazily; on a shorter window
+        // (a simulator's safe area) a lower world can be outside the list,
+        // so scroll it into the list first.
+        final sideBar = find.byKey(kFrameSideBarKey);
+        if (target.evaluate().isEmpty && sideBar.evaluate().isNotEmpty) {
+          await tester.scrollUntilVisible(
+            target,
+            120,
+            scrollable: find
+                .descendant(of: sideBar, matching: find.byType(Scrollable))
+                .first,
+            duration: const Duration(milliseconds: 40),
+          );
+        }
         await pumpUntil(target);
         await Scrollable.ensureVisible(
           tester.element(target.first),
