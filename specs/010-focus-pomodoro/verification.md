@@ -1645,3 +1645,11 @@ available) and T109 (full-screen check on Windows and phone; the Android
 emulator was reported). Merge is possible once the owner accepts those two as
 deferred, as with specs 008 and 009, and the docs-head gate re-run is green.
 Merging needs the owner's go.
+
+## Owner decision: Android alert delay without exact alarms (2026-12-08)
+
+The owner accepts that the Focus end notification can post about 44 s late on Android when the user has not granted exact alarms. The app adds no exact-alarm prompt, no `USE_EXACT_ALARM` and no foreground service, because a Google Play policy review could block release. This is an accepted limitation, not an open gap.
+
+## Docs-head gate (2026-12-08)
+
+`Android integration (mind-maps)` failed on docs head `e4826e0`. In `integration_test/mind_maps_viewport_test.dart` line 264, the canvas was not found right after reopening the encrypted database. The same test passed at `268a915` with unchanged code. The test now polls up to 10 s for the canvas. The gate result on the new head will be recorded once observed.

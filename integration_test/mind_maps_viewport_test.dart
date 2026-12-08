@@ -240,6 +240,7 @@ void main() {
         await tester.pumpWidget(view());
         await tester.pumpAndSettle();
       });
+      await waitForCanvas(tester);
       expect(find.byKey(kMindMapCanvasKey), findsOneWidget);
       expect(find.text('Edited offline'), findsWidgets);
     }
@@ -261,10 +262,20 @@ void main() {
     );
     await tester.pumpWidget(view());
     await tester.pumpAndSettle();
+    await waitForCanvas(tester);
     expect(find.byKey(kMindMapCanvasKey), findsOneWidget);
     expect(find.text('Edited offline'), findsWidgets);
     await session.dispose();
     await db.close();
     temp.dispose();
   });
+}
+
+/// A slow emulator can settle before the reopened editor's first frame lands
+/// (the graph loads asynchronously); poll up to 10 s before asserting.
+Future<void> waitForCanvas(WidgetTester tester) async {
+  for (var i = 0; i < 100; i++) {
+    if (find.byKey(kMindMapCanvasKey).evaluate().isNotEmpty) return;
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
