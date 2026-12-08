@@ -56,10 +56,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
       _sessionSubscription = session.observeSession().listen((snapshot) {
         if (snapshot.status != CloudSessionStatus.signedIn ||
             snapshot.accountId != ownerId) {
-          _graph = null;
-          _linkedTasks = {};
-          _conflicts = [];
-          if (!isClosed) emit(const MapEditorUnavailable(null));
+          _markUnavailable(null);
         }
       });
     }
@@ -72,7 +69,8 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
               _emitReady();
             },
             onError: (_, _) {
-              _linkedTasks = {};
+              // Keep the last known tasks so linked ideas do not all flip to
+              // "unavailable" because of one failed read.
               _lastFailure = _failure();
               _emitReady();
             },
@@ -82,7 +80,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
         .watchGraph(ownerId: ownerId, mapId: mapId)
         .listen(
           (graph) {
-            if (isClosed) return;
+            if (isClosed || _unavailable) return;
             if (graph == null) {
               emit(const MapEditorUnavailable(null));
             } else {
@@ -94,7 +92,9 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
             }
           },
           onError: (Object error, StackTrace stack) {
-            if (!isClosed) emit(MapEditorUnavailable(_failure()));
+            if (!isClosed && !_unavailable) {
+              emit(MapEditorUnavailable(_failure()));
+            }
           },
         );
   }
@@ -121,6 +121,21 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
   String? _selectedId;
   AppFailure? _lastFailure;
   bool _busy = false;
+  bool _unavailable = false;
+
+  /// The map is no longer reachable (signed out or another account): stop
+  /// listening so a later emission cannot bring the editor back to Ready.
+  void _markUnavailable(AppFailure? failure) {
+    _unavailable = true;
+    _graph = null;
+    _linkedTasks = {};
+    _conflicts = [];
+    unawaited(_subscription?.cancel());
+    unawaited(_taskSubscription?.cancel());
+    unawaited(_syncSubscription?.cancel());
+    unawaited(_conflictSubscription?.cancel());
+    if (!isClosed) emit(MapEditorUnavailable(failure));
+  }
 
   /// Selects an idea, or clears the selection with null.
   void select(String? id) {
@@ -306,10 +321,16 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     if (tasks == null || _busy) return false;
     _busy = true;
     _emitReady();
-    final result = complete
-        ? await tasks.complete(ownerId, taskId)
-        : await tasks.reopen(ownerId, taskId);
-    _busy = false;
+    final AppResult<void> result;
+    try {
+      result = complete
+          ? await tasks.complete(ownerId, taskId)
+          : await tasks.reopen(ownerId, taskId);
+    } catch (_) {
+      return _fail();
+    } finally {
+      _busy = false;
+    }
     _lastFailure = result.failureOrNull;
     if (result.failureOrNull == null) {
       final refreshed = await tasks.readLinkedTask(ownerId, taskId);
@@ -331,8 +352,14 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     if (_busy) return false;
     _busy = true;
     _emitReady();
-    final result = await action();
-    _busy = false;
+    final AppResult<GraphEdit> result;
+    try {
+      result = await action();
+    } catch (_) {
+      return _fail();
+    } finally {
+      _busy = false;
+    }
     _lastFailure = result.failureOrNull;
     if (result.valueOrNull case final edit?) {
       _history.record(edit);
@@ -350,8 +377,14 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     if (_busy) return false;
     _busy = true;
     _emitReady();
-    final result = await action();
-    _busy = false;
+    final AppResult<void> result;
+    try {
+      result = await action();
+    } catch (_) {
+      return _fail();
+    } finally {
+      _busy = false;
+    }
     _lastFailure = result.failureOrNull;
     if (result.failureOrNull == null) {
       await _refreshConfirmedGraph();
@@ -359,6 +392,18 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     }
     _emitReady();
     return result.failureOrNull == null;
+  }
+
+  /// A thrown error becomes the ordinary save failure; the editor stays alive.
+  bool _fail() {
+    _busy = false;
+    _lastFailure = AppFailure.recoverable(
+      category: AppFailureCategory.persistence,
+      messageKey: 'mind_maps.error.save',
+      occurredAt: DateTime.now().toUtc(),
+    );
+    _emitReady();
+    return false;
   }
 
   void clearFailure() {
@@ -384,7 +429,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
 
   void _emitReady() {
     final graph = _graph;
-    if (isClosed || graph == null) return;
+    if (isClosed || _unavailable || graph == null) return;
     emit(
       MapEditorReady(
         graph: graph,

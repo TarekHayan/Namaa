@@ -25,6 +25,9 @@ import 'map_node_metrics.dart';
 import 'map_node_view.dart';
 import 'map_scene.dart';
 
+part 'map_canvas_gestures.dart';
+part 'map_canvas_keyboard.dart';
+
 const Key kMindMapCanvasKey = Key('mind_map_canvas');
 const Key kMindMapEdgesKey = Key('mind_map_edges');
 const Key kMindMapPlaceholderKey = Key('mind_map_placeholder');
@@ -174,6 +177,9 @@ class _MapCanvasState extends State<MapCanvas> {
 
   /// The zoom. The x scale is read directly: the matrix keeps z at 1, so its
   /// largest axis scale would never drop below 1.
+  /// `setState` for the part files' extensions (it is protected).
+  void _update(VoidCallback fn) => setState(fn);
+
   double get _scale => _transform.value.entry(0, 0);
 
   @override
@@ -347,179 +353,6 @@ class _MapCanvasState extends State<MapCanvas> {
       dy = _viewport.height - edge / 2 - at.dy;
     }
     if (dx != 0 || dy != 0) _pan(Offset(dx, dy));
-  }
-
-  // Gestures ----------------------------------------------------------------
-
-  void _clearDrag() {
-    _draggingId = null;
-    _dragDelta = Offset.zero;
-    _dropTarget = null;
-    _dropTargetId = null;
-    _verdict = MapDropVerdict.none;
-  }
-
-  void _tap(MindMapNode node) {
-    _focus.requestFocus();
-    if (_lastTapId == node.id && node.id != widget.renamingId) {
-      _doubleTapTimer?.cancel();
-      _lastTapId = null;
-      widget.onRename(node.id);
-      return;
-    }
-    _lastTapId = node.id;
-    _doubleTapTimer?.cancel();
-    _doubleTapTimer = Timer(AppMotion.doubleTap, () => _lastTapId = null);
-    widget.onSelect(node.id);
-  }
-
-  void _dragStart(MindMapNode node, DragStartDetails details) {
-    _focus.requestFocus();
-    widget.onSelect(node.id);
-    setState(() {
-      _draggingId = node.id;
-      _dragDelta = Offset.zero;
-      _dropTarget = null;
-      _dropTargetId = null;
-      _verdict = MapDropVerdict.none;
-      _pointer = _scene.rectOf(node).topLeft + details.localPosition;
-    });
-  }
-
-  void _dragUpdate(MindMapNode node, DragUpdateDetails details) {
-    final change = details.delta / _scale;
-    final pointer = _pointer + change;
-    final target = _scene.hit(
-      pointer,
-      except: node.id,
-      slop: AppMapSizes.dropSlop,
-    );
-    final verdict = MapDropRules.evaluate(
-      widget.graph,
-      draggedId: node.id,
-      targetId: target?.id,
-    );
-    setState(() {
-      _pointer = pointer;
-      _dragDelta += change;
-      _dropTargetId = verdict == MapDropVerdict.none ? null : target?.id;
-      _verdict = verdict;
-    });
-  }
-
-  Future<void> _dragEnd(MindMapNode node) async {
-    final delta = _dragDelta;
-    final verdict = _verdict;
-    final targetId = _dropTargetId;
-    if (verdict == MapDropVerdict.valid && targetId != null) {
-      setState(_clearDrag);
-      widget.onReparent(node.id, targetId);
-      return;
-    }
-    if (verdict != MapDropVerdict.none || delta.distanceSquared <= 1) {
-      setState(_clearDrag);
-      return;
-    }
-    _dropTarget = Offset(node.x + delta.dx, node.y + delta.dy);
-    try {
-      await widget.onMove(node.id, _dropTarget!.dx, _dropTarget!.dy);
-    } finally {
-      if (mounted && _draggingId == node.id && _dropTarget != null) {
-        setState(_clearDrag);
-      }
-    }
-  }
-
-  // Keyboard ----------------------------------------------------------------
-
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    // Only the canvas itself reacts: a field inside an idea keeps its keys.
-    if (!_focus.hasPrimaryFocus) return KeyEventResult.ignored;
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
-    }
-    final key = event.logicalKey;
-    final keyboard = HardwareKeyboard.instance;
-    final command = keyboard.isControlPressed || keyboard.isMetaPressed;
-    final shift = keyboard.isShiftPressed;
-    final alt = keyboard.isAltPressed;
-    final arrow = switch (key) {
-      LogicalKeyboardKey.arrowLeft => MapArrow.left,
-      LogicalKeyboardKey.arrowRight => MapArrow.right,
-      LogicalKeyboardKey.arrowUp => MapArrow.up,
-      LogicalKeyboardKey.arrowDown => MapArrow.down,
-      _ => null,
-    };
-    final selected = widget.selectedId;
-    if (arrow != null && !command) {
-      if (alt) {
-        if (selected != null) {
-          final (dx, dy) = switch (arrow) {
-            MapArrow.left => (-AppMapSizes.nudge, 0.0),
-            MapArrow.right => (AppMapSizes.nudge, 0.0),
-            MapArrow.up => (0.0, -AppMapSizes.nudge),
-            MapArrow.down => (0.0, AppMapSizes.nudge),
-          };
-          widget.onNudge(selected, dx, dy);
-        }
-      } else if (selected == null) {
-        _pan(switch (arrow) {
-          MapArrow.left => const Offset(AppMapSizes.keyPan, 0),
-          MapArrow.right => const Offset(-AppMapSizes.keyPan, 0),
-          MapArrow.up => const Offset(0, AppMapSizes.keyPan),
-          MapArrow.down => const Offset(0, -AppMapSizes.keyPan),
-        });
-      } else {
-        final next = MapKeyboardNav.nearest(
-          centers: {for (final n in _scene.nodes) n.id: MapPoint(n.x, n.y)},
-          from: selected,
-          arrow: arrow,
-        );
-        if (next != null) widget.onSelect(next);
-      }
-      return KeyEventResult.handled;
-    }
-    if (command) {
-      if (key == LogicalKeyboardKey.keyZ) {
-        widget.onCommand(shift ? MapKeyCommand.redo : MapKeyCommand.undo);
-        return KeyEventResult.handled;
-      }
-      if (key == LogicalKeyboardKey.keyY) {
-        widget.onCommand(MapKeyCommand.redo);
-        return KeyEventResult.handled;
-      }
-      return KeyEventResult.ignored;
-    }
-    switch (key) {
-      case LogicalKeyboardKey.equal:
-      case LogicalKeyboardKey.add:
-      case LogicalKeyboardKey.numpadAdd:
-        _zoom(AppMapSizes.zoomStep);
-      case LogicalKeyboardKey.minus:
-      case LogicalKeyboardKey.numpadSubtract:
-        _zoom(1 / AppMapSizes.zoomStep);
-      case LogicalKeyboardKey.keyF:
-        _fit();
-      case LogicalKeyboardKey.keyC:
-        _center();
-      case LogicalKeyboardKey.tab when !shift:
-        widget.onCommand(MapKeyCommand.addChild);
-      case LogicalKeyboardKey.enter:
-      case LogicalKeyboardKey.numpadEnter:
-        widget.onCommand(MapKeyCommand.addSibling);
-      case LogicalKeyboardKey.f2:
-        widget.onCommand(MapKeyCommand.rename);
-      case LogicalKeyboardKey.space:
-        widget.onCommand(MapKeyCommand.openSheet);
-      case LogicalKeyboardKey.delete:
-      case LogicalKeyboardKey.backspace:
-        widget.onCommand(MapKeyCommand.delete);
-      case LogicalKeyboardKey.escape:
-        widget.onCommand(MapKeyCommand.escape);
-      default:
-        return KeyEventResult.ignored;
-    }
-    return KeyEventResult.handled;
   }
 
   // Building ----------------------------------------------------------------

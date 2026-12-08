@@ -210,7 +210,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     final b = _saved.appearance;
     return a.argb != b.argb ||
         a.icon != b.icon ||
-        a.shape != b.shape ||
         a.nodeSize != b.nodeSize ||
         a.textSize != b.textSize;
   }

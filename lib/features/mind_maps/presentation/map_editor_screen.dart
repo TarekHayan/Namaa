@@ -56,6 +56,11 @@ export 'widgets/map_quick_add.dart'
 export 'widgets/map_selection_bar.dart';
 export 'widgets/map_top_bar.dart';
 
+part 'map_editor_screen_actions.dart';
+part 'map_editor_screen_quick_add.dart';
+part 'map_editor_screen_rename_delete.dart';
+part 'map_editor_screen_sheets.dart';
+
 const Key kMindMapEditorKey = Key('mind_map_editor');
 const Key kMindMapSyncFailedBannerKey = Key('mind_map_sync_failed_banner');
 const Key kMindMapConflictBannerKey = Key('mind_map_conflict_banner');
@@ -122,10 +127,12 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
 
   bool get _rtl => Directionality.of(context) == TextDirection.rtl;
 
+  /// `setState` for the part files' extensions (it is protected).
+  void _update(VoidCallback fn) => setState(fn);
+
   @override
   void initState() {
     super.initState();
-    _renameFocus.addListener(_onRenameFocus);
   }
 
   @override
@@ -211,349 +218,13 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     });
   }
 
-  // Adding --------------------------------------------------------------------
-
-  void _startQuick(String parentId) {
-    final parent = _node(parentId);
-    if (parent == null) return;
-    _closeQuick(notify: false);
-    _stopRename();
-    final quick = MapQuickAdd(
-      parentId: parentId,
-      parentTitle: parent.title,
-      underCentral: parentId == _centralId,
-    );
-    setState(() {
-      _quick = quick;
-      _confirmDelete = false;
-      _arrangeOpen = false;
-    });
-    _cubit.select(parentId);
-    final slot = _quickSlot();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      // The canvas usually holds the focus (a key opened the field), and
-      // autofocus does not take it away.
-      if (identical(_quick, quick)) quick.focusNode.requestFocus();
-      if (slot != null) _canvas.ensureVisible(Offset(slot.x, slot.y));
-    });
-  }
-
-  void _closeQuick({bool notify = true}) {
-    final quick = _quick;
-    if (quick == null) return;
-    _quick = null;
-    // The field is disposed after the frame that stops drawing it.
-    WidgetsBinding.instance.addPostFrameCallback((_) => quick.dispose());
-    if (notify && mounted) setState(() {});
-  }
-
-  /// The saved position of the next idea of the open quick add.
-  MapPoint? _quickSlot() {
-    final quick = _quick;
-    final ready = _ready;
-    if (quick == null || ready == null) return null;
-    final sizes = _canvas.sizes;
-    final boxes = <String, MapBox>{
-      for (final node in ready.graph.nodes)
-        if (!node.isDeleted && sizes.containsKey(node.id))
-          node.id: MapBox(
-            node.x,
-            node.y,
-            sizes[node.id]!.width,
-            sizes[node.id]!.height,
-          ),
-    };
-    if (!boxes.containsKey(quick.parentId)) return null;
-    final settings = ready.graph.map.settings;
-    final size = placeholderSize(settings.defaultNode.nodeSize);
-    return MapPlacement.childSlot(
-      graph: ready.graph,
-      boxes: boxes,
-      parentId: quick.parentId,
-      layout: settings.layout,
-      spacing: settings.spacing,
-      size: (width: size.width, height: size.height),
-      rtl: _rtl,
-    );
-  }
-
   bool _adding = false;
 
-  /// The size each idea is drawn at, so an arrangement is computed with the
-  /// sizes the canvas shows (the pure estimate when the canvas has none yet).
-  MapNodeBox _sizeOf(MindMapNode node, int level) {
-    final size = _canvas.sizes[node.id];
-    return size == null
-        ? MapNodeSizing.estimate(node, level)
-        : MapNodeBox(size.width, size.height);
-  }
-
-  Future<void> _submitQuick() async {
-    final quick = _quick;
-    // Enter can arrive twice (the key and the keyboard's «done»).
-    if (quick == null || _adding) return;
-    final title = quick.controller.text.trim();
-    if (title.isEmpty) {
-      _closeQuick();
-      return;
-    }
-    final slot = _quickSlot() ?? const MapPoint(0, 0);
-    _adding = true;
-    final added = await _cubit.addNode(
-      kind: quick.kind,
-      title: title,
-      parentId: quick.parentId,
-      x: slot.x,
-      y: slot.y,
-    );
-    _adding = false;
-    if (!mounted || _quick != quick || !added) return;
-    quick.controller.clear();
-    quick.added = true;
-    quick.focusNode.requestFocus();
-    setState(() {});
-  }
-
-  void _addFromSelection() {
-    final ready = _ready;
-    if (ready == null) return;
-    _startQuick(ready.selectedId ?? _centralId);
-  }
-
-  void _addSibling() {
-    final ready = _ready;
-    if (ready == null) return;
-    final selected = ready.selectedId;
-    if (selected == null || selected == _centralId) {
-      _startQuick(_centralId);
-      return;
-    }
-    final parent = MapGraphRules(ready.graph).parentSlot(selected);
-    _startQuick(parent?.parentNodeId ?? _centralId);
-  }
-
-  // Renaming ------------------------------------------------------------------
-
-  void _startRename(String id) {
-    final node = _node(id);
-    if (node == null) return;
-    _closeQuick(notify: false);
-    setState(() {
-      _renamingId = id;
-      _renameError = null;
-      _renameText.text = node.title;
-      _renameText.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: node.title.length,
-      );
-    });
-    _cubit.select(id);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _renameFocus.requestFocus();
-    });
-  }
-
-  void _stopRename() {
-    if (_renamingId == null) return;
-    _renamingId = null;
-    _renameError = null;
-    if (mounted) setState(() {});
-  }
-
-  void _onRenameFocus() {}
-
-  Future<void> _submitRename() async {
-    final id = _renamingId;
-    if (id == null) return;
-    final title = _renameText.text.trim();
-    if (title.isEmpty) {
-      setState(() => _renameError = _s.ideaTitleRequired);
-      return;
-    }
-    final node = _node(id);
-    _stopRename();
-    if (node != null && node.title != title) {
-      await _cubit.editNode(nodeId: id, title: title);
-    }
-  }
-
-  // Idea actions ----------------------------------------------------------------
-
-  Future<void> _statusTap(MindMapNode node) async {
-    final ready = _ready;
-    if (ready == null || ready.busy) return;
-    final toast = AppToast.of(context);
-    final strings = _s;
-    if (node.taskId != null) {
-      final linked = ready.linkedTasks[node.taskId];
-      if (linked == null || !linked.available) return;
-      if (linked.completed) {
-        await _cubit.reopenLinkedTask(linked.id);
-        return;
-      }
-      final done = await _cubit.completeLinkedTask(linked.id);
-      if (done) {
-        toast.show(
-          strings.taskCompleted(linked.title ?? node.title),
-          actionLabel: strings.undo,
-          duration: AppMotion.undoToast,
-          onAction: () => unawaited(_cubit.reopenLinkedTask(linked.id)),
-        );
-      }
-      return;
-    }
-    final next = switch (node.status) {
-      MindMapNodeStatus.notStarted => MindMapNodeStatus.inProgress,
-      MindMapNodeStatus.inProgress => MindMapNodeStatus.completed,
-      MindMapNodeStatus.completed => MindMapNodeStatus.notStarted,
-    };
-    await _cubit.editNode(nodeId: node.id, status: next);
-  }
-
-  Future<void> _nudge(String id, double dx, double dy) async {
-    final node = _node(id);
-    if (node == null) return;
-    await _cubit.editNode(nodeId: id, x: node.x + dx, y: node.y + dy);
-  }
-
-  void _enterLink(String sourceId) {
-    _closeQuick(notify: false);
-    _stopRename();
-    setState(() {
-      _linkSource = sourceId;
-      _confirmDelete = false;
-    });
-    _cubit.select(sourceId);
-  }
-
-  Future<void> _deleteSelected() async {
-    final id = _ready?.selectedId;
-    setState(() => _confirmDelete = false);
-    if (id == null || id == _centralId) return;
-    await _cubit.deleteNode(id);
-  }
-
-  void _onCommand(MapKeyCommand command) {
-    final ready = _ready;
-    if (ready == null) return;
-    final selected = ready.selectedId;
-    switch (command) {
-      case MapKeyCommand.addChild:
-        _addFromSelection();
-      case MapKeyCommand.addSibling:
-        _addSibling();
-      case MapKeyCommand.rename:
-        if (selected != null) _startRename(selected);
-      case MapKeyCommand.openSheet:
-        if (selected != null) unawaited(_openSheet(selected));
-      case MapKeyCommand.delete:
-        if (selected != null && selected != _centralId) {
-          setState(() => _confirmDelete = true);
-        }
-      case MapKeyCommand.undo:
-        unawaited(_cubit.undo());
-      case MapKeyCommand.redo:
-        unawaited(_cubit.redo());
-      case MapKeyCommand.escape:
-        _escape();
-    }
-  }
-
-  void _escape() {
-    if (_quick != null) {
-      _closeQuick();
-    } else if (_renamingId != null) {
-      _stopRename();
-    } else if (_linkSource != null) {
-      setState(() => _linkSource = null);
-    } else if (_arrangeOpen) {
-      setState(() => _arrangeOpen = false);
-    } else if (_confirmDelete) {
-      setState(() => _confirmDelete = false);
-    } else {
-      _cubit.select(null);
-    }
-  }
-
-  // Sheets ----------------------------------------------------------------------
-
-  Future<void> _openSheet(String id) async {
-    if (_node(id) == null) return;
-    _closeQuick(notify: false);
-    _stopRename();
-    final width = MediaQuery.sizeOf(context).width;
-    if (width >= AppLayout.sideBarBreakpoint) {
-      if (_panelOpen && _panelHandle.isDirty) {
-        _panelHandle.requestClose();
-        return;
-      }
-      setState(() {
-        _panelOpen = true;
-        _panelNodeId = id;
-        _panelRevision++;
-        _panelHandle = AppSheetController();
-      });
-      return;
-    }
-    final strings = _s;
-    await showAppSheetHost(
-      context,
-      (placement, close) => MapIdeaSheet(
-        cubit: _cubit,
-        strings: strings,
-        nodeId: id,
-        placement: placement,
-        onClose: close,
-        onAddLink: (source) =>
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _enterLink(source);
-            }),
-      ),
-    );
-  }
-
-  void _closePanel() {
-    if (!mounted) return;
-    setState(() => _panelOpen = false);
-  }
-
-  Future<void> _openAppearance() async {
-    final ready = _ready;
-    if (ready == null) return;
-    setState(() => _arrangeOpen = false);
-    final strings = _s;
-    final rtl = _rtl;
-    await showAppSheetHost(
-      context,
-      (placement, close) => MapAppearanceSheet(
-        strings: strings,
-        settings: ready.graph.map.settings,
-        placement: placement,
-        onClose: close,
-        onSave: (settings) =>
-            _cubit.saveSettings(settings, rtl: rtl, sizeOf: _sizeOf),
-        onLineStyle: _cubit.setLineStyle,
-      ),
-    );
-  }
-
-  Future<void> _openMapSheet() async {
-    final submit = widget.onSubmitMap;
-    final ready = _ready;
-    if (submit == null || ready == null) return;
-    final strings = _s;
-    await showAppSheetHost(
-      context,
-      (placement, close) => MapSheet(
-        strings: strings,
-        placement: placement,
-        onClose: close,
-        initialTitle: ready.graph.map.title,
-        initialDescription: ready.graph.map.description,
-        onSubmit: submit,
-      ),
-    );
-  }
+  /// Moves from a held arrow key arrive faster than a write finishes: they
+  /// are summed per idea and applied one after another from the latest
+  /// position, so none is lost.
+  final Map<String, Offset> _pendingNudges = {};
+  bool _nudging = false;
 
   // State reactions ---------------------------------------------------------------
 

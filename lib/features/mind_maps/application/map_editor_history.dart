@@ -190,7 +190,17 @@ final class MapEditorHistory {
       sideLinks: edit.sideLinks.map(linkChange),
     );
     final result = await _repository.commit(batch);
-    if (result.failureOrNull != null) return result;
+    if (result.failureOrNull case final failure?) {
+      // A remote revision of the same record makes this entry impossible to
+      // replay; drop it so it does not block every later undo/redo, and never
+      // overwrite the newer remote edit.
+      if (failure.messageKey == 'mind_maps.error.stale' &&
+          source.isNotEmpty &&
+          identical(source.last, edit)) {
+        source.removeLast();
+      }
+      return result;
+    }
     _versions.addAll(revisions);
     _timestamps.addAll(timestamps);
     source.removeLast();

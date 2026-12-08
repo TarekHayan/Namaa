@@ -797,4 +797,56 @@ void _arrangementRules() {
     final b = points['m2']!;
     expect((b.x - a.x).abs(), greaterThanOrEqualTo(300));
   });
+
+  test('radial gives up growing after a few attempts and stays bounded', () {
+    final crowded = MapGraph(
+      map: MindMap(
+        ownerId: 'owner',
+        id: 'map',
+        title: 'Map',
+        centralNodeId: 'center',
+        revisionId: 'v',
+        createdAt: _at,
+        updatedAt: _at,
+      ),
+      nodes: [
+        for (final id in ['center', for (var i = 0; i < 60; i++) 'n$i'])
+          MindMapNode(
+            ownerId: 'owner',
+            mapId: 'map',
+            id: id,
+            kind: id == 'center'
+                ? MindMapNodeKind.central
+                : MindMapNodeKind.branch,
+            title: id,
+            x: 0,
+            y: 0,
+            revisionId: 'v',
+            createdAt: _at,
+            updatedAt: _at,
+          ),
+      ],
+      parentSlots: [
+        for (var i = 0; i < 60; i++)
+          ParentSlot(
+            ownerId: 'owner',
+            mapId: 'map',
+            childNodeId: 'n$i',
+            parentNodeId: 'center',
+            revisionId: 'v',
+            updatedAt: _at,
+          ),
+      ],
+      sideLinks: const [],
+    );
+    final points = MapLayoutEngine.place(
+      crowded,
+      layout: MapLayout.radial,
+      spacing: 120,
+      sizeOf: (node, level) => const MapNodeBox(400, 300),
+    );
+    expect(points, hasLength(61));
+    final far = points.values.map((p) => math.max(p.x.abs(), p.y.abs()));
+    expect(far.reduce(math.max), lessThan(4000));
+  });
 }

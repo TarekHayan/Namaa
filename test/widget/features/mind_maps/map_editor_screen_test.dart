@@ -716,6 +716,22 @@ void main() {
       expect(moved.x, 250);
     });
 
+    testWidgets('held Alt+arrow presses do not lose moves', (tester) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      await tester.tap(fx.node(fx.site.contentId));
+      await tester.pumpAndSettle();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      for (var i = 0; i < 4; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pumpAndSettle();
+      final moved = fx.state.graph.nodes.firstWhere(
+        (node) => node.id == fx.site.contentId,
+      );
+      expect(moved.y, 90 + 4 * AppMapSizes.nudge);
+    });
+
     testWidgets('F fits and + and − zoom without errors', (tester) async {
       await fx.mount(tester, size: const Size(1200, 800));
       await tester.tap(fx.node(fx.site.contentId));

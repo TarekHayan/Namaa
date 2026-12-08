@@ -134,7 +134,7 @@ final class MemoryMapRepository implements MapRepository {
 }
 
 /// A Tasks port the test controls: a linked task and another one to choose.
-final class FakeMapTasks implements MapTaskLinkPort {
+class FakeMapTasks implements MapTaskLinkPort {
   final StreamController<List<MapLinkedTask>> _changes =
       StreamController<List<MapLinkedTask>>.broadcast(sync: true);
   bool completed = false;
