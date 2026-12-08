@@ -159,7 +159,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(kMapLibrarySaveKey));
     await tester.pumpAndSettle();
-    // Creating a map opens it in the full-screen editor.
+    // Creating a map opens it in the full-screen editor. Saving writes to the
+    // database first, so on a slow device wait for the editor itself.
+    for (var i = 0; i < 100; i++) {
+      if (find.byKey(kMindMapEditorKey).evaluate().isNotEmpty) break;
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.byKey(kMindMapEditorKey), findsOneWidget);
     final editor = tester
         .widget<MapEditorScreen>(find.byType(MapEditorScreen))
