@@ -33,7 +33,7 @@ import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 export 'widgets/task_filter_bar.dart'
     show
         kTasksTodayFilterKey,
-        kTasksOverdueFilterKey,
+        kTasksUrgentFilterKey,
         kTasksAllFilterKey,
         kTasksCompletedFilterKey,
         kTasksCategoryFilterKey;
@@ -260,7 +260,9 @@ class _TasksScreenState extends State<TasksScreen>
         case OwnerEntryIntent.newTask:
           _openSheet(date: state.today);
         case OwnerEntryIntent.taskOverdue:
-          widget.cubit.selectFilter(TaskListFilter.overdue);
+          // Today's overdue link: late work is not a Tasks filter, it lives
+          // among all tasks.
+          widget.cubit.selectFilter(TaskListFilter.all);
         case OwnerEntryIntent.taskMatrix:
         case OwnerEntryIntent.newHabit:
           break;
@@ -382,7 +384,7 @@ class _TasksScreenState extends State<TasksScreen>
       actionLabel: l10n.taskUndo,
       actionKey: kTaskUndoKey,
       duration: AppMotion.undoToast,
-      onAction: () => _undoCompletion(task.id),
+      onAction: () => _undoCompletion(task.id, toast, l10n),
     );
     return result.valueOrNull;
   }
@@ -411,10 +413,15 @@ class _TasksScreenState extends State<TasksScreen>
     return true;
   }
 
-  Future<void> _undoCompletion(String taskId) async {
-    final toast = AppToast.of(context);
-    final l10n = _l10n;
+  /// The toast action can fire after this screen is gone, so it uses the toast
+  /// and strings captured when the completion happened, never the context.
+  Future<void> _undoCompletion(
+    String taskId,
+    AppToast toast,
+    TasksStrings l10n,
+  ) async {
     final result = await widget.cubit.reopenTask(taskId);
+    if (!mounted) return;
     _release(taskId);
     if (result.failureOrNull != null) {
       toast.show(l10n.taskSaveFailed, icon: AppIcons.alert);
@@ -652,7 +659,7 @@ class _TasksScreenState extends State<TasksScreen>
             TaskFilterBar(
               l10n: l10n,
               filter: state.filter,
-              overdueCount: state.overdueCount,
+              urgentCount: state.urgentCount,
               category: state.selectedCategory,
               onFilter: widget.cubit.selectFilter,
               onCategory: widget.cubit.selectCategory,
@@ -705,8 +712,7 @@ class _TasksScreenState extends State<TasksScreen>
             celebrate: _celebrate,
             onCreate: () => _openSheet(date: state.today),
             onClearCategory: () => widget.cubit.selectCategory(null),
-            onShowOverdue: () =>
-                widget.cubit.selectFilter(TaskListFilter.overdue),
+            onShowEarlier: () => widget.cubit.selectFilter(TaskListFilter.all),
           );
     final main = Center(
       child: ConstrainedBox(

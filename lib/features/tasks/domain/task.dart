@@ -60,7 +60,7 @@ final class Task {
     targetDeadlineUtcOffsetMinutes: targetDeadlineUtcOffsetMinutes,
     category: category,
     quadrant: quadrant,
-    estimatedDurationMinutes: estimatedDurationMinutes ?? 30,
+    estimatedDurationMinutes: estimatedDurationMinutes,
     checklistItems: checklistItems,
     completedAt: completedAt,
     completionChangedAt: completionChangedAt,

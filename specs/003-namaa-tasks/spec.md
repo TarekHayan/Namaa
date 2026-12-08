@@ -18,6 +18,11 @@
 - Q: Does completing every checklist item complete the parent Task and award XP automatically? → A: No. The Task remains incomplete until the user explicitly completes it; checklist progress alone awards no XP.
 - Q: Can the user explicitly complete a Task while some checklist items remain incomplete? → A: Yes. Checklist progress does not block explicit Task completion or its one-time XP award.
 
+### Session 2026-12-09
+
+- Q: Does a new task get a default estimated duration? → A: No. A task created without a duration has none (null), never 30 minutes; tasks saved earlier keep their stored value (owner, 2026-12-09).
+- Q: What does the list's urgent filter show, and where do overdue tasks appear? → A: The filter is «عاجل» / Urgent (FR-005) and shows only open tasks in the urgent quadrants; overdue work is shown in Today and among All tasks, not as a Tasks filter (owner, 2026-12-09).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Capture and organize finite work (Priority: P1)
@@ -30,7 +35,7 @@ As a user, I can create and edit a task, place it in an Eisenhower quadrant and 
 
 **Acceptance Scenarios**:
 
-1. **Given** an empty Tasks area, **When** the user enters a nonblank title and saves, **Then** one incomplete task appears immediately with today's date and the prototype's default category, quadrant, and estimated duration.
+1. **Given** an empty Tasks area, **When** the user enters a nonblank title and saves, **Then** one incomplete task appears immediately with today's date and the prototype's default category and quadrant, and no estimated duration.
 2. **Given** a task, **When** the user edits its title, description, date, time, deadline, category, quadrant, or estimated duration, **Then** all Tasks views show the updated values for the same task.
 3. **Given** tasks in several quadrants and categories, **When** the user switches between list and matrix or applies a supported filter, **Then** each task appears in the matching result without creating a copy.
 4. **Given** a task, **When** the user deletes it, **Then** it is absent from task views and a repeated delivery of the same deletion does not recreate it.
@@ -89,7 +94,7 @@ As a user, I can keep checklist items within a task and review today's, urgent, 
 
 - **FR-001**: The Tasks area MUST let users create, edit, complete, reopen, and delete finite tasks. Task recurrence is outside this specification because the source leaves its behavior unverified.
 - **FR-002**: A task MUST have a nonblank title. Each task MUST have a date; supported optional or user-selected information MUST include description, time, deadline, category, Eisenhower quadrant, and estimated duration.
-- **FR-003**: For a task created without changing the prototype form defaults, the date MUST be today, category `work`, quadrant `urgent_important`, and estimated duration 30 minutes. Users MUST be able to change supported values.
+- **FR-003**: For a task created without changing the prototype form defaults, the date MUST be today, category `work`, quadrant `urgent_important`, and no estimated duration (null; owner decision, 2026-12-09). Users MUST be able to set one and to change other supported values.
 - **FR-004**: Supported categories MUST be work, study, personal, health, spiritual, finance, and other. Supported quadrants MUST be urgent/important, not urgent/important, urgent/not important, and not urgent/not important, matching the verified prototype model.
 - **FR-005**: The Tasks area MUST provide a list and four-quadrant matrix. The list MUST support the prototype's Today, Urgent, All, and Completed filters and category filtering. Moving a task between quadrants MUST update the same task in both views.
 - **FR-006**: Task completion MUST record a completion time; reopening MUST clear the current completion time. Completed work MUST remain reviewable through history as required by the plan.
@@ -125,7 +130,7 @@ As a user, I can keep checklist items within a task and review today's, urgent, 
 
 - Foundation 001 is closed: GitHub Actions run 37548647271, attempt 2, passed the five-target gate. The Tasks feature reuses its local persistence, protected storage, localization, account session, and synchronization contracts.
 - The approved project plan extends the prototype with task editing, checklist/subtasks, and history/overdue review. The prototype Task type does not contain checklist items and its visible Tasks view does not define a dedicated overdue/history policy; these extensions must not be treated as already verified prototype behavior.
-- The verified prototype creation forms use today's date, `work`, `urgent_important`, and 30 minutes as defaults. The task's XP value comes from the configured Task-completion reward; this specification does not invent a new amount.
+- The verified prototype creation forms use today's date, `work` and `urgent_important` as defaults, with no default duration (owner, 2026-12-09). The task's XP value comes from the configured Task-completion reward; this specification does not invent a new amount.
 - The prototype exposes task operations and one-time XP deduplication. The implementation must preserve that behavior through Namaa's approved shared XP authority; broader levels, achievements, and celebrations remain in Phase 7.
 - Habit creation, Mind Map editing, Today aggregation, notification delivery, and full account-management flows are separate specifications. This Task specification only establishes Task-owned data and the explicit contracts those later areas consume.
 

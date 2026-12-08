@@ -160,7 +160,7 @@ void main() {
     expect(
       (tester.state<_OwnerState>(find.byType(_Owner)).cubit.state as TasksReady)
           .filter,
-      TaskListFilter.overdue,
+      TaskListFilter.all,
     );
     expect(find.text('Owner overdue work'), findsOneWidget);
 

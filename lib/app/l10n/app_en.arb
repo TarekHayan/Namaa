@@ -32,7 +32,7 @@
   "tasksFilterToday": "Today",
   "tasksFilterAll": "All",
   "tasksFilterCompleted": "Completed",
-  "tasksFilterOverdue": "Overdue",
+  "tasksFilterUrgent": "Urgent",
   "tasksCategoryFilter": "Category",
   "taskCategoryWork": "Work",
   "taskCategoryStudy": "Study",
@@ -94,7 +94,6 @@
       "date": {"type": "String"}
     }
   },
-  "tasksHeadingOverdue": "Overdue · open from earlier days or past their deadline",
   "tasksProgress": "{done} of {total} done",
   "@tasksProgress": {
     "placeholders": {
@@ -120,8 +119,8 @@
   "tasksConflictsFooter": "View only; there is no action to take.",
   "tasksAllDone": "All of today’s tasks are done",
   "tasksAllDoneBody": "A tidy day. Take a break, or prepare something for tomorrow.",
-  "tasksOverdueEmpty": "No overdue tasks",
-  "tasksOverdueEmptyBody": "All your open tasks are on time.",
+  "tasksUrgentEmpty": "No urgent tasks",
+  "tasksUrgentEmptyBody": "Nothing urgent is open right now.",
   "tasksCompletedEmpty": "No completed tasks yet",
   "tasksCompletedEmptyBody": "Tasks you complete appear here.",
   "tasksCategoryEmptyToday": "No {category} tasks today",

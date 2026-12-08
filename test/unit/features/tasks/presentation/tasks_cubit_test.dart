@@ -7,6 +7,7 @@ import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_completion_service.dart';
 import 'package:namma_project/features/tasks/application/task_completion_unit_of_work.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
+import 'package:namma_project/features/tasks/application/task_review_queries.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
@@ -96,7 +97,7 @@ void main() {
   );
 
   test(
-    'Today, All, Completed and Overdue are pure projections of one list',
+    'Today, All, Completed and Urgent are pure projections of one list',
     () async {
       final today = clock.localDate();
       final tasks = <Task>[
@@ -142,12 +143,45 @@ void main() {
       cubit.selectFilter(TaskListFilter.completed);
       expect(_visibleIds(cubit), <String>{'completed'});
 
-      cubit.selectFilter(TaskListFilter.overdue);
-      expect(_visibleIds(cubit), <String>{'earlier'});
+      cubit.selectFilter(TaskListFilter.urgent);
+      expect(_visibleIds(cubit), <String>{'today', 'later', 'earlier'});
     },
   );
 
-  test('counts follow the day, the deadline and the category', () async {
+  test('Urgent shows only open tasks of the two urgent quadrants', () async {
+    final today = clock.localDate();
+    await cubit.load(kTasksTestAccountA);
+    repository.replace(<Task>[
+      _task(id: 'ui', title: 'UI', scheduledDate: today),
+      _task(
+        id: 'uni',
+        title: 'UNI',
+        scheduledDate: today,
+        quadrant: EisenhowerQuadrant.urgentNotImportant,
+      ),
+      _task(
+        id: 'nui',
+        title: 'NUI',
+        scheduledDate: today,
+        quadrant: EisenhowerQuadrant.notUrgentImportant,
+      ),
+      _task(
+        id: 'nuni',
+        title: 'NUNI',
+        scheduledDate: today,
+        quadrant: EisenhowerQuadrant.notUrgentNotImportant,
+      ),
+      _task(id: 'done', title: 'Done', completedAt: clock.utcNow()),
+    ]);
+    await _nextEvent();
+
+    cubit.selectFilter(TaskListFilter.urgent);
+
+    expect(_visibleIds(cubit), <String>{'ui', 'uni'});
+    expect((cubit.state as TasksReady).urgentCount, 2);
+  });
+
+  test('counts follow the day, the quadrant and the category', () async {
     final today = clock.localDate();
     await cubit.load(kTasksTestAccountA);
     repository.replace(<Task>[
@@ -181,14 +215,14 @@ void main() {
     expect(state.scheduledTodayCount, 3);
     expect(state.completedTodayCount, 1);
     expect(state.earlierCount, 1);
-    expect(state.overdueCount, 2);
+    expect(state.urgentCount, 3);
 
     cubit.selectCategory(TaskCategory.study);
     state = cubit.state as TasksReady;
     expect(state.scheduledTodayCount, 2);
     expect(state.completedTodayCount, 1);
     expect(state.earlierCount, 0);
-    expect(state.overdueCount, 1);
+    expect(state.urgentCount, 1);
   });
 
   test('quick add saves a title with the defaults on the shown day', () async {
@@ -205,7 +239,7 @@ void main() {
     expect(saved.scheduledTime, isNull);
     expect(saved.quadrant, EisenhowerQuadrant.notUrgentImportant);
     expect(saved.category, TaskCategory.other);
-    expect(saved.estimatedDurationMinutes, 30);
+    expect(saved.estimatedDurationMinutes, isNull);
     expect(_visibleIds(cubit), <String>{saved.id});
   });
 
@@ -250,7 +284,7 @@ void main() {
     );
     await _nextEvent();
 
-    cubit.selectFilter(TaskListFilter.overdue);
+    cubit.selectFilter(TaskListFilter.urgent);
     expect(_visibleIds(cubit), <String>{'overdue'});
     expect(
       (cubit.state as TasksReady)
@@ -280,12 +314,11 @@ void main() {
       ).copyWith(targetDeadline: deadline, targetDeadlineUtcOffsetMinutes: 0),
     ]);
     await tester.pump();
-    cubit.selectFilter(TaskListFilter.overdue);
-    expect(_visibleIds(cubit), isEmpty);
+    expect(_overdueIds(cubit), isEmpty);
 
     clock.advance(const Duration(seconds: 3));
     await tester.pump(const Duration(seconds: 3));
-    expect(_visibleIds(cubit), <String>{'deadline-today'});
+    expect(_overdueIds(cubit), <String>{'deadline-today'});
     cubit.pause();
 
     final laterDeadline = clock.utcNow().add(const Duration(seconds: 2));
@@ -300,12 +333,12 @@ void main() {
       ),
     ]);
     await tester.pump();
-    expect(_visibleIds(cubit), isEmpty);
+    expect(_overdueIds(cubit), isEmpty);
     clock.advance(const Duration(seconds: 3));
     await tester.pump(const Duration(seconds: 3));
-    expect(_visibleIds(cubit), isEmpty);
+    expect(_overdueIds(cubit), isEmpty);
     cubit.resume();
-    expect(_visibleIds(cubit), <String>{'while-paused'});
+    expect(_overdueIds(cubit), <String>{'while-paused'});
     cubit.pause();
   });
 
@@ -457,6 +490,17 @@ void main() {
     expect(degraded.syncStatus, TasksSyncStatus.recoverableFailure);
     expect(degraded.conflicts.single.taskId, 'local');
   });
+}
+
+/// Ids the Today overdue rule finds at the state's own instant: the cubit
+/// reprojects (and so moves that instant) when a deadline passes.
+Set<String> _overdueIds(TasksCubit cubit) {
+  final state = cubit.state as TasksReady;
+  return TaskReviewQueries.overdue(
+    state.allTasks,
+    localDate: state.today,
+    nowUtc: state.nowUtc,
+  ).map((task) => task.id).toSet();
 }
 
 Set<String> _visibleIds(TasksCubit cubit) =>

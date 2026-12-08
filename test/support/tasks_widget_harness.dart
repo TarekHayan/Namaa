@@ -27,6 +27,7 @@ import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
 import 'package:namma_project/features/xp/application/award_ledger.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
+import 'tasks_sync_driver.dart';
 import 'tasks_test_support.dart';
 
 /// A task on the test clock's day (2026-10-08) unless [scheduledDate] says
@@ -63,7 +64,10 @@ Task testTask({
 
 /// The cubit, its in-memory ports and a way to mount the screen.
 final class TasksWidgetHarness {
-  TasksWidgetHarness({CloudSessionPort? session}) {
+  /// [driveSync] wires the cubit to a [TasksSyncDriver] so a test can push
+  /// sync snapshots through [sync].
+  TasksWidgetHarness({CloudSessionPort? session, bool driveSync = false}) {
+    if (driveSync) sync = TasksSyncDriver();
     this.session = session ?? const FixedSession(kTasksTestAccountA);
     repository = FakeTaskRepository();
     awardLedger = FakeAwardLedger();
@@ -90,8 +94,11 @@ final class TasksWidgetHarness {
       awardLedger: awardLedger,
       localDate: clock.localDate,
       nowUtc: clock.utcNow,
+      syncService: sync?.service,
     );
   }
+
+  TasksSyncDriver? sync;
 
   final TasksTestClock clock = TasksTestClock();
   late final CloudSessionPort session;
@@ -102,6 +109,7 @@ final class TasksWidgetHarness {
 
   Future<void> dispose() async {
     if (!cubit.isClosed) await cubit.close();
+    await sync?.dispose();
     await repository.close();
     await awardLedger.close();
   }

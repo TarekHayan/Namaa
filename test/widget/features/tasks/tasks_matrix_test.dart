@@ -8,7 +8,6 @@ import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
-import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_priority_mark.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_states.dart';
 
@@ -293,7 +292,7 @@ void main() {
       expect(saved.quadrant, _delegate);
       expect(saved.scheduledDate, DateTime(2026, 10, 8));
       expect(saved.category, TaskCategory.other);
-      expect(saved.estimatedDurationMinutes, 30);
+      expect(saved.estimatedDurationMinutes, isNull);
       expect(saved.scheduledTime, isNull);
       // It shows in the priority it was added to.
       expect(find.byKey(ValueKey('matrix-task-${saved.id}')), findsOneWidget);
@@ -811,11 +810,10 @@ void main() {
     matrixTest('a sync problem and a conflict show the same banners', (
       tester,
     ) async {
+      harness = TasksWidgetHarness(driveSync: true);
       harness.repository.replace(spread());
       await pumpMatrix(tester);
-      harness.cubit.reportSynchronization(
-        status: TasksSyncStatus.recoverableFailure,
-      );
+      await harness.sync!.fail();
       await tester.pumpAndSettle();
 
       expect(find.byKey(kTasksSyncFailedBannerKey), findsOneWidget);
@@ -824,11 +822,10 @@ void main() {
     matrixTest('a long sync shows the syncing note beside the chip', (
       tester,
     ) async {
+      harness = TasksWidgetHarness(driveSync: true);
       harness.repository.replace(spread());
       await pumpMatrix(tester);
-      harness.cubit.reportSynchronization(
-        status: TasksSyncStatus.synchronizing,
-      );
+      harness.sync!.begin();
       await tester.pump();
       await tester.pump(
         AppMotion.syncNoteDelay + const Duration(milliseconds: 50),
@@ -836,7 +833,7 @@ void main() {
 
       expect(find.byKey(kTasksSyncingKey), findsOneWidget);
       expect(find.text('Syncing…'), findsOneWidget);
-      harness.cubit.reportSynchronization(status: TasksSyncStatus.ready);
+      await harness.sync!.finish();
       await tester.pumpAndSettle();
       expect(find.byKey(kTasksSyncingKey), findsNothing);
     });

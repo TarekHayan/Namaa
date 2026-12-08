@@ -77,17 +77,16 @@ void main() {
   }
 
   group('filters and the list', () {
-    taskTest('four filter chips and a category chip, no «Urgent»', (
-      tester,
-    ) async {
+    taskTest('four filter chips and a category chip', (tester) async {
       await harness.pump(tester);
 
       expect(find.byKey(kTasksTodayFilterKey), findsOneWidget);
-      expect(find.byKey(kTasksOverdueFilterKey), findsOneWidget);
+      expect(find.byKey(kTasksUrgentFilterKey), findsOneWidget);
       expect(find.byKey(kTasksAllFilterKey), findsOneWidget);
       expect(find.byKey(kTasksCompletedFilterKey), findsOneWidget);
       expect(find.byKey(kTasksCategoryFilterKey), findsOneWidget);
-      expect(find.text('Urgent'), findsNothing);
+      expect(find.text('Urgent'), findsOneWidget);
+      expect(find.text('Overdue'), findsNothing);
       expect(find.text('History'), findsNothing);
       // No app bar, title or view toggle of its own.
       expect(find.byType(AppBar), findsNothing);
@@ -130,39 +129,35 @@ void main() {
       },
     );
 
-    taskTest(
-      'a calm line counts open tasks from earlier days and opens Overdue',
-      (tester) async {
-        harness.repository.replace(<Task>[
-          testTask(id: 'today'),
-          testTask(id: 'earlier-a', scheduledDate: DateTime(2026, 10, 5)),
-          testTask(id: 'earlier-b', scheduledDate: DateTime(2026, 10, 6)),
-        ]);
-        await harness.pump(tester);
+    taskTest('a calm line counts open tasks from earlier days and opens All', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'today'),
+        testTask(id: 'earlier-a', scheduledDate: DateTime(2026, 10, 5)),
+        testTask(id: 'earlier-b', scheduledDate: DateTime(2026, 10, 6)),
+      ]);
+      await harness.pump(tester);
 
-        expect(find.text('2 tasks from earlier days'), findsOneWidget);
-        expect(find.byKey(row('earlier-a')), findsNothing);
-        expect(
-          find.descendant(
-            of: find.byKey(kTasksOverdueFilterKey),
-            matching: find.text('2'),
-          ),
-          findsOneWidget,
-        );
+      expect(find.text('2 tasks from earlier days'), findsOneWidget);
+      expect(find.byKey(row('earlier-a')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(kTasksUrgentFilterKey),
+          matching: find.text('3'),
+        ),
+        findsOneWidget,
+      );
 
-        await tester.tap(find.byKey(kTasksEarlierKey));
-        await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kTasksEarlierKey));
+      await tester.pumpAndSettle();
 
-        expect(harness.cubit.state, isA<TasksReady>());
-        expect(
-          (harness.cubit.state as TasksReady).filter,
-          TaskListFilter.overdue,
-        );
-        expect(find.byKey(row('earlier-a')), findsOneWidget);
-        expect(find.byKey(row('earlier-b')), findsOneWidget);
-        expect(find.byKey(row('today')), findsNothing);
-      },
-    );
+      expect(harness.cubit.state, isA<TasksReady>());
+      expect((harness.cubit.state as TasksReady).filter, TaskListFilter.all);
+      expect(find.byKey(row('earlier-a')), findsOneWidget);
+      expect(find.byKey(row('earlier-b')), findsOneWidget);
+      expect(find.byKey(row('today')), findsOneWidget);
+    });
 
     taskTest('overdue rows say why, calmly', (tester) async {
       final deadline = DateTime.utc(2026, 10, 8, 8);
@@ -172,7 +167,7 @@ void main() {
         testTask(id: 'deadline', targetDeadline: deadline),
       ]);
       await harness.pump(tester);
-      await tapVisible(tester, find.byKey(kTasksOverdueFilterKey));
+      await tapVisible(tester, find.byKey(kTasksAllFilterKey));
 
       expect(find.text('From Monday'), findsOneWidget);
       expect(find.text('From Thu 24 Sep'), findsOneWidget);
@@ -308,13 +303,15 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    taskTest('empty Overdue and Completed say so', (tester) async {
-      harness.repository.replace(<Task>[testTask(id: 'open')]);
+    taskTest('empty Urgent and Completed say so', (tester) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'open', quadrant: EisenhowerQuadrant.notUrgentImportant),
+      ]);
       await harness.pump(tester);
 
-      await tapVisible(tester, find.byKey(kTasksOverdueFilterKey));
-      expect(find.text('No overdue tasks'), findsOneWidget);
-      expect(find.text('All your open tasks are on time.'), findsOneWidget);
+      await tapVisible(tester, find.byKey(kTasksUrgentFilterKey));
+      expect(find.text('No urgent tasks'), findsOneWidget);
+      expect(find.text('Nothing urgent is open right now.'), findsOneWidget);
 
       await tapVisible(tester, find.byKey(kTasksCompletedFilterKey));
       expect(find.text('No completed tasks yet'), findsOneWidget);
@@ -350,11 +347,10 @@ void main() {
     taskTest('sync failure shows a quiet banner without a button', (
       tester,
     ) async {
+      harness = TasksWidgetHarness(driveSync: true);
       harness.repository.replace(<Task>[testTask(id: 'open')]);
       await harness.pump(tester);
-      harness.cubit.reportSynchronization(
-        status: TasksSyncStatus.recoverableFailure,
-      );
+      await harness.sync!.fail();
       await tester.pumpAndSettle();
 
       expect(find.byKey(kTasksSyncFailedBannerKey), findsOneWidget);
@@ -369,18 +365,17 @@ void main() {
     });
 
     taskTest('syncing shows its note only after two seconds', (tester) async {
+      harness = TasksWidgetHarness(driveSync: true);
       harness.repository.replace(<Task>[testTask(id: 'open')]);
       await harness.pump(tester);
-      harness.cubit.reportSynchronization(
-        status: TasksSyncStatus.synchronizing,
-      );
+      harness.sync!.begin();
       await tester.pump(const Duration(seconds: 1));
       expect(find.byKey(kTasksSyncingKey), findsNothing);
       await tester.pump(const Duration(seconds: 2));
       expect(find.byKey(kTasksSyncingKey), findsOneWidget);
       expect(find.text('Syncing…'), findsOneWidget);
 
-      harness.cubit.reportSynchronization(status: TasksSyncStatus.ready);
+      await harness.sync!.finish();
       await tester.pumpAndSettle();
       expect(find.byKey(kTasksSyncingKey), findsNothing);
     });
@@ -445,7 +440,7 @@ void main() {
       expect(saved.scheduledTime, isNull);
       expect(saved.quadrant, EisenhowerQuadrant.notUrgentImportant);
       expect(saved.category, TaskCategory.other);
-      expect(saved.estimatedDurationMinutes, 30);
+      expect(saved.estimatedDurationMinutes, isNull);
       expect(find.byKey(row(saved.id)), findsOneWidget);
       final field = tester.widget<TextField>(find.byKey(kTaskQuickAddFieldKey));
       expect(field.controller!.text, isEmpty);
@@ -504,16 +499,13 @@ void main() {
       expect(harness.repository.tasks, isEmpty);
     });
 
-    taskTest('the overdue entry intent selects Overdue', (tester) async {
+    taskTest('the overdue entry intent opens All', (tester) async {
       harness.repository.replace(<Task>[
         testTask(id: 'earlier', scheduledDate: DateTime(2026, 10, 5)),
       ]);
       await harness.pump(tester, entryIntent: OwnerEntryIntent.taskOverdue);
 
-      expect(
-        (harness.cubit.state as TasksReady).filter,
-        TaskListFilter.overdue,
-      );
+      expect((harness.cubit.state as TasksReady).filter, TaskListFilter.all);
       expect(find.byKey(row('earlier')), findsOneWidget);
     });
   });
@@ -922,7 +914,7 @@ void main() {
       expect(saved.title, 'Launch plan');
       expect(saved.quadrant, EisenhowerQuadrant.notUrgentImportant);
       expect(saved.category, TaskCategory.other);
-      expect(saved.estimatedDurationMinutes, 30);
+      expect(saved.estimatedDurationMinutes, isNull);
       expect(saved.checklistItems.map((step) => step.text), <String>[
         'Draft',
         'Review',
@@ -1154,22 +1146,21 @@ void main() {
       expect(find.byKey(kTaskDescriptionFieldKey), findsOneWidget);
     });
 
-    taskTest('a failure after the task was created switches to editing it', (
+    taskTest('a failed save writes nothing, and the retry saves once', (
       tester,
     ) async {
       await harness.pump(tester);
       await tester.tap(find.byKey(kTaskAddButtonKey));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Half saved');
+      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Not half saved');
       await tapVisible(tester, find.byKey(kTaskMoreDetailsButtonKey));
       await tapVisible(tester, find.byKey(kTaskChecklistAddButtonKey));
       await tester.enterText(
         find.byKey(const ValueKey('task-checklist-text-new-0')),
         'Step one',
       );
-      // The task is created, then adding its step fails.
-      harness.repository.failWhen = (request) =>
-          request.task.checklistItems.isNotEmpty;
+      // The task and its step are one write: when it fails, nothing is saved.
+      harness.repository.failWhen = (request) => true;
 
       await tester.tap(find.byKey(kTaskSaveButtonKey));
       await tester.pumpAndSettle();
@@ -1177,8 +1168,8 @@ void main() {
       expect(find.byKey(kTaskSheetFailureKey), findsOneWidget);
       expect(find.text('Could not save. Try again.'), findsOneWidget);
       expect(find.byKey(kTaskSheetKey), findsOneWidget);
-      expect(find.text('Edit Task'), findsOneWidget);
-      expect(harness.repository.tasks, hasLength(1));
+      expect(find.text('Edit Task'), findsNothing);
+      expect(harness.repository.tasks, isEmpty);
 
       harness.repository.failWhen = null;
       await tester.tap(find.byKey(kTaskSaveButtonKey));
@@ -1186,7 +1177,7 @@ void main() {
 
       // The retry saved the step on the same task: no duplicate.
       final saved = harness.repository.tasks.single;
-      expect(saved.title, 'Half saved');
+      expect(saved.title, 'Not half saved');
       expect(saved.checklistItems.map((step) => step.text), <String>[
         'Step one',
       ]);

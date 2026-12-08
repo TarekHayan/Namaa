@@ -166,7 +166,7 @@ class TaskListView extends StatelessWidget {
     required this.syncingVisible,
     required this.onCreate,
     required this.onClearCategory,
-    required this.onShowOverdue,
+    required this.onShowEarlier,
     required this.padding,
     this.celebrate = false,
   });
@@ -180,7 +180,7 @@ class TaskListView extends StatelessWidget {
   final bool syncingVisible;
   final VoidCallback onCreate;
   final VoidCallback onClearCategory;
-  final VoidCallback onShowOverdue;
+  final VoidCallback onShowEarlier;
   final EdgeInsets padding;
 
   /// The last open task of today was just completed: the all-done card plays
@@ -201,7 +201,7 @@ class TaskListView extends StatelessWidget {
             : l10n.tasksFilterToday,
       TaskListFilter.all => l10n.tasksFilterAll,
       TaskListFilter.completed => l10n.tasksFilterCompleted,
-      TaskListFilter.overdue => l10n.tasksHeadingOverdue,
+      TaskListFilter.urgent => l10n.tasksFilterUrgent,
     };
     return categoryName == null ? base : '$base · $categoryName';
   }
@@ -271,7 +271,7 @@ class TaskListView extends StatelessWidget {
           key: kTasksEarlierKey,
           icon: AppIcons.time,
           label: l10n.tasksEarlierDays(state.earlierCount),
-          onTap: onShowOverdue,
+          onTap: onShowEarlier,
         ),
       );
     }
@@ -355,10 +355,10 @@ class TaskListView extends StatelessWidget {
       );
     }
     return switch (state.filter) {
-      TaskListFilter.overdue => AppEmptyCard(
+      TaskListFilter.urgent => AppEmptyCard(
         icon: AppIcons.check,
-        title: l10n.tasksOverdueEmpty,
-        body: l10n.tasksOverdueEmptyBody,
+        title: l10n.tasksUrgentEmpty,
+        body: l10n.tasksUrgentEmptyBody,
       ),
       TaskListFilter.completed => AppEmptyCard(
         icon: AppIcons.check,

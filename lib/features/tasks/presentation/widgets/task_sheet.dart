@@ -153,9 +153,7 @@ class _TaskSheetState extends State<TaskSheet> {
     _title = TextEditingController(text: task?.title ?? widget.initialTitle);
     _description = TextEditingController(text: task?.description ?? '');
     _duration = TextEditingController(
-      text: task == null
-          ? '${TaskDefaults.durationMinutes}'
-          : task.estimatedDurationMinutes?.toString() ?? '',
+      text: task?.estimatedDurationMinutes?.toString() ?? '',
     );
     _scheduledDate = task?.scheduledDate ?? _initialDate;
     _scheduledTime = task?.scheduledTime;
@@ -245,7 +243,7 @@ class _TaskSheetState extends State<TaskSheet> {
         _deadline != null ||
         _steps.isNotEmpty ||
         _durationError != null ||
-        (duration.isNotEmpty && duration != '${TaskDefaults.durationMinutes}');
+        duration.isNotEmpty;
   }
 
   /// Whether anything differs from what the task holds (or, for a new task,
@@ -259,9 +257,7 @@ class _TaskSheetState extends State<TaskSheet> {
     if (_deadline?.toUtc() != task?.targetDeadline?.toUtc()) return true;
     if (_category != (task?.category ?? TaskDefaults.category)) return true;
     if (_quadrant != (task?.quadrant ?? widget.initialQuadrant)) return true;
-    final duration = task == null
-        ? '${TaskDefaults.durationMinutes}'
-        : task.estimatedDurationMinutes?.toString() ?? '';
+    final duration = task?.estimatedDurationMinutes?.toString() ?? '';
     if (_duration.text.trim() != duration) return true;
     if (_steps.any(
       (step) =>

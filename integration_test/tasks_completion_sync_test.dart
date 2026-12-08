@@ -532,6 +532,14 @@ final class _CompletionGateway implements SupabaseTaskGateway {
   }
 
   @override
+  Future<Map<String, dynamic>?> fetchTaskById(String id) async {
+    for (final row in remote.tasksFor(accountId)) {
+      if (row['id'] == id) return row;
+    }
+    return null;
+  }
+
+  @override
   Future<TaskRemotePage> fetchTaskPage({
     required int pageSize,
     String? cursor,

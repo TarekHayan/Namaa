@@ -54,7 +54,7 @@ void main() {
       expect(task.scheduledDate, today);
       expect(task.category, TaskCategory.work);
       expect(task.quadrant, EisenhowerQuadrant.urgentImportant);
-      expect(task.estimatedDurationMinutes, 30);
+      expect(task.estimatedDurationMinutes, isNull);
       expect(task.checklistItems, isEmpty);
     });
 

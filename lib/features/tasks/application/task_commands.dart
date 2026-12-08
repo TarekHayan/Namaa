@@ -1,14 +1,13 @@
-import 'dart:math';
-
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
+import 'package:namma_project/features/tasks/application/task_command_support.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 
-typedef InstantProvider = DateTime Function();
-typedef IdProvider = String Function();
+export 'package:namma_project/features/tasks/application/task_command_support.dart'
+    show IdProvider, InstantProvider, taskCommandFailure;
 
 final class CreateTaskInput {
   const CreateTaskInput({
@@ -20,7 +19,7 @@ final class CreateTaskInput {
     this.targetDeadlineUtcOffsetMinutes,
     this.category = TaskCategory.work,
     this.quadrant = EisenhowerQuadrant.urgentImportant,
-    this.estimatedDurationMinutes = 30,
+    this.estimatedDurationMinutes,
     this.checklistItems = const <ChecklistItem>[],
   });
 
@@ -70,6 +69,20 @@ final class EditTaskInput {
   final bool clearEstimatedDuration;
 }
 
+/// One step of the checklist as the editor wants it saved. [id] is null for a
+/// step that does not exist yet.
+final class ChecklistStepInput {
+  const ChecklistStepInput({
+    this.id,
+    required this.text,
+    this.completed = false,
+  });
+
+  final String? id;
+  final String text;
+  final bool completed;
+}
+
 /// Account-scoped local-first create/edit/move/delete use cases.
 final class TaskCommands {
   TaskCommands({
@@ -82,11 +95,11 @@ final class TaskCommands {
     IdProvider? nextChecklistItemId,
   }) : _repository = repository,
        _session = session,
-       _nowUtc = nowUtc ?? _systemUtcNow,
+       _nowUtc = nowUtc ?? systemUtcNow,
        _localDate = localDate ?? _systemLocalDate,
-       _nextTaskId = nextTaskId ?? _newUuidV4,
-       _nextOperationId = nextOperationId ?? _newUuidV4,
-       _nextChecklistItemId = nextChecklistItemId ?? _newUuidV4;
+       _nextTaskId = nextTaskId ?? newUuidV4,
+       _nextOperationId = nextOperationId ?? newUuidV4,
+       _nextChecklistItemId = nextChecklistItemId ?? newUuidV4;
 
   final TaskRepository _repository;
   final CloudSessionPort _session;
@@ -108,11 +121,11 @@ final class TaskCommands {
     final context = contextResult.valueOrNull;
     if (context == null) {
       return AppResult<Task>.failure(
-        contextResult.failureOrNull ?? _signInFailure(_nowUtc()),
+        contextResult.failureOrNull ?? taskSignInFailure(_nowUtc()),
       );
     }
     if (expectedAccountId != null && context.accountId != expectedAccountId) {
-      return AppResult<Task>.failure(_signInFailure(_nowUtc()));
+      return AppResult<Task>.failure(taskSignInFailure(_nowUtc()));
     }
     final now = _nowUtc();
     try {
@@ -148,31 +161,163 @@ final class TaskCommands {
         return AppResult<Task>.failure(titleFailure);
       }
     }
-    return _changeExisting(input.taskId, (task, now) {
-      return task.copyWith(
+    return _changeExisting(
+      input.taskId,
+      (task, now) => _applyEdit(task, input, now),
+      expectedAccountId: expectedAccountId,
+    );
+  }
+
+  /// Creates a task and its whole checklist as one local write (one task
+  /// row, one outbox operation), so a failure leaves nothing saved.
+  Future<AppResult<Task>> createTaskWithChecklist(
+    CreateTaskInput input,
+    List<ChecklistStepInput> steps, {
+    String? expectedAccountId,
+  }) {
+    final stepFailure = _validateSteps(steps);
+    if (stepFailure != null) {
+      return Future<AppResult<Task>>.value(
+        AppResult<Task>.failure(stepFailure),
+      );
+    }
+    return createTask(
+      CreateTaskInput(
         title: input.title,
-        description: input.clearDescription
-            ? null
-            : input.description ?? task.description,
+        description: input.description,
         scheduledDate: input.scheduledDate,
-        scheduledTime: input.clearScheduledTime
-            ? null
-            : input.scheduledTime ?? task.scheduledTime,
-        targetDeadline: input.clearTargetDeadline
-            ? null
-            : input.targetDeadline ?? task.targetDeadline,
-        targetDeadlineUtcOffsetMinutes: input.clearTargetDeadline
-            ? null
-            : input.targetDeadlineUtcOffsetMinutes ??
-                  task.targetDeadlineUtcOffsetMinutes,
+        scheduledTime: input.scheduledTime,
+        targetDeadline: input.targetDeadline,
+        targetDeadlineUtcOffsetMinutes: input.targetDeadlineUtcOffsetMinutes,
         category: input.category,
         quadrant: input.quadrant,
-        estimatedDurationMinutes: input.clearEstimatedDuration
-            ? null
-            : input.estimatedDurationMinutes ?? task.estimatedDurationMinutes,
-        updatedAt: now,
+        estimatedDurationMinutes: input.estimatedDurationMinutes,
+        checklistItems: [
+          for (var index = 0; index < steps.length; index += 1)
+            ChecklistItem(
+              id: _nextChecklistItemId(),
+              text: steps[index].text.trim(),
+              completed: steps[index].completed,
+              order: index,
+            ),
+        ],
+      ),
+      expectedAccountId: expectedAccountId,
+    );
+  }
+
+  /// Applies the field edits and the checklist diff (steps removed, added,
+  /// retexted, checked) to one task as a single local write: one
+  /// transaction, one outbox operation. Any failure writes nothing.
+  Future<AppResult<Task>> editTaskWithChecklist(
+    EditTaskInput input,
+    List<ChecklistStepInput> steps, {
+    String? expectedAccountId,
+  }) async {
+    final title = input.title;
+    if (title != null) {
+      final titleFailure = _validateTitle(title);
+      if (titleFailure != null) {
+        return AppResult<Task>.failure(titleFailure);
+      }
+    }
+    final stepFailure = _validateSteps(steps);
+    if (stepFailure != null) {
+      return AppResult<Task>.failure(stepFailure);
+    }
+    return _changeExisting(
+      input.taskId,
+      (task, now) => _applySteps(_applyEdit(task, input, now), steps, now),
+      expectedAccountId: expectedAccountId,
+    );
+  }
+
+  Task _applyEdit(Task task, EditTaskInput input, DateTime now) {
+    final scheduledDate = input.scheduledDate;
+    var scheduledTime = input.clearScheduledTime
+        ? null
+        : input.scheduledTime ?? task.scheduledTime;
+    if (scheduledDate != null &&
+        scheduledTime != null &&
+        input.scheduledTime == null) {
+      // A kept time of day follows the task to its new date.
+      scheduledTime = DateTime(
+        scheduledDate.year,
+        scheduledDate.month,
+        scheduledDate.day,
+        scheduledTime.hour,
+        scheduledTime.minute,
       );
-    }, expectedAccountId: expectedAccountId);
+    }
+    return task.copyWith(
+      title: input.title,
+      description: input.clearDescription
+          ? null
+          : input.description ?? task.description,
+      scheduledDate: scheduledDate,
+      scheduledTime: scheduledTime,
+      targetDeadline: input.clearTargetDeadline
+          ? null
+          : input.targetDeadline ?? task.targetDeadline,
+      targetDeadlineUtcOffsetMinutes: input.clearTargetDeadline
+          ? null
+          : input.targetDeadlineUtcOffsetMinutes ??
+                task.targetDeadlineUtcOffsetMinutes,
+      category: input.category,
+      quadrant: input.quadrant,
+      estimatedDurationMinutes: input.clearEstimatedDuration
+          ? null
+          : input.estimatedDurationMinutes ?? task.estimatedDurationMinutes,
+      updatedAt: now,
+    );
+  }
+
+  /// Brings the task's checklist in line with [steps]: steps missing from
+  /// the list are removed, steps without an id are appended, the rest keep
+  /// their identity and order and take the new text and check state.
+  Task _applySteps(Task task, List<ChecklistStepInput> steps, DateTime now) {
+    final byId = {for (final item in task.checklistItems) item.id: item};
+    final result = <ChecklistItem>[];
+    var nextOrder = task.checklistItems.isEmpty
+        ? 0
+        : task.checklistItems
+                  .map((item) => item.order)
+                  .reduce((left, right) => left > right ? left : right) +
+              1;
+    final added = <ChecklistItem>[];
+    for (final step in steps) {
+      final id = step.id?.trim();
+      if (id == null) {
+        added.add(
+          ChecklistItem.create(
+            id: _nextChecklistItemId(),
+            text: step.text,
+            order: nextOrder,
+          ).setCompleted(step.completed),
+        );
+        nextOrder += 1;
+        continue;
+      }
+      if (!byId.containsKey(id)) throw const _ChecklistItemNotFound();
+    }
+    for (final step in steps) {
+      final id = step.id?.trim();
+      if (id == null) continue;
+      result.add(byId[id]!.editText(step.text).setCompleted(step.completed));
+    }
+    result.sort((left, right) => left.order.compareTo(right.order));
+    return task.copyWith(
+      checklistItems: <ChecklistItem>[...result, ...added],
+      updatedAt: now,
+    );
+  }
+
+  AppFailure? _validateSteps(List<ChecklistStepInput> steps) {
+    for (final step in steps) {
+      final failure = _validateChecklistText(step.text);
+      if (failure != null) return failure;
+    }
+    return null;
   }
 
   Future<AppResult<Task>> moveTask({
@@ -270,11 +415,11 @@ final class TaskCommands {
     final context = contextResult.valueOrNull;
     if (context == null) {
       return AppResult<Task>.failure(
-        contextResult.failureOrNull ?? _signInFailure(_nowUtc()),
+        contextResult.failureOrNull ?? taskSignInFailure(_nowUtc()),
       );
     }
     if (expectedAccountId != null && context.accountId != expectedAccountId) {
-      return AppResult<Task>.failure(_signInFailure(_nowUtc()));
+      return AppResult<Task>.failure(taskSignInFailure(_nowUtc()));
     }
     // The aggregate must be read and written under the same repository lock.
     // Otherwise simultaneous checklist edits can each overwrite the other's
@@ -292,12 +437,10 @@ final class TaskCommands {
       if (task == null ||
           task.accountId != context.accountId ||
           task.isDeleted) {
-        return AppResult<Task>.failure(_notFoundFailure(_nowUtc()));
+        return AppResult<Task>.failure(taskNotFoundFailure(_nowUtc()));
       }
       final requestedNow = _nowUtc();
-      final now = requestedNow.isAfter(task.updatedAt)
-          ? requestedNow
-          : task.updatedAt.add(const Duration(microseconds: 1));
+      final now = advancedVersionInstant(requestedNow, task.updatedAt);
       try {
         return await _commit(change(task, now), kind, now);
       } on _ChecklistItemNotFound {
@@ -315,7 +458,7 @@ final class TaskCommands {
   ) async {
     final currentSession = await _session.obtainSyncContext();
     if (currentSession.valueOrNull?.accountId != task.accountId) {
-      return AppResult<Task>.failure(_signInFailure(_nowUtc()));
+      return AppResult<Task>.failure(taskSignInFailure(_nowUtc()));
     }
     final result = await _repository.commitTask(
       TaskWriteRequest(
@@ -363,12 +506,6 @@ final class TaskCommands {
         technicalCause: error.name,
       );
 
-  static AppFailure _notFoundFailure(DateTime now) => taskCommandFailure(
-    category: AppFailureCategory.notFound,
-    messageKey: 'tasks.error.not_found',
-    occurredAt: now,
-  );
-
   static AppFailure _checklistNotFoundFailure(DateTime now) =>
       taskCommandFailure(
         category: AppFailureCategory.notFound,
@@ -376,46 +513,12 @@ final class TaskCommands {
         occurredAt: now,
       );
 
-  static AppFailure _signInFailure(DateTime now) => taskCommandFailure(
-    messageKey: 'tasks.auth.sign_in_required',
-    occurredAt: now,
-  );
-
-  static DateTime _systemUtcNow() => DateTime.now().toUtc();
-
   static DateTime _systemLocalDate() {
     final now = DateTime.now();
     return DateTime(now.year, now.month, now.day);
-  }
-
-  static String _newUuidV4() {
-    final random = Random.secure();
-    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    String byte(int index) => bytes[index].toRadixString(16).padLeft(2, '0');
-    return '${byte(0)}${byte(1)}${byte(2)}${byte(3)}-'
-        '${byte(4)}${byte(5)}-'
-        '${byte(6)}${byte(7)}-'
-        '${byte(8)}${byte(9)}-'
-        '${byte(10)}${byte(11)}${byte(12)}${byte(13)}${byte(14)}${byte(15)}';
   }
 }
 
 final class _ChecklistItemNotFound implements Exception {
   const _ChecklistItemNotFound();
 }
-
-/// Builds a non-recoverable, localized application failure without exposing
-/// infrastructure detail. Public for deterministic session fakes and adapters.
-AppFailure taskCommandFailure({
-  required String messageKey,
-  required DateTime occurredAt,
-  AppFailureCategory category = AppFailureCategory.authorization,
-  String? technicalCause,
-}) => AppFailure.blocking(
-  category: category,
-  messageKey: messageKey,
-  occurredAt: occurredAt,
-  technicalCause: technicalCause,
-);

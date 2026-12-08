@@ -218,20 +218,18 @@ void main() {
     semantics.dispose();
   });
 
-  taskTest('overdue and completed filters show the right tasks', (
-    tester,
-  ) async {
+  taskTest('urgent and completed filters show the right tasks', (tester) async {
     harness.repository.replace(<Task>[
-      testTask(id: 'overdue', scheduledDate: DateTime(2026, 10, 7)),
-      testTask(id: 'today-time-only', scheduledTime: DateTime(2026, 10, 8, 8)),
+      testTask(id: 'urgent', scheduledDate: DateTime(2026, 10, 7)),
+      testTask(id: 'calm', quadrant: EisenhowerQuadrant.notUrgentImportant),
       testTask(id: 'completed', completedAt: DateTime.utc(2026, 10, 8, 8)),
     ]);
     await harness.pump(tester);
 
-    await tester.tap(find.byKey(kTasksOverdueFilterKey));
+    await tester.tap(find.byKey(kTasksUrgentFilterKey));
     await tester.pumpAndSettle();
-    expect(find.byKey(row('overdue')), findsOneWidget);
-    expect(find.byKey(row('today-time-only')), findsNothing);
+    expect(find.byKey(row('urgent')), findsOneWidget);
+    expect(find.byKey(row('calm')), findsNothing);
     expect(find.byKey(row('completed')), findsNothing);
 
     final completedFilter = find.byKey(kTasksCompletedFilterKey);

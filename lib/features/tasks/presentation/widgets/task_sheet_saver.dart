@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
@@ -74,9 +75,8 @@ final class TaskDraft {
   final List<DraftStep> steps;
 }
 
-/// The result of saving a draft. [task] is the latest version the writes
-/// reached: null when nothing was written, the created or edited task when a
-/// later write failed (the sheet then keeps working on that task).
+/// The result of saving a draft. The save is atomic, so a failure carries no
+/// task: nothing was written.
 sealed class TaskSaveOutcome {
   const TaskSaveOutcome();
 }
@@ -93,29 +93,33 @@ final class TaskSaveFailed extends TaskSaveOutcome {
   final Task? task;
 }
 
-/// Saves a [TaskDraft] through the cubit, as the sheet's «حفظ»:
-///
-/// * a new task is created, then its steps are added one by one (and the
-///   checked ones marked);
-/// * an existing task is edited, then its steps are brought in line: removed
-///   steps removed, new ones added, changed text edited, changed checks set.
-///
-/// After every successful step write the draft step remembers what is saved,
-/// so retrying after a failure never adds a step twice.
+/// Saves a [TaskDraft] through the cubit, as the sheet's «حفظ»: one command
+/// writes the task's fields and its whole checklist (steps removed, added,
+/// retexted, checked) as a single local write, so a failure saves nothing and
+/// the sheet can simply retry.
 Future<TaskSaveOutcome> saveTaskDraft({
   required TasksCubit cubit,
   required Task? existing,
   required TaskDraft draft,
 }) async {
-  Task? task = existing;
+  final task = existing;
   final deadlineOffset = draft.deadline == null
       ? null
       : draft.deadlineChanged
       ? draft.deadline!.timeZoneOffset.inMinutes
       : task?.targetDeadlineUtcOffsetMinutes;
+  final steps = [
+    for (final step in draft.steps)
+      ChecklistStepInput(
+        id: step.id,
+        text: step.text,
+        completed: step.completed,
+      ),
+  ];
 
+  final AppResult<Task> result;
   if (task == null) {
-    final created = await cubit.createTask(
+    result = await cubit.createTaskWithChecklist(
       CreateTaskInput(
         title: draft.title,
         description: draft.description,
@@ -127,11 +131,10 @@ Future<TaskSaveOutcome> saveTaskDraft({
         quadrant: draft.quadrant,
         estimatedDurationMinutes: draft.durationMinutes,
       ),
+      steps,
     );
-    task = created.valueOrNull;
-    if (task == null) return const TaskSaveFailed(null);
   } else {
-    final edited = await cubit.editTask(
+    result = await cubit.editTaskWithChecklist(
       EditTaskInput(
         taskId: task.id,
         title: draft.title,
@@ -152,65 +155,10 @@ Future<TaskSaveOutcome> saveTaskDraft({
             draft.durationMinutes == null &&
             task.estimatedDurationMinutes != null,
       ),
+      steps,
     );
-    final latest = edited.valueOrNull;
-    if (latest == null) return TaskSaveFailed(task);
-    task = latest;
   }
-
-  final keptIds = {
-    for (final step in draft.steps)
-      if (step.id != null) step.id!,
-  };
-  for (final item in task.checklistItems) {
-    if (keptIds.contains(item.id)) continue;
-    final removed = await cubit.removeChecklistItem(
-      taskId: task!.id,
-      itemId: item.id,
-    );
-    final latest = removed.valueOrNull;
-    if (latest == null) return TaskSaveFailed(task);
-    task = latest;
-  }
-
-  for (final step in draft.steps) {
-    if (step.id == null) {
-      final added = await cubit.addChecklistItem(
-        taskId: task!.id,
-        text: step.text,
-      );
-      final latest = added.valueOrNull;
-      if (latest == null) return TaskSaveFailed(task);
-      task = latest;
-      final item = latest.checklistItems.reduce(
-        (left, right) => left.order > right.order ? left : right,
-      );
-      step
-        ..id = item.id
-        ..savedText = item.text
-        ..savedCompleted = false;
-    } else if (step.text != step.savedText) {
-      final edited = await cubit.editChecklistItem(
-        taskId: task!.id,
-        itemId: step.id!,
-        text: step.text,
-      );
-      final latest = edited.valueOrNull;
-      if (latest == null) return TaskSaveFailed(task);
-      task = latest;
-      step.savedText = step.text;
-    }
-    if (step.completed != step.savedCompleted) {
-      final marked = await cubit.setChecklistItemCompleted(
-        taskId: task!.id,
-        itemId: step.id!,
-        completed: step.completed,
-      );
-      final latest = marked.valueOrNull;
-      if (latest == null) return TaskSaveFailed(task);
-      task = latest;
-      step.savedCompleted = step.completed;
-    }
-  }
-  return TaskSaved(task!);
+  final saved = result.valueOrNull;
+  if (saved == null) return const TaskSaveFailed(null);
+  return TaskSaved(saved);
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:namma_project/core/data/cloud/supabase/supabase_sync_adapter.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
@@ -40,7 +41,16 @@ final class SupabaseTaskReader
           if (owner != accountId) {
             throw StateError('Remote Task owner did not match active account');
           }
-          tasks.add(_decodeRow(row, accountId));
+          // One undecodable row must not block the whole sync: skip it, keep
+          // a warning with the row id and error type only (no payload).
+          try {
+            tasks.add(_decodeRow(row, accountId));
+          } on Object catch (error) {
+            debugPrint(
+              'Skipped undecodable remote Task ${row['id']}: '
+              '${error.runtimeType}',
+            );
+          }
         }
         final next = page.nextCursor;
         if (next != null && !visitedCursors.add(next)) {

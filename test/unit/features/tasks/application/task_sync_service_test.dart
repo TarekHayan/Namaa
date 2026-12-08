@@ -93,6 +93,31 @@ void main() {
     },
   );
 
+  test('an unexpected throw becomes a failure snapshot, not a leak', () async {
+    final session = _Session('account-a');
+    final connectivity = _Connectivity();
+    final service = TaskSyncService(
+      session: session,
+      connectivity: connectivity,
+      outbound: _Outbound((_) => throw StateError('boom')),
+      remoteReader: _Reader(),
+      reconciler: _Reconciler(),
+      awardReader: _AwardReader(),
+      awardLedger: _AwardLedger(),
+    );
+    addTearDown(() async {
+      await service.dispose();
+      await session.close();
+      await connectivity.close();
+    });
+
+    final result = await service.synchronize();
+
+    expect(result.failureOrNull, isNotNull);
+    expect(service.snapshot.status, TaskInitialSyncStatus.failed);
+    expect(service.snapshot.lastFailure, isNotNull);
+  });
+
   test('award download failure prevents initial-ready state', () async {
     final session = _Session('account-a');
     final connectivity = _Connectivity();

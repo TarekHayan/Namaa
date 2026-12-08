@@ -293,11 +293,11 @@ abstract class FoundationLocalizations {
   /// **'Completed'**
   String get tasksFilterCompleted;
 
-  /// No description provided for @tasksFilterOverdue.
+  /// No description provided for @tasksFilterUrgent.
   ///
   /// In en, this message translates to:
-  /// **'Overdue'**
-  String get tasksFilterOverdue;
+  /// **'Urgent'**
+  String get tasksFilterUrgent;
 
   /// No description provided for @tasksCategoryFilter.
   ///
@@ -605,12 +605,6 @@ abstract class FoundationLocalizations {
   /// **'Today · {date}'**
   String tasksTodayHeading(String date);
 
-  /// No description provided for @tasksHeadingOverdue.
-  ///
-  /// In en, this message translates to:
-  /// **'Overdue · open from earlier days or past their deadline'**
-  String get tasksHeadingOverdue;
-
   /// No description provided for @tasksProgress.
   ///
   /// In en, this message translates to:
@@ -695,17 +689,17 @@ abstract class FoundationLocalizations {
   /// **'A tidy day. Take a break, or prepare something for tomorrow.'**
   String get tasksAllDoneBody;
 
-  /// No description provided for @tasksOverdueEmpty.
+  /// No description provided for @tasksUrgentEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No overdue tasks'**
-  String get tasksOverdueEmpty;
+  /// **'No urgent tasks'**
+  String get tasksUrgentEmpty;
 
-  /// No description provided for @tasksOverdueEmptyBody.
+  /// No description provided for @tasksUrgentEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'All your open tasks are on time.'**
-  String get tasksOverdueEmptyBody;
+  /// **'Nothing urgent is open right now.'**
+  String get tasksUrgentEmptyBody;
 
   /// No description provided for @tasksCompletedEmpty.
   ///

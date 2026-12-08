@@ -23,6 +23,17 @@ abstract final class TaskRules {
     );
   }
 
+  /// Open tasks in the urgent quadrants (urgent and important, urgent and
+  /// not important).
+  static List<Task> urgent(Iterable<Task> source) => List<Task>.unmodifiable(
+    source.where(
+      (task) =>
+          _isOpen(task) &&
+          (task.quadrant == EisenhowerQuadrant.urgentImportant ||
+              task.quadrant == EisenhowerQuadrant.urgentNotImportant),
+    ),
+  );
+
   static List<Task> completed(Iterable<Task> source) => List<Task>.unmodifiable(
     source.where((task) => !task.isDeleted && task.isCompleted),
   );

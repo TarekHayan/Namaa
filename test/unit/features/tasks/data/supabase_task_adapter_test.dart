@@ -230,7 +230,58 @@ void main() {
     );
   });
 
+  group('remote version lookup', () {
+    test('asks the gateway for the one id, never paging', () async {
+      final task = _task();
+      final gateway = _FakeTaskGateway()..rowById = _remoteRow(task);
+      final adapter = SupabaseTaskSyncAdapter(gateway: gateway);
+
+      final result = await adapter.obtainRemoteVersion(
+        entityType: 'task',
+        entityId: task.id,
+      );
+
+      expect(gateway.requestedIds, <String>[task.id]);
+      expect(gateway.requestedCursors, isEmpty);
+      expect(result.valueOrNull?.versionTimestamp, task.updatedAt);
+    });
+
+    test('an id the server does not have is a null version', () async {
+      final gateway = _FakeTaskGateway();
+      final adapter = SupabaseTaskSyncAdapter(gateway: gateway);
+
+      final result = await adapter.obtainRemoteVersion(
+        entityType: 'task',
+        entityId: kTasksTestTaskId,
+      );
+
+      expect(result.failureOrNull, isNull);
+      expect(result.valueOrNull, isNull);
+    });
+  });
+
   group('account-scoped paginated Task reader', () {
+    test('skips an undecodable row and keeps the rest', () async {
+      final good = _task();
+      final bad = <String, dynamic>{
+        'id': 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        'owner': kTasksTestAccountA,
+        'payload': <String, dynamic>{'title': 42},
+        'updated_at': 'not-a-date',
+        'deleted_at': null,
+      };
+      final gateway = _FakeTaskGateway()
+        ..pages['<first>'] = TaskRemotePage(
+          rows: <Map<String, dynamic>>[bad, _remoteRow(good)],
+        );
+      final reader = SupabaseTaskReader(gateway: gateway, codec: codec);
+
+      final result = await reader.readAllTasks(kTasksTestAccountA);
+
+      expect(result.failureOrNull, isNull);
+      expect(result.valueOrNull!.map((task) => task.id), <String>[good.id]);
+    });
+
     test(
       'fetches every page, including tombstones, before completing',
       () async {
@@ -322,6 +373,18 @@ void main() {
             startsWith('id.asc'),
           );
           expect(server.requests[1].queryParameters['id'], 'gt.id-099');
+        },
+      );
+
+      test(
+        'fetchTaskById filters on the id column and returns that row',
+        () async {
+          final row = await gateway.fetchTaskById('id-007');
+          final missing = await gateway.fetchTaskById('absent');
+
+          expect(row?['id'], 'id-007');
+          expect(missing, isNull);
+          expect(server.requests.first.queryParameters['id'], 'eq.id-007');
         },
       );
 
@@ -529,6 +592,15 @@ final class _FakeTaskGateway implements SupabaseTaskGateway {
     return applyResponse;
   }
 
+  final List<String> requestedIds = <String>[];
+  Map<String, dynamic>? rowById;
+
+  @override
+  Future<Map<String, dynamic>?> fetchTaskById(String id) async {
+    requestedIds.add(id);
+    return rowById;
+  }
+
   @override
   Future<TaskRemotePage> fetchTaskPage({
     required int pageSize,
@@ -577,6 +649,10 @@ final class _FakePostgrestServer {
     final column = isAwards ? 'source_id' : 'id';
     final order = query['order'] ?? '$column.asc';
     var ids = List<String>.of(_ids);
+    final eq = query[column];
+    if (eq != null && eq.startsWith('eq.')) {
+      ids = ids.where((id) => id == eq.substring(3)).toList();
+    }
     final gt = query[column];
     if (gt != null && gt.startsWith('gt.')) {
       final bound = gt.substring(3);

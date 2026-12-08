@@ -1,17 +1,11 @@
-import 'dart:math';
-
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
-import 'package:namma_project/features/tasks/application/task_commands.dart';
+import 'package:namma_project/features/tasks/application/task_command_support.dart';
 import 'package:namma_project/features/tasks/application/task_completion_unit_of_work.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
-
-typedef CompletionInstantProvider = DateTime Function();
-typedef CompletionLocalDateProvider = DateTime Function();
-typedef CompletionOperationIdProvider = String Function();
 
 /// Account-scoped explicit completion and reopening use cases.
 final class TaskCompletionService {
@@ -19,22 +13,22 @@ final class TaskCompletionService {
     required TaskRepository repository,
     required TaskCompletionUnitOfWork unitOfWork,
     required CloudSessionPort session,
-    CompletionInstantProvider? nowUtc,
-    CompletionLocalDateProvider? currentLocalDate,
-    CompletionOperationIdProvider? nextOperationId,
+    InstantProvider? nowUtc,
+    InstantProvider? currentLocalDate,
+    IdProvider? nextOperationId,
   }) : _repository = repository,
        _unitOfWork = unitOfWork,
        _session = session,
-       _nowUtc = nowUtc ?? _systemUtcNow,
+       _nowUtc = nowUtc ?? systemUtcNow,
        _currentLocalDate = currentLocalDate ?? _systemLocalDate,
-       _nextOperationId = nextOperationId ?? _newUuidV4;
+       _nextOperationId = nextOperationId ?? newUuidV4;
 
   final TaskRepository _repository;
   final TaskCompletionUnitOfWork _unitOfWork;
   final CloudSessionPort _session;
-  final CompletionInstantProvider _nowUtc;
-  final CompletionLocalDateProvider _currentLocalDate;
-  final CompletionOperationIdProvider _nextOperationId;
+  final InstantProvider _nowUtc;
+  final InstantProvider _currentLocalDate;
+  final IdProvider _nextOperationId;
 
   Future<AppResult<Task>> completeTask(
     String taskId, {
@@ -68,11 +62,11 @@ final class TaskCompletionService {
     final context = contextResult.valueOrNull;
     if (context == null) {
       return AppResult<Task>.failure(
-        contextResult.failureOrNull ?? _signInFailure(_nowUtc()),
+        contextResult.failureOrNull ?? taskSignInFailure(_nowUtc()),
       );
     }
     if (expectedAccountId != null && context.accountId != expectedAccountId) {
-      return AppResult<Task>.failure(_signInFailure(_nowUtc()));
+      return AppResult<Task>.failure(taskSignInFailure(_nowUtc()));
     }
     if (!_sameDay(expectedLocalDate, _currentLocalDate())) {
       return AppResult<Task>.failure(_staleDayFailure(_nowUtc()));
@@ -90,7 +84,7 @@ final class TaskCompletionService {
       if (task == null ||
           task.accountId != context.accountId ||
           task.isDeleted) {
-        return AppResult<Task>.failure(_notFoundFailure(_nowUtc()));
+        return AppResult<Task>.failure(taskNotFoundFailure(_nowUtc()));
       }
       if (!_sameDay(expectedLocalDate, _currentLocalDate()) ||
           !_sameDay(expectedLocalDate, task.scheduledDate)) {
@@ -99,7 +93,7 @@ final class TaskCompletionService {
 
       final currentSession = await _session.obtainSyncContext();
       if (currentSession.valueOrNull?.accountId != context.accountId) {
-        return AppResult<Task>.failure(_signInFailure(_nowUtc()));
+        return AppResult<Task>.failure(taskSignInFailure(_nowUtc()));
       }
       if (!_sameDay(expectedLocalDate, _currentLocalDate())) {
         return AppResult<Task>.failure(_staleDayFailure(_nowUtc()));
@@ -109,9 +103,7 @@ final class TaskCompletionService {
       }
 
       final requestedNow = _nowUtc();
-      final now = requestedNow.isAfter(task.updatedAt)
-          ? requestedNow
-          : task.updatedAt.add(const Duration(microseconds: 1));
+      final now = advancedVersionInstant(requestedNow, task.updatedAt);
       try {
         final changed = complete ? task.complete(now) : task.reopen(now);
         final result = await _unitOfWork.commit(
@@ -159,30 +151,5 @@ final class TaskCompletionService {
     occurredAt: now,
   );
 
-  static AppFailure _notFoundFailure(DateTime now) => taskCommandFailure(
-    category: AppFailureCategory.notFound,
-    messageKey: 'tasks.error.not_found',
-    occurredAt: now,
-  );
-
-  static AppFailure _signInFailure(DateTime now) => taskCommandFailure(
-    messageKey: 'tasks.auth.sign_in_required',
-    occurredAt: now,
-  );
-
-  static DateTime _systemUtcNow() => DateTime.now().toUtc();
   static DateTime _systemLocalDate() => DateTime.now();
-
-  static String _newUuidV4() {
-    final random = Random.secure();
-    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    String byte(int index) => bytes[index].toRadixString(16).padLeft(2, '0');
-    return '${byte(0)}${byte(1)}${byte(2)}${byte(3)}-'
-        '${byte(4)}${byte(5)}-'
-        '${byte(6)}${byte(7)}-'
-        '${byte(8)}${byte(9)}-'
-        '${byte(10)}${byte(11)}${byte(12)}${byte(13)}${byte(14)}${byte(15)}';
-  }
 }

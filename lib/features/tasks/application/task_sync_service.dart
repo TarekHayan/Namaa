@@ -112,7 +112,20 @@ final class TaskSyncService {
       late AppResult<TaskSyncSummary> result;
       do {
         _rerunRequested = false;
-        result = await _runSynchronization();
+        try {
+          result = await _runSynchronization();
+        } on Object catch (error) {
+          // Callers often fire-and-forget this future, so an unexpected
+          // throw must become a failure snapshot, never an unhandled error.
+          final failure = AppFailure.recoverable(
+            category: AppFailureCategory.cloud,
+            messageKey: 'tasks.sync.pending',
+            occurredAt: DateTime.now().toUtc(),
+            technicalCause: error.runtimeType.toString(),
+          );
+          _emitFailure(failure);
+          result = AppResult<TaskSyncSummary>.failure(failure);
+        }
       } while (_rerunRequested && !_disposed);
       return result;
     } finally {

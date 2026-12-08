@@ -11,7 +11,7 @@ import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
 
 const Key kTasksTodayFilterKey = Key('tasks_today_filter');
-const Key kTasksOverdueFilterKey = Key('tasks_overdue_filter');
+const Key kTasksUrgentFilterKey = Key('tasks_urgent_filter');
 const Key kTasksAllFilterKey = Key('tasks_all_filter');
 const Key kTasksCompletedFilterKey = Key('tasks_completed_filter');
 const Key kTasksCategoryFilterKey = Key('tasks_category_filter');
@@ -23,7 +23,7 @@ class TaskFilterBar extends StatelessWidget {
     super.key,
     required this.l10n,
     required this.filter,
-    required this.overdueCount,
+    required this.urgentCount,
     required this.category,
     required this.onFilter,
     required this.onCategory,
@@ -31,7 +31,7 @@ class TaskFilterBar extends StatelessWidget {
 
   final TasksStrings l10n;
   final TaskListFilter filter;
-  final int overdueCount;
+  final int urgentCount;
   final TaskCategory? category;
   final ValueChanged<TaskListFilter> onFilter;
   final ValueChanged<TaskCategory?> onCategory;
@@ -52,14 +52,14 @@ class TaskFilterBar extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.s2),
           AppChipButton(
-            key: kTasksOverdueFilterKey,
-            label: l10n.tasksFilterOverdue,
-            count: overdueCount > 0 ? '$overdueCount' : null,
-            semanticLabel: overdueCount > 0
-                ? '${l10n.tasksFilterOverdue} $overdueCount'
+            key: kTasksUrgentFilterKey,
+            label: l10n.tasksFilterUrgent,
+            count: urgentCount > 0 ? '$urgentCount' : null,
+            semanticLabel: urgentCount > 0
+                ? '${l10n.tasksFilterUrgent} $urgentCount'
                 : null,
-            selected: filter == TaskListFilter.overdue,
-            onTap: () => onFilter(TaskListFilter.overdue),
+            selected: filter == TaskListFilter.urgent,
+            onTap: () => onFilter(TaskListFilter.urgent),
           ),
           const SizedBox(width: AppSpacing.s2),
           AppChipButton(

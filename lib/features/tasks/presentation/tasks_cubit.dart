@@ -114,6 +114,30 @@ final class TasksCubit extends Cubit<TasksState> {
   Future<AppResult<Task>> editTask(EditTaskInput input) =>
       _saveAndSync(_commands.editTask(input, expectedAccountId: _accountId));
 
+  /// Saves a new task and its whole checklist as one write.
+  Future<AppResult<Task>> createTaskWithChecklist(
+    CreateTaskInput input,
+    List<ChecklistStepInput> steps,
+  ) => _saveAndSync(
+    _commands.createTaskWithChecklist(
+      input,
+      steps,
+      expectedAccountId: _accountId,
+    ),
+  );
+
+  /// Saves the field edits and the checklist diff of a task as one write.
+  Future<AppResult<Task>> editTaskWithChecklist(
+    EditTaskInput input,
+    List<ChecklistStepInput> steps,
+  ) => _saveAndSync(
+    _commands.editTaskWithChecklist(
+      input,
+      steps,
+      expectedAccountId: _accountId,
+    ),
+  );
+
   Future<AppResult<Task>> moveTask({
     required String taskId,
     required EisenhowerQuadrant quadrant,
@@ -225,6 +249,8 @@ final class TasksCubit extends Cubit<TasksState> {
     final nowUtc = _nowUtc();
     final current = state;
     if (current is TasksReady) {
+      // One pass for the nearest open deadline still ahead of now.
+      DateTime? nearest;
       for (final task in current.allTasks) {
         final deadline = task.targetDeadline?.toUtc();
         if (task.isCompleted ||
@@ -233,9 +259,12 @@ final class TasksCubit extends Cubit<TasksState> {
             !deadline.isAfter(nowUtc)) {
           continue;
         }
+        if (nearest == null || deadline.isBefore(nearest)) nearest = deadline;
+      }
+      if (nearest != null) {
         // The overdue query uses strict 'before', so reproject just after it.
         final untilOverdue =
-            deadline.difference(nowUtc) + const Duration(milliseconds: 1);
+            nearest.difference(nowUtc) + const Duration(milliseconds: 1);
         if (untilOverdue < delay) delay = untilOverdue;
       }
     }
@@ -313,16 +342,6 @@ final class TasksCubit extends Cubit<TasksState> {
     _emitProjection(current.copyWith(selectedCategory: category));
   }
 
-  void reportSynchronization({
-    required TasksSyncStatus status,
-    List<TaskConflictView> conflicts = const <TaskConflictView>[],
-  }) {
-    final current = state;
-    if (current is TasksReady) {
-      emit(current.copyWith(syncStatus: status, conflicts: conflicts));
-    }
-  }
-
   void _onTasks(List<Task> tasks) {
     final current = state;
     final ready = current is TasksReady
@@ -350,16 +369,12 @@ final class TasksCubit extends Cubit<TasksState> {
         ? base.allTasks
         : base.allTasks.where((task) => task.category == category);
     final scheduledToday = TaskRules.scheduledOn(scoped, today);
-    final overdue = TaskReviewQueries.overdue(
-      scoped,
-      localDate: today,
-      nowUtc: nowUtc,
-    );
+    final urgent = TaskRules.urgent(scoped);
     final visible = switch (base.filter) {
       TaskListFilter.today => scheduledToday,
       TaskListFilter.all => TaskRules.all(scoped),
       TaskListFilter.completed => TaskReviewQueries.completedHistory(scoped),
-      TaskListFilter.overdue => overdue,
+      TaskListFilter.urgent => urgent,
     };
     emit(
       base.copyWith(
@@ -367,7 +382,7 @@ final class TasksCubit extends Cubit<TasksState> {
         matrix: TaskRules.matrix(scoped),
         today: today,
         nowUtc: nowUtc,
-        overdueCount: overdue.length,
+        urgentCount: urgent.length,
         earlierCount: TaskRules.openBefore(scoped, today).length,
         scheduledTodayCount: scheduledToday.length,
         completedTodayCount: scheduledToday

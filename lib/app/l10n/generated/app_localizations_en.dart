@@ -111,7 +111,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get tasksFilterCompleted => 'Completed';
 
   @override
-  String get tasksFilterOverdue => 'Overdue';
+  String get tasksFilterUrgent => 'Urgent';
 
   @override
   String get tasksCategoryFilter => 'Category';
@@ -272,10 +272,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   }
 
   @override
-  String get tasksHeadingOverdue =>
-      'Overdue · open from earlier days or past their deadline';
-
-  @override
   String tasksProgress(int done, int total) {
     return '$done of $total done';
   }
@@ -330,10 +326,10 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
       'A tidy day. Take a break, or prepare something for tomorrow.';
 
   @override
-  String get tasksOverdueEmpty => 'No overdue tasks';
+  String get tasksUrgentEmpty => 'No urgent tasks';
 
   @override
-  String get tasksOverdueEmptyBody => 'All your open tasks are on time.';
+  String get tasksUrgentEmptyBody => 'Nothing urgent is open right now.';
 
   @override
   String get tasksCompletedEmpty => 'No completed tasks yet';

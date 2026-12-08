@@ -107,7 +107,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get tasksFilterCompleted => 'المكتملة';
 
   @override
-  String get tasksFilterOverdue => 'المتأخرة';
+  String get tasksFilterUrgent => 'عاجل';
 
   @override
   String get tasksCategoryFilter => 'التصنيف';
@@ -267,10 +267,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   }
 
   @override
-  String get tasksHeadingOverdue =>
-      'المتأخرة · مفتوحة من أيام سابقة أو انتهى موعدها';
-
-  @override
   String tasksProgress(int done, int total) {
     return '$done من $total مكتملة';
   }
@@ -327,10 +323,10 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get tasksAllDoneBody => 'يوم مرتب. خذ استراحة، أو جهّز شيئًا للغد.';
 
   @override
-  String get tasksOverdueEmpty => 'لا مهام متأخرة';
+  String get tasksUrgentEmpty => 'لا مهام عاجلة';
 
   @override
-  String get tasksOverdueEmptyBody => 'كل مهامك المفتوحة في موعدها.';
+  String get tasksUrgentEmptyBody => 'لا شيء عاجل مفتوح الآن.';
 
   @override
   String get tasksCompletedEmpty => 'لا مهام مكتملة بعد';

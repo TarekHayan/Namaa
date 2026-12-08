@@ -24,13 +24,12 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get tasksFilterCompleted => _l10n.tasksFilterCompleted;
   @override
-  String get tasksFilterOverdue => _l10n.tasksFilterOverdue;
+  String get tasksFilterUrgent => _l10n.tasksFilterUrgent;
   @override
   String get tasksCategoryFilter => _l10n.tasksCategoryFilter;
   @override
   String tasksTodayHeading(String date) => _l10n.tasksTodayHeading(date);
   @override
-  String get tasksHeadingOverdue => _l10n.tasksHeadingOverdue;
   @override
   String tasksProgress(int done, int total) => _l10n.tasksProgress(done, total);
   @override
@@ -126,9 +125,9 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get tasksAllDoneBody => _l10n.tasksAllDoneBody;
   @override
-  String get tasksOverdueEmpty => _l10n.tasksOverdueEmpty;
+  String get tasksUrgentEmpty => _l10n.tasksUrgentEmpty;
   @override
-  String get tasksOverdueEmptyBody => _l10n.tasksOverdueEmptyBody;
+  String get tasksUrgentEmptyBody => _l10n.tasksUrgentEmptyBody;
   @override
   String get tasksCompletedEmpty => _l10n.tasksCompletedEmpty;
   @override
