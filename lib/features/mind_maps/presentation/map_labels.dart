@@ -38,7 +38,8 @@ extension MapLabels on MindMapsStrings {
   };
 
   String shapeName(MapNodeShape shape) => switch (shape) {
-    MapNodeShape.rectangle => shapeRectangle,
+    // TODO(T124): square gets its own label.
+    MapNodeShape.rectangle || MapNodeShape.square => shapeRectangle,
     MapNodeShape.circle || MapNodeShape.ellipse => shapeCircle,
     MapNodeShape.pill => shapePill,
     MapNodeShape.glass => shapeGlass,

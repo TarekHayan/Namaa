@@ -198,4 +198,110 @@ void main() {
       expect(() => codec.decodeNode('{}'), throwsFormatException);
     },
   );
+
+  group('Phase 7d: line style and node shape mode', () {
+    MindMapNode nodeWith(MapNodeAppearance appearance) => MindMapNode(
+      ownerId: kMindMapsTestAccountA,
+      mapId: kMindMapsTestMapId,
+      id: kMindMapsTestNodeId,
+      kind: MindMapNodeKind.note,
+      title: 'Idea',
+      x: 0,
+      y: 0,
+      appearance: appearance,
+      revisionId: 'r',
+      createdAt: created,
+      updatedAt: updated,
+    );
+
+    Map<String, dynamic> nodeAppearanceJson(MindMapNode node) =>
+        (jsonDecode(codec.encodeNode(node))
+                as Map<String, dynamic>)['appearance']
+            as Map<String, dynamic>;
+
+    MindMap mapWith(MindMapSettings settings) => MindMap(
+      ownerId: kMindMapsTestAccountA,
+      id: kMindMapsTestMapId,
+      title: 'Map',
+      centralNodeId: kMindMapsTestNodeId,
+      settings: settings,
+      revisionId: 'r',
+      createdAt: created,
+      updatedAt: updated,
+    );
+
+    test('every line style round-trips and old maps default to curved', () {
+      for (final style in MapLineStyle.values) {
+        final restored = codec.decodeMap(
+          codec.encodeMap(mapWith(MindMapSettings(lineStyle: style))),
+        );
+        expect(restored.settings.lineStyle, style);
+      }
+      final payload =
+          jsonDecode(codec.encodeMap(mapWith(const MindMapSettings())))
+              as Map<String, dynamic>;
+      (payload['settings'] as Map<String, dynamic>).remove('lineStyle');
+      expect(
+        codec.decodeMap(jsonEncode(payload)).settings.lineStyle,
+        MapLineStyle.curved,
+      );
+      (payload['settings'] as Map<String, dynamic>)['lineStyle'] = 'zigzag';
+      expect(
+        codec.decodeMap(jsonEncode(payload)).settings.lineStyle,
+        MapLineStyle.curved,
+      );
+    });
+
+    test('a node following its level round-trips as null shape', () {
+      final node = nodeWith(const MapNodeAppearance());
+      expect(node.appearance.shape, isNull);
+      expect(codec.decodeNode(codec.encodeNode(node)).appearance.shape, isNull);
+      final json = nodeAppearanceJson(node);
+      expect(json['shapeFollowsLevel'], true);
+      expect(json['shape'], 'roundedRectangle');
+    });
+
+    test('a chosen shape, including rounded and square, round-trips', () {
+      for (final shape in MapNodeShape.values) {
+        final node = nodeWith(MapNodeAppearance(shape: shape));
+        expect(
+          codec.decodeNode(codec.encodeNode(node)).appearance.shape,
+          shape,
+        );
+        expect(nodeAppearanceJson(node)['shapeFollowsLevel'], false);
+      }
+      expect(MapNodeShape.values.last, MapNodeShape.square);
+    });
+
+    test('old node payloads without the new key map by saved shape', () {
+      Map<String, dynamic> old(String shape) {
+        final payload =
+            jsonDecode(codec.encodeNode(nodeWith(const MapNodeAppearance())))
+                as Map<String, dynamic>;
+        final appearance = payload['appearance'] as Map<String, dynamic>
+          ..remove('shapeFollowsLevel')
+          ..['shape'] = shape;
+        expect(appearance.containsKey('shapeFollowsLevel'), isFalse);
+        return payload;
+      }
+
+      MapNodeShape? decode(String shape) =>
+          codec.decodeNode(jsonEncode(old(shape))).appearance.shape;
+      expect(decode('roundedRectangle'), isNull);
+      expect(decode('pill'), MapNodeShape.pill);
+      expect(decode('glass'), MapNodeShape.glass);
+      expect(decode('hexagon'), MapNodeShape.hexagon);
+      expect(decode('rectangle'), MapNodeShape.rectangle);
+    });
+
+    test('an unknown shape name decodes to follows-level, not a throw', () {
+      final payload =
+          jsonDecode(codec.encodeNode(nodeWith(const MapNodeAppearance())))
+              as Map<String, dynamic>;
+      (payload['appearance'] as Map<String, dynamic>)
+        ..['shape'] = 'star'
+        ..['shapeFollowsLevel'] = false;
+      expect(codec.decodeNode(jsonEncode(payload)).appearance.shape, isNull);
+    });
+  });
 }

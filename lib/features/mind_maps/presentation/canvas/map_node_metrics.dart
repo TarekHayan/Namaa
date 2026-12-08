@@ -82,7 +82,7 @@ final class MapTextMetrics {
     final description = node.description?.trim() ?? '';
     final shape = central
         ? MapNodeShape.roundedRectangle
-        : node.appearance.shape;
+        : node.appearance.shape ?? MapNodeShape.roundedRectangle;
     final circle = !central && shape == MapNodeShape.circle;
     final hasIcon =
         !central && !circle && mapIconData(node.appearance.icon) != null;

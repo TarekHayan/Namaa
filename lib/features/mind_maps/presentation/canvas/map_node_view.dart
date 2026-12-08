@@ -113,7 +113,7 @@ class MapNodeView extends StatelessWidget {
     final spec = nodeSpec(node, central: central);
     final shape = central
         ? MapNodeShape.roundedRectangle
-        : node.appearance.shape;
+        : node.appearance.shape ?? MapNodeShape.roundedRectangle;
     final palette = MapNodePalette(colors, node.appearance.argb, shape);
     final circle = !central && shape == MapNodeShape.circle;
     final done = status == MindMapNodeStatus.completed;
@@ -123,7 +123,9 @@ class MapNodeView extends StatelessWidget {
     final radius = central
         ? AppMapSizes.centralRadius
         : switch (shape) {
-            MapNodeShape.rectangle => AppMapSizes.rectangleRadius,
+            // TODO(T124): square gets its own radius 6 and size growth.
+            MapNodeShape.rectangle ||
+            MapNodeShape.square => AppMapSizes.rectangleRadius,
             MapNodeShape.pill => size.height / 2,
             MapNodeShape.circle ||
             MapNodeShape.ellipse => size.shortestSide / 2,

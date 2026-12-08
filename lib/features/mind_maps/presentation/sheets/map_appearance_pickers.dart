@@ -116,7 +116,7 @@ class MapShapePicker extends StatelessWidget {
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(
                               switch (option) {
-                                MapNodeShape.rectangle =>
+                                MapNodeShape.rectangle || MapNodeShape.square =>
                                   AppMapSizes.sampleRectangleRadius,
                                 MapNodeShape.circle ||
                                 MapNodeShape.pill => AppRadii.full,

@@ -160,6 +160,7 @@ final class MapPayloadCodec {
     'defaultNode': _nodeAppearance(value.defaultNode),
     'defaultConnection': _connectionAppearance(value.defaultConnection),
     'spacing': value.spacing,
+    'lineStyle': value.lineStyle.name,
   };
 
   MindMapSettings _readSettings(Map<String, dynamic> value) => MindMapSettings(
@@ -175,12 +176,19 @@ final class MapPayloadCodec {
       value['defaultConnection'] as Map<String, dynamic>,
     ),
     spacing: (value['spacing'] as num).toDouble(),
+    lineStyle: _byNameOr(
+      MapLineStyle.values,
+      value['lineStyle'] as String?,
+      MapLineStyle.curved,
+    )!,
   );
 
   Map<String, dynamic> _nodeAppearance(MapNodeAppearance value) => {
     'argb': value.argb,
     'icon': value.icon,
-    'shape': value.shape.name,
+    // Followers keep the old default name so older readers stay valid.
+    'shape': (value.shape ?? MapNodeShape.roundedRectangle).name,
+    'shapeFollowsLevel': value.shape == null,
     'nodeSize': value.nodeSize.name,
     'textSize': value.textSize.name,
   };
@@ -189,10 +197,31 @@ final class MapPayloadCodec {
       MapNodeAppearance(
         argb: value['argb'] as int,
         icon: value['icon'] as String,
-        shape: MapNodeShape.values.byName(value['shape'] as String),
+        shape: _readShape(value),
         nodeSize: MapSize.values.byName(value['nodeSize'] as String),
         textSize: MapSize.values.byName(value['textSize'] as String),
       );
+
+  /// Old payloads (no `shapeFollowsLevel`): the old default means "follows
+  /// level"; any other saved shape was chosen by the user. Unknown names
+  /// fall back to following the level.
+  MapNodeShape? _readShape(Map<String, dynamic> value) {
+    final shape = _byNameOr<MapNodeShape>(
+      MapNodeShape.values,
+      value['shape'] as String?,
+      null,
+    );
+    final follows = value['shapeFollowsLevel'];
+    if (follows is bool) return follows ? null : shape;
+    return shape == MapNodeShape.roundedRectangle ? null : shape;
+  }
+
+  T? _byNameOr<T extends Enum>(List<T> values, String? name, T? fallback) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return fallback;
+  }
 
   Map<String, dynamic> _connectionAppearance(MapConnectionAppearance value) => {
     'argb': value.argb,

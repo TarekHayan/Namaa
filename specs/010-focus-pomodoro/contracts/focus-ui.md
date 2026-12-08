@@ -153,3 +153,48 @@ The exact wording is confirmed with the canvas; plurals use ICU `plural` in both
 - **Keyboard:** every control is reachable in reading order; Space and Enter activate the focused control; the task picker closes with Escape.
 - **Digits:** Latin digits in both languages (owner decision 2026-11-18, `app_digits.dart`); the countdown stays left-to-right inside RTL text (`mm:ss` never mirrors). From 60 minutes the countdown shows `h:mm:ss` (`1:15:30`, `3:00:00`), not the canvas's `180:00` (owner decision 2026-12-02).
 - **Widths:** 320, 390, 768, 1024 and 1440 px; text scale 100–200%; nothing clipped (SC-005).
+
+## Mind Maps structure and look (Phase 7d, FR-026…FR-044)
+
+**Approved boards (2026-12-08).** The owner approved the Claude Design boards in conversation on 2026-12-08: `MapLevelLooks`, `MapShapePicker`, `MapLineStyle`, `MapArrangements` and `MapStructCopy` (local copies in `docs/explainers/claude-design/mindmaps-design/structure/`, not tracked). No widget is built from anything else (FR-044). Colors come from `AppColors`, never from the boards' literals.
+
+**Level looks** (size grows with the title, then the title ellipsizes at the line limit):
+
+| Level | Shape | Size (min → max width) | Title | Fill and border |
+|---|---|---|---|---|
+| 0, central idea | circle | diameter 148 → 214 px | 20 / 700, max 3 lines | full accent fill, on-accent text; no status, no link |
+| 1 | rectangle, radius 4 | min height 48, width 96 → 180 | 15 / 700, max 2 lines | 14% of the idea color, 2 px border in the idea color |
+| 2 and deeper | pill | min height 36, width 72 → 150 | 13 / 600, max 2 lines | 7% fill, 1.5 px border; touch target expanded transparently to 48 px |
+
+A circle or a square grows to keep text readable: 96 → 156 at level 1 and 76 → 128 at level 2 and deeper, then ellipsizes.
+
+**Shapes offered in the picker, in order:** «حسب المستوى» (level default, first, selected by default; stored as no shape), مستدير, مستطيل, مربع (new, radius 6), دائرة, كبسولة, زجاجي. Choosing a specific shape stops the size following the level; picking «حسب المستوى» again resets both.
+
+**Line shape (per map):** منحنية (curved, today's look and the default), مستقيمة (straight), زوايا (elbow). One choice restyles every parent line of the map at once.
+
+**Strings (ARB keys, line-by-line edits)**
+
+| Key | Arabic | English |
+|---|---|---|
+| mapShapeLevelDefault | حسب المستوى | Level default |
+| mapShapeLevelDefaultSub | يتبع شكل مستواه وحجمه | Follows the shape and size of its level |
+| mapShapeSquare | مربع | Square |
+| mapSizeFollowsLevel | الحجم يتبع المستوى حتى تختار شكلًا محددًا. | Size follows the level until you pick a specific shape. |
+| mapLineShape | شكل الخطوط | Line shape |
+| mapLineShapeCurved | منحنية | Curved |
+| mapLineShapeStraight | مستقيمة | Straight |
+| mapLineShapeElbow | زوايا | Elbow |
+| mapLineShapeHint | يتغير شكل كل خطوط الخريطة | Changes every line in this map |
+
+**Arrangement spacing rules (verbatim from `MapArrangements`).**
+- **Tree:** rows 56 edge-to-edge, siblings 14, between the central idea's branches 36; a parent is centered between the centers of its first and last child; children are ordered from the right in Arabic; the detached idea sits 90 below the tree at the last end.
+- **Horizontal:** the center in the middle; the first level 70 from its edge; columns 46 edge-to-edge; a column's width is its widest idea; main ideas split across two sides, balancing (1 + descendants) counts; the first group goes on the LEFT in Arabic and on the RIGHT in English; siblings 10 vertical; between main branches 22.
+- **Vertical:** an indented tree, parent above children; 44 px indent per level from the line start; rows 10; 18 above each main idea; 26 under the central idea; the line leaves from a column 22 inside the parent's edge (30 from the central idea's center) to the child's edge.
+- **Radial:** each main idea gets a sector proportional to its leaf count (minimum 1.5); its descendants stay inside the sector with a 4% margin on each side; radii 210 / 360 / 500 for levels 1 / 2 / 3, with the horizontal axis 1.5 times longer; the layout grows in 5% steps until nothing overlaps, with a margin of 8; the detached idea sits outside the circle, below the last end.
+- **Overlap check (all four):** no two ideas overlap, and no point of a parent line lies inside an idea that is not its endpoint.
+
+**Assumptions**
+1. The square shape is added by this design; it is stored as a new last value of the shape enum, so saved maps stay valid.
+2. «رأسي» (vertical) is an indented tree, not a column of centered rows.
+3. The line shape applies to parent lines only; side links keep their own look.
+4. Storage: the map's `lineStyle` and the node's `shapeFollowsLevel` are new JSON keys (no schema, migration or pgTAP change). A node saved without the new key whose shape is the old default (`roundedRectangle`) follows its level; any other saved shape counts as chosen.

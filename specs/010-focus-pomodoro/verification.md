@@ -1653,3 +1653,12 @@ The owner accepts that the Focus end notification can post about 44 s late on An
 ## Docs-head gate (2026-12-08)
 
 `Android integration (mind-maps)` failed on docs head `e4826e0`. In `integration_test/mind_maps_viewport_test.dart` line 264, the canvas was not found right after reopening the encrypted database. The same test passed at `268a915` with unchanged code. The test now polls up to 10 s for the canvas. The gate result on the new head will be recorded once observed.
+
+## T111: Mind Maps storage check (Phase 7d, 2026-12-08)
+
+- Read: `map_payload_codec.dart`, migrations 0010 and 0013. The server only requires `settings` and `appearance` to be JSON objects, so extra keys are accepted: no Drift schema bump (`kFoundationSchemaVersion` stays 12), no migration, no pgTAP.
+- Payloads before: `settings` has no `lineStyle`; node `appearance` has `shape` (name, never null) and no `shapeFollowsLevel`.
+- Payloads after: `settings.lineStyle` (`curved`, `straight` or `elbow`); node `appearance.shapeFollowsLevel` (bool) next to `shape`. A follower writes `shape: roundedRectangle` and `shapeFollowsLevel: true`, so older readers stay valid. `MapNodeShape.square` is appended last.
+- Decode: no `lineStyle` or an unknown value gives `curved` (today's look); no `shapeFollowsLevel` gives follows-level for `roundedRectangle` and the saved shape otherwise; an unknown shape name gives follows-level.
+- Domain pieces (nullable `MapNodeAppearance.shape`, `MapLineStyle`, `MindMapSettings.lineStyle`) were added with T111 so its tests compile; T115 and T117 still own the level look, graph command, settings command and repository work.
+- Command: `flutter test test/unit/features/mind_maps test/architecture` on Windows, 117 tests passed; `flutter analyze` no issues.

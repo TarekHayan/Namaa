@@ -745,7 +745,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
               _s.shapeLabel,
               MapShapePicker(
                 strings: _s,
-                shape: _appearance.shape,
+                shape: _appearance.shape ?? MapNodeShape.roundedRectangle,
                 onChanged: (shape) =>
                     setState(() => _appearance = _with(shape: shape)),
               ),

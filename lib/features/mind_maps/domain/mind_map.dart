@@ -17,7 +17,12 @@ enum MapNodeShape {
   ellipse,
   diamond,
   hexagon,
+  // Added in Phase 7d; appended so persisted names stay valid.
+  square,
 }
+
+/// How a map draws its parent lines (a map-wide choice).
+enum MapLineStyle { curved, straight, elbow }
 
 enum MapSize { small, medium, large }
 
@@ -40,14 +45,16 @@ final class MapNodeAppearance {
   const MapNodeAppearance({
     this.argb = 0xff10b981,
     this.icon = 'idea',
-    this.shape = MapNodeShape.roundedRectangle,
+    this.shape,
     this.nodeSize = MapSize.medium,
     this.textSize = MapSize.medium,
   });
 
   final int argb;
   final String icon;
-  final MapNodeShape shape;
+
+  /// Null means the node follows the shape and size of its level.
+  final MapNodeShape? shape;
   final MapSize nodeSize;
   final MapSize textSize;
 
@@ -88,6 +95,7 @@ final class MindMapSettings {
     this.defaultNode = const MapNodeAppearance(),
     this.defaultConnection = const MapConnectionAppearance(),
     this.spacing = 120,
+    this.lineStyle = MapLineStyle.curved,
   });
 
   final MapLayout layout;
@@ -96,6 +104,7 @@ final class MindMapSettings {
   final MapNodeAppearance defaultNode;
   final MapConnectionAppearance defaultConnection;
   final double spacing;
+  final MapLineStyle lineStyle;
 
   void validate() {
     if (backgroundArgb < 0 || backgroundArgb > 0xffffffff) {
