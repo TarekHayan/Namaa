@@ -11,7 +11,7 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 
 **Tests**: Included. The constitution (VIII) and the plan's verification mapping require unit, widget, migration, SQL (pgTAP), architecture and device evidence. Every test task is written first and must fail before its implementation task.
 
-**Organization**: 109 tasks in 8 phases plus Phase 7b (FR-024, custom lengths) and Phase 7c (FR-025, the full-screen timer), both added 2026-12-07. Each task names its exact paths, the tasks it depends on, and a completion condition you can check. Phase 7 extends User Story 1 with the parts of a running session that live outside the Focus page (FR-021 notification, FR-022 overview card, FR-023 floating timer); it is kept apart so the MVP stays small.
+**Organization**: 127 tasks in 8 phases plus Phase 7b (FR-024, custom lengths) and Phase 7c (FR-025, the full-screen timer), both added 2026-12-07, and Phase 7d (FR-026–FR-044, Mind Maps structure and look), added 2026-12-08. Each task names its exact paths, the tasks it depends on, and a completion condition you can check. Phase 7 extends User Story 1 with the parts of a running session that live outside the Focus page (FR-021 notification, FR-022 overview card, FR-023 floating timer); it is kept apart so the MVP stays small.
 
 ## Instructions for the implementing model
 
@@ -571,7 +571,73 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 
 ---
 
+## Phase 7d: Mind Maps structure and look (FR-026–FR-044, 2026-12-08)
+
+**Goal**: The automatic Mind Maps layouts branch by hierarchy, each level has its own size and shape (a node can override its shape or return to "level default"), and each map chooses curved, straight or elbow lines. Added to 010 by the owner on 2026-12-08, built in PR #13 after the owner approves the Claude Design boards. Code lives in `lib/features/mind_maps/`; this phase touches no Focus file.
+
+**Storage finding (read from the code, confirmed by T111)**: the map's settings are stored as `settingsJson` in `MindMapRecords` and each node's appearance inside the node's JSON payload (`map_payload_codec.dart`); the server keeps them as `jsonb` and its checks only require `settings` and `appearance` to be objects. So a line style and a nullable node shape are new JSON keys, not columns: no Drift schema change (`kFoundationSchemaVersion` stays 12), no Supabase migration (the latest stays 0018) and no pgTAP file are expected.
+
+- [ ] T110 Write the Claude Design prompt for the Mind Maps look (docs/explainers/, not tracked); the owner runs it and approves the boards for: the level looks for level 0, level 1 and level 2+ (shape and size); the node shape picker with its «حسب المستوى» (level default) option; the map settings' line-style choice with curved, straight and elbow; and a layouts reference (tree, horizontal, vertical, radial) with the detached-node placement. Record the board names, keys, strings and assumptions in contracts/focus-ui.md in a new "Mind Maps structure and look" section, as T093 and T100 did.
+  - **Depends**: nothing.
+  - **Owner**: the approval of the boards is the owner's; agents never mark it.
+  - **Done**: The approved boards are named in the contract with the new strings in its table. No widget is built before this (FR-044).
+- [ ] T111 [P] [US6] [US7] Storage check, with tests. Read `map_payload_codec.dart`, `drift_map_repository.dart`, `supabase_map_sync_adapter.dart` and the mind-maps validation in migrations 0010 and 0013, and extend test/unit/features/mind_maps/data/map_payload_codec_test.dart with the two new JSON keys (the map's line style, the node's nullable shape) and with old payloads without them.
+  - **Depends**: nothing.
+  - **Done**: Recorded in verification.md: payload shapes before and after, and that no schema bump, migration or pgTAP is needed (or, if the server rejects the new keys, the exact reason; then stop and ask the owner before adding migration 0019). The tests fail before T115 and T117 and cover: an old map payload decodes to the default line style; an old node payload decodes; an unknown line style or shape value decodes to the default instead of throwing; a new payload round-trips.
+- [ ] T112 [P] [US5] Extend test/unit/features/mind_maps/domain/map_layout_test.dart with the reference map (1 main idea, 6 first-level branches with 3–8 children each, one detached node) and the layout rules.
+  - **Depends**: nothing.
+  - **Done**: They fail before T113 and cover, for tree, horizontal, vertical and radial: zero overlaps by the real node sizes (SC-007); every child with its own parent's subtree; subtree-size spacing (a branch with many children gets more room); the detached node apart from the tree and not hidden; the tree's rows, with each parent centered over its children; the horizontal layout balanced to both sides; the radial sectors; a map with only the main idea; very wide levels; Arabic mirroring (`rtl: true`) of the horizontal and tree layouts; side links never affecting placement; freeform keeping the saved positions; deterministic sibling order.
+- [ ] T113 [US5] Fix `MapLayoutEngine.place` in lib/features/mind_maps/domain/map_layout.dart (FR-026–FR-033).
+  - **Depends**: T112.
+  - **Done**: T112 passes and the existing layout, placement and drop tests pass; the domain has no new import; node sizes the engine uses come from a pure domain function that T115 shares with the painter.
+- [ ] T114 [P] [US6] Write test/unit/features/mind_maps/domain/map_level_look_test.dart and extend mind_map_model_test.dart and map_graph_commands_test.dart.
+  - **Depends**: nothing.
+  - **Done**: They fail before T115 and cover: the level derived from the hierarchy (main idea 0, its children 1, deeper 2+); the three level looks distinct, decreasing in size, with levels below the third using the third's look and a readable minimum; a node following its level takes the new look after it is moved under another parent; a chosen shape is kept after the move; the other nodes of the level are unaffected; reset to level default; existing-node mapping (a node at the old default `roundedRectangle` follows its level, any other saved shape counts as chosen); Task-linked nodes keep their link in every shape.
+- [ ] T115 [US6] Implement the Level Look and the shape mode: a pure `MapLevelLook` in the domain, a nullable shape in `MapNodeAppearance` (null means "follows level"), the codec read and write (old default shape read as null; no payload rewrite), and the graph command to choose or reset a shape (FR-034–FR-037, FR-041).
+  - **Depends**: T111, T113, T114.
+  - **Done**: T114 and T111's tests pass; existing maps open unchanged; the domain and application have no new import; a shape change is one atomic local batch queued through the existing Mind Maps outbox (FR-040).
+- [ ] T116 [P] [US7] Extend test/unit/features/mind_maps/application/map_settings_test.dart and drift_map_repository_test.dart with the line style.
+  - **Depends**: nothing.
+  - **Done**: They fail before T117 and cover: saving each of curved, straight and elbow through `MapSettingsCommands.saveSettings`; the setting stored with the map and not with other maps; the default for an existing map; survival after a repository reload (offline restart); a queued sync operation per change; a newer remote version winning a conflict while the losing one stays visible (existing reconciliation).
+- [ ] T117 [US7] Implement the map line style (`MapLineStyle`: curved, straight, elbow) in `MindMapSettings`, the codec, `MapSettingsCommands` and the repository (FR-038, FR-040).
+  - **Depends**: T111, T116.
+  - **Done**: T116 and T111's tests pass; no change to `foundation_database.dart`, the generated files or `supabase/` (otherwise T111's decision is revisited first).
+- [ ] T118 [P] [US6] [US7] Extend test/unit/features/mind_maps/application/map_editor_history_test.dart and the editor Cubit tests with shape change, reset to level default and line-style change.
+  - **Depends**: T115, T117.
+  - **Done**: They fail before T119 and cover undo and redo of each, in one editing session and after an offline restart (SC-011).
+- [ ] T119 [US6] [US7] Wire the shape, reset and line-style edits into `MapEditorCubit` and the editor history (FR-042).
+  - **Depends**: T118.
+  - **Done**: T118 passes and the existing editor history tests pass.
+- [ ] T120 Add the new strings (shape names, «حسب المستوى», the line-style choice and its three options, their screen-reader names) to `mind_maps_strings.dart` and both ARB files, line by line (FR-043).
+  - **Depends**: T110.
+  - **Done**: Both files have every key; no JSON tool rewrote them; `flutter gen-l10n` succeeds.
+- [ ] T121 [P] [US7] Write test/widget/features/mind_maps/map_edge_painter_test.dart (or extend the existing painter tests).
+  - **Depends**: T117.
+  - **Done**: They fail before T122 and cover: curved, straight and elbow paths for a parent-child pair in LTR and RTL; the elbow's horizontal and vertical segments with a right-angle turn; side links still drawn and distinguishable under each style; line color, width and pattern unchanged by the style; no line crossing its own parent or child node.
+- [ ] T122 [US7] Implement the painter for curved, straight and elbow lines in lib/features/mind_maps/presentation/canvas/map_edge_painter.dart.
+  - **Depends**: T121.
+  - **Done**: T121 passes and the existing canvas tests pass.
+- [ ] T123 [P] [US5] [US6] [US7] Write or extend the Mind Maps widget tests (test/widget/features/mind_maps/map_editor_screen_test.dart, map_idea_sheet_test.dart and a new map_level_look_test.dart).
+  - **Depends**: T110, T115, T117, T120.
+  - **Done**: They fail before T124 and cover: the three level looks distinct on the canvas; the shape picker with «حسب المستوى» selected by default, choosing a shape and resetting; the line-style choice in the map settings with its three options; titles fitting inside every shape, long titles wrapping or growing; Task-linked nodes in every shape; Arabic and English at 390 and 1440 px and at 320 px with 200% text, nothing clipped, RTL and LTR; keyboard and screen-reader labels.
+- [ ] T124 [US5] [US6] [US7] Implement the node looks, the shape picker and the line-style setting from the approved boards: `map_node_view.dart`, `map_node_metrics.dart`, `map_scene.dart`, `map_appearance_sheet.dart`, `map_appearance_pickers.dart` and `map_idea_sheet.dart`, with the shared `App*` widgets and `AppColors` tokens (FR-034–FR-036, FR-038, FR-044).
+  - **Depends**: T113, T115, T119, T120, T122, T123.
+  - **Done**: T123 passes and the existing Mind Maps widget tests pass; renders match the approved boards (owner rule), with any difference recorded in verification.md; no new generic widget outside lib/app/widgets/; the old shape strings and widgets this replaces are removed.
+- [ ] T125 [US5] [US6] [US7] Extend the existing Mind Maps integration files (integration_test/mind_maps_editor_test.dart for the layouts, the level looks and the line style; mind_maps_offline_sync_test.dart for the line style and a shape choice made offline and synced to a second state; mind_maps_localized_route_test.dart for Arabic and English), with no new CI registration needed.
+  - **Depends**: T124.
+  - **Done**: They pass on Windows locally and the local-Supabase offline sync case passes; the three files are already in the CI lists.
+- [ ] T126 Rerun the parts of the local gate the change touches (format, analyze, the Mind Maps unit and widget folders, the architecture folder, and the Mind Maps integration files on Windows) and record them in verification.md.
+  - **Depends**: T125.
+  - **Done**: All green; the full `flutter test` and the PR gate (T091) cover the rest.
+- [ ] T127 The product owner checks the Mind Maps rework on Windows and on the iPhone: the four layouts on a real map (SC-007), the level looks identified at a glance (SC-008), the shape picker and reset, the three line styles and their sync to a second device (SC-009), an existing map opening unchanged (SC-010), and the look against the approved boards.
+  - **Depends**: T126.
+  - **Done**: The owner's reported results are recorded in verification.md. Nothing is claimed without them; agents never mark this task.
+
+---
+
 ## Phase 8: Polish, verification and handoff
+
+**Note (2026-12-08)**: Phase 7d was added after T091 and T092 were first done, so both are reopened. Run them again on the final head after Phase 7d; their earlier evidence stays in verification.md.
 
 - [x] T078 [P] Remove the «قريبًا» Focus entries outside «إنجاز» (D5): the Focus hub in lib/features/today/presentation/widgets/today_quick_hubs.dart and the Focus entry in lib/features/today/presentation/widgets/prayer_track_hub.dart (re-index `_open` and `_subtitle`, so Adhkar and Qiyam keep their actions and live subtitles); also remove Home's sample Focus surfaces (owner decision 2026-11-24): the timeline's sample Focus block (lib/features/today/presentation/widgets/today_timeline_section.dart), the Pomodoro sample in `TodayFocusReflectionCard`, the Focus preview metric in dashboard_preview_data.dart, and `DashboardPreviewFeature.focus` with its route mapping in lib/app/app.dart; remove `dashboardComingSoonFocusTitle` and every other string these used from both ARB files once nothing uses them; update test/widget/features/today/dashboard_navigation_test.dart, adhkar_entry_points_test.dart, qiyam_entry_points_test.dart, adhkar_qiyam_live_values_test.dart and test/widget/features/prayer/prayer_track_hub_test.dart.
   - **Depends**: T039.
@@ -616,12 +682,12 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
   - **Depends**: T081, T082.
   - **Done**: The staging migration (command, date) and the hosted result with its run URL are recorded in verification.md.
 - [x] T090 Update AGENTS.md: a row for 010 Focus (Pomodoro) in the feature table, `kFoundationSchemaVersion = 12`, the latest migration `0018_focus_sessions.sql`, Pomodoro removed from "Not built yet", the Focus tab no longer "coming soon", the Focus integration files in the CI notes, and §4's owner test devices (iPhone and Windows, plus the Android phone CPH2481 when it is available; owner, 2026-11-24); finalize verification.md and the task states.
-  - **Depends**: T084, T085, T086, T087, T089, T099, T108.
+  - **Depends**: T084, T085, T086, T087, T089, T099, T108, T126.
   - **Done**: Every SC-001…SC-006 links to its evidence; any unrun item (including T088 if the owner has not reported) stays unchecked. This is done before the final gate run, so the closing docs do not restart CI.
-- [x] T091 Run the full PR-to-develop gate ("Foundation and feature five-target gate") on the final head, and record the run URL and SHA in verification.md.
-  - **Depends**: T090.
+- [ ] T091 (reopened 2026-12-08: Phase 7d added 2026-12-08, rerun on the final head) Run the full PR-to-develop gate ("Foundation and feature five-target gate") on the final head, and record the run URL and SHA in verification.md.
+  - **Depends**: T090, T126.
   - **Done**: Every job is green, including the iOS and macOS builds that prove T005. Same-head reruns are made only for infrastructure failures, after reading the logs.
-- [x] T092 Audit tasks.md against FR-001…FR-025 and SC-001…SC-006, and report the closure recommendation to the owner.
+- [ ] T092 (reopened 2026-12-08: Phase 7d added 2026-12-08, rerun on the final head) Audit tasks.md against FR-001…FR-044 and SC-001…SC-011, and report the closure recommendation to the owner.
   - **Depends**: T091.
   - **Done**: The report names any remaining blocker. Merging into `develop` (merge commit) happens only on the owner's go.
 
@@ -637,13 +703,16 @@ Phase 1 Setup (T001–T006)
               │     └─> US3 (T052–T058)  task link; needs the US2 service methods (T046)
               ├─> US4 (T059–T069)  history, totals and sync; needs T026, T047 and T017
               └─> Phase 7 (T070–T077)  notification, floating timer, overview card; needs T046 and T060
-                    └─> Phase 8 (T078–T092)  D5 removals, architecture, CI, evidence, staging, gate
+                    └─> Phase 7d (T110–T127)  Mind Maps structure and look; independent of Focus code
+                          └─> Phase 8 (T078–T092)  D5 removals, architecture, CI, evidence, staging, gate
 ```
 
 - US1 needs only Phases 1–2. US2 extends US1's timer, service and page, so it follows US1.
 - US3 needs the service from US2 (T046) and Tasks; its history row is shown by US4 (T063).
 - US4's history and statistics need US1's repository (T026) and the Cubit (T047); its sync needs 0018 (T017).
 - Phase 7 needs the service with all transitions (T046), the countdown (T033) and, for the overview card, the repository (T060).
+- Phase 7d touches only `lib/features/mind_maps/`, its tests and the ARB files, so it needs none of the Focus tasks. Inside it: the design (T110) comes first and the owner approves it before any widget (T123–T124); T111 decides storage before T115 and T117; the layout (T112–T113) and the level look (T114–T115) share the node-size function, so T115 follows T113; the editor wiring (T119) follows both T115 and T117; the strings (T120) and the painter (T121–T122) come before the screens (T124).
+- T091 and T092 were reopened on 2026-12-08: the final gate and the audit run once, on the final head after T126, and the owner's check T127 may run in parallel with them.
 - T089 (staging push) needs the owner's approval; the hosted Focus sync and therefore the final gate (T091) cannot pass before it.
 
 ## Parallel opportunities
@@ -656,6 +725,7 @@ Phase 1 Setup (T001–T006)
 - **US4:** T059 and T065 run in parallel; then T067 after T066; T063 after T062.
 - **Phase 7:** T070, T073 and T075 run in parallel (separate test files); their implementations T071/T072, T074 and T076 are sequential because they share the ARB files, `app.dart` and `configure_dependencies.dart`.
 - **Phase 8:** T078, T079 and T080 run in parallel; T083–T087 after T082.
+- **Phase 7d:** T110, T111, T112, T114 and T116 start together (separate test files); T118, T121 and T123 are written in parallel once their implementations exist; T113, T115, T117, T119 and T122 are sequential where they share `map_layout.dart`, `mind_map.dart`, the codec and the Cubit; T120 (ARB files) and T124 (screens) never run alongside other ARB or `foundation_database.dart` work.
 
 ### Parallel example: User Story 1
 
@@ -689,5 +759,6 @@ After T030:
 - **Polish, verification and handoff:** 15 (T078–T092), of which T088 is the owner's and T089 needs the owner's approval.
 - **Custom lengths (Phase 7b):** 7 (T093–T099).
 - **Full-screen timer (Phase 7c):** 10 (T100–T109), of which T109 is the owner's.
+- **Mind Maps structure and look (Phase 7d):** 18 (T110–T127), of which the board approval in T110 and the check T127 are the owner's. T091 and T092 are reopened (2026-12-08) and rerun after T126.
 
-The total is 109 tasks.
+The total is 127 tasks.

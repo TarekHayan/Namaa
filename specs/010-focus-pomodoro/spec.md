@@ -10,7 +10,15 @@
 
 **Behavioral reference**: the local prototype's Focus page (`prototype/src/views/PomodoroView.tsx`), which the constitution names as the behavioral source of truth, read together with `namaa_plan.md` section 12.
 
+**Phase 7d also reworks Mind Maps (owner, 2026-12-08)**: the automatic layouts branch correctly, each level has its own size and shape, and each map chooses its connector line style (FR-026–FR-044, User Stories 5–7). It is built in this feature's PR #13, after the owner approves its Claude Design boards.
+
 ## Clarifications
+
+### Session 2026-12-08
+
+- Q: How is a node's shape decided? → A: Both. Every level gets its own shape automatically, and the user can override the shape of any single node (FR-035, FR-036).
+- Q: Which connector line styles are offered? → A: Curved, straight, and elbow (right-angle, org-chart style), chosen per map in the map's settings (FR-038).
+- Q: When is it built? → A: In 010 as Phase 7d, in PR #13, after the owner approves the Claude Design boards. It is not a separate feature 011.
 
 ### Session 2026-12-07
 
@@ -96,6 +104,90 @@ Below the timer, the user sees their completed focus sessions, newest first, eac
 
 ---
 
+### User Story 5 - Layouts that branch like a real mind map (Priority: P1) (Mind Maps, owner 2026-12-08)
+
+As a user, I apply a layout to my map and see a clear hierarchy:
+- the main idea;
+- its first-level branches spreading out from it;
+- each branch's children grouped under or beside that branch.
+
+Nothing overlaps, and no line crosses a node.
+
+**Why this priority**: The owner reports that the tree and the other layouts do not branch correctly today. A mind map that doesn't show its hierarchy fails its main purpose.
+
+**Independent Test**:
+1. Build a map with one main idea, four first-level branches and two or three children under each.
+2. Apply each automatic layout: radial, tree, horizontal and vertical.
+3. Check that each one shows the hierarchy, with no overlap and every child placed with its own parent. Check this in Arabic and English, at phone and desktop widths.
+
+**Acceptance Scenarios**:
+
+1. **Given** a map with a main idea and several levels of branches, **When** the user applies the tree layout, **Then**:
+   - the main idea is at the top;
+   - each level sits on its own row below the level above it;
+   - each parent is centered over its own children;
+   - no two nodes overlap.
+2. **Given** the same map, **When** the user applies the horizontal layout, **Then** the main idea is in the middle and the first-level branches spread out to both sides. Each branch's children continue outward on that branch's side, grouped together and not overlapping other branches.
+3. **Given** the same map, **When** the user applies the vertical layout, **Then** the main idea is at one end and levels follow one another along the vertical axis, with each subtree kept together.
+4. **Given** the same map, **When** the user applies the radial layout, **Then** the first-level branches are spread around the main idea. Each branch's descendants stay within that branch's sector, further out with each level.
+5. **Given** branches with very different numbers of children, **When** any automatic layout is applied, **Then** space is shared by subtree size: a branch with many children gets more room, and siblings never overlap.
+6. **Given** nodes that have no parent (detached or independent nodes), **When** an automatic layout is applied, **Then**:
+   - those nodes are placed apart from the main tree;
+   - they don't overlap it;
+   - they are not hidden.
+7. **Given** a map in freeform layout, **When** the user moves nodes by hand, **Then** their positions are kept as today. Only the automatic layouts change.
+
+---
+
+### User Story 6 - Size and shape show what is big and what is small (Priority: P1) (Mind Maps, owner 2026-12-08)
+
+As a user, I look at a map and see at a glance which node is the main idea, which nodes are main branches, and which are smaller points under them:
+- the main idea is the biggest and most prominent;
+- each lower level is smaller;
+- each level has its own shape.
+
+**Why this priority**: Today, nodes added at any level look the same. The owner wants to feel the difference between a big goal, a task and a sub-branch.
+
+**Independent Test**:
+1. Create a new map.
+2. Add first-level branches and children under them, without choosing any shape or size.
+3. Check that each of the first three levels has a visibly different shape and size, and that the main idea is the largest.
+
+**Acceptance Scenarios**:
+
+1. **Given** a new map, **When** the user adds nodes at different levels without choosing a shape or size, **Then**:
+   - the main idea, the first-level branches and deeper nodes each get their level's shape;
+   - each level has a distinct size, decreasing from the main idea downward.
+2. **Given** a node that follows its level's look, **When** the user moves it under a different parent so that its level changes, **Then** it takes the shape and size of its new level.
+3. **Given** a node, **When** the user picks a specific shape for it, **Then**:
+   - that node keeps the chosen shape whatever its level;
+   - other nodes on the same level keep their level's shape.
+4. **Given** a node with a chosen shape, **When** the user resets it to "level default", **Then** it follows its level's shape again.
+5. **Given** any level, **When** the user compares its nodes with another level's nodes in Arabic and English at phone and desktop widths, **Then** the shapes can be told apart and the titles still fit inside them.
+
+---
+
+### User Story 7 - Choose how the lines look (Priority: P2) (Mind Maps, owner 2026-12-08)
+
+As a user, I open my map's settings and choose whether the lines between nodes are curved, straight or elbow (right-angle). The whole map redraws in that style, and my choice is remembered for this map on all my devices.
+
+**Why this priority**: It changes the look of the whole map and is asked for directly, but the map is usable without it.
+
+**Independent Test**:
+1. Open a map with several levels.
+2. Switch the line style to each of the three options.
+3. Check that every parent-child line redraws in that style.
+4. Reopen the map, and open it on a second device after sync, and check that the choice is kept.
+
+**Acceptance Scenarios**:
+
+1. **Given** a map, **When** the user selects curved, straight or elbow in the map's settings, **Then** every parent-child line in that map redraws in that style, and lines in other maps don't change.
+2. **Given** the elbow style, **When** any automatic layout is shown, **Then** lines run in horizontal and vertical segments with a right-angle turn, from parent to child.
+3. **Given** a manually added side link between unrelated nodes, **When** the line style changes, **Then** the side link is still drawn and still looks different from a parent-child line.
+4. **Given** a line style chosen offline, **When** the device reconnects, **Then** the user's other devices show the same style after one sync.
+
+---
+
 ### Edge Cases
 
 - **The app is backgrounded, closed or the device sleeps during a running session.** Time keeps counting by the clock, not by the app's frames. When the user returns, the remaining time is correct. A session whose end passed while away is recorded as completed at its end time, once. The user gets a device notification when it ends (FR-021).
@@ -108,6 +200,18 @@ Below the timer, the user sees their completed focus sessions, newest first, eac
 - **The daily XP cap is reached.** Further sessions that day are still recorded, with 0 XP. The cap resets on the next local day.
 - **Notification permission refused or not supported.** The timer and recording work the same; there is just no alert while the app is away.
 - **Arabic and English, phone and desktop.** Digits and the countdown read correctly in RTL and LTR at every width.
+- **Mind Maps (Phase 7d):**
+  - **A map with only the main idea:** every layout shows it centered, at the root size and shape.
+  - **Deep levels:** levels deeper than the ones with their own shape use the deepest level's shape and size. They never get smaller than a readable minimum size.
+  - **Long titles:** they wrap or shrink within each shape's limits and are never cut mid-word without an ellipsis. A circle with a long title grows to keep the text readable.
+  - **Very wide trees:** many siblings on one level stay readable, and fit-to-content still shows the whole map.
+  - **Arabic RTL:**
+    - the horizontal and tree layouts mirror correctly;
+    - the main idea's position follows the reading direction where the layout has a direction;
+    - elbow lines turn in the right direction.
+  - **Existing maps made before Phase 7d:** they open without losing any node, link, color, icon, status or Task link. A node whose shape the user explicitly chose keeps it.
+  - **Undo and redo:** they cover a shape change, a reset to level default and a line-style change, like other map edits.
+  - **Linked Tasks:** nodes linked to a Task keep their link and completion display in every shape.
 
 ## Requirements *(mandatory)*
 
@@ -180,6 +284,37 @@ Below the timer, the user sees their completed focus sessions, newest first, eac
   - **Accessibility.** The countdown is one status node named «{mode}، {time} متبقية», updated each minute like the page's. Focus lands on the primary control on entry and returns to the entry button on exit.
   - **Exit.** Every way out (the button, Esc, device back, leaving the page) restores the window, the wake lock and the system bars.
 
+**Mind Maps (Phase 7d, owner 2026-12-08)**
+- **FR-026**: Each automatic layout (radial, tree, horizontal, vertical) MUST place nodes by their parent-child hierarchy (owner, 2026-12-08):
+  - every child is grouped with its own parent;
+  - every subtree is kept together;
+  - siblings are ordered consistently;
+  - no two nodes overlap.
+- **FR-027**: Automatic layouts MUST share space by subtree size, so a branch with more descendants gets more room than a branch with fewer.
+- **FR-028**: Nodes with no parent MUST be placed apart from the main hierarchy, without overlapping it, in every automatic layout.
+- **FR-029**: The tree layout MUST:
+  - place the main idea at the top;
+  - put each level on its own row;
+  - center each parent over its children.
+- **FR-030**: The horizontal layout MUST place the main idea in the middle and spread first-level branches to both sides, balanced by size, with descendants continuing outward on their branch's side.
+- **FR-031**: The vertical layout MUST lay levels out along the vertical axis from the main idea, with each subtree kept together.
+- **FR-032**: The radial layout MUST give each first-level branch its own angular sector around the main idea, sized by subtree, with its descendants staying inside that sector.
+- **FR-033**: Visual side links and freeform positions MUST keep their current behavior: side links never affect automatic placement, and freeform keeps the user's own positions.
+- **FR-034**: Each node's displayed size MUST follow its level:
+  - the main idea is the largest;
+  - first-level branches are smaller;
+  - deeper nodes are smaller still, down to a readable minimum.
+- **FR-035**: Each of at least the first three levels (main idea, first-level branch, deeper node) MUST have its own default shape, distinguishable at a glance. Levels below the third MUST use the third level's look.
+- **FR-036**: Users MUST be able to choose a shape for any individual node from the available shapes, overriding its level's shape, and MUST be able to reset it to follow its level again.
+- **FR-037**: A node that follows its level's look MUST update its shape and size when it moves to a different level. A node with a user-chosen shape MUST keep that shape.
+- **FR-038**: Each map MUST have a connector line style setting with three options: curved, straight and elbow. It MUST apply to all of that map's parent-child lines, and it MUST NOT affect other maps.
+- **FR-039**: Visual side links MUST remain visible and distinguishable from parent-child lines under every line style.
+- **FR-040**: The line style, per-node shape choices and resets MUST be saved locally first, work offline, sync to the user's other devices, and keep only the account owner's data. This follows the existing Mind Maps sync rules: a conflict keeps the newest version, the losing one stays visible, and a repeated operation applies once.
+- **FR-041**: Existing maps MUST open and sync without losing nodes, connections, statuses, Task links, colors or icons. Node shapes the user explicitly chose MUST be kept.
+- **FR-042**: Shape changes, resets and line-style changes MUST be included in the editor's undo and redo.
+- **FR-043**: All new labels (shape names, "level default", the line style options) MUST be available in Arabic and English. Layouts and elbow lines MUST render correctly in RTL and LTR.
+- **FR-044**: The new node looks, shape picker and line-style setting MUST follow the approved Claude Design boards, use the app's shared design tokens and components, and be approved by the owner before they are built.
+
 ### Key Entities
 
 - **Focus session (completed)**: one finished focus period of one account. It has:
@@ -191,6 +326,11 @@ Below the timer, the user sees their completed focus sessions, newest first, eac
   It is owned by the Focus domain, synced per account, and read-only once recorded.
 - **Focus timer state (device)**: the current mode, the lengths, the selected preset, the planned end time or the remaining time while paused, the selected task, the mute choice and the floating-timer choice. It stays on the device only, and is not account data.
 - **XP award (Focus)**: the shared XP authority's one-time award for one completed session.
+- **Mind Map Node (Phase 7d)**: as in 005. It adds:
+  - its level, derived from its position in the hierarchy (the main idea is level 0);
+  - a shape mode: either "follows level" or one user-chosen shape.
+- **Level Look (Phase 7d)**: the default shape and relative size for each level (main idea, first-level branch, deeper node). It is fixed by the approved design and not edited by the user.
+- **Map Settings (Phase 7d)**: as in 005. It adds the connector line style: curved, straight or elbow.
 
 ## Success Criteria *(mandatory)*
 
@@ -202,6 +342,11 @@ Below the timer, the user sees their completed focus sessions, newest first, eac
 - **SC-004**: Sessions completed offline appear on the user's other device within one sync after reconnecting, with no duplicates.
 - **SC-005**: Every Focus screen passes the RTL and LTR checks at phone (390 px) and desktop (1440 px) widths, and at 320 px with 200% text, with nothing clipped.
 - **SC-006**: With notification permission granted, a session that ends while the app is in the background shows its notification within 5 seconds of the end time on Android, iOS and Windows.
+- **SC-007**: For a reference map (1 main idea, 6 first-level branches, 3–8 children each, one detached node), every automatic layout places all nodes with zero overlaps and every child adjacent to its own parent's subtree. This holds in Arabic and English at 390 px and 1440 px (Phase 7d, owner 2026-12-08).
+- **SC-008**: In a first-use check, the owner identifies the main idea, the first-level branches and the deeper nodes of a new map from their look alone, with no labels, in under 5 seconds.
+- **SC-009**: Switching the line style redraws every parent-child line of a 50-node map in the chosen style within 1 second, and the choice appears on a second device after one sync.
+- **SC-010**: Every existing map opened after the update keeps 100% of its nodes, connections, statuses, Task links and explicitly chosen shapes.
+- **SC-011**: Shape changes, resets and line-style changes each undo and redo correctly in the same editing session, and survive an offline restart.
 
 ## Assumptions
 
@@ -216,3 +361,13 @@ Below the timer, the user sees their completed focus sessions, newest first, eac
 - **Out of scope (owner decision 2026-11-24):** the prototype's session type (work / study / personal).
 - **Out of scope (owner decision 2026-11-24):** the prototype's prayer awareness (the current prayer window label, «fit to the next prayer», and recording the prayer window). Focus has no dependency on Prayer.
 - The completion notification uses the local-notification capability the constitution already lists. It is the first use of it in the app, so it must be verified on the affected targets.
+
+**Mind Maps (Phase 7d, owner 2026-12-08)**
+- The five layouts stay the same: radial, tree, horizontal, vertical and freeform. Phase 7d fixes how the automatic ones branch and adds no new layout.
+- The exact shape and relative size of each level are decided in the Claude Design board. The owner's examples (circle, rectangle, a third distinct shape) are guidance, not final.
+- The available per-node shapes are the ones the map already offers, plus any the approved design adds.
+- **Existing nodes:** nodes still at the old default shape are treated as "follows level" and take their level's look. Nodes with any other saved shape count as user-chosen. The owner can confirm this at the design review.
+- **Existing maps' line style:** maps made before Phase 7d get the style that matches today's look as their default. The style for new maps is decided in the design.
+- Node color, icon, line color, width and pattern (solid, dashed, dotted) stay as they are and remain independent of shape and line style.
+- Sync, account isolation and conflict behavior follow the existing Mind Maps (005) rules. The new fields live inside the existing JSON payloads (the map's settings and the node's appearance), so no local schema change and no server migration are expected; tasks.md T111 confirms this before anything is built.
+- Phase 7d is built in this feature's branch and PR #13 (owner decision, 2026-12-08), after the owner approves the design boards.
