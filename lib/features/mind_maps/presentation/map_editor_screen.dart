@@ -19,6 +19,7 @@ import '../application/map_placement.dart';
 import '../application/map_sync_service.dart';
 import '../domain/map_graph_rules.dart';
 import '../domain/map_layout.dart';
+import '../domain/map_node_sizing.dart';
 import '../domain/mind_map_node.dart';
 import 'canvas/map_canvas.dart';
 import 'canvas/map_node_metrics.dart';
@@ -278,6 +279,15 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
 
   bool _adding = false;
 
+  /// The size each idea is drawn at, so an arrangement is computed with the
+  /// sizes the canvas shows (the pure estimate when the canvas has none yet).
+  MapNodeBox _sizeOf(MindMapNode node, int level) {
+    final size = _canvas.sizes[node.id];
+    return size == null
+        ? MapNodeSizing.estimate(node, level)
+        : MapNodeBox(size.width, size.height);
+  }
+
   Future<void> _submitQuick() async {
     final quick = _quick;
     // Enter can arrive twice (the key and the keyboard's «done»).
@@ -529,7 +539,9 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
         settings: ready.graph.map.settings,
         placement: placement,
         onClose: close,
-        onSave: (settings) => _cubit.saveSettings(settings, rtl: rtl),
+        onSave: (settings) =>
+            _cubit.saveSettings(settings, rtl: rtl, sizeOf: _sizeOf),
+        onLineStyle: _cubit.setLineStyle,
       ),
     );
   }
@@ -875,7 +887,9 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
                   phone: !wide,
                   onSelect: (layout) {
                     setState(() => _arrangeOpen = false);
-                    unawaited(_cubit.applyLayout(layout, rtl: _rtl));
+                    unawaited(
+                      _cubit.applyLayout(layout, rtl: _rtl, sizeOf: _sizeOf),
+                    );
                   },
                   onAppearance: _openAppearance,
                 ),

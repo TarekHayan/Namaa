@@ -324,6 +324,24 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get shapeGlass => _l10n.mindMapShapeGlass;
   @override
+  String get shapeLevelDefault => _l10n.mindMapShapeLevelDefault;
+  @override
+  String get shapeLevelDefaultSub => _l10n.mindMapShapeLevelDefaultSub;
+  @override
+  String get shapeSquare => _l10n.mindMapShapeSquare;
+  @override
+  String get sizeFollowsLevel => _l10n.mindMapSizeFollowsLevel;
+  @override
+  String get lineShape => _l10n.mindMapLineShape;
+  @override
+  String get lineShapeCurved => _l10n.mindMapLineShapeCurved;
+  @override
+  String get lineShapeStraight => _l10n.mindMapLineShapeStraight;
+  @override
+  String get lineShapeElbow => _l10n.mindMapLineShapeElbow;
+  @override
+  String get lineShapeHint => _l10n.mindMapLineShapeHint;
+  @override
   String get colorSea => _l10n.mindMapColorSea;
   @override
   String get colorPlum => _l10n.mindMapColorPlum;

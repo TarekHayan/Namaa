@@ -13,6 +13,7 @@ import '../application/map_settings_commands.dart';
 import '../application/map_sync_service.dart';
 import '../application/map_task_link_commands.dart';
 import '../application/map_task_link_port.dart';
+import '../domain/map_node_sizing.dart';
 import '../domain/mind_map.dart';
 import '../domain/mind_map_node.dart';
 import 'map_editor_state.dart';
@@ -218,7 +219,11 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     ),
   );
 
-  Future<bool> saveSettings(MindMapSettings settings, {required bool rtl}) {
+  Future<bool> saveSettings(
+    MindMapSettings settings, {
+    required bool rtl,
+    MapNodeSizeOf? sizeOf,
+  }) {
     final commands = _settingsCommands;
     final graph = _graph;
     if (commands == null || graph == null) return Future.value(false);
@@ -232,6 +237,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
               layout: settings.layout,
               rtl: rtl,
               settings: settings,
+              sizeOf: sizeOf,
               expectedOwnerId: ownerId,
             )
           : commands.saveSettings(
@@ -273,7 +279,13 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     );
   }
 
-  Future<bool> applyLayout(MapLayout layout, {required bool rtl}) {
+  /// Arranges the map; [sizeOf] is the canvas's real measurement of each
+  /// idea, so the layout uses the sizes that are drawn.
+  Future<bool> applyLayout(
+    MapLayout layout, {
+    required bool rtl,
+    MapNodeSizeOf? sizeOf,
+  }) {
     final commands = _settingsCommands;
     if (commands == null) return Future.value(false);
     return _perform(
@@ -281,6 +293,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
         mapId: mapId,
         layout: layout,
         rtl: rtl,
+        sizeOf: sizeOf,
         expectedOwnerId: ownerId,
       ),
     );

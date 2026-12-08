@@ -609,19 +609,19 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 - [x] T119 [US6] [US7] Wire the shape, reset and line-style edits into `MapEditorCubit` and the editor history (FR-042).
   - **Depends**: T118.
   - **Done**: T118 passes and the existing editor history tests pass.
-- [ ] T120 Add the new strings (shape names, «حسب المستوى», the line-style choice and its three options, their screen-reader names) to `mind_maps_strings.dart` and both ARB files, line by line (FR-043).
+- [x] T120 Add the new strings (shape names, «حسب المستوى», the line-style choice and its three options, their screen-reader names) to `mind_maps_strings.dart` and both ARB files, line by line (FR-043).
   - **Depends**: T110.
   - **Done**: Both files have every key; no JSON tool rewrote them; `flutter gen-l10n` succeeds.
-- [ ] T121 [P] [US7] Write test/widget/features/mind_maps/map_edge_painter_test.dart (or extend the existing painter tests).
+- [x] T121 [P] [US7] Write test/widget/features/mind_maps/map_edge_painter_test.dart (or extend the existing painter tests).
   - **Depends**: T117.
   - **Done**: They fail before T122 and cover: curved, straight and elbow paths for a parent-child pair in LTR and RTL; the elbow's horizontal and vertical segments with a right-angle turn; side links still drawn and distinguishable under each style; line color, width and pattern unchanged by the style; no line crossing its own parent or child node.
-- [ ] T122 [US7] Implement the painter for curved, straight and elbow lines in lib/features/mind_maps/presentation/canvas/map_edge_painter.dart.
+- [x] T122 [US7] Implement the painter for curved, straight and elbow lines in lib/features/mind_maps/presentation/canvas/map_edge_painter.dart.
   - **Depends**: T121.
   - **Done**: T121 passes and the existing canvas tests pass.
-- [ ] T123 [P] [US5] [US6] [US7] Write or extend the Mind Maps widget tests (test/widget/features/mind_maps/map_editor_screen_test.dart, map_idea_sheet_test.dart and a new map_level_look_test.dart).
+- [x] T123 [P] [US5] [US6] [US7] Write or extend the Mind Maps widget tests (test/widget/features/mind_maps/map_editor_screen_test.dart, map_idea_sheet_test.dart and a new map_level_look_test.dart).
   - **Depends**: T110, T115, T117, T120.
   - **Done**: They fail before T124 and cover: the three level looks distinct on the canvas; the shape picker with «حسب المستوى» selected by default, choosing a shape and resetting; the line-style choice in the map settings with its three options; titles fitting inside every shape, long titles wrapping or growing; Task-linked nodes in every shape; Arabic and English at 390 and 1440 px and at 320 px with 200% text, nothing clipped, RTL and LTR; keyboard and screen-reader labels.
-- [ ] T124 [US5] [US6] [US7] Implement the node looks, the shape picker and the line-style setting from the approved boards: `map_node_view.dart`, `map_node_metrics.dart`, `map_scene.dart`, `map_appearance_sheet.dart`, `map_appearance_pickers.dart` and `map_idea_sheet.dart`, with the shared `App*` widgets and `AppColors` tokens (FR-034–FR-036, FR-038, FR-044).
+- [x] T124 [US5] [US6] [US7] Implement the node looks, the shape picker and the line-style setting from the approved boards: `map_node_view.dart`, `map_node_metrics.dart`, `map_scene.dart`, `map_appearance_sheet.dart`, `map_appearance_pickers.dart` and `map_idea_sheet.dart`, with the shared `App*` widgets and `AppColors` tokens (FR-034–FR-036, FR-038, FR-044).
   - **Depends**: T113, T115, T119, T120, T122, T123.
   - **Done**: T123 passes and the existing Mind Maps widget tests pass; renders match the approved boards (owner rule), with any difference recorded in verification.md; no new generic widget outside lib/app/widgets/; the old shape strings and widgets this replaces are removed.
 - [ ] T125 [US5] [US6] [US7] Extend the existing Mind Maps integration files (integration_test/mind_maps_editor_test.dart for the layouts, the level looks and the line style; mind_maps_offline_sync_test.dart for the line style and a shape choice made offline and synced to a second state; mind_maps_localized_route_test.dart for Arabic and English), with no new CI registration needed.

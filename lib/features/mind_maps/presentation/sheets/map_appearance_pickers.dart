@@ -48,7 +48,9 @@ class MapColorPicker extends StatelessWidget {
   }
 }
 
-/// The five shapes as small outlined chips with a sample of the shape.
+/// The shapes as small outlined chips with a sample of the shape: «حسب المستوى»
+/// first (selected while the idea has no shape of its own), then the six
+/// shapes. [shape] is null while the idea follows its level.
 class MapShapePicker extends StatelessWidget {
   const MapShapePicker({
     super.key,
@@ -58,103 +60,171 @@ class MapShapePicker extends StatelessWidget {
   });
 
   final MindMapsStrings strings;
-  final MapNodeShape shape;
-  final ValueChanged<MapNodeShape> onChanged;
+  final MapNodeShape? shape;
+
+  /// Called with the chosen shape, or null for «حسب المستوى».
+  final ValueChanged<MapNodeShape?> onChanged;
 
   static const List<MapNodeShape> shapes = [
     MapNodeShape.roundedRectangle,
     MapNodeShape.rectangle,
+    MapNodeShape.square,
     MapNodeShape.circle,
     MapNodeShape.pill,
     MapNodeShape.glass,
   ];
 
+  static const Key levelDefaultKey = ValueKey('mind_map_shape_level_default');
+
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Wrap(
-      spacing: AppSpacing.s2,
-      runSpacing: AppSpacing.s2,
+    final stored = shape == null ? null : MapNodeStyle.drawnShape(shape!);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final option in shapes)
-          Builder(
-            builder: (context) {
-              final selected = _same(option, shape);
-              final ink = selected ? colors.accentText : colors.textPrimary;
-              return Semantics(
-                button: true,
-                selected: selected,
+        _ShapeChoice(
+          choiceKey: levelDefaultKey,
+          label: strings.shapeLevelDefault,
+          subtitle: strings.shapeLevelDefaultSub,
+          sample: null,
+          selected: shape == null,
+          onTap: () => onChanged(null),
+        ),
+        const SizedBox(height: AppSpacing.s2),
+        Wrap(
+          spacing: AppSpacing.s2,
+          runSpacing: AppSpacing.s2,
+          children: [
+            for (final option in shapes)
+              _ShapeChoice(
+                choiceKey: ValueKey('mind_map_shape_${option.name}'),
                 label: strings.shapeName(option),
-                excludeSemantics: true,
+                sample: option,
+                selected: option == stored,
                 onTap: () => onChanged(option),
-                child: InkWell(
-                  key: ValueKey('mind_map_shape_${option.name}'),
-                  onTap: () => onChanged(option),
-                  borderRadius: AppRadii.mdAll,
-                  child: Container(
-                    constraints: const BoxConstraints(
-                      minHeight: AppSizes.touchTarget,
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected ? colors.accentSoft : null,
-                      borderRadius: AppRadii.mdAll,
-                      border: Border.all(
-                        color: selected ? colors.primary : colors.borderStrong,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: option == MapNodeShape.circle
-                              ? AppMapSizes.shapeSampleHeight
-                              : AppMapSizes.shapeSample,
-                          height: AppMapSizes.shapeSampleHeight,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(
-                              switch (option) {
-                                MapNodeShape.rectangle || MapNodeShape.square =>
-                                  AppMapSizes.sampleRectangleRadius,
-                                MapNodeShape.circle ||
-                                MapNodeShape.pill => AppRadii.full,
-                                _ => AppMapSizes.rectangleRadius,
-                              },
-                            ),
-                            border: Border.all(
-                              color: ink,
-                              width: AppMapSizes.nodeOutline,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.s2),
-                        Text(
-                          strings.shapeName(option),
-                          style: AppTypography.role(
-                            AppTextRole.captionStrong,
-                            ink,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
+              ),
+          ],
+        ),
       ],
     );
   }
+}
 
-  /// The shapes the picker does not offer (older maps) stand for the rounded
-  /// or circle option they draw as.
-  bool _same(MapNodeShape option, MapNodeShape stored) =>
-      option == stored ||
-      (option == MapNodeShape.circle && stored == MapNodeShape.ellipse) ||
-      (option == MapNodeShape.roundedRectangle &&
-          (stored == MapNodeShape.diamond || stored == MapNodeShape.hexagon));
+class _ShapeChoice extends StatelessWidget {
+  const _ShapeChoice({
+    required this.choiceKey,
+    required this.label,
+    required this.sample,
+    required this.selected,
+    required this.onTap,
+    this.subtitle,
+  });
+
+  final Key choiceKey;
+  final String label;
+  final String? subtitle;
+
+  /// The shape drawn small in the chip; null for «حسب المستوى», which draws
+  /// the three level looks instead.
+  final MapNodeShape? sample;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final ink = selected ? colors.accentText : colors.textPrimary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: subtitle == null ? label : '$label. $subtitle',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        key: choiceKey,
+        onTap: onTap,
+        borderRadius: AppRadii.mdAll,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s3,
+            vertical: AppSpacing.s2,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? colors.accentSoft : null,
+            borderRadius: AppRadii.mdAll,
+            border: Border.all(
+              color: selected ? colors.primary : colors.borderStrong,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (sample == null) _levelSamples(ink) else _sample(sample!, ink),
+              const SizedBox(width: AppSpacing.s2),
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: AppTypography.role(AppTextRole.captionStrong, ink),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        style: AppTypography.role(
+                          AppTextRole.caption,
+                          colors.textSecondary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The three level shapes side by side: circle, rectangle and pill.
+  Widget _levelSamples(Color ink) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final shape in const [
+        MapNodeShape.circle,
+        MapNodeShape.rectangle,
+        MapNodeShape.pill,
+      ]) ...[
+        _sample(shape, ink),
+        if (shape != MapNodeShape.pill)
+          const SizedBox(width: AppMapSizes.sampleGap),
+      ],
+    ],
+  );
+
+  Widget _sample(MapNodeShape shape, Color ink) => Container(
+    width: shape == MapNodeShape.circle || shape == MapNodeShape.square
+        ? AppMapSizes.shapeSampleHeight
+        : AppMapSizes.shapeSample,
+    height: AppMapSizes.shapeSampleHeight,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(switch (shape) {
+        MapNodeShape.rectangle => AppMapSizes.sampleRectangleRadius,
+        MapNodeShape.square => AppMapSizes.sampleSquareRadius,
+        MapNodeShape.circle || MapNodeShape.pill => AppRadii.full,
+        _ => AppMapSizes.rectangleRadius,
+      }),
+      border: Border.all(
+        color: ink,
+        width: shape == MapNodeShape.glass
+            ? AppMapSizes.glassOutline
+            : AppMapSizes.nodeOutline,
+      ),
+    ),
+  );
 }
 
 /// Small, medium and large as a segmented control.
@@ -256,6 +326,146 @@ class MapIconPicker extends StatelessWidget {
   }
 }
 
+/// The three line shapes of a map as small cards, each with a tiny preview of
+/// a parent and two children, and the hint that the choice restyles every line.
+class MapLineStylePicker extends StatelessWidget {
+  const MapLineStylePicker({
+    super.key,
+    required this.strings,
+    required this.style,
+    required this.onChanged,
+  });
+
+  final MindMapsStrings strings;
+  final MapLineStyle style;
+  final ValueChanged<MapLineStyle> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final option in MapLineStyle.values) ...[
+              if (option != MapLineStyle.values.first)
+                const SizedBox(width: AppSpacing.s2),
+              Expanded(child: _choice(colors, option)),
+            ],
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s2),
+        Text(
+          strings.lineShapeHint,
+          style: AppTypography.role(AppTextRole.caption, colors.textSecondary),
+        ),
+      ],
+    );
+  }
+
+  Widget _choice(AppColors colors, MapLineStyle option) {
+    final selected = option == style;
+    final ink = selected ? colors.primary : colors.textSecondary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${strings.lineShape}: ${strings.lineShapeName(option)}',
+      excludeSemantics: true,
+      onTap: () => onChanged(option),
+      child: InkWell(
+        key: ValueKey('mind_map_line_shape_${option.name}'),
+        onTap: () => onChanged(option),
+        borderRadius: AppRadii.mdAll,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
+          padding: const EdgeInsets.all(AppSpacing.s1),
+          decoration: BoxDecoration(
+            color: selected ? colors.accentSoft : null,
+            borderRadius: AppRadii.mdAll,
+            border: Border.all(
+              color: selected ? colors.primary : colors.borderStrong,
+              width: selected ? AppSizes.outline : 1,
+            ),
+          ),
+          child: Column(
+            children: [
+              SizedBox(
+                height: AppMapSizes.lineShapePreviewHeight,
+                width: double.infinity,
+                child: CustomPaint(
+                  painter: _LineShapePreviewPainter(option, ink),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s1),
+              Text(
+                strings.lineShapeName(option),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.role(
+                  selected ? AppTextRole.captionStrong : AppTextRole.caption,
+                  colors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A parent dot with two child dots and the two lines in one line shape.
+class _LineShapePreviewPainter extends CustomPainter {
+  const _LineShapePreviewPainter(this.style, this.color);
+
+  final MapLineStyle style;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final inset = AppMapSizes.sampleDot;
+    final from = Offset(inset * 2, size.height / 2);
+    final targets = [
+      Offset(size.width - inset * 2, size.height * 0.2),
+      Offset(size.width - inset * 2, size.height * 0.8),
+    ];
+    final line = Paint()
+      ..color = color
+      ..strokeWidth = AppMapSizes.diagramLine * 1.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    for (final to in targets) {
+      final path = Path()..moveTo(from.dx, from.dy);
+      switch (style) {
+        case MapLineStyle.curved:
+          final mid = (from.dx + to.dx) / 2;
+          path.cubicTo(mid, from.dy, mid, to.dy, to.dx, to.dy);
+        case MapLineStyle.straight:
+          path.lineTo(to.dx, to.dy);
+        case MapLineStyle.elbow:
+          final mid = (from.dx + to.dx) / 2;
+          path
+            ..lineTo(mid, from.dy)
+            ..lineTo(mid, to.dy)
+            ..lineTo(to.dx, to.dy);
+      }
+      canvas.drawPath(path, line);
+    }
+    final dot = Paint()..color = color;
+    canvas.drawCircle(from, AppMapSizes.diagramRoot * 1.5, dot);
+    for (final to in targets) {
+      canvas.drawCircle(to, AppMapSizes.diagramDot * 1.5, dot);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LineShapePreviewPainter old) =>
+      old.style != style || old.color != color;
+}
+
 /// A live preview of an idea with the appearance being chosen, drawn by the
 /// same view the canvas uses.
 class MapNodePreview extends StatelessWidget {
@@ -263,10 +473,15 @@ class MapNodePreview extends StatelessWidget {
     super.key,
     required this.title,
     required this.appearance,
+    this.level = 1,
   });
 
   final String title;
   final MapNodeAppearance appearance;
+
+  /// The level the idea sits at, which decides its look while it follows its
+  /// level.
+  final int level;
 
   @override
   Widget build(BuildContext context) {
@@ -276,7 +491,7 @@ class MapNodePreview extends StatelessWidget {
       ownerId: 'preview',
       mapId: 'preview',
       id: 'preview',
-      kind: MindMapNodeKind.branch,
+      kind: level == 0 ? MindMapNodeKind.central : MindMapNodeKind.branch,
       title: title.trim().isEmpty ? ' ' : title.trim(),
       x: 0,
       y: 0,
@@ -285,9 +500,9 @@ class MapNodePreview extends StatelessWidget {
       createdAt: stamp,
       updatedAt: stamp,
     );
-    final spec = nodeSpec(node, central: false);
+    final style = MapNodeStyle.of(node, level);
     final metrics = MapTextMetrics.forSize(
-      spec: spec,
+      spec: style.spec,
       direction: Directionality.of(context),
       scaler: MediaQuery.textScalerOf(context),
       color: colors.textPrimary,
@@ -295,13 +510,7 @@ class MapNodePreview extends StatelessWidget {
           Theme.of(context).textTheme.bodyMedium ??
           DefaultTextStyle.of(context).style,
     );
-    final size = metrics.measure(
-      node,
-      spec,
-      central: false,
-      hasMark: false,
-      hasLink: false,
-    );
+    final size = metrics.measure(node, style, hasMark: false, hasLink: false);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.s4),
       alignment: Alignment.center,
@@ -321,7 +530,7 @@ class MapNodePreview extends StatelessWidget {
             metrics: metrics,
             status: null,
             link: MapNodeLink.none,
-            central: false,
+            level: level,
             selected: false,
             detail: true,
             showMark: false,

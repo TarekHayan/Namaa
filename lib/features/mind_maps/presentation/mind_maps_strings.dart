@@ -164,6 +164,15 @@ abstract interface class MindMapsStrings {
   String get shapeCircle;
   String get shapePill;
   String get shapeGlass;
+  String get shapeLevelDefault;
+  String get shapeLevelDefaultSub;
+  String get shapeSquare;
+  String get sizeFollowsLevel;
+  String get lineShape;
+  String get lineShapeCurved;
+  String get lineShapeStraight;
+  String get lineShapeElbow;
+  String get lineShapeHint;
   String get colorSea;
   String get colorPlum;
   String get colorSand;

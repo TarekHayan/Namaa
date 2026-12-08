@@ -128,6 +128,66 @@ void main() {
       expect(rtl[id]!.y, ltr[id]!.y);
     }
   });
+  test('siblings are placed in creation order, then by id', () {
+    MindMapNode make(String id, DateTime created) => MindMapNode(
+      ownerId: 'owner',
+      mapId: 'map',
+      id: id,
+      kind: id == 'center' ? MindMapNodeKind.central : MindMapNodeKind.branch,
+      title: id,
+      x: 0,
+      y: 0,
+      revisionId: 'v',
+      createdAt: created,
+      updatedAt: created,
+    );
+    // «z» was created first, then «a», then «m» and «n» at the same time.
+    final nodes = [
+      make('center', at),
+      make('z', at.add(const Duration(minutes: 1))),
+      make('a', at.add(const Duration(minutes: 2))),
+      make('n', at.add(const Duration(minutes: 3))),
+      make('m', at.add(const Duration(minutes: 3))),
+    ];
+    final g = MapGraph(
+      map: MindMap(
+        ownerId: 'owner',
+        id: 'map',
+        title: 'Map',
+        centralNodeId: 'center',
+        revisionId: 'v',
+        createdAt: at,
+        updatedAt: at,
+      ),
+      nodes: nodes,
+      parentSlots: [
+        for (final id in ['z', 'a', 'n', 'm'])
+          ParentSlot(
+            ownerId: 'owner',
+            mapId: 'map',
+            childNodeId: id,
+            parentNodeId: 'center',
+            revisionId: 'v',
+            updatedAt: at,
+          ),
+      ],
+      sideLinks: const [],
+    );
+    final points = MapLayoutEngine.place(
+      g,
+      layout: MapLayout.tree,
+      spacing: 120,
+    );
+    final order = ['z', 'a', 'm', 'n'];
+    for (var i = 0; i + 1 < order.length; i++) {
+      expect(
+        points[order[i]]!.x,
+        lessThan(points[order[i + 1]]!.x),
+        reason: '${order[i]} before ${order[i + 1]}',
+      );
+    }
+  });
+
   _arrangementRules();
 }
 

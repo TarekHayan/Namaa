@@ -16,6 +16,7 @@ import '../../application/map_queries.dart';
 import '../../application/map_repository.dart';
 import '../../application/map_task_link_port.dart';
 import '../../domain/map_layout.dart';
+import '../../domain/map_level_look.dart';
 import '../../domain/mind_map_node.dart';
 import '../map_labels.dart';
 import '../mind_maps_strings.dart';
@@ -221,12 +222,13 @@ class _MapCanvasState extends State<MapCanvas> {
       _sizedBase = base;
       final sizes = <String, Size>{};
       final metrics = <String, MapTextMetrics>{};
+      final levels = MapLevelLook.levelsOf(widget.graph);
       for (final node in widget.graph.nodes) {
         if (node.isDeleted) continue;
-        final central = node.id == widget.graph.map.centralNodeId;
-        final spec = nodeSpec(node, central: central);
+        final level = levels[node.id] ?? 1;
+        final style = MapNodeStyle.of(node, level);
         final text = MapTextMetrics.forSize(
-          spec: spec,
+          spec: style.spec,
           direction: direction,
           scaler: scaler,
           color: colors.textPrimary,
@@ -235,9 +237,8 @@ class _MapCanvasState extends State<MapCanvas> {
         metrics[node.id] = text;
         sizes[node.id] = text.measure(
           node,
-          spec,
-          central: central,
-          hasMark: !central,
+          style,
+          hasMark: !style.central,
           hasLink: node.taskId != null,
         );
       }
@@ -559,7 +560,8 @@ class _MapCanvasState extends State<MapCanvas> {
   }
 
   Widget _nodeWidget(MindMapNode node, AppColors colors, MapScene scene) {
-    final central = node.id == widget.graph.map.centralNodeId;
+    final level = scene.levelOf(node);
+    final central = level == 0;
     final status = MapQueries.visibleStatus(node, widget.linkedTasks);
     final task = node.taskId == null ? null : widget.linkedTasks[node.taskId];
     final link = node.taskId == null
@@ -587,12 +589,16 @@ class _MapCanvasState extends State<MapCanvas> {
     final renaming = node.id == widget.renamingId ? widget.rename : null;
     final size = scene.sizeOf(node);
     final rect = scene.rectOf(node);
+    // A thin idea (the pill) takes touches in a transparent 48 px area around
+    // it, without growing what is drawn.
+    final hitWidth = math.max(size.width, AppMapLevelLooks.touchTarget);
+    final hitHeight = math.max(size.height, AppMapLevelLooks.touchTarget);
     return Positioned(
       key: ValueKey('mind-map-canvas-node-${node.id}'),
-      left: rect.left,
-      top: rect.top,
-      width: size.width,
-      height: size.height,
+      left: rect.center.dx - hitWidth / 2,
+      top: rect.center.dy - hitHeight / 2,
+      width: hitWidth,
+      height: hitHeight,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _tap(node),
@@ -600,27 +606,29 @@ class _MapCanvasState extends State<MapCanvas> {
         onPanUpdate: renaming != null ? null : (d) => _dragUpdate(node, d),
         onPanEnd: renaming != null ? null : (_) => unawaited(_dragEnd(node)),
         onPanCancel: () => setState(_clearDrag),
-        child: MapNodeView(
-          node: node,
-          size: size,
-          colors: colors,
-          metrics: _textMetrics[node.id]!,
-          status: status,
-          link: link,
-          central: central,
-          selected: node.id == widget.selectedId,
-          highlighted: node.id == widget.highlightedNode,
-          detail: _detail,
-          semanticsLabel: _announcement(node, status),
-          statusLabel: strings.statusName(
-            status ?? MindMapNodeStatus.notStarted,
-            linked: node.taskId != null,
+        child: Center(
+          child: MapNodeView(
+            node: node,
+            size: size,
+            colors: colors,
+            metrics: _textMetrics[node.id]!,
+            status: status,
+            link: link,
+            level: level,
+            selected: node.id == widget.selectedId,
+            highlighted: node.id == widget.highlightedNode,
+            detail: _detail,
+            semanticsLabel: _announcement(node, status),
+            statusLabel: strings.statusName(
+              status ?? MindMapNodeStatus.notStarted,
+              linked: node.taskId != null,
+            ),
+            statusKey: ValueKey('mind-map-node-status-badge-${node.id}'),
+            dragState: dragState,
+            dropLabel: dropLabel,
+            rename: renaming,
+            onStatusTap: central ? null : () => widget.onStatusTap(node),
           ),
-          statusKey: ValueKey('mind-map-node-status-badge-${node.id}'),
-          dragState: dragState,
-          dropLabel: dropLabel,
-          rename: renaming,
-          onStatusTap: central ? null : () => widget.onStatusTap(node),
         ),
       ),
     );

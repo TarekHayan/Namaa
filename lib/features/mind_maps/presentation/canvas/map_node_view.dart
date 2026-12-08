@@ -34,19 +34,25 @@ enum MapNodeLink { none, linked, unavailable }
 /// The colors of an idea: its accent, its fill and its outline, resolved in
 /// the active theme.
 final class MapNodePalette {
-  MapNodePalette(AppColors colors, int argb, MapNodeShape shape)
+  MapNodePalette(AppColors colors, int argb, MapNodeShape shape, int level)
     : accent = AppMapColors.resolve(argb, colors),
       glass = shape == MapNodeShape.glass {
     final base = glass ? colors.background : colors.surface;
-    final tint = glass ? AppMapSizes.glassTint : AppMapSizes.tint;
+    final tint = glass
+        ? AppMapSizes.glassTint
+        : AppMapLevelLooks.fillShare(level);
     fill = Color.alphaBlend(accent.withValues(alpha: tint), base);
     outline = glass ? colors.borderStrong : accent;
+    outlineWidth = glass
+        ? AppMapSizes.glassOutline
+        : AppMapLevelLooks.borderWidth(level);
   }
 
   final Color accent;
   final bool glass;
   late final Color fill;
   late final Color outline;
+  late final double outlineWidth;
 }
 
 /// One idea as drawn on the canvas, at the exact [size] the metrics measured.
@@ -60,7 +66,7 @@ class MapNodeView extends StatelessWidget {
     required this.metrics,
     required this.status,
     required this.link,
-    required this.central,
+    required this.level,
     required this.selected,
     required this.detail,
     required this.semanticsLabel,
@@ -83,7 +89,10 @@ class MapNodeView extends StatelessWidget {
   /// null when the Task is not available.
   final MindMapNodeStatus? status;
   final MapNodeLink link;
-  final bool central;
+
+  /// The idea's level in the map: 0 for the central idea, 1 for a main idea,
+  /// 2 and deeper below (from `MapLevelLook.levelsOf`).
+  final int level;
   final bool selected;
 
   /// Whether the description and the icon are drawn (zoomed in enough).
@@ -110,29 +119,23 @@ class MapNodeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final spec = nodeSpec(node, central: central);
-    final shape = central
-        ? MapNodeShape.roundedRectangle
-        // TODO(T124): use MapLevelLook.effective(node, level).shape once the
-        // canvas knows each node's level (MapLevelLook.levelsOf).
-        : node.appearance.shape ?? MapNodeShape.roundedRectangle;
-    final palette = MapNodePalette(colors, node.appearance.argb, shape);
-    final circle = !central && shape == MapNodeShape.circle;
+    final style = MapNodeStyle.of(node, level);
+    final spec = style.spec;
+    final shape = style.shape;
+    final central = style.central;
+    final palette = MapNodePalette(colors, node.appearance.argb, shape, level);
+    final round = style.round;
     final done = status == MindMapNodeStatus.completed;
     final dropping =
         dragState == MapNodeDragState.dropValid ||
         dragState == MapNodeDragState.dropInvalid;
-    final radius = central
-        ? AppMapSizes.centralRadius
-        : switch (shape) {
-            // TODO(T124): square gets its own radius 6 and size growth.
-            MapNodeShape.rectangle ||
-            MapNodeShape.square => AppMapSizes.rectangleRadius,
-            MapNodeShape.pill => size.height / 2,
-            MapNodeShape.circle ||
-            MapNodeShape.ellipse => size.shortestSide / 2,
-            _ => AppMapSizes.roundedRadius,
-          };
+    final radius = switch (shape) {
+      MapNodeShape.rectangle => AppMapSizes.rectangleRadius,
+      MapNodeShape.square => AppMapSizes.squareRadius,
+      MapNodeShape.pill => size.height / 2,
+      MapNodeShape.circle => size.shortestSide / 2,
+      _ => AppMapSizes.roundedRadius,
+    };
     final fill = central
         ? colors.primary
         : dropping && dragState == MapNodeDragState.dropValid
@@ -146,12 +149,7 @@ class MapNodeView extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       border: central || dropping || dragState == MapNodeDragState.dragging
           ? null
-          : Border.all(
-              color: palette.outline,
-              width: palette.glass
-                  ? AppMapSizes.glassOutline
-                  : AppMapSizes.nodeOutline,
-            ),
+          : Border.all(color: palette.outline, width: palette.outlineWidth),
       boxShadow: [
         if (ring) ...[
           BoxShadow(
@@ -189,7 +187,9 @@ class MapNodeView extends StatelessWidget {
       }
       return Text(
         node.title,
-        textAlign: circle || central ? TextAlign.center : TextAlign.start,
+        textAlign: round || central ? TextAlign.center : TextAlign.start,
+        maxLines: spec.titleMaxLines,
+        overflow: spec.titleMaxLines == null ? null : TextOverflow.ellipsis,
         textDirection: AppTypography.directionFor(node.title, direction),
         style: titleStyle,
       );
@@ -200,7 +200,7 @@ class MapNodeView extends StatelessWidget {
             description,
             maxLines: MapTextMetrics.descriptionLines,
             overflow: TextOverflow.ellipsis,
-            textAlign: circle ? TextAlign.center : TextAlign.start,
+            textAlign: round ? TextAlign.center : TextAlign.start,
             textDirection: AppTypography.directionFor(description, direction),
             style: descriptionStyle,
           )
@@ -215,7 +215,7 @@ class MapNodeView extends StatelessWidget {
             label: statusLabel,
             onTap: onStatusTap,
             tapKey: statusKey,
-            cell: !circle,
+            cell: !round,
           );
     final linkIcon = link == MapNodeLink.none
         ? null
@@ -224,33 +224,50 @@ class MapNodeView extends StatelessWidget {
             size: AppMapSizes.linkMark,
             color: muted,
           );
-    final icon = central || circle ? null : mapIconData(node.appearance.icon);
+    final icon = central ? null : mapIconData(node.appearance.icon);
+    final iconWidget = icon == null
+        ? null
+        : detail
+        ? Icon(icon, size: spec.iconSize, color: palette.accent)
+        : SizedBox(width: spec.iconSize);
 
     final Widget content;
-    if (circle) {
+    if (central) {
       content = Padding(
-        padding: const EdgeInsets.all(AppSpacing.s2),
+        padding: round
+            ? const EdgeInsets.all(AppMapLevelLooks.roundPadding)
+            : EdgeInsets.symmetric(
+                horizontal: spec.horizontalPadding,
+                vertical: spec.verticalPadding,
+              ),
+        child: Center(child: title()),
+      );
+    } else if (round) {
+      final marks = [?mark, ?iconWidget, ?linkIcon];
+      content = Padding(
+        padding: const EdgeInsets.all(AppMapLevelLooks.roundPadding),
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (mark != null) ...[
-                mark,
-                const SizedBox(height: AppSpacing.s1),
+              if (marks.isNotEmpty) ...[
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < marks.length; i++) ...[
+                      if (i > 0)
+                        const SizedBox(width: AppMapLevelLooks.roundRowGap),
+                      marks[i],
+                    ],
+                  ],
+                ),
+                const SizedBox(height: AppMapLevelLooks.roundRowBottom),
               ],
               title(),
               ?body(),
             ],
           ),
         ),
-      );
-    } else if (central) {
-      content = Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: spec.horizontalPadding,
-          vertical: spec.verticalPadding,
-        ),
-        child: Center(child: title()),
       );
     } else {
       content = Padding(
@@ -261,11 +278,8 @@ class MapNodeView extends StatelessWidget {
         child: Row(
           children: [
             ?mark,
-            if (icon != null && detail) ...[
-              Icon(icon, size: spec.iconSize, color: palette.accent),
-              const SizedBox(width: AppMapSizes.nodeGap),
-            ] else if (icon != null) ...[
-              SizedBox(width: spec.iconSize),
+            if (iconWidget != null) ...[
+              iconWidget,
               const SizedBox(width: AppMapSizes.nodeGap),
             ],
             Expanded(

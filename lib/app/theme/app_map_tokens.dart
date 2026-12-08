@@ -103,6 +103,58 @@ final class AppMapNodeMetrics {
   double get iconSize => titleSize + 2;
 }
 
+/// How an idea looks at each level of the map (the approved "MapLevelLooks"
+/// board). The box sizes and title sizes that the layout engine also needs
+/// live in the domain's `MapLevelLook`; everything that is only drawing is
+/// here. Index 0 is the central idea, 1 the main ideas, 2 everything deeper.
+abstract final class AppMapLevelLooks {
+  static int _at(int level) => level <= 0
+      ? 0
+      : level == 1
+      ? 1
+      : 2;
+
+  /// The title's font weight.
+  static FontWeight titleWeight(int level) =>
+      const [FontWeight.w700, FontWeight.w700, FontWeight.w600][_at(level)];
+
+  /// The share of the idea color in the fill (the central idea is solid).
+  static double fillShare(int level) => const [1.0, 0.14, 0.07][_at(level)];
+
+  /// The border width (the central idea has none).
+  static double borderWidth(int level) => const [0.0, 2.0, 1.5][_at(level)];
+
+  /// The inner padding of a rectangular idea, across and down.
+  static const double horizontalPadding = 12;
+  static double verticalPadding(int level) => const [4.0, 9.0, 7.0][_at(level)];
+
+  /// The icon beside the title.
+  static double iconSize(int level) => const [17.0, 17.0, 15.0][_at(level)];
+
+  /// The title's line height: the central idea's and the others'.
+  static double lineHeight(int level) => level <= 0 ? 1.35 : 1.4;
+
+  /// A circle or square keeps this padding around its text, and its small row
+  /// of status, icon and link sits this far above the title, with this gap
+  /// between the marks.
+  static const double roundPadding = 4;
+  static const double roundRowGap = 6;
+  static const double roundRowBottom = 3;
+
+  /// The share of a circle's (and a square's) width and height its text may
+  /// take before the shape grows.
+  static const double circleTextShare = 0.72;
+  static const double squareTextShare = 0.86;
+
+  /// The shape grows by this factor, at most this many times, until the text
+  /// fits.
+  static const double growth = 1.12;
+  static const int growthAttempts = 24;
+
+  /// A pill's touch area is expanded (without drawing) to this size.
+  static const double touchTarget = 48;
+}
+
 /// Canvas and editor sizes.
 abstract final class AppMapSizes {
   /// Small, medium and large ideas.
@@ -146,7 +198,7 @@ abstract final class AppMapSizes {
   /// The corners of an idea by shape.
   static const double roundedRadius = 14;
   static const double rectangleRadius = 4;
-  static const double centralRadius = 18;
+  static const double squareRadius = 6;
 
   /// The status mark of an idea, its check and the gap that follows it.
   static const double statusMark = 18;
@@ -166,8 +218,7 @@ abstract final class AppMapSizes {
   static const double selectionGap = 2;
   static const double selectionRing = 3;
 
-  /// How strongly the idea color tints the idea, and a glass idea's tint.
-  static const double tint = 0.2;
+  /// A glass idea's tint.
   static const double glassTint = 0.08;
 
   /// The opacity of a finished idea, of the idea being dragged and of a
@@ -280,7 +331,12 @@ abstract final class AppMapSizes {
   static const double curveSampleWidth = 200;
   static const double curveSampleHeight = 40;
   static const double sampleDot = 6;
+
+  /// The tiny preview of a line shape in the map appearance sheet.
+  static const double lineShapePreviewHeight = 36;
   static const double sampleRectangleRadius = 2;
+  static const double sampleSquareRadius = 3;
+  static const double sampleGap = 4;
 
   /// The smallest and largest spacing the map can have, and its step.
   static const double spacingMin = 120;

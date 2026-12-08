@@ -1384,6 +1384,35 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapShapeGlass => 'Glass';
 
   @override
+  String get mindMapShapeLevelDefault => 'Level default';
+
+  @override
+  String get mindMapShapeLevelDefaultSub =>
+      'Follows the shape and size of its level';
+
+  @override
+  String get mindMapShapeSquare => 'Square';
+
+  @override
+  String get mindMapSizeFollowsLevel =>
+      'Size follows the level until you pick a specific shape.';
+
+  @override
+  String get mindMapLineShape => 'Line shape';
+
+  @override
+  String get mindMapLineShapeCurved => 'Curved';
+
+  @override
+  String get mindMapLineShapeStraight => 'Straight';
+
+  @override
+  String get mindMapLineShapeElbow => 'Elbow';
+
+  @override
+  String get mindMapLineShapeHint => 'Changes every line in this map';
+
+  @override
   String get mindMapColorSea => 'Sea';
 
   @override

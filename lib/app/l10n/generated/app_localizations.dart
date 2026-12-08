@@ -2464,6 +2464,60 @@ abstract class FoundationLocalizations {
   /// **'Glass'**
   String get mindMapShapeGlass;
 
+  /// No description provided for @mindMapShapeLevelDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Level default'**
+  String get mindMapShapeLevelDefault;
+
+  /// No description provided for @mindMapShapeLevelDefaultSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows the shape and size of its level'**
+  String get mindMapShapeLevelDefaultSub;
+
+  /// No description provided for @mindMapShapeSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Square'**
+  String get mindMapShapeSquare;
+
+  /// No description provided for @mindMapSizeFollowsLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Size follows the level until you pick a specific shape.'**
+  String get mindMapSizeFollowsLevel;
+
+  /// No description provided for @mindMapLineShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Line shape'**
+  String get mindMapLineShape;
+
+  /// No description provided for @mindMapLineShapeCurved.
+  ///
+  /// In en, this message translates to:
+  /// **'Curved'**
+  String get mindMapLineShapeCurved;
+
+  /// No description provided for @mindMapLineShapeStraight.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight'**
+  String get mindMapLineShapeStraight;
+
+  /// No description provided for @mindMapLineShapeElbow.
+  ///
+  /// In en, this message translates to:
+  /// **'Elbow'**
+  String get mindMapLineShapeElbow;
+
+  /// No description provided for @mindMapLineShapeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes every line in this map'**
+  String get mindMapLineShapeHint;
+
   /// No description provided for @mindMapColorSea.
   ///
   /// In en, this message translates to:

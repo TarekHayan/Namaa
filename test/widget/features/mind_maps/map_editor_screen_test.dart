@@ -143,6 +143,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('mind_map_new_color_2')));
       await tester.tap(find.byKey(const ValueKey('mind_map_line_dashed')));
       await tester.tap(find.byKey(const ValueKey('mind_map_width_4.0')));
+      await tester.ensureVisible(find.byKey(kMapSpacingSliderKey));
+      await tester.pumpAndSettle();
       await tester.drag(find.byKey(kMapSpacingSliderKey), const Offset(80, 0));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(kMapAppearanceSaveKey));

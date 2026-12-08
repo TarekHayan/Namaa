@@ -16,6 +16,7 @@ import 'package:namma_project/core/application/ports/foundation_ports.dart';
 
 import '../../application/map_task_link_port.dart';
 import '../../domain/map_graph_rules.dart';
+import '../../domain/map_level_look.dart';
 import '../../domain/mind_map.dart';
 import '../../domain/mind_map_node.dart';
 import '../map_editor_cubit.dart';
@@ -445,14 +446,31 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     );
   }
 
-  Widget _section(String label, Widget child) => Column(
+  Widget _section(String label, Widget child, {String? hint}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       AppFieldLabel(label),
       const SizedBox(height: AppSpacing.s2),
       child,
+      if (hint != null) ...[
+        const SizedBox(height: AppSpacing.s2),
+        Text(
+          hint,
+          style: AppTypography.role(
+            AppTextRole.caption,
+            AppColors.of(context).textSecondary,
+          ),
+        ),
+      ],
     ],
   );
+
+  /// The idea's level in the map (1 when the map is not loaded yet).
+  int get _level {
+    final ready = _ready;
+    if (ready == null) return 1;
+    return MapLevelLook.levelsOf(ready.graph)[_saved.id] ?? 1;
+  }
 
   Widget _main(BuildContext context) {
     final colors = AppColors.of(context);
@@ -729,7 +747,11 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
           ),
           if (open) ...[
             const SizedBox(height: AppSpacing.s3),
-            MapNodePreview(title: _title.text, appearance: _appearance),
+            MapNodePreview(
+              title: _title.text,
+              appearance: _appearance,
+              level: _level,
+            ),
             const SizedBox(height: AppSpacing.s3),
             _section(
               _s.colorLabel,
@@ -745,9 +767,13 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
               _s.shapeLabel,
               MapShapePicker(
                 strings: _s,
-                shape: _appearance.shape ?? MapNodeShape.roundedRectangle,
-                onChanged: (shape) =>
-                    setState(() => _appearance = _with(shape: shape)),
+                shape: _appearance.shape,
+                onChanged: (shape) => setState(
+                  () => _appearance = _with(
+                    shape: shape,
+                    followLevel: shape == null,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.s3),
@@ -760,6 +786,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
                   () => _appearance = _with(nodeSize: size, textSize: size),
                 ),
               ),
+              hint: _appearance.shape == null ? _s.sizeFollowsLevel : null,
             ),
             const SizedBox(height: AppSpacing.s3),
             _section(
@@ -781,12 +808,13 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     int? argb,
     String? icon,
     MapNodeShape? shape,
+    bool followLevel = false,
     MapSize? nodeSize,
     MapSize? textSize,
   }) => MapNodeAppearance(
     argb: argb ?? _appearance.argb,
     icon: icon ?? _appearance.icon,
-    shape: shape ?? _appearance.shape,
+    shape: followLevel ? null : shape ?? _appearance.shape,
     nodeSize: nodeSize ?? _appearance.nodeSize,
     textSize: textSize ?? _appearance.textSize,
   );

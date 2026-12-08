@@ -1385,6 +1385,34 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapShapeGlass => 'زجاجي';
 
   @override
+  String get mindMapShapeLevelDefault => 'حسب المستوى';
+
+  @override
+  String get mindMapShapeLevelDefaultSub => 'يتبع شكل مستواه وحجمه';
+
+  @override
+  String get mindMapShapeSquare => 'مربع';
+
+  @override
+  String get mindMapSizeFollowsLevel =>
+      'الحجم يتبع المستوى حتى تختار شكلًا محددًا.';
+
+  @override
+  String get mindMapLineShape => 'شكل الخطوط';
+
+  @override
+  String get mindMapLineShapeCurved => 'منحنية';
+
+  @override
+  String get mindMapLineShapeStraight => 'مستقيمة';
+
+  @override
+  String get mindMapLineShapeElbow => 'زوايا';
+
+  @override
+  String get mindMapLineShapeHint => 'يتغير شكل كل خطوط الخريطة';
+
+  @override
   String get mindMapColorSea => 'بحري';
 
   @override

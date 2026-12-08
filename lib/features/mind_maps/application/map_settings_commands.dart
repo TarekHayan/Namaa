@@ -5,6 +5,7 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 
 import '../domain/map_layout.dart';
+import '../domain/map_node_sizing.dart';
 import '../domain/mind_map.dart';
 import 'map_commands.dart';
 import 'map_graph_commands.dart';
@@ -99,6 +100,7 @@ final class MapSettingsCommands {
     required bool rtl,
     double? spacing,
     MindMapSettings? settings,
+    MapNodeSizeOf? sizeOf,
     String? expectedOwnerId,
   }) => _run(mapId, expectedOwnerId, (graph, now) {
     final old = graph.map;
@@ -120,6 +122,7 @@ final class MapSettingsCommands {
       layout: layout,
       spacing: newSettings.spacing,
       rtl: rtl,
+      sizeOf: sizeOf ?? MapNodeSizing.estimate,
     );
     return GraphEdit(
       ownerId: old.ownerId,

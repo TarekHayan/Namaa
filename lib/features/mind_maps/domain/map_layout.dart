@@ -91,8 +91,12 @@ abstract final class MapLayoutEngine {
       parent[slot.childNodeId] = slot.parentNodeId;
       raw[slot.parentNodeId]!.add(slot.childNodeId);
     }
+    // Siblings keep creation order (then id, so equal times stay stable).
     for (final list in raw.values) {
-      list.sort();
+      list.sort((a, b) {
+        final byTime = nodes[a]!.createdAt.compareTo(nodes[b]!.createdAt);
+        return byTime != 0 ? byTime : a.compareTo(b);
+      });
     }
     final centralId = graph.map.centralNodeId;
     final roots = nodes.keys.where((id) => !parent.containsKey(id)).toList()

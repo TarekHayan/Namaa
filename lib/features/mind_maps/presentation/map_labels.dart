@@ -38,14 +38,20 @@ extension MapLabels on MindMapsStrings {
   };
 
   String shapeName(MapNodeShape shape) => switch (shape) {
-    // TODO(T124): square gets its own label.
-    MapNodeShape.rectangle || MapNodeShape.square => shapeRectangle,
+    MapNodeShape.rectangle => shapeRectangle,
+    MapNodeShape.square => shapeSquare,
     MapNodeShape.circle || MapNodeShape.ellipse => shapeCircle,
     MapNodeShape.pill => shapePill,
     MapNodeShape.glass => shapeGlass,
     MapNodeShape.roundedRectangle ||
     MapNodeShape.diamond ||
     MapNodeShape.hexagon => shapeRounded,
+  };
+
+  String lineShapeName(MapLineStyle style) => switch (style) {
+    MapLineStyle.curved => lineShapeCurved,
+    MapLineStyle.straight => lineShapeStraight,
+    MapLineStyle.elbow => lineShapeElbow,
   };
 
   String sizeName(MapSize size) => switch (size) {

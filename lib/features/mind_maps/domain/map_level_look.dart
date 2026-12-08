@@ -7,8 +7,10 @@ import 'mind_map_node.dart';
 /// Level 0 is the central idea, level 1 its children, level 2 and deeper share
 /// the third look. A node with no parent that is not the central idea counts
 /// as level 1 (a detached main idea), and its descendants follow from there.
-/// These numbers are the only place the level sizes are defined; the layout
-/// engine and the canvas read them from here.
+/// Only the sizes the layout engine needs live here (the box limits, the title
+/// size and line limit); the canvas reads them from here too. Every other
+/// visual number (weights, fills, borders, radii) is a token in
+/// `lib/app/theme/app_map_tokens.dart`.
 final class MapLevelLook {
   const MapLevelLook._({
     required this.level,
@@ -18,7 +20,6 @@ final class MapLevelLook {
     required this.minHeight,
     required this.squareRange,
     required this.titleSize,
-    required this.titleWeight,
     required this.titleMaxLines,
   });
 
@@ -33,8 +34,6 @@ final class MapLevelLook {
   final (double, double) squareRange;
   final double titleSize;
 
-  /// A font weight value (600 or 700).
-  final int titleWeight;
   final int titleMaxLines;
 
   static const _center = MapLevelLook._(
@@ -45,7 +44,6 @@ final class MapLevelLook {
     minHeight: 148,
     squareRange: (148, 214),
     titleSize: 20,
-    titleWeight: 700,
     titleMaxLines: 3,
   );
   static const _branch = MapLevelLook._(
@@ -56,7 +54,6 @@ final class MapLevelLook {
     minHeight: 48,
     squareRange: (96, 156),
     titleSize: 15,
-    titleWeight: 700,
     titleMaxLines: 2,
   );
   static const _deep = MapLevelLook._(
@@ -67,7 +64,6 @@ final class MapLevelLook {
     minHeight: 36,
     squareRange: (76, 128),
     titleSize: 13,
-    titleWeight: 600,
     titleMaxLines: 2,
   );
 

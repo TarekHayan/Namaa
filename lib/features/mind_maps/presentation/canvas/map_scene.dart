@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../application/map_repository.dart';
+import '../../domain/map_level_look.dart';
 import '../../domain/mind_map_node.dart';
 
 /// The map laid out on the canvas: the live ideas with their measured sizes,
@@ -15,6 +16,7 @@ final class MapScene {
     this.origin,
     this.size,
     this.content,
+    this.levels,
   );
 
   factory MapScene(MapGraph graph, Map<String, Size> sizes) {
@@ -50,6 +52,7 @@ final class MapScene {
       origin,
       Size(width, height),
       bounds.shift(origin),
+      MapLevelLook.levelsOf(graph),
     );
   }
 
@@ -64,6 +67,7 @@ final class MapScene {
       2 * _emptyHalf,
       2 * _emptyHalf,
     ),
+    {},
   );
 
   static const double _minWidth = 1200;
@@ -80,6 +84,11 @@ final class MapScene {
 
   /// The ideas' bounds in the scene.
   final Rect content;
+
+  /// The level of every live idea (0 central, 1 main, 2 and deeper).
+  final Map<String, int> levels;
+
+  int levelOf(MindMapNode node) => levels[node.id] ?? 1;
 
   Offset center(MindMapNode node) => origin + Offset(node.x, node.y);
 

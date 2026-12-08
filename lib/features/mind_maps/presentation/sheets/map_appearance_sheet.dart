@@ -36,6 +36,7 @@ class MapAppearanceSheet extends StatefulWidget {
     required this.placement,
     required this.onClose,
     required this.onSave,
+    required this.onLineStyle,
     this.handle,
   });
 
@@ -44,6 +45,10 @@ class MapAppearanceSheet extends StatefulWidget {
   final AppSheetPlacement placement;
   final VoidCallback onClose;
   final Future<bool> Function(MindMapSettings settings) onSave;
+
+  /// Restyles every parent line of the map at once and says whether it
+  /// worked; unlike the rest of the sheet it does not wait for «حفظ».
+  final Future<bool> Function(MapLineStyle style) onLineStyle;
   final AppSheetController? handle;
 
   @override
@@ -59,6 +64,7 @@ class _MapAppearanceSheetState extends State<MapAppearanceSheet> {
     AppMapSizes.spacingMin,
     AppMapSizes.spacingMax,
   );
+  late MapLineStyle _lineStyle = widget.settings.lineStyle;
   bool _spacingTouched = false;
   bool _saving = false;
   bool _confirmDiscard = false;
@@ -88,6 +94,15 @@ class _MapAppearanceSheetState extends State<MapAppearanceSheet> {
     }
   }
 
+  Future<void> _chooseLineStyle(MapLineStyle style) async {
+    if (style == _lineStyle) return;
+    final before = _lineStyle;
+    setState(() => _lineStyle = style);
+    final ok = await widget.onLineStyle(style);
+    if (!mounted || ok) return;
+    setState(() => _lineStyle = before);
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     final old = widget.settings;
@@ -110,6 +125,7 @@ class _MapAppearanceSheetState extends State<MapAppearanceSheet> {
         pattern: _line,
       ),
       spacing: _spacingTouched ? _spacing : old.spacing,
+      lineStyle: _lineStyle,
     );
     setState(() {
       _saving = true;
@@ -146,6 +162,14 @@ class _MapAppearanceSheetState extends State<MapAppearanceSheet> {
           AppFieldLabel(strings.backgroundLabel),
           const SizedBox(height: AppSpacing.s2),
           _backgrounds(strings, colors),
+          const SizedBox(height: AppSpacing.s5),
+          AppFieldLabel(strings.lineShape),
+          const SizedBox(height: AppSpacing.s2),
+          MapLineStylePicker(
+            strings: strings,
+            style: _lineStyle,
+            onChanged: _chooseLineStyle,
+          ),
           const SizedBox(height: AppSpacing.s5),
           AppFieldLabel(strings.newIdeaColor),
           const SizedBox(height: AppSpacing.s2),
