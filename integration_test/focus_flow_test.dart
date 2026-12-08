@@ -1559,7 +1559,7 @@ final class _FullAppFlowHarness {
     tester.view.viewInsets = FakeViewPadding.zero;
     addTearDown(tester.view.reset);
 
-    _temp =(await tester.runAsync(
+    _temp = (await tester.runAsync(
       () => Directory.systemTemp.createTemp('namaa_focus_app_flow_'),
     ))!;
     addTearDown(() async {
