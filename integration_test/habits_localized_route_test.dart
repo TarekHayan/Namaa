@@ -78,6 +78,11 @@ void main() {
       await tester.pumpWidget(app(const Locale('ar')));
       router.go(kHabitsRoute);
       await tester.pumpAndSettle();
+      // A slow simulator can settle before the first route frame lands.
+      for (var i = 0; i < 100; i++) {
+        if (find.byKey(kHabitsMobileLayoutKey).evaluate().isNotEmpty) break;
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(find.byKey(kHabitsMobileLayoutKey), findsOneWidget);
       // No app bar of its own: the button and the first-use state.
       expect(find.byType(AppBar), findsNothing);
