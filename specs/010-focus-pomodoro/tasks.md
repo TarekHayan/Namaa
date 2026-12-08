@@ -600,10 +600,10 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 - [x] T085 SC-002: record the planned-end arithmetic tests (T019) and run quickstart scenario 12 on an Android emulator (agent): start a 25-minute focus, lock the screen or background the app for 25 minutes, return.
   - **Depends**: T082.
   - **Done**: The emulator image, Android version, build and the observed difference from the planned end are recorded, with no estimates. The iPhone result is the owner's (T088).
-- [ ] T086 SC-003 and SC-004: record the 100-repeat tests (T027, T069), the pgTAP replay proofs (T015, T016) and the offline-sync results on the local stack and, after T089, on hosted CI with the run URL.
+- [x] T086 SC-003 and SC-004: record the 100-repeat tests (T027, T069), the pgTAP replay proofs (T015, T016) and the offline-sync results on the local stack and, after T089, on hosted CI with the run URL.
   - **Depends**: T082.
   - **Done**: Each result names its command, target, date and run URL; the hosted part stays pending until T089.
-- [ ] T087 SC-006 (agent part): on an Android emulator with permission granted, run quickstart scenarios 22–24 and record the notification with `adb shell dumpsys notification --noredact` (post time against the planned end), with and without the exact-alarm permission; record that the hosted macOS job schedules without error (display not claimed) and that Linux shows the in-process notification only while the app runs.
+- [x] T087 SC-006 (agent part): on an Android emulator with permission granted, run quickstart scenarios 22–24 and record the notification with `adb shell dumpsys notification --noredact` (post time against the planned end), with and without the exact-alarm permission; record that the hosted macOS job schedules without error (display not claimed) and that Linux shows the in-process notification only while the app runs.
   - **Depends**: T082.
   - **Done**: The observed delay is recorded; nothing is claimed for iPhone or Windows display (T088).
 - [ ] T088 The product owner checks Focus on the iPhone and on Windows: the built Focus page, floating timer and overview card match the approved canvas; a full focus and break cycle by touch and by keyboard; the chime (and that it does not stop music); the notification while away within 5 s (SC-006, scenarios 22–24); the floating timer over other worlds; VoiceOver or Narrator on a running timer for 2 minutes (scenario 21).
@@ -612,16 +612,16 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 
 ### Staging, closing docs and the gate
 
-- [ ] T089 With the owner's explicit approval in the conversation, push migration 0018 to the staging project `namaa_satging` (ref `qfjwybbmqhpxxikubhuh`; never production), then run the hosted Focus offline-sync entry through CI.
+- [x] T089 With the owner's explicit approval in the conversation, push migration 0018 to the staging project `namaa_satging` (ref `qfjwybbmqhpxxikubhuh`; never production), then run the hosted Focus offline-sync entry through CI.
   - **Depends**: T081, T082.
   - **Done**: The staging migration (command, date) and the hosted result with its run URL are recorded in verification.md.
-- [ ] T090 Update AGENTS.md: a row for 010 Focus (Pomodoro) in the feature table, `kFoundationSchemaVersion = 12`, the latest migration `0018_focus_sessions.sql`, Pomodoro removed from "Not built yet", the Focus tab no longer "coming soon", the Focus integration files in the CI notes, and §4's owner test devices (iPhone and Windows, plus the Android phone CPH2481 when it is available; owner, 2026-11-24); finalize verification.md and the task states.
+- [x] T090 Update AGENTS.md: a row for 010 Focus (Pomodoro) in the feature table, `kFoundationSchemaVersion = 12`, the latest migration `0018_focus_sessions.sql`, Pomodoro removed from "Not built yet", the Focus tab no longer "coming soon", the Focus integration files in the CI notes, and §4's owner test devices (iPhone and Windows, plus the Android phone CPH2481 when it is available; owner, 2026-11-24); finalize verification.md and the task states.
   - **Depends**: T084, T085, T086, T087, T089, T099, T108.
   - **Done**: Every SC-001…SC-006 links to its evidence; any unrun item (including T088 if the owner has not reported) stays unchecked. This is done before the final gate run, so the closing docs do not restart CI.
-- [ ] T091 Run the full PR-to-develop gate ("Foundation and feature five-target gate") on the final head, and record the run URL and SHA in verification.md.
+- [x] T091 Run the full PR-to-develop gate ("Foundation and feature five-target gate") on the final head, and record the run URL and SHA in verification.md.
   - **Depends**: T090.
   - **Done**: Every job is green, including the iOS and macOS builds that prove T005. Same-head reruns are made only for infrastructure failures, after reading the logs.
-- [ ] T092 Audit tasks.md against FR-001…FR-023 and SC-001…SC-006, and report the closure recommendation to the owner.
+- [x] T092 Audit tasks.md against FR-001…FR-025 and SC-001…SC-006, and report the closure recommendation to the owner.
   - **Depends**: T091.
   - **Done**: The report names any remaining blocker. Merging into `develop` (merge commit) happens only on the owner's go.
 

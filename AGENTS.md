@@ -39,7 +39,7 @@ ask the product owner. Do not decide it in code.
 | 007 | Dashboard prototype UI | merged (T049 final audit open) |
 | 008 | Prayer experience (location-only, statuses, sync, XP) | merged 2026-11-09, PR #11 |
 | 009 | Adhkar (Morning/Evening, reader, «أذكاري») and Qiyam (Phase 4) | merged 2026-11-18, PR #12 (T074/T075 device checks deferred: no phone available) |
-| 010 | Focus (Pomodoro): timer, task link, history, XP, end alert, floating timer, full screen | ready for its PR to `develop` (T088/T109 iPhone checks deferred: no iPhone available) |
+| 010 | Focus (Pomodoro): timer, task link, history, XP, end alert, floating timer, full screen | PR #13 open to `develop`, gate green 2026-12-08 (T088/T109 iPhone checks deferred: no iPhone available) |
 | — | Authentication / per-account data | proposed, not started (number assigned when specified) |
 
 Not built yet: Quran, Dhikr, Finance, Notifications,

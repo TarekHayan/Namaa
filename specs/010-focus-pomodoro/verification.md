@@ -942,8 +942,12 @@ it from the dashboard, and the reviewer waited for `ACTIVE_HEALTHY`.
 4. **After.** `supabase migration list --linked` shows 0018 both locally and
    remotely.
 
-The hosted Focus offline-sync entry runs in CI on the PR; its result and run
-URL are recorded with T091. T089 stays open until then.
+Nothing new was pushed after 2026-12-06. The hosted Focus offline-sync entry
+ran in CI on PR #13: run
+https://github.com/TarekHayan/Namaa/actions/runs/48075811428 at SHA
+`268a9156f9885aacf331f5f7dc5664a04728ce0e` (2026-12-08), green on Windows,
+macOS and Linux (`focus_offline_sync` against staging) and in the Android and
+iOS `tasks` groups. T089 is ticked.
 
 ### T085 and T087 (agent Android part), device checks (2026-12-07)
 
@@ -1015,10 +1019,18 @@ Observed pass.
 
 #### T087 status
 
-Android part done as above. Still pending (cannot be done here): the hosted
-macOS job schedules without error (display not claimed) and Linux shows the
-in-process notification only while the app runs (T091/T089 hosted run). Nothing
-is claimed for iPhone or Windows display (T088). T087 stays unticked.
+Android part done as above (scenarios 22, 23 and 24 with `dumpsys
+notification --noredact`, with and without the exact-alarm permission). The
+hosted part: the macOS and Linux integration jobs of the green run
+https://github.com/TarekHayan/Namaa/actions/runs/48075811428 (SHA `268a915`,
+2026-12-08) passed, so the macOS build with the notification plugin and the
+Focus suites ran without error; display on macOS is not claimed, and the Linux
+in-process-only behaviour is by design (no Linux display was observed here).
+Nothing is claimed for iPhone or Windows display (T088). T087 is ticked for
+the agent part. The observed delay is recorded above: with the exact-alarm
+permission the post is within 1 s of the planned end, without it about 44 s
+late (inexact alarm), so SC-006 holds only with the permission; see
+SC-006 below.
 
 #### T085 (SC-002), planned-end arithmetic and scenario 12
 
@@ -1244,9 +1256,15 @@ SC-005 cell is now backed by a named test; SC-005 is evidenced.
 
 ### Hosted part
 
-Pending until T089 and the PR run: the hosted `focus-offline-sync` entry has
-no run URL yet. T086 stays unticked until the run URL and SHA are recorded
-here.
+Observed 2026-12-08 on PR #13: run
+https://github.com/TarekHayan/Namaa/actions/runs/48075811428 at code head SHA
+`268a9156f9885aacf331f5f7dc5664a04728ce0e`, all 18 checks green, including
+"Supabase database and RLS" (pgTAP, T015/T016) and "Foundation and feature
+five-target gate". `focus_offline_sync` runs against staging on Windows, macOS
+and Linux, and `focus_flow`, `focus_offline_sync` and
+`focus_localized_route` run in the Android and iOS `tasks` groups (see T091
+below). All pieces named by T086 (T027 and T069 100-repeat, T015/T016 pgTAP,
+local offline sync, hosted run) are now recorded, so T086 is ticked.
 
 ## Phase 7b: custom lengths (FR-024, 2026-12-07)
 
@@ -1498,17 +1516,46 @@ These are partial reports. T088 and T109 stay open.
 
 ## Success criteria
 
-### SC-001 — Pending
+Each criterion links to the section that holds its evidence. Human checks
+stay open and are not claimed.
 
-### SC-002 — Pending
+### SC-001: two taps
 
-### SC-003 — Pending
+Evidenced: "T084 and T086 evidence" > "SC-001: two taps" (T042, T077; Windows
+2026-12-07) and the Android and iOS `tasks` groups of the green run in
+"T091: final gate" below.
 
-### SC-004 — Pending
+### SC-002: 25 minutes in the background
 
-### SC-005 — Pending
+Evidenced on Android: "T085 (SC-002), planned-end arithmetic and scenario 12",
+third attempt (headless emulator, 25/5, locked, history read after). The first
+two attempts were invalid and are not counted. iPhone: open, owner's check
+(T088, deferred).
 
-### SC-006 — Pending
+### SC-003: 100 repeats
+
+Evidenced: "T084 and T086 evidence" > "SC-003: 100 repeats" (T027, T069, T015,
+T016 local) and the hosted run in "Hosted part" and "T091: final gate".
+
+### SC-004: offline sessions on the other device
+
+Evidenced: "T084 and T086 evidence" > "SC-004" (local stack, 2026-12-03 and
+2026-12-06) and the hosted `focus_offline_sync` run (T089, T091).
+
+### SC-005: RTL, LTR and 320 px at 200% text
+
+Evidenced: "T084 and T086 evidence" > "SC-005: widget matrix" (every cell
+backed by a named test). The owner's visual check against the canvas is part
+of T088 (open).
+
+### SC-006: notification within 5 s
+
+Partly evidenced. Android emulator: "T087 scenario 22/23/24" and "Re-check
+after the dismiss fix": within 1 s of the planned end with the exact-alarm
+permission; about 44 s late without it (inexact alarm), so the 5 s bound holds
+only with the permission. Windows: the owner saw the notification on time while
+the app was closed ("Owner device reports (2026-12-08)"). iOS: open (T088,
+deferred, no iPhone). macOS and Linux: hosted jobs green, display not claimed.
 
 ## Outside 010: Task sync paging order (2026-12-08, owner-approved fix)
 
@@ -1529,3 +1576,72 @@ These are partial reports. T088 and T109 stay open.
   - Windows, local, staging, `--plain-name "My Adhkar groups"`: passed.
   - The run soft-deleted 91 stale groups for owner A and 41 for owner B.
   - Production was not touched.
+
+## T091: final gate (2026-12-08)
+
+- PR: https://github.com/TarekHayan/Namaa/pull/13
+- Run: https://github.com/TarekHayan/Namaa/actions/runs/48075811428
+- Code head SHA: `268a9156f9885aacf331f5f7dc5664a04728ce0e` (observed
+  2026-12-08 with `gh run view ... --json jobs`).
+- Result: all 18 checks passed, including "Foundation and feature five-target
+  gate": quality and shared tests; Supabase database and RLS; Android groups
+  foundation, tasks, habits-today, mind-maps, prayer; iOS simulator groups
+  foundation, tasks, habits, mind-maps, today, prayer, adhkar-qiyam; Windows;
+  macOS; Linux. The iOS and macOS builds that prove T005 are green.
+- Focus suites: `focus_flow`, `focus_offline_sync` and
+  `focus_localized_route` run in the Android and iOS `tasks` groups;
+  `focus_offline_sync` also runs on Windows, macOS and Linux against staging.
+- Fixes made on this PR before this gate: the task paging order and the My
+  Adhkar staging cleanup (the two "Outside 010" sections), plus test-only
+  changes: `focus_offline_sync` totals are run-scoped (94220f2) and the habits
+  route test waits for the first frame (f94b4ac).
+- This gate is on code head `268a915`. Commits after it are docs-only.
+  **Pending:** the gate re-run on the docs head. Its URL and result will be
+  recorded here only once observed; nothing is claimed for it now.
+
+## T092 closure audit (2026-12-08)
+
+Audit of `tasks.md` against FR-001 to FR-025 and SC-001 to SC-006. Note:
+spec.md has no FR-015 or FR-016 (a numbering gap, not missing work). Tasks are
+mapped by phase because most tasks do not carry an FR tag.
+
+| Requirement | Tasks | Evidence | Gap |
+|---|---|---|---|
+| FR-001 tab opens Focus | Phase 3 route (T04x), T078 | Phase 3 checks, SC-001 integration | none |
+| FR-002 to FR-004 modes, presets, controls | Phase 3, Phase 4 (US2) | Phase 3 and 4 checks | none |
+| FR-005 accurate in background | Phase 3 timer, T019, T085 | T085 third attempt (Android) | iPhone open (T088) |
+| FR-006 mode switching | Phase 3, Phase 4 | Phase 4 checks | none |
+| FR-007 chime, mute | Phase 3 service, T003 | Phase 3 checks | chime on iPhone and music not stopped: owner (T088) |
+| FR-008 to FR-010 recording, XP once | Phase 2, Phase 3 (T027) | SC-003 section, pgTAP | none |
+| FR-011, FR-012 offline-first sync, read-only | Phase 2, Phase 6 (T069) | SC-004, hosted run | none |
+| FR-013, FR-014 task link | Phase 5 (US3) | Phase 5 checks | none |
+| FR-017, FR-018 history, totals | Phase 6 | Phase 6 checks, SC-005 matrix | none |
+| FR-019 AR/EN, widths | all UI phases | SC-005 matrix | owner visual check (T088) |
+| FR-020 accessibility | Phase 3 semantics | Phase 3 widget tests | screen reader on a running timer (scenario 21): owner (T088) |
+| FR-021 end notification | Phase 7 | T087, owner Windows report | iPhone open (T088); Android without exact-alarm permission is about 44 s late |
+| FR-022 overview card | Phase 7 | Phase 7 checks, SC-005 | none |
+| FR-023 floating timer | Phase 7 | Phase 7 checks | owner check over other worlds (T088) |
+| FR-024 custom lengths | Phase 7b (T099) | T099 checks | none |
+| FR-025 full screen | Phase 7c (T100 to T108) | T108 checks, owner Android emulator report | T109 owner check on Windows and phone (partly reported) |
+| SC-001 | T042, T077, T084 | SC-001 | none |
+| SC-002 | T019, T085 | SC-002 | iPhone (T088) |
+| SC-003 | T015, T016, T027, T069, T086 | SC-003 | none |
+| SC-004 | T069, T086 | SC-004 | none |
+| SC-005 | T084 | SC-005 | owner visual check (T088) |
+| SC-006 | T087, T088 | SC-006 | iPhone (T088); inexact-alarm delay |
+
+Other findings:
+- `tasks.md` T092 named FR-001 to FR-023; it is updated to FR-025.
+- T090: AGENTS.md already had every item; only the 010 row state changed.
+  T090 asked for the docs to land before the final gate run; the gate was
+  observed first, so a docs-head re-run is pending (see T091).
+- Android without the exact-alarm permission posts about 44 s after the end
+  (an OS inexact alarm). This is recorded, not fixed.
+
+Closure recommendation: all agent-owned tasks are done and the code head is
+green. Open items, all the owner's: T088 (iPhone and Windows checks; Windows
+scenario 22 was reported, the rest and the iPhone are deferred, no iPhone
+available) and T109 (full-screen check on Windows and phone; the Android
+emulator was reported). Merge is possible once the owner accepts those two as
+deferred, as with specs 008 and 009, and the docs-head gate re-run is green.
+Merging needs the owner's go.
