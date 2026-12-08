@@ -1509,3 +1509,10 @@ These are partial reports. T088 and T109 stay open.
 ### SC-005 — Pending
 
 ### SC-006 — Pending
+
+## Outside 010: Task sync paging order (2026-12-08, owner-approved fix)
+
+- **Symptom:** `integration_test/today_sync_test.dart` "staging owner changes converge…" failed intermittently on PR #13 (Android, Windows, Linux, macOS, and a Windows re-run).
+- **Cause:** a pre-existing bug in `lib/features/tasks/data/supabase_task_sync_adapter.dart`. postgrest-dart `order()` defaults to `ascending: false`, while keyset paging moves the cursor with `.gt(...)`. Once an account has more than one page (100) of tasks or task XP awards, reads duplicate some rows and drop others. The shared staging account had 199 tasks.
+- **Fix:** `order('id', ascending: true)` and `order('source_id', ascending: true)`. The owner approved fixing it in this PR.
+- **Regression tests:** `test/unit/features/tasks/data/supabase_task_adapter_test.dart`, group "real gateway keyset paging". It covers ascending order with and without a cursor, and 250 rows over pages of 100 returning each id exactly once, for tasks and awards. All 4 new tests fail when the fix is reverted. `flutter test test/unit/features/tasks` passed 113 on Windows, 2026-12-08. The hosted `today_sync` result will be recorded with the final gate run.

@@ -92,7 +92,7 @@ final class SupabaseTaskGatewayImpl implements SupabaseTaskGateway {
     if (cursor != null) {
       query = query.gt('id', cursor);
     }
-    final response = await query.order('id').limit(pageSize);
+    final response = await query.order('id', ascending: true).limit(pageSize);
     final rows = <Map<String, dynamic>>[
       for (final row in response) Map<String, dynamic>.from(row as Map),
     ];
@@ -114,7 +114,9 @@ final class SupabaseTaskGatewayImpl implements SupabaseTaskGateway {
     if (cursor != null) {
       query = query.gt('source_id', cursor);
     }
-    final response = await query.order('source_id').limit(pageSize);
+    final response = await query
+        .order('source_id', ascending: true)
+        .limit(pageSize);
     final rows = <Map<String, dynamic>>[
       for (final row in response) Map<String, dynamic>.from(row as Map),
     ];
