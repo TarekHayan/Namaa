@@ -1483,6 +1483,19 @@ Only test code changed:
 | `flutter test integration_test/focus_localized_route_test.dart -d windows` | exit 0, 11 passed |
 | `dart format --output=none --set-exit-if-changed integration_test` and `flutter analyze integration_test` | clean |
 
+### Owner device reports (2026-12-08)
+
+These are partial reports. T088 and T109 stay open.
+- **Windows, close while running (scenario 22, T088 part):** the owner set
+  a 1-minute focus, started it and closed the app with X. The Windows
+  notification appeared on time while the app was closed. After reopening,
+  the session was in «الجلسات المكتملة» (23:30).
+- **Android emulator, full screen (T109 part):** the owner reports that
+  full screen works, including exiting it in landscape (after the rail fix).
+- **iPhone (T088 part):** deferred. The owner has no iPhone available now.
+  The chime, the music check and the iOS notification sound are still
+  unchecked.
+
 ## Success criteria
 
 ### SC-001 — Pending
