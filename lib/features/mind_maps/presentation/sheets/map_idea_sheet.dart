@@ -751,6 +751,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
               title: _title.text,
               appearance: _appearance,
               level: _level,
+              kind: _saved.kind,
             ),
             const SizedBox(height: AppSpacing.s3),
             _section(

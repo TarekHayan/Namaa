@@ -267,10 +267,15 @@ class MapNodePreview extends StatelessWidget {
     required this.title,
     required this.appearance,
     this.level = 1,
+    this.kind,
   });
 
   final String title;
   final MapNodeAppearance appearance;
+
+  /// The idea's real kind, which decides its shape (a note is dashed, a task
+  /// rounded). Null draws a central idea at level 0 and a branch otherwise.
+  final MindMapNodeKind? kind;
 
   /// The level the idea sits at, which decides its look while it follows its
   /// level.
@@ -284,7 +289,9 @@ class MapNodePreview extends StatelessWidget {
       ownerId: 'preview',
       mapId: 'preview',
       id: 'preview',
-      kind: level == 0 ? MindMapNodeKind.central : MindMapNodeKind.branch,
+      kind:
+          kind ??
+          (level == 0 ? MindMapNodeKind.central : MindMapNodeKind.branch),
       title: title.trim().isEmpty ? ' ' : title.trim(),
       x: 0,
       y: 0,

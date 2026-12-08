@@ -130,13 +130,21 @@ class MapNodeView extends StatelessWidget {
       MapNodeShape.circle => size.shortestSide / 2,
       _ => AppMapSizes.kindRoundedRadius,
     };
+    // The default color keeps the central idea on the theme's primary; any
+    // chosen color fills it at full strength, with dark ink (the idea colors
+    // are light).
+    final centralChosen =
+        central && node.appearance.argb != const MapNodeAppearance().argb;
     final fill = central
-        ? colors.primary
+        ? (centralChosen ? palette.accent : colors.primary)
         : dropping && dragState == MapNodeDragState.dropValid
         ? colors.accentSoft
         : palette.fill;
-    final foreground = central ? colors.onAccentStrong : colors.textPrimary;
-    final muted = central ? colors.onAccentStrong : colors.textSecondary;
+    final centralInk = centralChosen
+        ? colors.textPrimary
+        : colors.onAccentStrong;
+    final foreground = central ? centralInk : colors.textPrimary;
+    final muted = central ? centralInk : colors.textSecondary;
     final ring = selected || highlighted;
     final decoration = BoxDecoration(
       color: fill,
@@ -222,11 +230,15 @@ class MapNodeView extends StatelessWidget {
             size: AppMapSizes.linkMark,
             color: muted,
           );
-    final icon = central ? null : mapIconData(node.appearance.icon);
+    final icon = mapIconData(node.appearance.icon);
     final iconWidget = icon == null
         ? null
         : detail
-        ? Icon(icon, size: spec.iconSize, color: palette.accent)
+        ? Icon(
+            icon,
+            size: spec.iconSize,
+            color: central ? foreground : palette.accent,
+          )
         : SizedBox(width: spec.iconSize);
 
     final Widget content;
@@ -238,7 +250,21 @@ class MapNodeView extends StatelessWidget {
                 horizontal: spec.horizontalPadding,
                 vertical: spec.verticalPadding,
               ),
-        child: Center(child: title()),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                SizedBox(
+                  height: spec.iconSize,
+                  child: detail ? iconWidget : null,
+                ),
+                const SizedBox(height: AppMapLevelLooks.roundRowBottom),
+              ],
+              title(),
+            ],
+          ),
+        ),
       );
     } else if (round) {
       final marks = [?mark, ?iconWidget, ?linkIcon];

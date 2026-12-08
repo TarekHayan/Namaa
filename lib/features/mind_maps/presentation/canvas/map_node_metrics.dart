@@ -169,20 +169,30 @@ final class MapTextMetrics {
     final description = central ? '' : node.description?.trim() ?? '';
     final hasMarkNow = hasMark && !central;
     final hasLinkNow = hasLink && !central;
-    final hasIcon = !central && mapIconData(node.appearance.icon) != null;
+    final hasIcon = mapIconData(node.appearance.icon) != null;
     if (style.round) {
       return Size.square(
         _roundSide(
           node.title,
           description,
           style,
-          hasRow: hasMarkNow || hasIcon || hasLinkNow,
+          rowHeight: central
+              ? (hasIcon
+                    ? spec.iconSize + AppMapLevelLooks.roundRowBottom
+                    : 0.0)
+              : (hasMarkNow || hasIcon || hasLinkNow)
+              ? AppMapSizes.statusMark + AppMapLevelLooks.roundRowBottom
+              : 0.0,
         ),
       );
     }
+    // The central idea shows its icon above the title, not beside it.
+    final iconAbove = central && hasIcon
+        ? spec.iconSize + AppMapLevelLooks.roundRowBottom
+        : 0.0;
     final extras =
         (hasMarkNow ? AppMapSizes.statusMark + AppMapSizes.nodeGap : 0) +
-        (hasIcon ? spec.iconSize + AppMapSizes.nodeGap : 0) +
+        (hasIcon && !central ? spec.iconSize + AppMapSizes.nodeGap : 0) +
         (hasLinkNow ? AppMapSizes.linkMark + AppMapSizes.nodeGap : 0);
     final inner = math.max(
       0.0,
@@ -215,7 +225,7 @@ final class MapTextMetrics {
     );
     final height = math.max(
       spec.minHeight,
-      title + body + spec.verticalPadding * 2,
+      title + body + iconAbove + spec.verticalPadding * 2,
     );
     return Size(width, height);
   }
@@ -226,13 +236,10 @@ final class MapTextMetrics {
     String title,
     String description,
     MapNodeStyle style, {
-    required bool hasRow,
+    required double rowHeight,
   }) {
     final spec = style.spec;
     const share = AppMapLevelLooks.circleTextShare;
-    final rowHeight = hasRow
-        ? AppMapSizes.statusMark + AppMapLevelLooks.roundRowBottom
-        : 0.0;
     var side = spec.roundMin;
     for (var i = 0; i < AppMapLevelLooks.growthAttempts; i++) {
       final max = spec.roundMax;

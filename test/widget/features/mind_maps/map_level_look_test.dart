@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_map_tokens.dart';
+import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/app/widgets/app_dashed_border.dart';
 import 'package:namma_project/features/mind_maps/domain/map_level_look.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map.dart';
@@ -8,6 +10,7 @@ import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/canvas/map_node_metrics.dart';
 import 'package:namma_project/features/mind_maps/presentation/canvas/map_node_view.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
+import 'package:namma_project/features/mind_maps/presentation/sheets/map_appearance_pickers.dart';
 
 import '../../../support/mind_maps_editor_fixture.dart';
 import '../../../support/mind_maps_widget_harness.dart';
@@ -399,6 +402,106 @@ void main() {
           ),
         ),
         findsOneWidget,
+      );
+    });
+  });
+
+  group('the central idea follows its appearance', () {
+    Future<void> pumpCentral(
+      WidgetTester tester,
+      MapNodeAppearance appearance,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.namaa,
+          home: Scaffold(
+            body: Center(
+              child: Builder(
+                builder: (context) => MapNodePreview(
+                  title: 'Centre',
+                  appearance: appearance,
+                  level: 0,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    BoxDecoration firstDecoration(WidgetTester tester) {
+      final box = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.byType(MapNodeView),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      return box.decoration as BoxDecoration;
+    }
+
+    testWidgets('a chosen color fills it at full strength', (tester) async {
+      await pumpCentral(
+        tester,
+        MapNodeAppearance(argb: AppMapColors.storedArgb(2)),
+      );
+      final colors = AppColors.of(tester.element(find.byType(MapNodeView)));
+      expect(firstDecoration(tester).color, colors.mapNodes[2]);
+    });
+
+    testWidgets('the default color keeps the primary fill', (tester) async {
+      await pumpCentral(tester, const MapNodeAppearance());
+      final colors = AppColors.of(tester.element(find.byType(MapNodeView)));
+      expect(firstDecoration(tester).color, colors.primary);
+    });
+
+    testWidgets('it shows its chosen icon', (tester) async {
+      await pumpCentral(tester, const MapNodeAppearance(icon: 'star'));
+      expect(
+        find.descendant(
+          of: find.byType(MapNodeView),
+          matching: find.byType(Icon),
+        ),
+        findsOneWidget,
+      );
+      await pumpCentral(tester, const MapNodeAppearance(icon: 'none'));
+      expect(
+        find.descendant(
+          of: find.byType(MapNodeView),
+          matching: find.byType(Icon),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('the preview draws the idea kind and follows the color', (
+      tester,
+    ) async {
+      Future<void> pumpNote(MapNodeAppearance appearance) => tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.namaa,
+          home: Scaffold(
+            body: MapNodePreview(
+              title: 'Note',
+              appearance: appearance,
+              level: 2,
+              kind: MindMapNodeKind.note,
+            ),
+          ),
+        ),
+      );
+      await pumpNote(MapNodeAppearance(argb: AppMapColors.storedArgb(0)));
+      expect(find.byType(AppDashedBorder), findsOneWidget);
+      final colors = AppColors.of(tester.element(find.byType(MapNodeView)));
+      expect(
+        tester.widget<AppDashedBorder>(find.byType(AppDashedBorder)).color,
+        colors.mapNodes[0],
+      );
+      await pumpNote(MapNodeAppearance(argb: AppMapColors.storedArgb(4)));
+      expect(
+        tester.widget<AppDashedBorder>(find.byType(AppDashedBorder)).color,
+        colors.mapNodes[4],
       );
     });
   });
