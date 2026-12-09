@@ -15,6 +15,8 @@ import '../../application/map_keyboard_nav.dart';
 import '../../application/map_queries.dart';
 import '../../application/map_repository.dart';
 import '../../application/map_task_link_port.dart';
+import '../../domain/map_connection.dart';
+import '../../domain/map_graph.dart';
 import '../../domain/map_layout.dart';
 import '../../domain/map_level_look.dart';
 import '../../domain/mind_map_node.dart';
@@ -27,6 +29,7 @@ import 'map_scene.dart';
 
 part 'map_canvas_gestures.dart';
 part 'map_canvas_keyboard.dart';
+part 'map_canvas_motion.dart';
 
 const Key kMindMapCanvasKey = Key('mind_map_canvas');
 const Key kMindMapEdgesKey = Key('mind_map_edges');
@@ -149,7 +152,8 @@ class MapCanvas extends StatefulWidget {
   State<MapCanvas> createState() => _MapCanvasState();
 }
 
-class _MapCanvasState extends State<MapCanvas> {
+class _MapCanvasState extends State<MapCanvas>
+    with SingleTickerProviderStateMixin {
   final TransformationController _transform = TransformationController();
   final FocusNode _focus = FocusNode(debugLabel: 'Mind map canvas');
   Size _viewport = Size.zero;
@@ -164,6 +168,10 @@ class _MapCanvasState extends State<MapCanvas> {
   MapDropVerdict _verdict = MapDropVerdict.none;
   String? _lastTapId;
   Timer? _doubleTapTimer;
+
+  /// Plays the motion of a changed map (ideas coming, going or gliding).
+  late final AnimationController _motion;
+  _MapMotion? _plan;
 
   MapGraph? _sizedGraph;
   TextDirection? _sizedDirection;
@@ -185,6 +193,14 @@ class _MapCanvasState extends State<MapCanvas> {
   @override
   void initState() {
     super.initState();
+    // Reduced motion times its own fades; the framework must not shorten them.
+    _motion =
+        AnimationController(
+            vsync: this,
+            animationBehavior: AnimationBehavior.preserve,
+          )
+          ..addListener(_onMotionTick)
+          ..addStatusListener(_onMotionStatus);
     widget.controller._state = this;
     _transform.addListener(_onTransform);
     _focus.addListener(_onFocus);
@@ -194,12 +210,17 @@ class _MapCanvasState extends State<MapCanvas> {
   void dispose() {
     if (widget.controller._state == this) widget.controller._state = null;
     _doubleTapTimer?.cancel();
+    _motion.dispose();
     _transform.dispose();
     _focus.dispose();
     super.dispose();
   }
 
   void _onFocus() {
+    if (mounted) setState(() {});
+  }
+
+  void _onMotionTick() {
     if (mounted) setState(() {});
   }
 
@@ -263,6 +284,12 @@ class _MapCanvasState extends State<MapCanvas> {
     }
     final draggingId = _draggingId;
     final dropTarget = _dropTarget;
+    _planMotion(
+      oldWidget,
+      movedByHand: draggingId,
+      oldSizes: _nodeSizes,
+      oldMetrics: _textMetrics,
+    );
     if (draggingId != null && dropTarget != null) {
       for (final node in widget.graph.nodes) {
         if (node.id == draggingId &&
@@ -426,25 +453,29 @@ class _MapCanvasState extends State<MapCanvas> {
     // it, without growing what is drawn.
     final hitWidth = math.max(size.width, AppMapLevelLooks.touchTarget);
     final hitHeight = math.max(size.height, AppMapLevelLooks.touchTarget);
-    return Positioned(
-      key: ValueKey('mind-map-canvas-node-${node.id}'),
-      left: rect.center.dx - hitWidth / 2,
-      top: rect.center.dy - hitHeight / 2,
-      width: hitWidth,
-      height: hitHeight,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _tap(node),
-        onPanStart: renaming != null ? null : (d) => _dragStart(node, d),
-        onPanUpdate: renaming != null ? null : (d) => _dragUpdate(node, d),
-        onPanEnd: renaming != null ? null : (_) => unawaited(_dragEnd(node)),
-        onPanCancel: () => setState(_clearDrag),
-        child: Center(
-          child: MapNodeView(
+    final motion = _plan;
+    final leaving = motion?.exits.containsKey(node.id) ?? false;
+    final visual = motion?.visualOf(node.id, _elapsed);
+    Widget animated(Widget view) => visual == null
+        ? view
+        : Opacity(
+            opacity: visual.opacity,
+            child: Transform.scale(scale: visual.scale, child: view),
+          );
+    final detector = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _tap(node),
+      onPanStart: renaming != null ? null : (d) => _dragStart(node, d),
+      onPanUpdate: renaming != null ? null : (d) => _dragUpdate(node, d),
+      onPanEnd: renaming != null ? null : (_) => unawaited(_dragEnd(node)),
+      onPanCancel: () => setState(_clearDrag),
+      child: Center(
+        child: animated(
+          MapNodeView(
             node: node,
             size: size,
             colors: colors,
-            metrics: _textMetrics[node.id]!,
+            metrics: _textMetrics[node.id] ?? motion!.exits[node.id]!.metrics,
             status: status,
             link: link,
             level: level,
@@ -464,6 +495,17 @@ class _MapCanvasState extends State<MapCanvas> {
           ),
         ),
       ),
+    );
+    return Positioned(
+      key: ValueKey('mind-map-canvas-node-${node.id}'),
+      left: rect.center.dx - hitWidth / 2,
+      top: rect.center.dy - hitHeight / 2,
+      width: hitWidth,
+      height: hitHeight,
+      // A deleted idea on its way out takes no touches and says nothing.
+      child: leaving
+          ? IgnorePointer(child: ExcludeSemantics(child: detector))
+          : detector,
     );
   }
 
@@ -539,7 +581,18 @@ class _MapCanvasState extends State<MapCanvas> {
             if (mounted) _fit();
           });
         }
-        final scene = _scene;
+        // While ideas move, the lines and ideas are laid out from where they
+        // are drawn now; the view keeps the final map's frame.
+        final motion = _plan;
+        final displayGraph = motion?.displayGraph(widget.graph) ?? widget.graph;
+        final scene = motion == null
+            ? _scene
+            : MapScene(
+                displayGraph,
+                {..._nodeSizes, ...motion.exitSizes},
+                positions: motion.positionsAt(_elapsed, widget.graph),
+                frame: _scene,
+              );
         final pattern = widget.graph.map.settings.backgroundPattern;
         final selected = widget.selectedId;
         final nodes = [
@@ -605,8 +658,11 @@ class _MapCanvasState extends State<MapCanvas> {
                                         child: CustomPaint(
                                           key: kMindMapEdgesKey,
                                           painter: MapEdgePainter(
-                                            graph: widget.graph,
+                                            graph: displayGraph,
                                             scene: scene,
+                                            motion:
+                                                motion?.edgesAt(_elapsed) ??
+                                                const {},
                                             colors: colors,
                                             rtl: rtl,
                                             draggingId: _draggingId,

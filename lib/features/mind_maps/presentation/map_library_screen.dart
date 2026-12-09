@@ -508,6 +508,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
                 body = MapLibraryGrid(
                   columns: columns,
                   padding: padding,
+                  scope: state.searchText,
                   cards: [
                     for (final summary in state.maps)
                       MapLibraryCard(

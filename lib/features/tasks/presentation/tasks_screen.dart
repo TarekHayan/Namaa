@@ -12,6 +12,7 @@ import 'package:namma_project/app/widgets/app_conflicts.dart';
 import 'package:namma_project/app/widgets/app_list_skeleton.dart';
 import 'package:namma_project/app/widgets/app_notice.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
+import 'package:namma_project/app/widgets/app_side_panel_slot.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
 import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
@@ -743,8 +744,9 @@ class _TasksScreenState extends State<TasksScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(child: main),
-              if (panelMode && panel != null)
-                Container(
+              AppSidePanelSlot(
+                open: panelMode && panel != null,
+                builder: (context) => Container(
                   key: kTasksSidePanelKey,
                   width: AppLayout.sidePanelWidth,
                   decoration: BoxDecoration(
@@ -757,13 +759,14 @@ class _TasksScreenState extends State<TasksScreen>
                     AppSheetPlacement.panel,
                     _closePanel,
                     key: ValueKey<int>(_panelRevision),
-                    task: panel.task,
+                    task: panel!.task,
                     title: panel.title,
                     date: panel.date,
                     quadrant: panel.quadrant,
                     handle: _panelHandle,
                   ),
                 ),
+              ),
             ],
           ),
         ),

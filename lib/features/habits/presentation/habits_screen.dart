@@ -13,6 +13,7 @@ import 'package:namma_project/app/widgets/app_list_skeleton.dart';
 import 'package:namma_project/app/widgets/app_new_button.dart';
 import 'package:namma_project/app/widgets/app_notice.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
+import 'package:namma_project/app/widgets/app_side_panel_slot.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
 import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
@@ -521,8 +522,9 @@ class _HabitsScreenState extends State<HabitsScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(child: main),
-              if (panelMode && _panelOpen)
-                Container(
+              AppSidePanelSlot(
+                open: panelMode && _panelOpen,
+                builder: (context) => Container(
                   key: kHabitsSidePanelKey,
                   width: AppLayout.sidePanelWidth,
                   decoration: BoxDecoration(
@@ -539,6 +541,7 @@ class _HabitsScreenState extends State<HabitsScreen>
                     handle: _panelHandle,
                   ),
                 ),
+              ),
             ],
           ),
         ),

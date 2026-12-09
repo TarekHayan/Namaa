@@ -5,6 +5,7 @@ import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_action_tile.dart';
+import 'package:namma_project/app/widgets/app_animated_rows.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_confirmation.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
@@ -25,6 +26,10 @@ const Key kTasksEarlierKey = Key('tasks_earlier');
 const Key kTasksAllDoneKey = Key('tasks_all_done');
 const Key kTasksCompletedGroupKey = Key('tasks_completed_group');
 const Key kTasksProgressKey = Key('tasks_progress');
+
+const Key _rowsCardKey = ValueKey<String>('tasks-rows-card');
+const Object _openGroup = 'open';
+const Object _doneGroup = 'done';
 
 /// What the rows of a list do. The page implements them so toasts, the delete
 /// confirmation and the sheet are the same for the list and the matrix.
@@ -222,7 +227,6 @@ class TaskListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     final everything = state.allTasks.where((task) => !task.isDeleted);
     if (everything.isEmpty && state.selectedCategory == null) {
       return ListView(
@@ -304,30 +308,29 @@ class TaskListView extends StatelessWidget {
       children.add(_emptyFiltered());
     } else {
       var entrance = 0;
-      final tiles = <Widget>[
-        for (final task in open) _tile(task, entrance++),
-        if (done.isNotEmpty)
-          _GroupLabel(
-            key: kTasksCompletedGroupKey,
-            text: l10n.tasksCompletedToday,
-          ),
-        for (final task in done) _tile(task, entrance++),
-      ];
       children.add(
         AppCard(
+          key: _rowsCardKey,
           elevated: true,
           child: ClipRRect(
             borderRadius: AppRadii.lgAll,
-            child: Column(
-              children: [
-                for (var i = 0; i < tiles.length; i++) ...[
-                  if (i > 0 &&
-                      tiles[i] is! _GroupLabel &&
-                      tiles[i - 1] is! _GroupLabel)
-                    Divider(height: 1, color: colors.border),
-                  tiles[i],
-                ],
+            child: AppAnimatedRows(
+              scope: (state.filter, state.selectedCategory),
+              items: [
+                for (final task in open)
+                  AppRowItem(
+                    id: task.id,
+                    group: _openGroup,
+                    child: _tile(task, entrance++),
+                  ),
+                for (final task in done)
+                  AppRowItem(
+                    id: task.id,
+                    group: _doneGroup,
+                    child: _tile(task, entrance++),
+                  ),
               ],
+              builder: _rows,
             ),
           ),
         ),
@@ -346,6 +349,37 @@ class TaskListView extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// The rows in one column, with a hairline between two rows and «مكتملة
+  /// اليوم» above the first completed one. A row that is leaving keeps its
+  /// place until it has collapsed.
+  Widget _rows(BuildContext context, List<AppRowEntry> entries) {
+    final colors = AppColors.of(context);
+    final children = <Widget>[];
+    var labelShown = false;
+    var previousIsRow = false;
+    for (final entry in entries) {
+      if (!entry.leaving && entry.group == _doneGroup && !labelShown) {
+        labelShown = true;
+        children.add(
+          _GroupLabel(
+            key: kTasksCompletedGroupKey,
+            text: l10n.tasksCompletedToday,
+          ),
+        );
+        previousIsRow = false;
+      }
+      children.add(
+        entry.build(
+          leading: previousIsRow
+              ? Divider(height: 1, color: colors.border)
+              : null,
+        ),
+      );
+      previousIsRow = true;
+    }
+    return Column(children: children);
   }
 
   Widget _tile(Task task, int index) => TaskRowTile(

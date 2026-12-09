@@ -5,6 +5,7 @@ import '../theme/app_layout.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
+import 'app_sheet_route.dart';
 
 /// Opens a modal bottom sheet with the app's scrim and a transparent route
 /// background: the content draws its own [AppSheetPanel]. A form that asks
@@ -14,23 +15,27 @@ Future<T?> showAppBottomSheet<T>({
   required WidgetBuilder builder,
   bool useSafeArea = false,
   bool enableDrag = true,
-}) => showModalBottomSheet<T>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: useSafeArea,
-  enableDrag: enableDrag,
-  backgroundColor: Colors.transparent,
-  barrierColor: AppColors.of(context).scrim,
-  sheetAnimationStyle: AppMotion.reduced(context)
-      ? AnimationStyle.noAnimation
-      : AnimationStyle(
-          duration: AppMotion.sheetOpen,
-          reverseDuration: AppMotion.sheetClose,
-          curve: AppMotion.sheetOpenCurve,
-          reverseCurve: AppMotion.sheetCloseCurve,
-        ),
-  builder: builder,
-);
+}) {
+  final navigator = Navigator.of(context);
+  final localizations = MaterialLocalizations.of(context);
+  return navigator.push(
+    AppBottomSheetRoute<T>(
+      builder: builder,
+      capturedThemes: InheritedTheme.capture(
+        from: context,
+        to: navigator.context,
+      ),
+      scrimColor: AppColors.of(context).scrim,
+      reducedMotion: AppMotion.reduced(context),
+      barrierLabel: localizations.scrimLabel,
+      barrierOnTapHint: localizations.scrimOnTapHint(
+        localizations.bottomSheetLabel,
+      ),
+      useSafeArea: useSafeArea,
+      enableDrag: enableDrag,
+    ),
+  );
+}
 
 /// Opens a dialog with the app's scrim and a transparent route background:
 /// the content draws its own surface (an [AppCard] or [AppSheetPanel]).

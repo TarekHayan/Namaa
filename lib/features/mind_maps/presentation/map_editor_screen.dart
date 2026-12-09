@@ -12,6 +12,7 @@ import 'package:namma_project/app/widgets/app_back_link.dart';
 import 'package:namma_project/app/widgets/app_conflicts.dart';
 import 'package:namma_project/app/widgets/app_notice.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
+import 'package:namma_project/app/widgets/app_side_panel_slot.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 
@@ -503,8 +504,9 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(child: column),
-                if (panelMode && _panelOpen && _panelNodeId != null)
-                  Container(
+                AppSidePanelSlot(
+                  open: panelMode && _panelOpen && _panelNodeId != null,
+                  builder: (context) => Container(
                     key: kMindMapIdeaPanelKey,
                     width: AppLayout.sidePanelWidth,
                     decoration: BoxDecoration(
@@ -527,6 +529,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
                       },
                     ),
                   ),
+                ),
               ],
             ),
             if (_arrangeOpen) ...[

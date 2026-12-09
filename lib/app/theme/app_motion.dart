@@ -115,11 +115,19 @@ abstract final class AppMotion {
   /// An item's fade with reduced motion: all together, no rise.
   static const Duration itemEntranceReduced = Duration(milliseconds: 100);
 
-  /// Sheets rise and fall; dialogs fade and grow from [dialogScale].
+  /// Sheets (Claude Design, Achieve motion, 2026-12-09): a bottom sheet rises
+  /// from its own height over [sheetOpen] on the standard curve and falls over
+  /// [sheetClose] on the accelerate curve; a side panel does the same along
+  /// the x axis from the end edge. The scrim fades in over [scrimOpen] and out
+  /// over [scrimClose]. With reduced motion the panel and the scrim only fade,
+  /// over [sheetFadeReduced].
   static const Duration sheetOpen = Duration(milliseconds: 280);
   static const Duration sheetClose = Duration(milliseconds: 200);
-  static const Curve sheetOpenCurve = Cubic(0.05, 0.7, 0.1, 1);
-  static const Curve sheetCloseCurve = Cubic(0.3, 0, 0.8, 0.15);
+  static const Duration scrimOpen = Duration(milliseconds: 200);
+  static const Duration scrimClose = Duration(milliseconds: 160);
+  static const Duration sheetFadeReduced = Duration(milliseconds: 100);
+
+  /// Dialogs fade and grow from [dialogScale].
   static const Duration dialog = Duration(milliseconds: 200);
   static const double dialogScale = 0.96;
 
@@ -243,6 +251,64 @@ abstract final class AppMotion {
   static const Duration focusPoints = Duration(milliseconds: 640);
   static const Duration focusPointsDelay = Duration(milliseconds: 300);
   static const Duration focusEndTotal = Duration(milliseconds: 940);
+
+  // Adding and removing rows (Claude Design, Achieve motion, 2026-12-09).
+
+  /// A row added by the user: the gap it takes opens from 0 to the row's own
+  /// height over [rowGapOpen], pushing the rows below; the row itself fades in
+  /// and drops from [rowEnterRise] px above over [rowEnter] from
+  /// [rowEnterDelay]. [rowAddTotal] covers it all.
+  static const Duration rowGapOpen = Duration(milliseconds: 200);
+  static const Duration rowEnter = Duration(milliseconds: 160);
+  static const Duration rowEnterDelay = Duration(milliseconds: 60);
+  static const double rowEnterRise = 8;
+  static const Duration rowAddTotal = Duration(milliseconds: 220);
+
+  /// A row removed by the user: it fades over [rowFadeOut] on the accelerate
+  /// curve, then its gap closes over [rowCollapse] from [rowCollapseDelay].
+  /// [rowRemoveTotal] covers it all.
+  static const Duration rowFadeOut = Duration(milliseconds: 100);
+  static const Duration rowCollapse = Duration(milliseconds: 160);
+  static const Duration rowCollapseDelay = Duration(milliseconds: 80);
+  static const Duration rowRemoveTotal = Duration(milliseconds: 240);
+
+  /// Reduced motion: an added row fades over [rowEnterReduced] and the gap is
+  /// there at once; a removed row fades over [rowFadeOutReduced] and the gap
+  /// closes at once.
+  static const Duration rowEnterReduced = Duration(milliseconds: 100);
+  static const Duration rowFadeOutReduced = Duration(milliseconds: 80);
+
+  /// A toast rises [toastRise] px and fades in over [toastEnter] from
+  /// [toastDelay]; with reduced motion it only fades over [toastEnterReduced].
+  static const Duration toastEnter = Duration(milliseconds: 200);
+  static const Duration toastDelay = Duration(milliseconds: 120);
+  static const double toastRise = 24;
+  static const Duration toastEnterReduced = Duration(milliseconds: 100);
+
+  // Mind map ideas (Claude Design, Achieve motion, 2026-12-09).
+
+  /// A new idea grows from [mapIdeaFromScale] and opacity 0 at its parent's
+  /// centre to its place over [mapIdeaEnter] from [mapIdeaEnterDelay]; its
+  /// line is drawn from the parent over [mapLineDraw].
+  static const Duration mapIdeaEnter = Duration(milliseconds: 200);
+  static const Duration mapIdeaEnterDelay = Duration(milliseconds: 40);
+  static const Duration mapLineDraw = Duration(milliseconds: 200);
+  static const double mapIdeaFromScale = 0.4;
+
+  /// A deleted idea shrinks to [mapIdeaFromScale] and fades toward its
+  /// parent's centre over [mapIdeaExit] on the accelerate curve; its line is
+  /// erased in reverse over the same time.
+  static const Duration mapIdeaExit = Duration(milliseconds: 160);
+
+  /// Ideas whose place changed (a new arrangement, or the layout reacting to
+  /// an added or deleted idea) glide to it over [mapMove].
+  static const Duration mapMove = Duration(milliseconds: 320);
+
+  /// Reduced motion: a new idea and its line fade in place over
+  /// [mapIdeaEnterReduced]; a deleted one over [mapIdeaExitReduced]; ideas
+  /// that change place jump.
+  static const Duration mapIdeaEnterReduced = Duration(milliseconds: 100);
+  static const Duration mapIdeaExitReduced = Duration(milliseconds: 80);
 
   /// How far content slides in when a world opens.
   static const double entranceOffset = 8;

@@ -17,16 +17,40 @@ final class MapScene {
     this.size,
     this.content,
     this.levels,
+    this._positions,
   );
 
-  factory MapScene(MapGraph graph, Map<String, Size> sizes) {
+  /// The scene of [graph]. While ideas move, [positions] holds where some of
+  /// them are drawn now (saved positions, by id) and [frame] is the scene of
+  /// the final map: this scene then keeps its origin, size and bounds, so the
+  /// view does not drift while the ideas glide.
+  factory MapScene(
+    MapGraph graph,
+    Map<String, Size> sizes, {
+    Map<String, Offset>? positions,
+    MapScene? frame,
+  }) {
     final nodes = [
       for (final node in graph.nodes)
         if (!node.isDeleted && sizes.containsKey(node.id)) node,
     ];
-    if (nodes.isEmpty) return MapScene.empty();
+    if (nodes.isEmpty) return frame ?? MapScene.empty();
+    Offset at(MindMapNode node) =>
+        positions?[node.id] ?? Offset(node.x, node.y);
+    final levels = MapLevelLook.levelsOf(graph);
+    if (frame != null) {
+      return MapScene._(
+        nodes,
+        sizes,
+        frame.origin,
+        frame.size,
+        frame.content,
+        levels,
+        positions ?? const {},
+      );
+    }
     var bounds = Rect.fromCenter(
-      center: Offset(nodes.first.x, nodes.first.y),
+      center: at(nodes.first),
       width: sizes[nodes.first.id]!.width,
       height: sizes[nodes.first.id]!.height,
     );
@@ -34,7 +58,7 @@ final class MapScene {
       final size = sizes[node.id]!;
       bounds = bounds.expandToInclude(
         Rect.fromCenter(
-          center: Offset(node.x, node.y),
+          center: at(node),
           width: size.width,
           height: size.height,
         ),
@@ -52,7 +76,8 @@ final class MapScene {
       origin,
       Size(width, height),
       bounds.shift(origin),
-      MapLevelLook.levelsOf(graph),
+      levels,
+      positions ?? const {},
     );
   }
 
@@ -67,6 +92,7 @@ final class MapScene {
       2 * _emptyHalf,
       2 * _emptyHalf,
     ),
+    {},
     {},
   );
 
@@ -88,9 +114,14 @@ final class MapScene {
   /// The level of every live idea (0 central, 1 main, 2 and deeper).
   final Map<String, int> levels;
 
+  /// Where some ideas are drawn instead of their saved position, while they
+  /// move.
+  final Map<String, Offset> _positions;
+
   int levelOf(MindMapNode node) => levels[node.id] ?? 1;
 
-  Offset center(MindMapNode node) => origin + Offset(node.x, node.y);
+  Offset center(MindMapNode node) =>
+      origin + (_positions[node.id] ?? Offset(node.x, node.y));
 
   Size sizeOf(MindMapNode node) => sizes[node.id]!;
 

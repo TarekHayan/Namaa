@@ -18,6 +18,15 @@ final class MapPlaceholderLine {
   final Offset to;
 }
 
+/// How much of a parent line is drawn while its idea comes or goes: [draw] is
+/// the share of the line from the parent, [opacity] its strength.
+final class MapEdgeMotion {
+  const MapEdgeMotion({this.draw = 1, this.opacity = 1});
+
+  final double draw;
+  final double opacity;
+}
+
 /// Paints the lines of the map: from each parent to its children in the map's
 /// line style (curved, straight or elbow, routed by [MapEdgeRouter]), and the
 /// dashed visual links.
@@ -30,6 +39,7 @@ final class MapEdgePainter extends CustomPainter {
     this.draggingId,
     this.highlightedLink,
     this.placeholder,
+    this.motion = const {},
   });
 
   final MapGraph graph;
@@ -41,6 +51,9 @@ final class MapEdgePainter extends CustomPainter {
   /// The id of the visual link to draw emphasized for a moment.
   final String? highlightedLink;
   final MapPlaceholderLine? placeholder;
+
+  /// The lines of ideas that come or go, by the child idea's id.
+  final Map<String, MapEdgeMotion> motion;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -58,13 +71,17 @@ final class MapEdgePainter extends CustomPainter {
       final to = nodes[slot.childNodeId];
       if (from == null || to == null) continue;
       final faded = slot.childNodeId == draggingId;
+      final moving = motion[slot.childNodeId];
       _stroke(
         canvas,
         router.parentLine(from, to).path,
         color: AppMapColors.resolve(slot.appearance.argb, colors),
         width: slot.appearance.width,
         pattern: slot.appearance.pattern,
-        opacity: faded ? AppMapSizes.lineMutedOpacity : AppMapSizes.lineOpacity,
+        opacity:
+            (faded ? AppMapSizes.lineMutedOpacity : AppMapSizes.lineOpacity) *
+            (moving?.opacity ?? 1),
+        draw: moving?.draw ?? 1,
       );
     }
     for (final link in graph.sideLinks) {
@@ -109,6 +126,7 @@ final class MapEdgePainter extends CustomPainter {
     required MapLinePattern pattern,
     required double opacity,
     bool sideDash = false,
+    double draw = 1,
   }) {
     final paint = Paint()
       ..color = color.withValues(alpha: opacity)
@@ -116,7 +134,7 @@ final class MapEdgePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
-    if (pattern == MapLinePattern.solid) {
+    if (pattern == MapLinePattern.solid && draw >= 1) {
       canvas.drawPath(path, paint);
       return;
     }
@@ -126,9 +144,15 @@ final class MapEdgePainter extends CustomPainter {
         ? (AppMapSizes.dashedLine, AppMapSizes.dashedGap)
         : (AppMapSizes.dottedLine, AppMapSizes.dottedGap);
     for (final metric in path.computeMetrics()) {
-      for (var at = 0.0; at < metric.length; at += dash + gap) {
+      // Only the first [draw] of the line, from the parent, is drawn.
+      final end = metric.length * draw.clamp(0.0, 1.0);
+      if (pattern == MapLinePattern.solid) {
+        if (end > 0) canvas.drawPath(metric.extractPath(0, end), paint);
+        continue;
+      }
+      for (var at = 0.0; at < end; at += dash + gap) {
         canvas.drawPath(
-          metric.extractPath(at, math.min(at + dash, metric.length)),
+          metric.extractPath(at, math.min(at + dash, end)),
           paint,
         );
       }
@@ -143,6 +167,7 @@ final class MapEdgePainter extends CustomPainter {
       old.rtl != rtl ||
       old.draggingId != draggingId ||
       old.highlightedLink != highlightedLink ||
+      old.motion != motion ||
       old.placeholder?.to != placeholder?.to ||
       old.placeholder?.parentId != placeholder?.parentId;
 }

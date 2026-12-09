@@ -3,6 +3,7 @@ import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
+import 'package:namma_project/app/widgets/app_animated_rows.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
 import 'package:namma_project/app/widgets/app_list_heading.dart';
@@ -125,8 +126,10 @@ class HabitListView extends StatelessWidget {
     );
   }
 
-  Widget _row(HabitToday item, int index) =>
-      AppStaggeredEntrance(index: index, child: _habitRow(item));
+  AppRowItem _row(HabitToday item, int index) => AppRowItem(
+    id: item.habit.id,
+    child: AppStaggeredEntrance(index: index, child: _habitRow(item)),
+  );
 
   Widget _habitRow(HabitToday item) {
     final habit = item.habit;
@@ -154,7 +157,7 @@ class _Group extends StatelessWidget {
   const _Group({super.key, required this.label, required this.rows});
 
   final String label;
-  final List<Widget> rows;
+  final List<AppRowItem> rows;
 
   @override
   Widget build(BuildContext context) {
@@ -180,13 +183,18 @@ class _Group extends StatelessWidget {
           elevated: true,
           child: ClipRRect(
             borderRadius: AppRadii.lgAll,
-            child: Column(
-              children: [
-                for (var i = 0; i < rows.length; i++) ...[
-                  if (i > 0) Divider(height: 1, color: colors.border),
-                  rows[i],
+            child: AppAnimatedRows(
+              items: rows,
+              builder: (context, entries) => Column(
+                children: [
+                  for (var i = 0; i < entries.length; i++)
+                    entries[i].build(
+                      leading: i > 0
+                          ? Divider(height: 1, color: colors.border)
+                          : null,
+                    ),
                 ],
-              ],
+              ),
             ),
           ),
         ),
