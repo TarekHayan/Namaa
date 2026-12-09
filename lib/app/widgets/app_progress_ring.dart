@@ -33,7 +33,7 @@ class AppProgressRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return CustomPaint(
+    final ring = CustomPaint(
       size: size == null ? Size.zero : Size.square(size!),
       painter: _RingPainter(
         progress: progress,
@@ -44,6 +44,9 @@ class AppProgressRing extends StatelessWidget {
       ),
       child: child,
     );
+    // A CustomPaint with a child takes the child's size, so an expanding child
+    // (such as Center) would stretch the ring to its parent; [size] wins.
+    return size == null ? ring : SizedBox.square(dimension: size, child: ring);
   }
 }
 
