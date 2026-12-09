@@ -9,6 +9,7 @@ import 'package:namma_project/core/data/sync/entity_dispatch_router.dart';
 import 'package:namma_project/features/mind_maps/application/map_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_graph_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_remote_reader.dart';
+import 'package:namma_project/features/mind_maps/application/map_settings_commands.dart';
 import 'package:namma_project/features/mind_maps/data/drift_map_repository.dart';
 import 'package:namma_project/features/mind_maps/data/map_payload_codec.dart';
 import 'package:namma_project/features/mind_maps/data/map_reconciler.dart';
@@ -319,6 +320,157 @@ void main() {
       );
     },
   );
+
+  testWidgets('line style, layout and the central look made offline sync to a '
+      'second device and survive a restart', (tester) async {
+    final paths = [TemporaryDatabasePath(), TemporaryDatabasePath()];
+    final files = [paths[0].allocate(), paths[1].allocate()];
+    final key = List<int>.generate(32, (i) => 0xc0 + i);
+    var dbA = await FoundationDatabase.openEncrypted(path: files[0], key: key);
+    final dbB = await FoundationDatabase.openEncrypted(
+      path: files[1],
+      key: key,
+    );
+    DriftMapRepository repo(FoundationDatabase db) =>
+        DriftMapRepository(database: db, codec: const MapPayloadCodec());
+    var storeA = repo(dbA);
+    final storeB = repo(dbB);
+    final cloud = _MapCloud();
+    var nowA = DateTime.utc(2026, 12, 9, 9);
+    final nextA = _ids(0x9111);
+    final sessionA = MindMapsTestSession();
+    final sessionB = MindMapsTestSession();
+    addTearDown(() async {
+      await sessionA.dispose();
+      await sessionB.dispose();
+      await dbA.close();
+      await dbB.close();
+      for (final path in paths) {
+        path.dispose();
+      }
+    });
+
+    Future<void> send(FoundationDatabase db) async {
+      final outbox = DriftLocalStore(db);
+      final pending = (await outbox.readPendingChanges(
+        kMindMapsTestAccountA,
+      )).valueOrNull!;
+      for (final change in pending) {
+        cloud.apply(change);
+        expect(
+          (await outbox.acknowledgeChange(
+            change.operationId,
+            change.operationId,
+            change.versionTimestamp,
+          )).failureOrNull,
+          isNull,
+        );
+      }
+    }
+
+    Future<void> receive(
+      FoundationDatabase db,
+      DriftMapRepository store,
+    ) async {
+      expect(
+        (await MapReconciler(
+              store: store,
+              localStore: DriftLocalStore(db),
+            ).reconcile(
+              ownerId: kMindMapsTestAccountA,
+              remote: cloud.snapshot(kMindMapsTestAccountA),
+            ))
+            .failureOrNull,
+        isNull,
+      );
+    }
+
+    final map = (await MapCommands(
+      repository: storeA,
+      session: sessionA,
+      nextId: nextA,
+      nowUtc: () => nowA,
+    ).createMap(title: 'Looks offline')).valueOrNull!;
+    final graphA = MapGraphCommands(
+      repository: storeA,
+      session: sessionA,
+      nextId: nextA,
+      nowUtc: () => nowA,
+    );
+    await graphA.addNode(
+      mapId: map.id,
+      kind: MindMapNodeKind.mainIdea,
+      title: 'Main',
+      parentId: map.centralNodeId,
+    );
+    await send(dbA);
+    await receive(dbB, storeB);
+
+    // Offline on device A: line style, a layout and a central look.
+    nowA = DateTime.utc(2026, 12, 9, 10);
+    final settingsA = MapSettingsCommands(
+      repository: storeA,
+      session: sessionA,
+      nextId: nextA,
+      nowUtc: () => nowA,
+    );
+    expect(
+      (await settingsA.setLineStyle(
+        mapId: map.id,
+        lineStyle: MapLineStyle.elbow,
+      )).failureOrNull,
+      isNull,
+    );
+    nowA = DateTime.utc(2026, 12, 9, 11);
+    expect(
+      (await settingsA.applyLayout(
+        mapId: map.id,
+        layout: MapLayout.horizontal,
+        rtl: false,
+      )).failureOrNull,
+      isNull,
+    );
+    nowA = DateTime.utc(2026, 12, 9, 12);
+    const centralColor = 0xFF8A4F62;
+    expect(
+      (await graphA.editNode(
+        mapId: map.id,
+        nodeId: map.centralNodeId,
+        appearance: const MapNodeAppearance(argb: centralColor),
+      )).failureOrNull,
+      isNull,
+    );
+
+    // Restart A with the changes still queued, then sync both ways.
+    await dbA.close();
+    dbA = await FoundationDatabase.openEncrypted(path: files[0], key: key);
+    storeA = repo(dbA);
+    final localA = (await storeA.readGraph(
+      ownerId: kMindMapsTestAccountA,
+      mapId: map.id,
+    )).valueOrNull!;
+    expect(localA.map.settings.lineStyle, MapLineStyle.elbow);
+    expect(localA.map.settings.layout, MapLayout.horizontal);
+    await send(dbA);
+    await receive(dbB, storeB);
+    final remote = (await storeB.readGraph(
+      ownerId: kMindMapsTestAccountA,
+      mapId: map.id,
+    )).valueOrNull!;
+    expect(remote.map.settings.lineStyle, MapLineStyle.elbow);
+    expect(remote.map.settings.layout, MapLayout.horizontal);
+    expect(
+      remote.nodes
+          .singleWhere((n) => n.id == map.centralNodeId)
+          .appearance
+          .argb,
+      centralColor,
+    );
+    expect(
+      {for (final n in remote.nodes) n.id: (n.x, n.y)},
+      {for (final n in localA.nodes) n.id: (n.x, n.y)},
+    );
+  });
 }
 
 String Function() _ids(int group) {

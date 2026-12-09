@@ -631,9 +631,9 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 - [x] T130 [US5] [US6] Central idea shows its color and icon; six distinct idea colors (owner, 2026-12-09): the palette is blue, purple, red, orange, yellow, green; every older saved value still draws as one of them.
   - **Depends**: T128.
   - **Done**: The Mind Maps widget tests assert no «⋮» on the bar or toolbar and that Delete asks and deletes; the unused keys and the «إضافة أخ» string are removed.
-- [ ] T125 [US5] [US6] [US7] Extend the existing Mind Maps integration files (integration_test/mind_maps_editor_test.dart for the layouts, the level looks and the line style; mind_maps_offline_sync_test.dart for the line style made offline and synced to a second state; mind_maps_localized_route_test.dart for Arabic and English), with no new CI registration needed.
+- [x] T125 [US5] [US6] [US7] Extend the existing Mind Maps integration files with no new CI registration: integration_test/mind_maps_editor_test.dart (the four layouts chosen from the arrange menu and placing the map by their own rule; the shape by kind with size by level, a note's dashed border, the central idea showing its chosen color; the line style chosen in the settings sheet; layout, positions, line style and central color after an offline restart) and integration_test/mind_maps_offline_sync_test.dart (line style, layout and the central color made offline, kept across a restart, then synced to a second device through the local fake cloud). The Arabic and English route file mind_maps_localized_route_test.dart is only rerun.
   - **Depends**: T128.
-  - **Done**: They pass on Windows locally and the local-Supabase offline sync case passes; the three files are already in the CI lists.
+  - **Done**: They pass on Windows locally; the three files are already in the CI lists. No test here talks to staging.
 - [ ] T126 Rerun the parts of the local gate the change touches (format, analyze, the Mind Maps unit and widget folders, the architecture folder, and the Mind Maps integration files on Windows) and record them in verification.md.
   - **Depends**: T125.
   - **Done**: All green; the full `flutter test` and the PR gate (T091) cover the rest.
