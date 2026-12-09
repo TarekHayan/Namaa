@@ -13,6 +13,7 @@ import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
 import 'package:namma_project/app/widgets/app_full_screen.dart';
 import 'package:namma_project/app/widgets/app_icon_badge.dart';
+import 'package:namma_project/app/widgets/app_staggered_entrance.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
 import 'package:namma_project/app/widgets/app_switch_tile.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
@@ -444,48 +445,54 @@ class _FocusHistoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Semantics(
-      key: kFocusHistoryListKey,
-      container: true,
-      explicitChildNodes: true,
-      label: strings.historyTitle,
-      child: AppCard(
-        radius: AppRadii.lgXl,
-        elevated: true,
-        child: ClipRRect(
-          borderRadius: AppRadii.lgXlAll,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Semantics(
-                header: true,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.s4,
-                    AppSizes.focusHistoryHeadTop,
-                    AppSpacing.s4,
-                    AppSizes.focusHistoryHeadBottom,
-                  ),
-                  child: Text(
-                    strings.historyTitle,
-                    style: AppTypography.role(
-                      AppTextRole.heading,
-                      colors.textPrimary,
+    return AppEntranceScope(
+      pageKey: 'focus',
+      child: Semantics(
+        key: kFocusHistoryListKey,
+        container: true,
+        explicitChildNodes: true,
+        label: strings.historyTitle,
+        child: AppCard(
+          radius: AppRadii.lgXl,
+          elevated: true,
+          child: ClipRRect(
+            borderRadius: AppRadii.lgXlAll,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      AppSpacing.s4,
+                      AppSizes.focusHistoryHeadTop,
+                      AppSpacing.s4,
+                      AppSizes.focusHistoryHeadBottom,
+                    ),
+                    child: Text(
+                      strings.historyTitle,
+                      style: AppTypography.role(
+                        AppTextRole.heading,
+                        colors.textPrimary,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              for (var i = 0; i < state.history.length; i++)
-                FocusHistoryRow(
-                  entry: state.history[i],
-                  today: today,
-                  strings: strings,
-                  showTopDivider: i > 0,
-                ),
-              if (state.loadingMoreHistory)
-                _FocusLoadingMoreRow(label: strings.loadingMore),
-            ],
+                for (var i = 0; i < state.history.length; i++)
+                  AppStaggeredEntrance(
+                    index: i,
+                    child: FocusHistoryRow(
+                      entry: state.history[i],
+                      today: today,
+                      strings: strings,
+                      showTopDivider: i > 0,
+                    ),
+                  ),
+                if (state.loadingMoreHistory)
+                  _FocusLoadingMoreRow(label: strings.loadingMore),
+              ],
+            ),
           ),
         ),
       ),

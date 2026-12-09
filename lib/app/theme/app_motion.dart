@@ -80,6 +80,41 @@ abstract final class AppMotion {
   /// How far a tab's content slides in the reading direction.
   static const double tabSlide = 24;
 
+  /// The accelerate curve for things leaving.
+  static const Curve accelerate = Cubic(0.4, 0, 1, 1);
+
+  /// Tab switching (Claude Design, Achieve motion, 2026-12-09): the old page
+  /// fades out over [tabOut], a 20 ms gap, then the new page fades in and
+  /// slides over [tabIn] starting at [tabInDelay]; [tabTotal] in all.
+  static const Duration tabOut = Duration(milliseconds: 100);
+  static const Duration tabIn = Duration(milliseconds: 160);
+  static const Duration tabInDelay = Duration(milliseconds: 120);
+  static const Duration tabTotal = Duration(milliseconds: 280);
+
+  /// Tab switching with reduced motion: no slide, shorter fades.
+  static const Duration tabOutReduced = Duration(milliseconds: 80);
+  static const Duration tabInReduced = Duration(milliseconds: 100);
+  static const Duration tabInDelayReduced = Duration(milliseconds: 80);
+  static const Duration tabTotalReduced = Duration(milliseconds: 180);
+
+  /// The tab strip's indicator slides to the new tab over [tabIndicator]; a
+  /// tab's label colour changes over [tabColor] after [tabColorDelay].
+  static const Duration tabIndicator = Duration(milliseconds: 200);
+  static const Duration tabColor = Duration(milliseconds: 120);
+  static const Duration tabColorDelay = Duration(milliseconds: 60);
+
+  /// A card or row appearing when its page first opens in a session: it
+  /// fades in and rises [itemRise] over [itemEntrance].
+  static const Duration itemEntrance = Duration(milliseconds: 160);
+  static const double itemRise = 8;
+
+  /// Item i starts after min(i, [itemStaggerCap]) x [itemStagger].
+  static const Duration itemStagger = Duration(milliseconds: 28);
+  static const int itemStaggerCap = 8;
+
+  /// An item's fade with reduced motion: all together, no rise.
+  static const Duration itemEntranceReduced = Duration(milliseconds: 100);
+
   /// Sheets rise and fall; dialogs fade and grow from [dialogScale].
   static const Duration sheetOpen = Duration(milliseconds: 280);
   static const Duration sheetClose = Duration(milliseconds: 200);

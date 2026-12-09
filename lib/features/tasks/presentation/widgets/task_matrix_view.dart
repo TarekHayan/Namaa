@@ -4,6 +4,7 @@ import 'package:namma_project/app/theme/app_layout.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
+import 'package:namma_project/app/widgets/app_staggered_entrance.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
@@ -100,7 +101,10 @@ class _TaskMatrixViewState extends State<TaskMatrixView> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      AppEntranceScope(pageKey: 'matrix', child: _body(context));
+
+  Widget _body(BuildContext context) {
     final state = widget.state;
     final l10n = widget.l10n;
     final lists = _lists();

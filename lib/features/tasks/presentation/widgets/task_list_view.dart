@@ -10,6 +10,7 @@ import 'package:namma_project/app/widgets/app_confirmation.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
 import 'package:namma_project/app/widgets/app_list_heading.dart';
 import 'package:namma_project/app/widgets/app_notice.dart';
+import 'package:namma_project/app/widgets/app_staggered_entrance.dart';
 import 'package:namma_project/app/widgets/app_world_scene.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
@@ -74,6 +75,7 @@ class TaskRowTile extends StatelessWidget {
     required this.actions,
     required this.rows,
     this.showPriority = true,
+    this.entranceIndex,
   });
 
   final Task task;
@@ -85,8 +87,20 @@ class TaskRowTile extends StatelessWidget {
   /// Shows the row's priority tag; the matrix hides it.
   final bool showPriority;
 
+  /// The row's place on the page's first opening, for its entrance; null for
+  /// no entrance.
+  final int? entranceIndex;
+
   @override
   Widget build(BuildContext context) {
+    final index = entranceIndex;
+    final tile = _tile();
+    return index == null
+        ? tile
+        : AppStaggeredEntrance(index: index, child: tile);
+  }
+
+  Widget _tile() {
     if (rows.confirmingDeleteId == task.id) {
       return _DeleteConfirmation(
         task: task,
@@ -289,14 +303,15 @@ class TaskListView extends StatelessWidget {
     if (visible.isEmpty) {
       children.add(_emptyFiltered());
     } else {
+      var entrance = 0;
       final tiles = <Widget>[
-        for (final task in open) _tile(task),
+        for (final task in open) _tile(task, entrance++),
         if (done.isNotEmpty)
           _GroupLabel(
             key: kTasksCompletedGroupKey,
             text: l10n.tasksCompletedToday,
           ),
-        for (final task in done) _tile(task),
+        for (final task in done) _tile(task, entrance++),
       ];
       children.add(
         AppCard(
@@ -319,18 +334,22 @@ class TaskListView extends StatelessWidget {
       );
     }
 
-    return ListView(
-      padding: padding,
-      children: [
-        for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.s3),
-          children[i],
+    return AppEntranceScope(
+      pageKey: 'tasks',
+      child: ListView(
+        padding: padding,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.s3),
+            children[i],
+          ],
         ],
-      ],
+      ),
     );
   }
 
-  Widget _tile(Task task) => TaskRowTile(
+  Widget _tile(Task task, int index) => TaskRowTile(
+    entranceIndex: index,
     key: ValueKey<String>('task-tile-${task.id}'),
     task: task,
     state: state,

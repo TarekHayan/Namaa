@@ -110,9 +110,9 @@ class _AppWorldSwitcherState extends State<AppWorldSwitcher>
   }
 }
 
-/// A tab page of a world: it fades through (out, then in) and slides
-/// [AppMotion.tabSlide] in the reading direction while fading in, reversed
-/// when going back to an earlier tab.
+/// A tab page of a world: the old page fades out, then the new one fades in
+/// and slides [AppMotion.tabSlide] in the reading direction (reversed when
+/// going back to an earlier tab). The same timeline for every world.
 class AppTabPage<T> extends Page<T> {
   const AppTabPage({
     required this.world,
@@ -125,30 +125,29 @@ class AppTabPage<T> extends Page<T> {
   final Widget child;
 
   @override
-  Route<T> createRoute(BuildContext context) => _AppTabRoute<T>(
-    page: this,
-    duration: AppMotion.reduced(context)
-        ? Duration.zero
-        : AppMotion.of(world).duration,
-  );
+  Route<T> createRoute(BuildContext context) =>
+      _AppTabRoute<T>(page: this, reduced: AppMotion.reduced(context));
 }
 
 class _AppTabRoute<T> extends PageRoute<T> {
-  _AppTabRoute({required AppTabPage<T> page, required this.duration})
+  _AppTabRoute({required AppTabPage<T> page, required this.reduced})
     : _forward = AppFrameTabMotion.forward,
       super(settings: page);
 
-  final Duration duration;
+  final bool reduced;
   final bool _forward;
+
+  Duration get _total =>
+      reduced ? AppMotion.tabTotalReduced : AppMotion.tabTotal;
 
   /// The latest page: going to the same tab again with new extras updates it.
   AppTabPage<T> get _page => settings as AppTabPage<T>;
 
   @override
-  Duration get transitionDuration => duration;
+  Duration get transitionDuration => _total;
 
   @override
-  Duration get reverseTransitionDuration => duration;
+  Duration get reverseTransitionDuration => _total;
 
   @override
   bool get maintainState => true;
@@ -173,26 +172,52 @@ class _AppTabRoute<T> extends PageRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    // Fade through: the leaving page (its animation running back to 0) is gone
-    // by the half, and the entering one starts at the half, so the two pages
-    // never show through each other.
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Interval(0.5, 1, curve: AppMotion.of(_page.world).curve),
-    );
     final rtl = Directionality.of(context) == TextDirection.rtl;
     // Forward in reading order enters from the far side of the line.
     final sign = (rtl ? -1 : 1) * (_forward ? 1 : -1);
-    return FadeTransition(
-      opacity: curved,
-      child: AnimatedBuilder(
-        animation: curved,
-        child: child,
-        builder: (context, child) => Transform.translate(
-          offset: Offset(sign * AppMotion.tabSlide * (1 - curved.value), 0),
-          child: child,
-        ),
-      ),
+    final total = _total.inMicroseconds;
+    final out =
+        (reduced ? AppMotion.tabOutReduced : AppMotion.tabOut).inMicroseconds;
+    final inDelay =
+        (reduced ? AppMotion.tabInDelayReduced : AppMotion.tabInDelay)
+            .inMicroseconds;
+    final inLength =
+        (reduced ? AppMotion.tabInReduced : AppMotion.tabIn).inMicroseconds;
+    return AnimatedBuilder(
+      animation: Listenable.merge([animation, secondaryAnimation]),
+      child: child,
+      builder: (context, child) {
+        // The old page leaves while the new route (on top of it) enters, so
+        // its exit follows the secondary animation; a route popped on its own
+        // runs its own animation back from 1 to 0. Either way the elapsed
+        // share of the timeline is what the new page's entrance also uses.
+        final covered = secondaryAnimation.value > 0;
+        final leaving = covered || animation.status == AnimationStatus.reverse;
+        final elapsed =
+            (covered
+                ? secondaryAnimation.value
+                : leaving
+                ? 1 - animation.value
+                : animation.value) *
+            total;
+        if (leaving) {
+          final t = (elapsed / out).clamp(0.0, 1.0);
+          final eased = reduced ? t : AppMotion.accelerate.transform(t);
+          return Opacity(opacity: 1 - eased, child: child);
+        }
+        final t = ((elapsed - inDelay) / inLength).clamp(0.0, 1.0);
+        final eased = reduced ? t : AppMotion.standard.transform(t);
+        return Opacity(
+          opacity: eased,
+          child: Transform.translate(
+            offset: Offset(
+              reduced ? 0 : sign * AppMotion.tabSlide * (1 - eased),
+              0,
+            ),
+            child: child,
+          ),
+        );
+      },
     );
   }
 }

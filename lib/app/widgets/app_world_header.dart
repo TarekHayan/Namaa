@@ -79,9 +79,9 @@ final class AppWorldTab {
 }
 
 /// The tab strip under a world's header: the world's tools, the active one in
-/// the world's accent with a 3 px indicator. It scrolls sideways when the
-/// tools don't fit. 48 px high.
-class AppWorldTabs extends StatelessWidget {
+/// the world's accent with a 3 px indicator that slides to the chosen tab.
+/// It scrolls sideways when the tools don't fit. 48 px high.
+class AppWorldTabs extends StatefulWidget {
   const AppWorldTabs({
     super.key,
     required this.tabs,
@@ -94,8 +94,55 @@ class AppWorldTabs extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   @override
+  State<AppWorldTabs> createState() => _AppWorldTabsState();
+}
+
+class _AppWorldTabsState extends State<AppWorldTabs> {
+  final GlobalKey _stackKey = GlobalKey();
+  late List<GlobalKey> _tabKeys = _makeKeys(widget.tabs.length);
+
+  /// The selected tab's box in the strip, measured after layout.
+  double? _left;
+  double? _width;
+
+  static List<GlobalKey> _makeKeys(int count) => [
+    for (var i = 0; i < count; i++) GlobalKey(),
+  ];
+
+  @override
+  void didUpdateWidget(AppWorldTabs oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tabs.length != widget.tabs.length) {
+      _tabKeys = _makeKeys(widget.tabs.length);
+    }
+  }
+
+  void _measure() {
+    if (!mounted) return;
+    final stack = _stackKey.currentContext?.findRenderObject();
+    final index = widget.selectedIndex;
+    if (index < 0 || index >= _tabKeys.length) return;
+    final tab = _tabKeys[index].currentContext?.findRenderObject();
+    if (stack is! RenderBox || tab is! RenderBox) return;
+    if (!stack.attached || !tab.attached || !tab.hasSize) return;
+    final left = tab.localToGlobal(Offset.zero, ancestor: stack).dx;
+    final width = tab.size.width;
+    if (left != _left || width != _width) {
+      setState(() {
+        _left = left;
+        _width = width;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    // The strip's width changes where the tabs sit.
+    MediaQuery.sizeOf(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    final left = _left;
+    final width = _width;
     return Material(
       type: MaterialType.transparency,
       shape: Border(bottom: BorderSide(color: colors.border)),
@@ -104,14 +151,34 @@ class AppWorldTabs extends StatelessWidget {
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2),
-          child: Row(
+          child: Stack(
+            key: _stackKey,
             children: [
-              for (var index = 0; index < tabs.length; index++)
-                Padding(
-                  padding: EdgeInsetsDirectional.only(
-                    start: index == 0 ? 0 : AppSpacing.s1,
+              Row(
+                children: [
+                  for (var index = 0; index < widget.tabs.length; index++)
+                    Padding(
+                      key: _tabKeys[index],
+                      padding: EdgeInsetsDirectional.only(
+                        start: index == 0 ? 0 : AppSpacing.s1,
+                      ),
+                      child: _tab(context, index),
+                    ),
+                ],
+              ),
+              if (left != null && width != null)
+                AnimatedPositioned(
+                  duration: AppMotion.reduced(context)
+                      ? Duration.zero
+                      : AppMotion.tabIndicator,
+                  curve: AppMotion.standard,
+                  left: left,
+                  width: width,
+                  bottom: 0,
+                  height: AppSizes.tabIndicator,
+                  child: IgnorePointer(
+                    child: ColoredBox(color: colors.primary),
                   ),
-                  child: _tab(context, index),
                 ),
             ],
           ),
@@ -122,9 +189,8 @@ class AppWorldTabs extends StatelessWidget {
 
   Widget _tab(BuildContext context, int index) {
     final colors = AppColors.of(context);
-    final motion = AppMotion.of(AppWorldTheme.of(context));
-    final tab = tabs[index];
-    final selected = index == selectedIndex;
+    final tab = widget.tabs[index];
+    final selected = index == widget.selectedIndex;
     final soon = tab.soonLabel != null;
     final color = selected
         ? colors.accentText
@@ -136,49 +202,99 @@ class AppWorldTabs extends StatelessWidget {
       button: true,
       child: InkWell(
         key: tab.key,
-        onTap: () => onSelected(index),
+        onTap: () => widget.onSelected(index),
         borderRadius: AppRadii.mdAll,
-        child: AnimatedContainer(
-          duration: motion.duration,
-          curve: motion.curve,
+        child: Container(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: selected ? colors.primary : Colors.transparent,
-                width: AppSizes.tabIndicator,
-              ),
-            ),
-          ),
           alignment: Alignment.center,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (tab.icon != null) ...[
-                Icon(tab.icon, size: AppSizes.iconMd, color: color),
-                const SizedBox(width: AppSpacing.s2),
-              ],
-              Text(
-                tab.label,
-                style: AppTypography.role(
-                  selected ? AppTextRole.labelStrong : AppTextRole.label,
-                  color,
-                ),
-              ),
-              if (soon) ...[
-                const SizedBox(width: AppSpacing.s1),
+          child: _TabColor(
+            color: color,
+            builder: (color) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (tab.icon != null) ...[
+                  Icon(tab.icon, size: AppSizes.iconMd, color: color),
+                  const SizedBox(width: AppSpacing.s2),
+                ],
                 Text(
-                  tab.soonLabel!,
+                  tab.label,
                   style: AppTypography.role(
-                    AppTextRole.caption,
-                    colors.textMuted,
+                    selected ? AppTextRole.labelStrong : AppTextRole.label,
+                    color,
                   ),
                 ),
+                if (soon) ...[
+                  const SizedBox(width: AppSpacing.s1),
+                  Text(
+                    tab.soonLabel!,
+                    style: AppTypography.role(
+                      AppTextRole.caption,
+                      colors.textMuted,
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// A tab label's colour: when it changes it eases over [AppMotion.tabColor]
+/// after [AppMotion.tabColorDelay] (at once with reduced motion).
+class _TabColor extends StatefulWidget {
+  const _TabColor({required this.color, required this.builder});
+
+  final Color color;
+  final Widget Function(Color color) builder;
+
+  @override
+  State<_TabColor> createState() => _TabColorState();
+}
+
+class _TabColorState extends State<_TabColor>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: AppMotion.tabColorDelay + AppMotion.tabColor,
+    value: 1,
+  );
+  late Color _from = widget.color;
+  late Color _to = widget.color;
+
+  @override
+  void didUpdateWidget(_TabColor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.color == widget.color) return;
+    if (AppMotion.reduced(context)) {
+      _from = _to = widget.color;
+      _controller.value = 1;
+      return;
+    }
+    _from = Color.lerp(_from, _to, _eased) ?? _to;
+    _to = widget.color;
+    _controller.forward(from: 0);
+  }
+
+  double get _eased => Interval(
+    AppMotion.tabColorDelay.inMicroseconds /
+        _controller.duration!.inMicroseconds,
+    1,
+    curve: AppMotion.standard,
+  ).transform(_controller.value);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    builder: (context, _) =>
+        widget.builder(Color.lerp(_from, _to, _eased) ?? _to),
+  );
 }

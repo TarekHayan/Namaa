@@ -7,6 +7,7 @@ import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_layout.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
+import 'package:namma_project/app/widgets/app_staggered_entrance.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
@@ -242,49 +243,62 @@ class _OverviewScreenState extends State<OverviewScreen>
       nowUtc: widget.clock == null ? null : () => widget.clock!().toUtc(),
       onOpen: widget.onOpenFocus,
     );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= AppLayout.railBreakpoint;
-        final gap = wide ? AppSpacing.s4 : AppSpacing.s3;
-        final pad = AppLayout.pagePaddingFor(constraints.maxWidth);
-        Widget pair(Widget a, Widget? b) => Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: a),
-            SizedBox(width: gap),
-            Expanded(child: b ?? const SizedBox.shrink()),
-          ],
-        );
-        final List<Widget> body;
-        if (first) {
-          body = [OverviewIntroCard(strings: strings)];
-        } else if (wide) {
-          body = [
-            pair(tasks, habits),
-            pair(map ?? focus, map == null ? null : focus),
-          ];
-        } else {
-          body = [tasks, habits, ?map, focus];
-        }
-        return SingleChildScrollView(
-          key: kOverviewScreenKey,
-          padding: EdgeInsets.all(pad),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppLayout.overviewMaxWidth,
+    Widget entrance(int index, Widget card) =>
+        AppStaggeredEntrance(index: index, child: card);
+    return AppEntranceScope(
+      pageKey: 'overview',
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= AppLayout.railBreakpoint;
+          final gap = wide ? AppSpacing.s4 : AppSpacing.s3;
+          final pad = AppLayout.pagePaddingFor(constraints.maxWidth);
+          Widget pair(Widget a, Widget? b) => Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: a),
+              SizedBox(width: gap),
+              Expanded(child: b ?? const SizedBox.shrink()),
+            ],
+          );
+          final List<Widget> body;
+          if (first) {
+            body = [entrance(0, OverviewIntroCard(strings: strings))];
+          } else if (wide) {
+            body = [
+              pair(entrance(0, tasks), entrance(1, habits)),
+              pair(
+                map == null ? entrance(2, focus) : entrance(2, map),
+                map == null ? null : entrance(3, focus),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  cover,
-                  for (final part in body) ...[SizedBox(height: gap), part],
-                ],
+            ];
+          } else {
+            body = [
+              entrance(0, tasks),
+              entrance(1, habits),
+              if (map != null) entrance(2, map),
+              entrance(map == null ? 2 : 3, focus),
+            ];
+          }
+          return SingleChildScrollView(
+            key: kOverviewScreenKey,
+            padding: EdgeInsets.all(pad),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppLayout.overviewMaxWidth,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    cover,
+                    for (final part in body) ...[SizedBox(height: gap), part],
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

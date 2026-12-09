@@ -3,6 +3,7 @@ import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
+import 'package:namma_project/app/widgets/app_staggered_entrance.dart';
 
 const Key kMapLibraryGridKey = Key('mind_map_library_grid');
 const Key kMapLibraryLoadingKey = Key('mind_map_library_loading');
@@ -32,23 +33,29 @@ class MapLibraryGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = (cards.length + columns - 1) ~/ columns;
-    return ListView.separated(
-      key: kMapLibraryGridKey,
-      padding: padding,
-      itemCount: rows,
-      separatorBuilder: (_, _) => const SizedBox(height: AppMapSizes.gridGap),
-      itemBuilder: (context, row) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var column = 0; column < columns; column++) ...[
-            if (column > 0) const SizedBox(width: AppMapSizes.gridGap),
-            Expanded(
-              child: row * columns + column < cards.length
-                  ? cards[row * columns + column]
-                  : const SizedBox.shrink(),
-            ),
+    return AppEntranceScope(
+      pageKey: 'mind-maps',
+      child: ListView.separated(
+        key: kMapLibraryGridKey,
+        padding: padding,
+        itemCount: rows,
+        separatorBuilder: (_, _) => const SizedBox(height: AppMapSizes.gridGap),
+        itemBuilder: (context, row) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var column = 0; column < columns; column++) ...[
+              if (column > 0) const SizedBox(width: AppMapSizes.gridGap),
+              Expanded(
+                child: row * columns + column < cards.length
+                    ? AppStaggeredEntrance(
+                        index: row * columns + column,
+                        child: cards[row * columns + column],
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

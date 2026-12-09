@@ -7,6 +7,7 @@ import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
 import 'package:namma_project/app/widgets/app_list_heading.dart';
 import 'package:namma_project/app/widgets/app_notice.dart';
+import 'package:namma_project/app/widgets/app_staggered_entrance.dart';
 import 'package:namma_project/features/habits/application/habit_overview.dart';
 import 'package:namma_project/features/habits/application/habit_queries.dart';
 import 'package:namma_project/features/habits/presentation/habits_strings.dart';
@@ -82,6 +83,7 @@ class HabitListView extends StatelessWidget {
       );
     }
     final groups = HabitGroups.of(today);
+    var entrance = 0;
     final children = <Widget>[
       KeyedSubtree(
         key: kHabitsSummaryKey,
@@ -100,27 +102,33 @@ class HabitListView extends StatelessWidget {
         _Group(
           key: kHabitsDueGroupKey,
           label: strings.groupDue,
-          rows: [for (final item in groups.due) _row(item)],
+          rows: [for (final item in groups.due) _row(item, entrance++)],
         ),
       if (groups.notDue.isNotEmpty)
         _Group(
           key: kHabitsNotDueGroupKey,
           label: strings.groupNotDue,
-          rows: [for (final item in groups.notDue) _row(item)],
+          rows: [for (final item in groups.notDue) _row(item, entrance++)],
         ),
     ];
-    return ListView(
-      padding: padding,
-      children: [
-        for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) SizedBox(height: i == 1 ? AppSpacing.s3 : AppSpacing.s4),
-          children[i],
+    return AppEntranceScope(
+      pageKey: 'habits',
+      child: ListView(
+        padding: padding,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) SizedBox(height: i == 1 ? AppSpacing.s3 : AppSpacing.s4),
+            children[i],
+          ],
         ],
-      ],
+      ),
     );
   }
 
-  Widget _row(HabitToday item) {
+  Widget _row(HabitToday item, int index) =>
+      AppStaggeredEntrance(index: index, child: _habitRow(item));
+
+  Widget _habitRow(HabitToday item) {
     final habit = item.habit;
     return HabitRow(
       key: ValueKey<String>('habit-tile-${habit.id}'),
