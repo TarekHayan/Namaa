@@ -8,7 +8,9 @@ import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_check_mark.dart';
+import 'package:namma_project/app/widgets/app_complete_transition.dart';
 import 'package:namma_project/app/widgets/app_progress_ring.dart';
+import 'package:namma_project/app/widgets/app_pulse_glow.dart';
 import 'package:namma_project/features/habits/presentation/habit_labels.dart';
 import 'package:namma_project/features/habits/presentation/habits_strings.dart';
 
@@ -137,7 +139,6 @@ class _HabitRowState extends State<HabitRow> {
         done: widget.done,
         label: widget.done ? l10n.undoCheckIn : l10n.checkIn,
         emphasized: true,
-        glow: _glow,
         onTap: widget.onToggleCheck,
       );
     } else if (showRing) {
@@ -314,6 +315,7 @@ class _CounterRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final reduced = AppMotion.reduced(context);
     return ExcludeSemantics(
       child: SizedBox(
         width: AppSizes.completeButton,
@@ -324,25 +326,106 @@ class _CounterRing extends StatelessWidget {
             strokeWidth: AppSizes.counterRingStroke,
             size: AppSizes.counterRing,
             fill: due ? null : colors.textMuted,
+            duration: reduced ? Duration.zero : AppMotion.counterRingStep,
+            curve: AppMotion.standard,
             child: Center(
-              child: Container(
-                width: AppSizes.counterRingCore,
-                height: AppSizes.counterRingCore,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: done ? colors.primary : colors.surface,
+              // Reaching the target plays its own moment after the ring's last
+              // step: the check appears and a glow pulses.
+              child: AppCompleteTransition(
+                done: done,
+                completeTotal:
+                    AppMotion.counterRingStep + AppMotion.counterPulse,
+                undoTotal: AppMotion.completeFadeReduced,
+                builder: (context, frame) => _CounterCore(
+                  frame: frame,
+                  fill: colors.primary,
+                  empty: colors.surface,
+                  check: colors.onAccentStrong,
                 ),
-                child: done
-                    ? Icon(
-                        AppIcons.check,
-                        size: AppSizes.counterRingIcon,
-                        color: colors.onAccentStrong,
-                      )
-                    : null,
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The core of the counter ring at one frame: empty, or filled with a check.
+class _CounterCore extends StatelessWidget {
+  const _CounterCore({
+    required this.frame,
+    required this.fill,
+    required this.empty,
+    required this.check,
+  });
+
+  final AppCompleteFrame frame;
+  final Color fill;
+  final Color empty;
+  final Color check;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = frame.reduced;
+    final start = reduced ? Duration.zero : AppMotion.counterRingStep;
+    final shown = frame.amount(
+      completeStart: start,
+      completeLength: reduced
+          ? AppMotion.completeFadeReduced
+          : AppMotion.counterCheck,
+      completeCurve: reduced ? Curves.linear : AppMotion.standard,
+      undoLength: AppMotion.completeFadeReduced,
+    );
+    final pulse = frame.completing && !reduced
+        ? frame.span(
+            AppMotion.counterRingStep,
+            AppMotion.counterPulse,
+            AppMotion.standard,
+          )
+        : 0.0;
+    const size = AppSizes.counterRingCore;
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          if (pulse > 0)
+            AppPulseGlow(
+              progress: pulse,
+              size: size,
+              spread: AppMotion.counterPulseSpread,
+            ),
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: empty),
+          ),
+          if (shown > 0)
+            Opacity(
+              opacity: shown,
+              child: Transform.scale(
+                scale: reduced
+                    ? 1
+                    : AppMotion.counterCheckFrom +
+                          (1 - AppMotion.counterCheckFrom) * shown,
+                child: Container(
+                  width: size,
+                  height: size,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: fill,
+                  ),
+                  child: Icon(
+                    AppIcons.check,
+                    size: AppSizes.counterRingIcon,
+                    color: check,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

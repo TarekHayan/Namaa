@@ -9,7 +9,8 @@ import '../theme/app_colors.dart';
 /// theme tokens; [fill] replaces the arc's color (a quieter ring) and
 /// [strokeCap] sets the arc's ends (defaults to [StrokeCap.butt]). Give it a
 /// [size], or put it in a box and let it fill that box; an optional [child] is
-/// laid out inside it.
+/// laid out inside it. With a non-zero [duration] a change of [progress] glides
+/// to the new value along [curve]; the first build shows its value at once.
 class AppProgressRing extends StatelessWidget {
   const AppProgressRing({
     super.key,
@@ -18,6 +19,8 @@ class AppProgressRing extends StatelessWidget {
     this.size,
     this.fill,
     this.strokeCap = StrokeCap.butt,
+    this.duration = Duration.zero,
+    this.curve = Curves.linear,
     this.child,
   });
 
@@ -28,15 +31,17 @@ class AppProgressRing extends StatelessWidget {
   final double? size;
   final Color? fill;
   final StrokeCap strokeCap;
+  final Duration duration;
+  final Curve curve;
   final Widget? child;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final ring = CustomPaint(
+    CustomPaint paint(double value) => CustomPaint(
       size: size == null ? Size.zero : Size.square(size!),
       painter: _RingPainter(
-        progress: progress,
+        progress: value,
         strokeWidth: strokeWidth,
         fill: fill ?? colors.primary,
         track: colors.track,
@@ -44,6 +49,14 @@ class AppProgressRing extends StatelessWidget {
       ),
       child: child,
     );
+    final Widget ring = duration == Duration.zero
+        ? paint(progress)
+        : TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: progress),
+            duration: duration,
+            curve: curve,
+            builder: (context, value, _) => paint(value),
+          );
     // A CustomPaint with a child takes the child's size, so an expanding child
     // (such as Center) would stretch the ring to its parent; [size] wins.
     return size == null ? ring : SizedBox.square(dimension: size, child: ring);

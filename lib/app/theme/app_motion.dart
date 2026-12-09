@@ -146,8 +146,103 @@ abstract final class AppMotion {
         .round(),
   );
 
-  /// The scale a completion mark grows from.
-  static const double completeMarkFrom = 0.9;
+  // The moment of achievement (Claude Design, Achieve motion, 2026-12-09).
+  // Completing a task or a simple habit: the circle fills, the check is
+  // drawn, a glow pulses, the row settles, the label appears and the points
+  // chip rises. The whole moment lasts [completeTotal].
+
+  /// The circle fills: scale from [completeCircleFrom] to 1 and opacity 0 to 1
+  /// over [completeCircle], at once, on the standard curve.
+  static const Duration completeCircle = Duration(milliseconds: 160);
+  static const double completeCircleFrom = 0.2;
+
+  /// The check is drawn over [completeCheck], from [completeCheckDelay].
+  static const Duration completeCheck = Duration(milliseconds: 160);
+  static const Duration completeCheckDelay = Duration(milliseconds: 60);
+
+  /// The accent glow around the circle spreads to [completePulseSpread] while
+  /// its alpha goes from [completePulseAlpha] to 0, over [completePulse] from
+  /// [completePulseDelay].
+  static const Duration completePulse = Duration(milliseconds: 360);
+  static const Duration completePulseDelay = Duration(milliseconds: 40);
+  static const double completePulseSpread = 10;
+  static const double completePulseAlpha = 0.35;
+
+  /// The row's background goes to the second surface over [completeRowSurface]
+  /// from [completeRowSurfaceDelay]; its title goes grey over [completeTitle]
+  /// from [completeTitleDelay].
+  static const Duration completeRowSurface = Duration(milliseconds: 200);
+  static const Duration completeRowSurfaceDelay = Duration(milliseconds: 40);
+  static const Duration completeTitle = Duration(milliseconds: 160);
+  static const Duration completeTitleDelay = Duration(milliseconds: 80);
+
+  /// The «completed» label fades in and rises from [completeLabelRise] px
+  /// below over [completeLabel], from [completeLabelDelay].
+  static const Duration completeLabel = Duration(milliseconds: 160);
+  static const Duration completeLabelDelay = Duration(milliseconds: 120);
+  static const double completeLabelRise = 4;
+
+  /// The points chip: [completePoints] from [completePointsDelay]. It is fully
+  /// visible at [pointsPeakShare] of that time, then fades out; it moves from
+  /// [pointsStartY] to [pointsPeakY] at the peak and to [pointsEndY] at the
+  /// end (negative is up).
+  static const Duration completePoints = Duration(milliseconds: 640);
+  static const Duration completePointsDelay = Duration(milliseconds: 100);
+  static const double pointsPeakShare = 0.18;
+  static const double pointsStartY = 6;
+  static const double pointsPeakY = -4;
+  static const double pointsEndY = -30;
+
+  /// The whole moment of completing a task, delays included.
+  static const Duration completeTotal = Duration(milliseconds: 740);
+
+  /// The circle's own part of the moment: the end of the pulse.
+  static const Duration completeMarkTotal = Duration(milliseconds: 400);
+
+  /// Reduced motion: the circle and label fade over [completeFadeReduced]; the
+  /// points show still for [completePointsHoldReduced], then fade out over
+  /// [completeFadeReduced], with no rise.
+  static const Duration completeFadeReduced = Duration(milliseconds: 100);
+  static const Duration completePointsHoldReduced = Duration(milliseconds: 900);
+
+  /// Undoing a completion plays backwards and faster: the circle empties
+  /// (scale to [completeCircleFrom], opacity to 0) over [undoCircle] on the
+  /// accelerate curve, the check is erased over [undoCheck], the row's
+  /// background and title come back over [undoRow], the label fades over
+  /// [undoLabel]. There is no points chip.
+  static const Duration undoCircle = Duration(milliseconds: 160);
+  static const Duration undoCheck = Duration(milliseconds: 100);
+  static const Duration undoRow = Duration(milliseconds: 160);
+  static const Duration undoLabel = Duration(milliseconds: 100);
+
+  /// A counted habit: each «+1» advances the ring over [counterRingStep]; when
+  /// the target is reached the check appears after [counterRingStep], scaling
+  /// from [counterCheckFrom] to 1 with opacity over [counterCheck], and a
+  /// glow spreads to [counterPulseSpread] over [counterPulse].
+  static const Duration counterRingStep = Duration(milliseconds: 200);
+  static const Duration counterCheck = Duration(milliseconds: 160);
+  static const double counterCheckFrom = 0.6;
+  static const Duration counterPulse = Duration(milliseconds: 300);
+  static const double counterPulseSpread = 12;
+
+  /// The end of a focus session: the ring's last part completes over
+  /// [focusRingFinish]; a soft accent halo (alpha [focusHaloAlpha], blur
+  /// [focusHaloBlur], visible at [focusHaloPeakShare] of its time) grows from
+  /// [focusHaloFrom] to [focusHaloTo] over [focusHalo] from [focusHaloDelay];
+  /// the points text rises over [focusPoints] from [focusPointsDelay]. The
+  /// finished ring leaves with the halo. [focusEndTotal] covers it all.
+  static const Duration focusRingFinish = Duration(milliseconds: 240);
+  static const double focusRingFinishFrom = 0.92;
+  static const Duration focusHalo = Duration(milliseconds: 700);
+  static const Duration focusHaloDelay = Duration(milliseconds: 240);
+  static const double focusHaloAlpha = 0.30;
+  static const double focusHaloBlur = 24;
+  static const double focusHaloPeakShare = 0.35;
+  static const double focusHaloFrom = 0.92;
+  static const double focusHaloTo = 1.06;
+  static const Duration focusPoints = Duration(milliseconds: 640);
+  static const Duration focusPointsDelay = Duration(milliseconds: 300);
+  static const Duration focusEndTotal = Duration(milliseconds: 940);
 
   /// How far content slides in when a world opens.
   static const double entranceOffset = 8;

@@ -17,6 +17,7 @@ import '../focus_state.dart';
 import '../focus_strings.dart';
 import 'focus_controls.dart';
 import 'focus_countdown_text.dart';
+import 'focus_end_moment.dart';
 import 'focus_fullscreen_entry_button.dart';
 import 'focus_mode_selector.dart';
 
@@ -85,6 +86,8 @@ class FocusTimerCard extends StatelessWidget {
     required this.onToggleChime,
     required this.onEnterFullscreen,
     this.fullscreenFocusNode,
+    this.endMoment = 0,
+    this.endPoints,
   });
 
   final FocusState state;
@@ -105,6 +108,13 @@ class FocusTimerCard extends StatelessWidget {
 
   /// Lets the page return the focus to the entry button on exit.
   final FocusNode? fullscreenFocusNode;
+
+  /// Counts the sessions that ended while the page was open; each new value
+  /// plays the end-of-session moment over the ring once. Zero shows none.
+  final int endMoment;
+
+  /// The points text of that moment, or null when the session earned none.
+  final String? endPoints;
 
   @override
   Widget build(BuildContext context) {
@@ -186,6 +196,13 @@ class FocusTimerCard extends StatelessWidget {
                                   fill: paused ? colors.textSecondary : null,
                                 ),
                               ),
+                              if (endMoment > 0)
+                                FocusEndMoment(
+                                  key: ValueKey<int>(endMoment),
+                                  diameter: ring.diameter,
+                                  strokeWidth: ring.strokeWidth,
+                                  points: endPoints,
+                                ),
                               Padding(
                                 padding: EdgeInsets.all(ring.strokeWidth),
                                 child: Column(

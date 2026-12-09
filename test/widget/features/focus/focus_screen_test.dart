@@ -39,6 +39,7 @@ import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
 import 'package:namma_project/features/focus/presentation/focus_state.dart';
 import 'package:namma_project/features/focus/presentation/widgets/focus_countdown_text.dart';
+import 'package:namma_project/features/focus/presentation/widgets/focus_end_moment.dart';
 import 'package:namma_project/features/focus/presentation/widgets/focus_history_row.dart';
 import 'package:namma_project/features/focus/presentation/widgets/focus_timer_card.dart';
 
@@ -709,6 +710,46 @@ void main() {
         );
       },
     );
+
+    testWidgets('a session that ends now plays the end moment on the ring', (
+      tester,
+    ) async {
+      final h = _FocusHarness();
+      await h.signIn(tester);
+      final cubit = h.createCubit();
+      addTearDown(() {
+        unawaited(cubit.close());
+        unawaited(h.dispose());
+      });
+      await h.pumpScreen(tester, cubit);
+      expect(find.byType(FocusEndMoment), findsNothing);
+
+      await tester.tap(find.byKey(kFocusStartPauseKey));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(FocusEndMoment), findsNothing);
+
+      h.clock.advance(const Duration(minutes: 25));
+      await tester.pump(const Duration(minutes: 25));
+      expect(find.byType(FocusEndMoment), findsOneWidget);
+      // The points text starts at 300 ms and the countdown never animates.
+      final points = find.descendant(
+        of: find.byType(FocusEndMoment),
+        matching: find.textContaining('15'),
+      );
+      expect(points, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        tester
+            .widget<Opacity>(
+              find.ancestor(of: points, matching: find.byType(Opacity)).first,
+            )
+            .opacity,
+        greaterThan(0),
+      );
+      expect(find.byKey(kFocusCountdownKey), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+    });
 
     testWidgets(
       'hidden tab (TickerMode off) shows no toast and sends no announcement',

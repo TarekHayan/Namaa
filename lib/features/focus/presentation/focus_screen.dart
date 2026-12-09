@@ -100,6 +100,12 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
   StreamSubscription<FocusNotice>? _noticeSub;
   final FocusNode _entryFocus = FocusNode(debugLabel: 'focus_fullscreen_entry');
   bool _fullscreen = false;
+
+  /// Counts the focus sessions that ended while this page was open; the timer
+  /// card plays its end moment for each. [_endPoints] is that moment's points
+  /// text.
+  int _endMoment = 0;
+  String? _endPoints;
   Timer? _dayTimer;
 
   @override
@@ -201,8 +207,16 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
     final strings = widget.stringsResolver(context);
     switch (notice) {
       case FocusCompletedNotice(:final xp):
+        setState(() {
+          _endMoment++;
+          _endPoints = strings.xpAwarded(xp);
+        });
         AppToast.of(context).show(strings.completed(xp));
       case FocusCompletedCappedNotice():
+        setState(() {
+          _endMoment++;
+          _endPoints = null;
+        });
         AppToast.of(context).show(strings.completedCapped);
       case FocusBreakFinishedNotice():
         AppToast.of(context).show(strings.breakFinished);
@@ -315,6 +329,8 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
           onToggleChime: () => unawaited(widget.cubit.toggleChime()),
           onEnterFullscreen: _enterFullscreen,
           fullscreenFocusNode: _entryFocus,
+          endMoment: _endMoment,
+          endPoints: _endPoints,
         ),
         SizedBox(height: gap),
         AppCard(

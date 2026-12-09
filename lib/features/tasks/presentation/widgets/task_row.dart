@@ -6,6 +6,8 @@ import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_check_mark.dart';
+import 'package:namma_project/app/widgets/app_complete_transition.dart';
+import 'package:namma_project/app/widgets/app_rising_points.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
@@ -69,6 +71,26 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
   double _drag = 0;
   double _dragAtRelease = 0;
   bool _focused = false;
+
+  /// The «+20 XP» chip is rising: the task was just completed for its first
+  /// points.
+  bool _pointsRising = false;
+
+  /// The last completion time shown, kept so the «completed» label can fade
+  /// out when the completion is undone.
+  DateTime? _lastCompletedAt;
+
+  @override
+  void didUpdateWidget(TaskRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final wasDone = oldWidget.task.isCompleted;
+    final isDone = widget.task.isCompleted;
+    if (!wasDone && isDone && oldWidget.showXp) {
+      _pointsRising = true;
+    } else if (wasDone && !isDone) {
+      _pointsRising = false;
+    }
+  }
 
   @override
   void initState() {
@@ -140,7 +162,6 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     final task = widget.task;
     final done = task.isCompleted;
     final quiet = done && !widget.justCompleted;
@@ -150,14 +171,89 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
       nowUtc: widget.nowUtc,
       l10n: widget.l10n,
     );
-    final content = Focus(
+    _lastCompletedAt = task.completedAt ?? _lastCompletedAt;
+    final content = AppCompleteTransition(
+      done: done,
+      completeTotal: AppMotion.completeTotal,
+      undoTotal: AppMotion.undoRow,
+      builder: (context, frame) => _content(context, frame, quiet, reason),
+    );
+    if (!widget.swipeEnabled) return content;
+    final completes = _drag.sign == _completeSign;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragUpdate: _onDragUpdate,
+      onHorizontalDragEnd: _onDragEnd,
+      onHorizontalDragCancel: _springBack,
+      child: ClipRect(
+        child: Stack(
+          children: [
+            if (_drag != 0)
+              Positioned.fill(
+                child: _SwipeBackground(
+                  completes: completes,
+                  reopens: done,
+                  l10n: widget.l10n,
+                  // The action sits on the side the row left behind.
+                  alignment: _drag > 0
+                      ? Alignment.centerLeft
+                      : Alignment.centerRight,
+                ),
+              ),
+            Transform.translate(offset: Offset(_drag, 0), child: content),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The row at one frame of the moment of achievement.
+  Widget _content(
+    BuildContext context,
+    AppCompleteFrame frame,
+    bool quiet,
+    String? reason,
+  ) {
+    final colors = AppColors.of(context);
+    final task = widget.task;
+    final done = task.isCompleted;
+    final reduced = frame.reduced;
+    final surface = frame.amount(
+      completeStart: reduced
+          ? Duration.zero
+          : AppMotion.completeRowSurfaceDelay,
+      completeLength: reduced
+          ? AppMotion.completeFadeReduced
+          : AppMotion.completeRowSurface,
+      completeCurve: reduced ? Curves.linear : AppMotion.standard,
+      undoLength: reduced ? AppMotion.completeFadeReduced : AppMotion.undoRow,
+      undoCurve: reduced ? Curves.linear : AppMotion.standard,
+    );
+    final title = frame.amount(
+      completeStart: reduced ? Duration.zero : AppMotion.completeTitleDelay,
+      completeLength: reduced
+          ? AppMotion.completeFadeReduced
+          : AppMotion.completeTitle,
+      completeCurve: reduced ? Curves.linear : AppMotion.standard,
+      undoLength: reduced ? AppMotion.completeFadeReduced : AppMotion.undoRow,
+      undoCurve: reduced ? Curves.linear : AppMotion.standard,
+    );
+    final label = frame.amount(
+      completeStart: reduced ? Duration.zero : AppMotion.completeLabelDelay,
+      completeLength: reduced
+          ? AppMotion.completeFadeReduced
+          : AppMotion.completeLabel,
+      completeCurve: reduced ? Curves.linear : AppMotion.standard,
+      undoLength: reduced ? AppMotion.completeFadeReduced : AppMotion.undoLabel,
+    );
+    return Focus(
       focusNode: widget.focusNode,
       onFocusChange: (focused) => setState(() => _focused = focused),
       onKeyEvent: _onKey,
       child: Stack(
         children: [
           Container(
-            color: widget.justCompleted ? colors.accentSoft : colors.surface,
+            color: Color.lerp(colors.surface, colors.surfaceSecondary, surface),
             child: InkWell(
               key: ValueKey<String>('task-${task.id}'),
               canRequestFocus: false,
@@ -178,7 +274,6 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
                     emphasized:
                         task.quadrant == EisenhowerQuadrant.urgentImportant,
                     quiet: quiet,
-                    glow: widget.justCompleted,
                     onTap: widget.onToggleComplete,
                   ),
                   Expanded(
@@ -192,9 +287,19 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
                         l10n: widget.l10n,
                         today: widget.today,
                         quiet: quiet,
+                        titleColor: Color.lerp(
+                          colors.textPrimary,
+                          colors.textSecondary,
+                          title,
+                        )!,
                         reason: reason,
                         showXp: widget.showXp,
                         showPriority: widget.showPriority,
+                        completedAt: done || frame.undoing
+                            ? task.completedAt ?? _lastCompletedAt
+                            : null,
+                        labelAmount: label,
+                        labelMoves: !reduced,
                       ),
                     ),
                   ),
@@ -223,34 +328,23 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
                 ),
               ),
             ),
-        ],
-      ),
-    );
-    if (!widget.swipeEnabled) return content;
-    final completes = _drag.sign == _completeSign;
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onHorizontalDragUpdate: _onDragUpdate,
-      onHorizontalDragEnd: _onDragEnd,
-      onHorizontalDragCancel: _springBack,
-      child: ClipRect(
-        child: Stack(
-          children: [
-            if (_drag != 0)
-              Positioned.fill(
-                child: _SwipeBackground(
-                  completes: completes,
-                  reopens: done,
+          if (_pointsRising)
+            PositionedDirectional(
+              end: AppSizes.completeButton,
+              bottom: AppSpacing.s3,
+              child: AppRisingPoints(
+                delay: AppMotion.completePointsDelay,
+                duration: AppMotion.completePoints,
+                onDone: () {
+                  if (mounted) setState(() => _pointsRising = false);
+                },
+                child: _XpBadge(
+                  key: ValueKey<String>('task-xp-rising-${task.id}'),
                   l10n: widget.l10n,
-                  // The action sits on the side the row left behind.
-                  alignment: _drag > 0
-                      ? Alignment.centerLeft
-                      : Alignment.centerRight,
                 ),
               ),
-            Transform.translate(offset: Offset(_drag, 0), child: content),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -310,18 +404,34 @@ class _Details extends StatelessWidget {
     required this.l10n,
     required this.today,
     required this.quiet,
+    required this.titleColor,
     required this.reason,
     required this.showXp,
     required this.showPriority,
+    required this.completedAt,
+    required this.labelAmount,
+    required this.labelMoves,
   });
 
   final Task task;
   final TasksStrings l10n;
   final DateTime today;
   final bool quiet;
+
+  /// The title's color, easing from the main text color to the quiet one as
+  /// the row settles.
+  final Color titleColor;
   final String? reason;
   final bool showXp;
   final bool showPriority;
+
+  /// The completion time to show in the «completed» label, if any.
+  final DateTime? completedAt;
+
+  /// How much of the label shows, 0 to 1; it also rises into place when
+  /// [labelMoves].
+  final double labelAmount;
+  final bool labelMoves;
 
   @override
   Widget build(BuildContext context) {
@@ -339,7 +449,7 @@ class _Details extends StatelessWidget {
           textDirection: AppTypography.directionFor(task.title, ambient),
           style: AppTypography.role(
             AppTextRole.bodyStrong,
-            quiet ? colors.textSecondary : colors.textPrimary,
+            titleColor,
           ).copyWith(decoration: quiet ? TextDecoration.lineThrough : null),
         ),
         if (description != null && description.isNotEmpty && !quiet) ...[
@@ -369,11 +479,22 @@ class _Details extends StatelessWidget {
           children: [
             if (showPriority)
               TaskPriorityTag(quadrant: task.quadrant, l10n: l10n),
-            if (task.completedAt != null)
-              _Meta(
-                key: ValueKey<String>('task-completed-at-${task.id}'),
-                icon: AppIcons.check,
-                text: TaskLabels.completedAt(task.completedAt!, l10n),
+            if (completedAt != null)
+              Opacity(
+                opacity: labelAmount,
+                child: Transform.translate(
+                  offset: Offset(
+                    0,
+                    labelMoves
+                        ? AppMotion.completeLabelRise * (1 - labelAmount)
+                        : 0,
+                  ),
+                  child: _Meta(
+                    key: ValueKey<String>('task-completed-at-${task.id}'),
+                    icon: AppIcons.check,
+                    text: TaskLabels.completedAt(completedAt!, l10n),
+                  ),
+                ),
               ),
             if (task.scheduledTime != null)
               _Meta(
@@ -397,7 +518,8 @@ class _Details extends StatelessWidget {
               ),
             if (deadline != null)
               _Meta(icon: AppIcons.deadline, text: deadline),
-            if (showXp) _XpBadge(task: task, l10n: l10n),
+            if (showXp)
+              _XpBadge(key: ValueKey<String>('task-xp-${task.id}'), l10n: l10n),
           ],
         ),
       ],
@@ -442,18 +564,17 @@ class _Meta extends StatelessWidget {
   }
 }
 
-/// «+20 XP»: shown only on an open task that never earned its points.
+/// «+20 XP»: shown on an open task that never earned its points, and rising
+/// from the row when the task is completed for them.
 class _XpBadge extends StatelessWidget {
-  const _XpBadge({required this.task, required this.l10n});
+  const _XpBadge({super.key, required this.l10n});
 
-  final Task task;
   final TasksStrings l10n;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Container(
-      key: ValueKey<String>('task-xp-${task.id}'),
       constraints: const BoxConstraints(minHeight: AppSizes.countBadge),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2),
       alignment: Alignment.center,
