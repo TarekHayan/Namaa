@@ -110,8 +110,9 @@ class _AppWorldSwitcherState extends State<AppWorldSwitcher>
   }
 }
 
-/// A tab page of a world: it slides [AppMotion.tabSlide] in the reading
-/// direction while fading in, reversed when going back to an earlier tab.
+/// A tab page of a world: it fades through (out, then in) and slides
+/// [AppMotion.tabSlide] in the reading direction while fading in, reversed
+/// when going back to an earlier tab.
 class AppTabPage<T> extends Page<T> {
   const AppTabPage({
     required this.world,
@@ -172,9 +173,12 @@ class _AppTabRoute<T> extends PageRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    // Fade through: the leaving page (its animation running back to 0) is gone
+    // by the half, and the entering one starts at the half, so the two pages
+    // never show through each other.
     final curved = CurvedAnimation(
       parent: animation,
-      curve: AppMotion.of(_page.world).curve,
+      curve: Interval(0.5, 1, curve: AppMotion.of(_page.world).curve),
     );
     final rtl = Directionality.of(context) == TextDirection.rtl;
     // Forward in reading order enters from the far side of the line.
