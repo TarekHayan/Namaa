@@ -245,6 +245,11 @@ Run format, analyze and the relevant tests locally before every push.
 
 - Talk to the owner in **Egyptian Arabic**, including summaries and questions.
   Code, commits and docs stay in English.
+- Finish the app one section (world) at a time (owner, 2026-12-09). A section
+  closes only when four parts are done: logic (review and fixes), UI
+  (spacing and look against the design), animation (designed in Claude Design
+  first, then built) and UX (the owner tries it). Then the tests, a push with
+  the owner's approval, CI and the merge.
 - Keep changes minimal (constitution VIII). Don't invent features. Remove
   scope the owner rejects. For example, Prayer uses only the device location,
   with no city search and no paid geocoding service.
