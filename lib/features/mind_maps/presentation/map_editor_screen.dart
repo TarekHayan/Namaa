@@ -21,6 +21,7 @@ import '../application/map_sync_service.dart';
 import '../domain/map_graph_rules.dart';
 import '../domain/map_layout.dart';
 import '../domain/map_node_sizing.dart';
+import '../domain/mind_map.dart' show MapLayout;
 import '../domain/mind_map_node.dart';
 import 'canvas/map_canvas.dart';
 import 'canvas/map_node_metrics.dart';

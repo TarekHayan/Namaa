@@ -19,6 +19,7 @@ import '../../domain/map_connection.dart';
 import '../../domain/map_graph.dart';
 import '../../domain/map_layout.dart';
 import '../../domain/map_level_look.dart';
+import '../../domain/mind_map.dart' show MapLayout;
 import '../../domain/mind_map_node.dart';
 import '../map_labels.dart';
 import '../mind_maps_strings.dart';
@@ -152,8 +153,7 @@ class MapCanvas extends StatefulWidget {
   State<MapCanvas> createState() => _MapCanvasState();
 }
 
-class _MapCanvasState extends State<MapCanvas>
-    with SingleTickerProviderStateMixin {
+class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
   final TransformationController _transform = TransformationController();
   final FocusNode _focus = FocusNode(debugLabel: 'Mind map canvas');
   Size _viewport = Size.zero;
@@ -172,6 +172,10 @@ class _MapCanvasState extends State<MapCanvas>
   /// Plays the motion of a changed map (ideas coming, going or gliding).
   late final AnimationController _motion;
   _MapMotion? _plan;
+
+  /// Glides a dragged idea back to its place when the map arranges itself.
+  late final AnimationController _snap;
+  Offset _snapFrom = Offset.zero;
 
   MapGraph? _sizedGraph;
   TextDirection? _sizedDirection;
@@ -201,6 +205,11 @@ class _MapCanvasState extends State<MapCanvas>
           )
           ..addListener(_onMotionTick)
           ..addStatusListener(_onMotionStatus);
+    _snap = AnimationController(
+      vsync: this,
+      duration: AppMotion.mapMove,
+      animationBehavior: AnimationBehavior.preserve,
+    )..addListener(_onSnapTick);
     widget.controller._state = this;
     _transform.addListener(_onTransform);
     _focus.addListener(_onFocus);
@@ -211,6 +220,7 @@ class _MapCanvasState extends State<MapCanvas>
     if (widget.controller._state == this) widget.controller._state = null;
     _doubleTapTimer?.cancel();
     _motion.dispose();
+    _snap.dispose();
     _transform.dispose();
     _focus.dispose();
     super.dispose();

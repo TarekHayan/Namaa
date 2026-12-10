@@ -34,6 +34,12 @@ extension _MapEditorActions on _MapEditorScreenState {
   }
 
   Future<void> _nudge(String id, double dx, double dy) async {
+    final settings = _ready?.graph.map.settings;
+    if (settings != null &&
+        settings.autoArrange &&
+        settings.layout != MapLayout.freeform) {
+      return; // The map arranges itself: an idea does not move by hand.
+    }
     _pendingNudges[id] = (_pendingNudges[id] ?? Offset.zero) + Offset(dx, dy);
     if (_nudging) return;
     _nudging = true;

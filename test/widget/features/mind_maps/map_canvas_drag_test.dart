@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/features/mind_maps/domain/map_graph_rules.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
@@ -37,6 +37,7 @@ void main() {
   }
 
   testWidgets('dropping on empty canvas only moves the idea', (tester) async {
+    fx.keepPositions = true;
     await fx.mount(tester, size: const Size(1200, 900));
     final before = saved(fx.site.contentId);
     final gesture = await dragOnto(
@@ -52,6 +53,80 @@ void main() {
     final after = saved(fx.site.contentId);
     expect(after.x, isNot(before.x));
     expect(parentOf(fx.site.contentId), fx.site.centralId);
+  });
+
+  testWidgets(
+    'with auto-arrange on a dropped idea glides back, nothing saved',
+    (tester) async {
+      await fx.mount(tester, size: const Size(1200, 900));
+      expect(fx.state.graph.map.settings.autoArrange, isTrue);
+      final before = saved(fx.site.contentId);
+      final canUndo = fx.state.canUndo;
+      final start = tester.getCenter(fx.node(fx.site.contentId));
+      final gesture = await dragOnto(
+        tester,
+        fx.site.contentId,
+        find.byKey(kMindMapCanvasKey),
+      );
+      await gesture.moveBy(const Offset(0, 120));
+      await tester.pump();
+      expect(find.byKey(kMindMapGhostKey), findsOneWidget);
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byKey(kMindMapGhostKey), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapGhostKey), findsNothing);
+      final after = saved(fx.site.contentId);
+      expect((after.x, after.y), (before.x, before.y));
+      expect(after.revisionId, before.revisionId);
+      expect(fx.state.canUndo, canUndo);
+      expect(tester.getCenter(fx.node(fx.site.contentId)), start);
+    },
+  );
+
+  testWidgets('with auto-arrange on, arrow keys do not move an idea', (
+    tester,
+  ) async {
+    await fx.mount(tester, size: const Size(1200, 900));
+    final before = saved(fx.site.contentId);
+    fx.cubit.select(fx.site.contentId);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(saved(fx.site.contentId).revisionId, before.revisionId);
+    expect(saved(fx.site.contentId).x, before.x);
+  });
+
+  testWidgets('with auto-arrange on, dropping on an idea still re-parents', (
+    tester,
+  ) async {
+    await fx.mount(tester, size: const Size(1200, 900));
+    final gesture = await dragOnto(
+      tester,
+      fx.site.contentId,
+      fx.node(fx.site.homeId),
+    );
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(parentOf(fx.site.contentId), fx.site.homeId);
+  });
+
+  testWidgets('with auto-arrange off a drag keeps the new place', (
+    tester,
+  ) async {
+    fx.keepPositions = true;
+    await fx.mount(tester, size: const Size(1200, 900));
+    expect(fx.state.graph.map.settings.autoArrange, isFalse);
+    final before = saved(fx.site.contentId);
+    final gesture = await dragOnto(
+      tester,
+      fx.site.contentId,
+      find.byKey(kMindMapCanvasKey),
+    );
+    await gesture.moveBy(const Offset(0, 120));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(saved(fx.site.contentId).x, isNot(before.x));
   });
 
   testWidgets('a valid target is named and the drop changes the parent', (
@@ -122,6 +197,7 @@ void main() {
   testWidgets('dragging the central idea over empty canvas moves it', (
     tester,
   ) async {
+    fx.keepPositions = true;
     await fx.mount(tester, size: const Size(1200, 900));
     final gesture = await tester.startGesture(
       tester.getCenter(fx.node(fx.site.centralId)),

@@ -272,7 +272,8 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     );
   }
 
-  /// Turns the map's automatic arrangement on or off.
+  /// Turns the map's automatic arrangement on or off. Turning it on arranges
+  /// the map at once, in the same edit.
   Future<bool> setAutoArrange(bool value) {
     final commands = _settingsCommands;
     if (commands == null) return Future.value(false);
@@ -280,6 +281,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
       () => commands.setAutoArrange(
         mapId: mapId,
         autoArrange: value,
+        arrange: arrangeContext?.call(),
         expectedOwnerId: ownerId,
       ),
     );

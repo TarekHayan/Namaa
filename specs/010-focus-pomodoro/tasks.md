@@ -645,6 +645,8 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
   - **Done**: Widget tests cover each kind's default, the user override, the kind change with no chosen color and the marked default swatch.
 - [x] T134 [US5] Auto-arrange switch (owner, 2026-12-11): a per-map «ترتيب تلقائي» switch in the arrange menu, on by default, stored as `autoArrange` in the map settings JSON next to `lineStyle` (the server only requires the settings to be an object, so no migration); add, delete and a new parent arrange the map again in the same undoable edit (FR-047).
   - **Done**: Unit tests cover the codec round trip with a missing key meaning on, add/delete/new parent arranging, off and freeform keeping positions, and undo restoring positions; the integration editor test switches it off and sees it after a restart.
+- [x] T135 [US5] Auto-arrange keeps the layout (owner, 2026-12-11): while on, a dragged idea glides back to its place when released (320 ms `AppMotion.mapMove`, standard curve; reduced motion: jump) with no position write and no undo entry; arrow-key nudges do nothing; dropping on another idea still re-parents then arranges; turning it on arranges the map at once in the same edit as saving the flag (one undo reverts both); off keeps drags as before (FR-047).
+  - **Done**: Widget tests cover the snap-back (no revision change, no undo entry), ignored nudges, re-parent by drop and a kept drag with it off; unit tests cover turning on arranging with one undo and turning off keeping positions; the integration editor test still passes.
 - [ ] T127 The product owner checks the Mind Maps rework on Windows and on the iPhone: the four layouts on a real map (SC-007), the level looks identified at a glance (SC-008), the shape by kind (task and note told apart at a glance), the three line styles and their sync to a second device (SC-009), an existing map opening unchanged (SC-010), and the look against the approved boards.
   - **Depends**: T126.
   - **Done**: The owner's reported results are recorded in verification.md. Nothing is claimed without them; agents never mark this task.
@@ -719,7 +721,7 @@ Phase 1 Setup (T001–T006)
               │     └─> US3 (T052–T058)  task link; needs the US2 service methods (T046)
               ├─> US4 (T059–T069)  history, totals and sync; needs T026, T047 and T017
               └─> Phase 7 (T070–T077)  notification, floating timer, overview card; needs T046 and T060
-                    └─> Phase 7d (T110–T134)  Mind Maps structure and look; independent of Focus code
+                    └─> Phase 7d (T110–T135)  Mind Maps structure and look; independent of Focus code
                           └─> Phase 8 (T078–T092)  D5 removals, architecture, CI, evidence, staging, gate
 ```
 
@@ -775,6 +777,6 @@ After T030:
 - **Polish, verification and handoff:** 15 (T078–T092), of which T088 is the owner's and T089 needs the owner's approval.
 - **Custom lengths (Phase 7b):** 7 (T093–T099).
 - **Full-screen timer (Phase 7c):** 10 (T100–T109), of which T109 is the owner's.
-- **Mind Maps structure and look (Phase 7d):** 25 (T110–T134), of which the board approval in T110 and the check T127 are the owner's. T091 and T092 are reopened (2026-12-08) and rerun after T126.
+- **Mind Maps structure and look (Phase 7d):** 26 (T110–T135), of which the board approval in T110 and the check T127 are the owner's. T091 and T092 are reopened (2026-12-08) and rerun after T126.
 
 The total is 134 tasks.

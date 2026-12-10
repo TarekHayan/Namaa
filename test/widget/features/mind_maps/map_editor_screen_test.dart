@@ -786,6 +786,7 @@ void main() {
     });
 
     testWidgets('Alt+arrows move the selected idea', (tester) async {
+      fx.keepPositions = true;
       await fx.mount(tester, size: const Size(1200, 800));
       await tester.tap(fx.node(fx.site.contentId));
       await tester.pumpAndSettle();
@@ -801,6 +802,7 @@ void main() {
     });
 
     testWidgets('held Alt+arrow presses do not lose moves', (tester) async {
+      fx.keepPositions = true;
       await fx.mount(tester, size: const Size(1200, 800));
       await tester.tap(fx.node(fx.site.contentId));
       await tester.pumpAndSettle();

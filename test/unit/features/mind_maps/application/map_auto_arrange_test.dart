@@ -263,4 +263,37 @@ void main() {
       expect(await positions(), before);
     },
   );
+
+  Future<void> setFlag(bool value, {MapAutoArrange? withArrange}) async {
+    history.record(
+      (await settings.setAutoArrange(
+        mapId: mapId,
+        autoArrange: value,
+        arrange: withArrange,
+      )).valueOrNull!,
+    );
+  }
+
+  test('turning it on arranges at once and one undo reverts both', () async {
+    final a = await add('A', withArrange: arrange);
+    await add('B', withArrange: arrange);
+    await setFlag(false);
+    await drag(a, 320, -140);
+    final before = await positions();
+    await setFlag(true, withArrange: arrange);
+    expect((await read()).map.settings.autoArrange, isTrue);
+    expect(await positions(), await arranged());
+    expect(await positions(), isNot(before));
+    expect((await history.undo()).failureOrNull, isNull);
+    expect((await read()).map.settings.autoArrange, isFalse);
+    expect(await positions(), before);
+  });
+
+  test('turning it off keeps every position', () async {
+    await add('A', withArrange: arrange);
+    final before = await positions();
+    await setFlag(false, withArrange: arrange);
+    expect((await read()).map.settings.autoArrange, isFalse);
+    expect(await positions(), before);
+  });
 }

@@ -25,6 +25,7 @@ extension _MapCanvasGestures on _MapCanvasState {
   }
 
   void _dragStart(MindMapNode node, DragStartDetails details) {
+    _snap.stop();
     _focus.requestFocus();
     widget.onSelect(node.id);
     _update(() {
@@ -71,6 +72,17 @@ extension _MapCanvasGestures on _MapCanvasState {
       _update(_clearDrag);
       return;
     }
+    final settings = widget.graph.map.settings;
+    if (settings.autoArrange && settings.layout != MapLayout.freeform) {
+      // The map arranges itself: nothing is saved, the idea glides back.
+      if (AppMotion.reduced(context)) {
+        _update(_clearDrag);
+        return;
+      }
+      _snapFrom = delta;
+      unawaited(_snap.forward(from: 0));
+      return;
+    }
     _dropTarget = Offset(node.x + delta.dx, node.y + delta.dy);
     try {
       await widget.onMove(node.id, _dropTarget!.dx, _dropTarget!.dy);
@@ -79,5 +91,14 @@ extension _MapCanvasGestures on _MapCanvasState {
         _update(_clearDrag);
       }
     }
+  }
+
+  void _onSnapTick() {
+    if (!mounted || _draggingId == null) return;
+    final share = AppMotion.standard.transform(_snap.value);
+    _update(() {
+      _dragDelta = _snapFrom * (1 - share);
+      if (_snap.isCompleted) _clearDrag();
+    });
   }
 }

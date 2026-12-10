@@ -7,6 +7,7 @@ import 'package:namma_project/core/domain/results/app_result.dart';
 import '../domain/map_layout.dart';
 import '../domain/map_node_sizing.dart';
 import '../domain/mind_map.dart';
+import 'map_auto_arrange.dart';
 import 'map_commands.dart';
 import 'map_graph_commands.dart';
 import 'map_repository.dart';
@@ -94,16 +95,19 @@ final class MapSettingsCommands {
     );
   });
 
-  /// Turns the map's automatic arrangement on or off. It only saves the
-  /// choice; the ideas stay where they are until the next add or delete.
+  /// Turns the map's automatic arrangement on or off. Turning it on also
+  /// arranges the ideas in the current layout (when [arrange] is given), in
+  /// the same edit, so one undo reverts both. Turning it off only saves the
+  /// choice.
   Future<AppResult<GraphEdit>> setAutoArrange({
     required String mapId,
     required bool autoArrange,
+    MapAutoArrange? arrange,
     String? expectedOwnerId,
   }) => _run(mapId, expectedOwnerId, (graph, now) {
     final old = graph.map;
     final s = old.settings;
-    return GraphEdit(
+    final edit = GraphEdit(
       ownerId: old.ownerId,
       mapId: mapId,
       maps: [
@@ -126,6 +130,19 @@ final class MapSettingsCommands {
           ),
         ),
       ],
+    );
+    if (!autoArrange || arrange == null) return edit;
+    return autoArranged(
+      MapGraph(
+        map: edit.maps.single.after,
+        nodes: graph.nodes,
+        parentSlots: graph.parentSlots,
+        sideLinks: graph.sideLinks,
+      ),
+      edit,
+      arrange: arrange,
+      nextId: _nextId,
+      now: now,
     );
   });
 
