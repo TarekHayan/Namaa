@@ -637,6 +637,14 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
 - [x] T126 Rerun the parts of the local gate the change touches (format, analyze, the Mind Maps unit and widget folders, the architecture folder, and the Mind Maps integration files on Windows) and record them in verification.md.
   - **Depends**: T125.
   - **Done**: All green; the full `flutter test` and the PR gate (T091) cover the rest.
+- [x] T131 [US6] Note as a sticky note (owner, 2026-12-11): a note is a small square-ish card with one folded end-top corner and no dashed border (task stays a rounded rectangle with its status circle); `MapNodeStyle.dashed`, `noteDashLength` and `noteDashGap` are removed; sizes and fold from the map tokens (FR-035).
+  - **Done**: Widget tests cover the sticky outline (fold at top-right in English, top-left in Arabic), the task unchanged, and every kind holding its title in Arabic and English at 390 and 1440 px and 200% text.
+- [x] T132 [US6] No icons on ideas (owner, 2026-12-11): remove the icon from every idea including the central one, the icon picker from the idea sheet and the preview, and their strings and code; keep the stored `icon` field unchanged in the domain and codec (FR-045).
+  - **Done**: A widget test finds no icon on any kind; the saved icon survives an edit; the icon ARB keys and `map_icons.dart` are gone.
+- [x] T133 [US6] Default color by kind (owner, 2026-12-11): central theme accent, main idea blue, branch purple, task green, note yellow when no color was chosen; a picked color wins; the idea sheet marks the default; stored colors are never rewritten (FR-046).
+  - **Done**: Widget tests cover each kind's default, the user override, the kind change with no chosen color and the marked default swatch.
+- [x] T134 [US5] Auto-arrange switch (owner, 2026-12-11): a per-map «ترتيب تلقائي» switch in the arrange menu, on by default, stored as `autoArrange` in the map settings JSON next to `lineStyle` (the server only requires the settings to be an object, so no migration); add, delete and a new parent arrange the map again in the same undoable edit (FR-047).
+  - **Done**: Unit tests cover the codec round trip with a missing key meaning on, add/delete/new parent arranging, off and freeform keeping positions, and undo restoring positions; the integration editor test switches it off and sees it after a restart.
 - [ ] T127 The product owner checks the Mind Maps rework on Windows and on the iPhone: the four layouts on a real map (SC-007), the level looks identified at a glance (SC-008), the shape by kind (task and note told apart at a glance), the three line styles and their sync to a second device (SC-009), an existing map opening unchanged (SC-010), and the look against the approved boards.
   - **Depends**: T126.
   - **Done**: The owner's reported results are recorded in verification.md. Nothing is claimed without them; agents never mark this task.
@@ -711,7 +719,7 @@ Phase 1 Setup (T001–T006)
               │     └─> US3 (T052–T058)  task link; needs the US2 service methods (T046)
               ├─> US4 (T059–T069)  history, totals and sync; needs T026, T047 and T017
               └─> Phase 7 (T070–T077)  notification, floating timer, overview card; needs T046 and T060
-                    └─> Phase 7d (T110–T130)  Mind Maps structure and look; independent of Focus code
+                    └─> Phase 7d (T110–T134)  Mind Maps structure and look; independent of Focus code
                           └─> Phase 8 (T078–T092)  D5 removals, architecture, CI, evidence, staging, gate
 ```
 
@@ -767,6 +775,6 @@ After T030:
 - **Polish, verification and handoff:** 15 (T078–T092), of which T088 is the owner's and T089 needs the owner's approval.
 - **Custom lengths (Phase 7b):** 7 (T093–T099).
 - **Full-screen timer (Phase 7c):** 10 (T100–T109), of which T109 is the owner's.
-- **Mind Maps structure and look (Phase 7d):** 21 (T110–T130), of which the board approval in T110 and the check T127 are the owner's. T091 and T092 are reopened (2026-12-08) and rerun after T126.
+- **Mind Maps structure and look (Phase 7d):** 25 (T110–T134), of which the board approval in T110 and the check T127 are the owner's. T091 and T092 are reopened (2026-12-08) and rerun after T126.
 
-The total is 130 tasks.
+The total is 134 tasks.

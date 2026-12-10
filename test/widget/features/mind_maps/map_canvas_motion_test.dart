@@ -66,6 +66,8 @@ void main() {
   group('a new idea', () {
     testWidgets('grows from its parent, 200 ms after 40 ms, and draws its '
         'line', (tester) async {
+      // The motion under test is the idea's own; the others stay put.
+      fx.keepPositions = true;
       await fx.mount(tester, size: const Size(1200, 900));
       final parent = centerOf(tester, fx.site.designId);
       await addAds(tester);
@@ -114,6 +116,8 @@ void main() {
       tester,
     ) async {
       reduceMotion(tester);
+      // The motion under test is the idea's own; the others stay put.
+      fx.keepPositions = true;
       await fx.mount(tester, size: const Size(1200, 900));
       await addAds(tester);
       final ads = idOf('Ads');
@@ -135,6 +139,8 @@ void main() {
     testWidgets('shrinks into its parent, 160 ms, and its line is erased', (
       tester,
     ) async {
+      // The motion under test is the idea's own; the others stay put.
+      fx.keepPositions = true;
       await fx.mount(tester, size: const Size(1200, 900));
       final home = fx.site.homeId;
       final from = centerOf(tester, home);
@@ -183,6 +189,8 @@ void main() {
 
     testWidgets('with reduced motion it fades in place, 80 ms', (tester) async {
       reduceMotion(tester);
+      // The motion under test is the idea's own; the others stay put.
+      fx.keepPositions = true;
       await fx.mount(tester, size: const Size(1200, 900));
       final home = fx.site.homeId;
       final from = centerOf(tester, home);
@@ -243,6 +251,34 @@ void main() {
       final first = centerOf(tester, fx.site.homeId);
       await tester.pumpAndSettle();
       expect(centerOf(tester, fx.site.homeId), first);
+    });
+  });
+
+  group('auto-arrange', () {
+    testWidgets('after a delete the others glide to the arranged places, '
+        '320 ms', (tester) async {
+      await fx.mount(tester, size: const Size(1200, 900));
+      final ids = [fx.site.designId, fx.site.contentId];
+      await fx.cubit.deleteNode(fx.site.homeId);
+      await tester.pump();
+      await ms(tester, 1);
+      final start = {for (final id in ids) id: centerOf(tester, id)};
+      await ms(tester, 159);
+      final middle = {for (final id in ids) id: centerOf(tester, id)};
+      await tester.pumpAndSettle();
+      final place = {for (final id in ids) id: centerOf(tester, id)};
+      final left = 1 - AppMotion.standard.transform(160 / 320);
+      var moved = 0;
+      for (final id in ids) {
+        final from = start[id]! - place[id]!;
+        if (from.distance > 4) moved++;
+        expect(
+          ((middle[id]! - place[id]!) - from * left).distance,
+          lessThan(3),
+          reason: id,
+        );
+      }
+      expect(moved, greaterThan(0));
     });
   });
 

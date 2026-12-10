@@ -86,6 +86,42 @@ final class MapSettingsCommands {
               defaultConnection: s.defaultConnection,
               spacing: s.spacing,
               lineStyle: lineStyle,
+              autoArrange: s.autoArrange,
+            ),
+          ),
+        ),
+      ],
+    );
+  });
+
+  /// Turns the map's automatic arrangement on or off. It only saves the
+  /// choice; the ideas stay where they are until the next add or delete.
+  Future<AppResult<GraphEdit>> setAutoArrange({
+    required String mapId,
+    required bool autoArrange,
+    String? expectedOwnerId,
+  }) => _run(mapId, expectedOwnerId, (graph, now) {
+    final old = graph.map;
+    final s = old.settings;
+    return GraphEdit(
+      ownerId: old.ownerId,
+      mapId: mapId,
+      maps: [
+        GraphDelta(
+          old,
+          copyMindMap(
+            old,
+            revisionId: _nextId(),
+            updatedAt: _after(now, old.updatedAt),
+            settings: MindMapSettings(
+              layout: s.layout,
+              backgroundArgb: s.backgroundArgb,
+              backgroundPattern: s.backgroundPattern,
+              defaultNode: s.defaultNode,
+              defaultConnection: s.defaultConnection,
+              spacing: s.spacing,
+              lineStyle: s.lineStyle,
+              autoArrange: autoArrange,
             ),
           ),
         ),
@@ -114,6 +150,7 @@ final class MapSettingsCommands {
           defaultConnection: old.settings.defaultConnection,
           spacing: spacing ?? old.settings.spacing,
           lineStyle: old.settings.lineStyle,
+          autoArrange: old.settings.autoArrange,
         );
     if (newSettings.layout != layout) throw const _InvalidSettings();
     newSettings.validate();

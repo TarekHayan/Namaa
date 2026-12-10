@@ -2,7 +2,6 @@ import 'package:intl/intl.dart';
 
 import '../domain/mind_map.dart';
 import '../domain/mind_map_node.dart';
-import 'map_icons.dart';
 import 'mind_maps_strings.dart';
 
 /// The translated names of the map's values, in one place.
@@ -65,27 +64,6 @@ extension MapLabels on MindMapsStrings {
     3 => colorOrange,
     4 => colorYellow,
     _ => colorGreen,
-  };
-
-  /// The name of a stored icon id, [iconNone] for no icon.
-  String iconName(String id) => switch (canonicalMapIcon(id)) {
-    'target' => iconTarget,
-    'flag' => iconFlag,
-    'sparkle' => iconSparkle,
-    'list' => iconList,
-    'calendar' => iconCalendar,
-    'clock' => iconClock,
-    'home' => iconHome,
-    'text' => iconText,
-    'tag' => iconTag,
-    'sun' => iconSun,
-    'moon' => iconMoon,
-    'globe' => iconGlobe,
-    'user' => iconUser,
-    'pencil' => iconPencil,
-    'check' => iconCheck,
-    'maps' => iconMaps,
-    _ => iconNone,
   };
 
   /// «عُدّلت اليوم 22:10», «عُدّلت أمس» or «عُدّلت 12 نوفمبر» for a map

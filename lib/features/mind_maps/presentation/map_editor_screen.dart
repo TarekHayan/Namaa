@@ -45,7 +45,10 @@ export 'sheets/map_appearance_sheet.dart';
 export 'sheets/map_idea_sheet.dart';
 export 'sheets/map_idea_sheet_parts.dart';
 export 'widgets/map_arrange_menu.dart'
-    show kMindMapArrangeMenuKey, kMindMapMenuAppearanceKey;
+    show
+        kMindMapArrangeMenuKey,
+        kMindMapAutoArrangeKey,
+        kMindMapMenuAppearanceKey;
 export 'widgets/map_editor_parts.dart';
 export 'widgets/map_floating_toolbar.dart';
 export 'widgets/map_quick_add.dart'
@@ -134,6 +137,9 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
   @override
   void initState() {
     super.initState();
+    // The map arranges itself after an add or a delete with the sizes drawn
+    // here.
+    _cubit.arrangeContext = () => (rtl: mounted && _rtl, sizeOf: _sizeOf);
   }
 
   @override
@@ -143,6 +149,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     _quick?.dispose();
     _renameText.dispose();
     _renameFocus.dispose();
+    _cubit.arrangeContext = null;
     if (widget.ownsCubit) unawaited(_cubit.close());
     super.dispose();
   }
@@ -554,6 +561,9 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
                     );
                   },
                   onAppearance: _openAppearance,
+                  autoArrange: settings.autoArrange,
+                  onAutoArrange: (value) =>
+                      unawaited(_cubit.setAutoArrange(value)),
                 ),
               ),
             ],

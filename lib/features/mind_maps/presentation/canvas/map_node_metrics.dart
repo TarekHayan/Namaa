@@ -8,7 +8,6 @@ import 'package:namma_project/app/theme/app_typography.dart';
 import '../../domain/map_level_look.dart';
 import '../../domain/mind_map.dart';
 import '../../domain/mind_map_node.dart';
-import '../map_icons.dart';
 
 /// How big an idea may get and how its text is set (from its level look).
 @immutable
@@ -23,7 +22,6 @@ final class MapNodeSpec {
     required this.minHeight,
     required this.horizontalPadding,
     required this.verticalPadding,
-    required this.iconSize,
     required this.roundMin,
     required this.roundMax,
   });
@@ -41,7 +39,6 @@ final class MapNodeSpec {
   final double minHeight;
   final double horizontalPadding;
   final double verticalPadding;
-  final double iconSize;
 
   /// The side a circle starts at, and the largest it grows to
   /// (null: no limit).
@@ -52,10 +49,10 @@ final class MapNodeSpec {
   double get descriptionSize => titleSize - 3 < 11 ? 11 : titleSize - 3;
 }
 
-/// What is drawn for one idea: its level, the shape of its kind, whether it is
-/// a note (dashed border) and its spec. The size limits come from the level.
+/// What is drawn for one idea: its level, the shape of its kind and its spec.
+/// The size limits come from the level (a note has its own small card size).
 final class MapNodeStyle {
-  const MapNodeStyle._(this.level, this.shape, this.dashed, this.spec);
+  const MapNodeStyle._(this.level, this.shape, this.spec);
 
   factory MapNodeStyle.of(MindMapNode node, int level) {
     final look = MapLevelLook.effective(node, level);
@@ -68,31 +65,32 @@ final class MapNodeStyle {
       minWidth: base.minWidth,
       maxWidth: base.maxWidth,
       minHeight: base.minHeight,
-      horizontalPadding: AppMapLevelLooks.horizontalPadding,
+      // A sticky note keeps its text out of the folded corner.
+      horizontalPadding: look.shape == MapNodeShape.square
+          ? AppMapSizes.noteFold
+          : AppMapLevelLooks.horizontalPadding,
       verticalPadding: AppMapLevelLooks.verticalPadding(level),
-      iconSize: AppMapLevelLooks.iconSize(level),
       roundMin: base.squareRange.$1,
       roundMax: base.squareRange.$2,
     );
-    return MapNodeStyle._(
-      level,
-      look.shape,
-      node.kind == MindMapNodeKind.note,
-      spec,
-    );
+    return MapNodeStyle._(level, look.shape, spec);
   }
 
   final int level;
   final MapNodeShape shape;
-
-  /// A note is drawn with a dashed border.
-  final bool dashed;
   final MapNodeSpec spec;
 
   bool get central => level <= 0;
 
   /// A circle: its marks sit in a small row above the title.
   bool get round => shape == MapNodeShape.circle;
+
+  /// A sticky note: a small square-ish card with one folded corner.
+  bool get sticky => shape == MapNodeShape.square;
+
+  /// Whether the marks sit in a small row above a centered title (a circle
+  /// and a sticky note) instead of beside a start-aligned one.
+  bool get stacked => round || sticky;
 }
 
 /// How an idea's text is set, and how big the idea is. The drawing, the hit
@@ -169,31 +167,19 @@ final class MapTextMetrics {
     final description = central ? '' : node.description?.trim() ?? '';
     final hasMarkNow = hasMark && !central;
     final hasLinkNow = hasLink && !central;
-    final hasIcon = mapIconData(node.appearance.icon) != null;
+    // A circle and a sticky note carry their marks in a row above the title.
+    final markRow = (hasMarkNow || hasLinkNow)
+        ? AppMapSizes.statusMark + AppMapLevelLooks.roundRowBottom
+        : 0.0;
     if (style.round) {
       return Size.square(
-        _roundSide(
-          node.title,
-          description,
-          style,
-          rowHeight: central
-              ? (hasIcon
-                    ? spec.iconSize + AppMapLevelLooks.roundRowBottom
-                    : 0.0)
-              : (hasMarkNow || hasIcon || hasLinkNow)
-              ? AppMapSizes.statusMark + AppMapLevelLooks.roundRowBottom
-              : 0.0,
-        ),
+        _roundSide(node.title, description, style, rowHeight: markRow),
       );
     }
-    // The central idea shows its icon above the title, not beside it.
-    final iconAbove = central && hasIcon
-        ? spec.iconSize + AppMapLevelLooks.roundRowBottom
-        : 0.0;
-    final extras =
-        (hasMarkNow ? AppMapSizes.statusMark + AppMapSizes.nodeGap : 0) +
-        (hasIcon && !central ? spec.iconSize + AppMapSizes.nodeGap : 0) +
-        (hasLinkNow ? AppMapSizes.linkMark + AppMapSizes.nodeGap : 0);
+    final extras = style.sticky
+        ? 0.0
+        : (hasMarkNow ? AppMapSizes.statusMark + AppMapSizes.nodeGap : 0) +
+              (hasLinkNow ? AppMapSizes.linkMark + AppMapSizes.nodeGap : 0);
     final inner = math.max(
       0.0,
       spec.maxWidth - spec.horizontalPadding * 2 - extras,
@@ -225,7 +211,7 @@ final class MapTextMetrics {
     );
     final height = math.max(
       spec.minHeight,
-      title + body + iconAbove + spec.verticalPadding * 2,
+      title + body + (style.sticky ? markRow : 0.0) + spec.verticalPadding * 2,
     );
     return Size(width, height);
   }

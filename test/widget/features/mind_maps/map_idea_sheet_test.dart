@@ -1,7 +1,10 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/features/mind_maps/domain/map_graph_rules.dart';
+import 'package:namma_project/features/mind_maps/domain/mind_map.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 
@@ -354,33 +357,47 @@ void main() {
         find.byKey(const ValueKey('mind_map_color_3')),
       );
       await tester.tap(find.byKey(const ValueKey('mind_map_color_3')));
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('mind_map_icon_moon')),
-      );
-      await tester.tap(find.byKey(const ValueKey('mind_map_icon_moon')));
       await tester.pumpAndSettle();
-      expect(saved(fx.site.contentId).appearance.icon, isNot('moon'));
+      final before = saved(fx.site.contentId).appearance;
       await save(tester);
       final appearance = saved(fx.site.contentId).appearance;
       expect(appearance.argb, AppMapColors.storedArgb(3));
       expect(find.byKey(const ValueKey('mind_map_shape_pill')), findsNothing);
       expect(find.byKey(const ValueKey('mind_map_size_large')), findsNothing);
-      expect(appearance.icon, 'moon');
+      // There is no icon choice any more, and the saved icon stays as it was.
+      expect(find.byKey(const ValueKey('mind_map_icon_moon')), findsNothing);
+      expect(find.byKey(const ValueKey('mind_map_icon_none')), findsNothing);
+      expect(appearance.icon, before.icon);
     });
 
-    testWidgets('«بدون» stores no icon', (tester) async {
+    testWidgets('with no color chosen the kind default is marked and a pick '
+        'wins', (tester) async {
+      // The seeded idea is a main idea: blue (swatch 0) is its default.
       await fx.mount(tester);
       await openSheet(tester, fx.site.contentId);
+      expect(
+        saved(fx.site.contentId).appearance.argb,
+        MapNodeAppearance.notChosenArgb,
+      );
       await tester.ensureVisible(find.byKey(kMindMapAppearanceToggleKey));
       await tester.tap(find.byKey(kMindMapAppearanceToggleKey));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('mind_map_icon_none')),
-      );
-      await tester.tap(find.byKey(const ValueKey('mind_map_icon_none')));
+      Finder swatch(int i) => find.byKey(ValueKey('mind_map_color_$i'));
+      bool selected(int i) =>
+          tester.getSemantics(swatch(i)).flagsCollection.isSelected ==
+          Tristate.isTrue;
+      expect(selected(0), isTrue);
+      expect(selected(1), isFalse);
+      await tester.ensureVisible(swatch(1));
+      await tester.tap(swatch(1));
       await tester.pumpAndSettle();
+      expect(selected(1), isTrue);
+      expect(selected(0), isFalse);
       await save(tester);
-      expect(saved(fx.site.contentId).appearance.icon, 'none');
+      expect(
+        saved(fx.site.contentId).appearance.argb,
+        AppMapColors.storedArgb(1),
+      );
     });
   });
 

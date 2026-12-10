@@ -161,6 +161,7 @@ final class MapPayloadCodec {
     'defaultConnection': _connectionAppearance(value.defaultConnection),
     'spacing': value.spacing,
     'lineStyle': value.lineStyle.name,
+    'autoArrange': value.autoArrange,
   };
 
   MindMapSettings _readSettings(Map<String, dynamic> value) => MindMapSettings(
@@ -181,6 +182,8 @@ final class MapPayloadCodec {
       value['lineStyle'] as String?,
       MapLineStyle.curved,
     )!,
+    // Maps saved before the option existed arrange automatically.
+    autoArrange: value['autoArrange'] as bool? ?? true,
   );
 
   // `shape` and `shapeFollowsLevel` are kept in the stored data so it round-trips,

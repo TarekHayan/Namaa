@@ -130,6 +130,8 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get moreOptions => _l10n.mindMapMoreOptions;
   @override
+  String get autoArrange => _l10n.mindMapAutoArrange;
+  @override
   String get layoutRadial => _l10n.mindMapLayoutRadial;
   @override
   String get layoutTree => _l10n.mindMapLayoutTree;
@@ -298,10 +300,6 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get colorLabel => _l10n.mindMapColorLabel;
   @override
-  String get iconLabel => _l10n.mindMapIconLabel;
-  @override
-  String get iconNone => _l10n.mindMapIconNone;
-  @override
   String get lineShape => _l10n.mindMapLineShape;
   @override
   String get lineShapeCurved => _l10n.mindMapLineShapeCurved;
@@ -323,38 +321,6 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   String get colorYellow => _l10n.mindMapColorYellow;
   @override
   String get colorGreen => _l10n.mindMapColorGreen;
-  @override
-  String get iconTarget => _l10n.mindMapIconTarget;
-  @override
-  String get iconFlag => _l10n.mindMapIconFlag;
-  @override
-  String get iconSparkle => _l10n.mindMapIconSparkle;
-  @override
-  String get iconList => _l10n.mindMapIconList;
-  @override
-  String get iconCalendar => _l10n.mindMapIconCalendar;
-  @override
-  String get iconClock => _l10n.mindMapIconClock;
-  @override
-  String get iconHome => _l10n.mindMapIconHome;
-  @override
-  String get iconText => _l10n.mindMapIconText;
-  @override
-  String get iconTag => _l10n.mindMapIconTag;
-  @override
-  String get iconSun => _l10n.mindMapIconSun;
-  @override
-  String get iconMoon => _l10n.mindMapIconMoon;
-  @override
-  String get iconGlobe => _l10n.mindMapIconGlobe;
-  @override
-  String get iconUser => _l10n.mindMapIconUser;
-  @override
-  String get iconPencil => _l10n.mindMapIconPencil;
-  @override
-  String get iconCheck => _l10n.mindMapIconCheck;
-  @override
-  String get iconMaps => _l10n.mindMapIconMaps;
   @override
   String get backgroundLabel => _l10n.mindMapBackgroundLabel;
   @override

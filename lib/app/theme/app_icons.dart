@@ -103,6 +103,4 @@ abstract final class AppIcons {
   static const IconData alert = LucideIcons.circleAlert;
   static const IconData info = LucideIcons.info;
   static const IconData theme = LucideIcons.sun;
-  static const IconData globe = LucideIcons.globe;
-  static const IconData user = LucideIcons.user;
 }

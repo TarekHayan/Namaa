@@ -1073,6 +1073,9 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapMoreOptions => 'خيارات أخرى';
 
   @override
+  String get mindMapAutoArrange => 'ترتيب تلقائي';
+
+  @override
   String get mindMapLayoutRadial => 'دائري';
 
   @override
@@ -1339,12 +1342,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapColorLabel => 'اللون';
 
   @override
-  String get mindMapIconLabel => 'الأيقونة';
-
-  @override
-  String get mindMapIconNone => 'بدون';
-
-  @override
   String get mindMapLineShape => 'شكل الخطوط';
 
   @override
@@ -1376,54 +1373,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get mindMapColorGreen => 'أخضر';
-
-  @override
-  String get mindMapIconTarget => 'هدف';
-
-  @override
-  String get mindMapIconFlag => 'علم';
-
-  @override
-  String get mindMapIconSparkle => 'لمعة';
-
-  @override
-  String get mindMapIconList => 'قائمة';
-
-  @override
-  String get mindMapIconCalendar => 'تقويم';
-
-  @override
-  String get mindMapIconClock => 'ساعة';
-
-  @override
-  String get mindMapIconHome => 'بيت';
-
-  @override
-  String get mindMapIconText => 'نص';
-
-  @override
-  String get mindMapIconTag => 'وسم';
-
-  @override
-  String get mindMapIconSun => 'شمس';
-
-  @override
-  String get mindMapIconMoon => 'قمر';
-
-  @override
-  String get mindMapIconGlobe => 'كرة أرضية';
-
-  @override
-  String get mindMapIconUser => 'شخص';
-
-  @override
-  String get mindMapIconPencil => 'قلم';
-
-  @override
-  String get mindMapIconCheck => 'صح';
-
-  @override
-  String get mindMapIconMaps => 'خرائط';
 
   @override
   String get mindMapBackgroundLabel => 'خلفية مساحة الرسم';

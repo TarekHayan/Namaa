@@ -70,6 +70,15 @@ abstract final class AppMapColors {
   /// draws as the first idea color (blue), like the first legacy color.
   static const int legacyConnectionSlate = 0xff64748b;
 
+  /// The positions of the six idea colors in the theme's `mapNodes`, so a
+  /// default is named, not counted.
+  static const int blue = 0;
+  static const int purple = 1;
+  static const int red = 2;
+  static const int orange = 3;
+  static const int yellow = 4;
+  static const int green = 5;
+
   /// The position (0 to 5) of the idea color a saved [argb] stands for, or
   /// null for a color this palette does not know.
   static int? indexOf(int argb) {
@@ -120,9 +129,6 @@ final class AppMapNodeMetrics {
 
   /// The description's font size: three less than the title, at least 11.
   double get descriptionSize => titleSize - 3 < 11 ? 11 : titleSize - 3;
-
-  /// The icon beside the title.
-  double get iconSize => titleSize + 2;
 }
 
 /// How an idea looks at each level of the map (the approved "MapLevelLooks"
@@ -150,14 +156,11 @@ abstract final class AppMapLevelLooks {
   static const double horizontalPadding = 12;
   static double verticalPadding(int level) => const [4.0, 9.0, 7.0][_at(level)];
 
-  /// The icon beside the title.
-  static double iconSize(int level) => const [17.0, 17.0, 15.0][_at(level)];
-
   /// The title's line height: the central idea's and the others'.
   static double lineHeight(int level) => level <= 0 ? 1.35 : 1.4;
 
-  /// A circle or square keeps this padding around its text, and its small row
-  /// of status, icon and link sits this far above the title, with this gap
+  /// A circle or a sticky note keeps this padding around its text, and its
+  /// small row of status and link sits this far above the title, with this gap
   /// between the marks.
   static const double roundPadding = 4;
   static const double roundRowGap = 6;
@@ -216,10 +219,17 @@ abstract final class AppMapSizes {
     circleDiameter: 110,
   );
 
-  /// The corners of an idea by shape (a task and a note share the rounded
-  /// rectangle).
+  /// The corners of an idea by shape: a task is a rounded rectangle.
   static const double kindRoundedRadius = 12;
   static const double rectangleRadius = 4;
+
+  /// A sticky note (a note idea): the radius of its three plain corners, the
+  /// size of its folded corner (the end-top one) and how much of the idea
+  /// color fills the card and its fold.
+  static const double noteRadius = 4;
+  static const double noteFold = 14;
+  static const double noteFillShare = 0.24;
+  static const double noteFoldShare = 0.5;
 
   /// The status mark of an idea, its check and the gap that follows it.
   static const double statusMark = 18;
@@ -236,10 +246,6 @@ abstract final class AppMapSizes {
   /// The selected ring: a gap in the page color, then the ring.
   static const double selectionGap = 2;
   static const double selectionRing = 3;
-
-  /// The dashes of a note's border.
-  static const double noteDashLength = 5;
-  static const double noteDashGap = 3;
 
   /// The opacity of a finished idea, of the idea being dragged and of a
   /// parent line.
@@ -265,7 +271,7 @@ abstract final class AppMapSizes {
   static const double sideBow = 70;
 
   /// The canvas zoom: smallest, largest, a step of the buttons and keys,
-  /// and the zoom below which descriptions and icons are hidden.
+  /// and the zoom below which descriptions are hidden.
   static const double minZoom = 0.2;
   static const double maxZoom = 3;
   static const double zoomStep = 1.25;
@@ -336,9 +342,6 @@ abstract final class AppMapSizes {
 
   /// The attached quick-add field on wide screens.
   static const double quickAddWidth = 280;
-
-  /// An icon choice in the idea sheet and its grid width.
-  static const double iconChoice = 44;
 
   /// The live preview of an idea in the sheet.
   static const double previewMaxWidth = 220;

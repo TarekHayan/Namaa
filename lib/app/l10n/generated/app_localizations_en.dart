@@ -1072,6 +1072,9 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapMoreOptions => 'More options';
 
   @override
+  String get mindMapAutoArrange => 'Auto-arrange';
+
+  @override
   String get mindMapLayoutRadial => 'Radial';
 
   @override
@@ -1338,12 +1341,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapColorLabel => 'Color';
 
   @override
-  String get mindMapIconLabel => 'Icon';
-
-  @override
-  String get mindMapIconNone => 'None';
-
-  @override
   String get mindMapLineShape => 'Line shape';
 
   @override
@@ -1375,54 +1372,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get mindMapColorGreen => 'Green';
-
-  @override
-  String get mindMapIconTarget => 'Target';
-
-  @override
-  String get mindMapIconFlag => 'Flag';
-
-  @override
-  String get mindMapIconSparkle => 'Sparkle';
-
-  @override
-  String get mindMapIconList => 'List';
-
-  @override
-  String get mindMapIconCalendar => 'Calendar';
-
-  @override
-  String get mindMapIconClock => 'Clock';
-
-  @override
-  String get mindMapIconHome => 'Home';
-
-  @override
-  String get mindMapIconText => 'Text';
-
-  @override
-  String get mindMapIconTag => 'Tag';
-
-  @override
-  String get mindMapIconSun => 'Sun';
-
-  @override
-  String get mindMapIconMoon => 'Moon';
-
-  @override
-  String get mindMapIconGlobe => 'Globe';
-
-  @override
-  String get mindMapIconUser => 'Person';
-
-  @override
-  String get mindMapIconPencil => 'Pencil';
-
-  @override
-  String get mindMapIconCheck => 'Check';
-
-  @override
-  String get mindMapIconMaps => 'Maps';
 
   @override
   String get mindMapBackgroundLabel => 'Canvas background';

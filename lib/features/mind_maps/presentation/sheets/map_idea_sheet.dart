@@ -209,7 +209,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     final a = _appearance;
     final b = _saved.appearance;
     return a.argb != b.argb ||
-        a.icon != b.icon ||
         a.nodeSize != b.nodeSize ||
         a.textSize != b.textSize;
   }
@@ -758,18 +757,9 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
               MapColorPicker(
                 strings: _s,
                 argb: _appearance.argb,
+                kind: _saved.kind,
                 onChanged: (argb) =>
                     setState(() => _appearance = _with(argb: argb)),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s3),
-            _section(
-              _s.iconLabel,
-              MapIconPicker(
-                strings: _s,
-                icon: _appearance.icon,
-                onChanged: (icon) =>
-                    setState(() => _appearance = _with(icon: icon)),
               ),
             ),
           ],
@@ -778,9 +768,9 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     );
   }
 
-  MapNodeAppearance _with({int? argb, String? icon}) => MapNodeAppearance(
-    argb: argb ?? _appearance.argb,
-    icon: icon ?? _appearance.icon,
+  MapNodeAppearance _with({required int argb}) => MapNodeAppearance(
+    argb: argb,
+    icon: _appearance.icon,
     shape: _appearance.shape,
     nodeSize: _appearance.nodeSize,
     textSize: _appearance.textSize,

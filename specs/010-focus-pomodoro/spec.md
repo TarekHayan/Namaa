@@ -14,6 +14,13 @@
 
 ## Clarifications
 
+### Session 2026-12-11
+
+- Q: How does a note look next to a task? → A: A note is a sticky note: a smaller square-ish card with one folded corner (the end-top one: top-left in Arabic, top-right in English) and no dashed border. A task stays a rounded rectangle with its status circle (owner, 2026-12-11; FR-035).
+- Q: Do ideas show icons? → A: No. No idea shows an icon, the central one included, and the icon choice is gone from the idea sheet and its preview. The stored `icon` value is kept and synced unchanged (owner, 2026-12-11; FR-045).
+- Q: Which color does an idea get when none was chosen? → A: The default of its kind: central the theme accent, main idea blue, branch purple, task green, note yellow. A picked color always wins; the idea sheet marks the default while none is chosen; stored colors are never rewritten (owner, 2026-12-11; FR-046).
+- Q: Does the map arrange itself? → A: A per-map «ترتيب تلقائي» switch in the arrange menu, on by default (also for maps with no stored value). While on, adding or deleting an idea or changing its parent arranges the map again in its current layout at once, with the existing move motion; a manual drag lasts until the next add or delete; undo of the change restores the earlier positions. It is saved in the map settings JSON, so no migration (owner, 2026-12-11; FR-047).
+
 ### Session 2026-12-08
 
 - Q: Should the shape follow the level or the kind? → A: The kind; size stays by level; no per-node shape choice (owner, 2026-12-09). This replaces the 2026-12-08 answer below on shape.
@@ -305,7 +312,7 @@ As a user, I open my map's settings and choose whether the lines between nodes a
   - the main idea is the largest;
   - first-level branches are smaller;
   - deeper nodes are smaller still, down to a readable minimum.
-- **FR-035**: Each node kind MUST have its own fixed shape, distinguishable at a glance: central idea a circle, main idea a sharp rectangle, branch a pill, task a rounded rectangle, and note a rounded rectangle with a dashed border. The shape comes from the kind only (owner, 2026-12-09).
+- **FR-035**: Each node kind MUST have its own fixed shape, distinguishable at a glance: central idea a circle, main idea a sharp rectangle, branch a pill, task a rounded rectangle, and note a sticky note (a smaller square-ish card with one folded end-top corner, no dashed border; owner, 2026-12-11). The shape comes from the kind only (owner, 2026-12-09).
 - **FR-036**: There MUST be no per-node shape picker. Shape values stored by earlier versions are kept in the data but are not shown or used for drawing.
 - **FR-037**: A node MUST update its size, title size, fill strength and border width when it moves to a different level (the first three levels have their own look, deeper levels use the third). Its shape MUST stay the one of its kind.
 - **FR-038**: Each map MUST have a connector line style setting with three options: curved, straight and elbow. It MUST apply to all of that map's parent-child lines, and it MUST NOT affect other maps.
@@ -315,6 +322,9 @@ As a user, I open my map's settings and choose whether the lines between nodes a
 - **FR-042**: Line-style changes MUST be included in the editor's undo and redo.
 - **FR-043**: All new labels (the line style options) MUST be available in Arabic and English. Layouts and elbow lines MUST render correctly in RTL and LTR.
 - **FR-044**: The new node looks and line-style setting MUST follow the approved Claude Design boards, use the app's shared design tokens and components, and be approved by the owner before they are built.
+- **FR-045**: No idea on the canvas or in the idea sheet's preview MUST show an icon, and the idea sheet MUST NOT offer an icon choice. The saved `icon` value is read and written unchanged (owner, 2026-12-11).
+- **FR-046**: An idea with no chosen color MUST draw the default color of its kind (central: theme accent; main idea: blue; branch: purple; task: green; note: yellow). A chosen color wins. The idea sheet's color picker MUST mark the default while none is chosen. Saved colors are never rewritten (owner, 2026-12-11).
+- **FR-047**: Each map MUST have an «ترتيب تلقائي» switch in the arrange menu, on by default and for maps with no saved value. While on, adding or deleting an idea or changing its parent MUST arrange the map again in its current layout with the 320 ms move motion, as part of the same undoable change. It is saved in the map settings and syncs like them (owner, 2026-12-11).
 
 ### Key Entities
 
@@ -369,6 +379,6 @@ As a user, I open my map's settings and choose whether the lines between nodes a
 - The available per-node shapes are the ones the map already offers, plus any the approved design adds.
 - **Existing nodes:** nodes still at the old default shape are treated as "follows level" and take their level's look. Nodes with any other saved shape count as user-chosen. The owner can confirm this at the design review.
 - **Existing maps' line style:** maps made before Phase 7d get the style that matches today's look as their default. The style for new maps is decided in the design.
-- Node color, icon, line color, width and pattern (solid, dashed, dotted) stay as they are and remain independent of shape and line style.
+- Node color, line color, width and pattern (solid, dashed, dotted) stay as they are and remain independent of shape and line style. The stored icon is kept in the data but no icon is drawn (2026-12-11).
 - Sync, account isolation and conflict behavior follow the existing Mind Maps (005) rules. The new fields live inside the existing JSON payloads (the map's settings and the node's appearance), so no local schema change and no server migration are expected; tasks.md T111 confirms this before anything is built.
 - Phase 7d is built in this feature's branch and PR #13 (owner decision, 2026-12-08), after the owner approves the design boards.

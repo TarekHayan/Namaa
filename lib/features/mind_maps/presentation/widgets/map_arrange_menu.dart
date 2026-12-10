@@ -4,6 +4,7 @@ import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
+import 'package:namma_project/app/widgets/app_switch_tile.dart';
 
 import '../../domain/mind_map.dart';
 import '../map_labels.dart';
@@ -11,6 +12,7 @@ import '../mind_maps_strings.dart';
 
 const Key kMindMapArrangeMenuKey = Key('mind_map_arrange_menu');
 const Key kMindMapMenuAppearanceKey = Key('mind_map_menu_appearance');
+const Key kMindMapAutoArrangeKey = Key('mind_map_auto_arrange');
 
 /// The order of the arrangements in the menu.
 const List<MapLayout> kMapArrangements = [
@@ -22,7 +24,9 @@ const List<MapLayout> kMapArrangements = [
 ];
 
 /// The «ترتيب» menu: the five arrangements, each with a tiny diagram of how it
-/// grows and the current one marked. On a phone it also holds «مظهر الخريطة».
+/// grows and the current one marked, and the «ترتيب تلقائي» switch (the map
+/// arranges itself again after each add or delete). On a phone it also holds
+/// «مظهر الخريطة».
 class MapArrangeMenu extends StatelessWidget {
   const MapArrangeMenu({
     super.key,
@@ -31,6 +35,8 @@ class MapArrangeMenu extends StatelessWidget {
     required this.phone,
     required this.onSelect,
     required this.onAppearance,
+    required this.autoArrange,
+    required this.onAutoArrange,
   });
 
   final MindMapsStrings strings;
@@ -38,6 +44,8 @@ class MapArrangeMenu extends StatelessWidget {
   final bool phone;
   final ValueChanged<MapLayout> onSelect;
   final VoidCallback onAppearance;
+  final bool autoArrange;
+  final ValueChanged<bool> onAutoArrange;
 
   @override
   Widget build(BuildContext context) {
@@ -127,6 +135,22 @@ class MapArrangeMenu extends StatelessWidget {
                 ),
               ),
             ),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s1,
+              vertical: AppSpacing.s2,
+            ),
+            child: Divider(height: 1, color: colors.border),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
+            child: AppSwitchTile(
+              label: strings.autoArrange,
+              value: autoArrange,
+              onChanged: onAutoArrange,
+              switchKey: kMindMapAutoArrangeKey,
+            ),
+          ),
           if (phone) ...[
             Padding(
               padding: const EdgeInsets.symmetric(

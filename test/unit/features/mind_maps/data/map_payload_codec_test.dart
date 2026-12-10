@@ -252,6 +252,24 @@ void main() {
       );
     });
 
+    test('auto-arrange round-trips, and a map with no stored value is on', () {
+      for (final value in [true, false]) {
+        final restored = codec.decodeMap(
+          codec.encodeMap(mapWith(MindMapSettings(autoArrange: value))),
+        );
+        expect(restored.settings.autoArrange, value);
+      }
+      const defaults = MindMapSettings();
+      expect(defaults.autoArrange, isTrue);
+      final payload =
+          jsonDecode(codec.encodeMap(mapWith(const MindMapSettings())))
+              as Map<String, dynamic>;
+      final settings = payload['settings'] as Map<String, dynamic>;
+      expect(settings['autoArrange'], isTrue);
+      settings.remove('autoArrange');
+      expect(codec.decodeMap(jsonEncode(payload)).settings.autoArrange, isTrue);
+    });
+
     test('a node following its level round-trips as null shape', () {
       final node = nodeWith(const MapNodeAppearance());
       expect(node.appearance.shape, isNull);

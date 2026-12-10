@@ -120,7 +120,7 @@ void main() {
       MindMapNodeKind.mainIdea: MapNodeShape.rectangle,
       MindMapNodeKind.branch: MapNodeShape.pill,
       MindMapNodeKind.task: MapNodeShape.roundedRectangle,
-      MindMapNodeKind.note: MapNodeShape.roundedRectangle,
+      MindMapNodeKind.note: MapNodeShape.square,
     };
     for (final entry in expected.entries) {
       for (final level in [0, 1, 2, 5]) {
@@ -128,6 +128,20 @@ void main() {
         expect(MapLevelLook.effective(n, level).shape, entry.value);
       }
     }
+  });
+
+  test('a note keeps its own small square-ish card size at every level', () {
+    final note = node('n', kind: MindMapNodeKind.note);
+    final task = node('t', kind: MindMapNodeKind.task);
+    for (final level in [1, 2, 5]) {
+      final noteLook = MapLevelLook.effective(note, level).look;
+      final taskLook = MapLevelLook.effective(task, level).look;
+      expect(noteLook.minWidth, noteLook.minHeight, reason: 'square-ish');
+      expect(noteLook.maxWidth, lessThan(taskLook.maxWidth));
+      expect(noteLook.titleSize, taskLook.titleSize, reason: 'text by level');
+    }
+    // The central level is never a note.
+    expect(MapLevelLook.effective(note, 0).look.level, 0);
   });
 
   test('a stored shape is ignored; the level only sizes the node', () {

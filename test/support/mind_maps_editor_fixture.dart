@@ -27,6 +27,10 @@ final class EditorFixture {
   Future<void> seed() async => _site ??= await harness.seedSite();
   late MapEditorCubit cubit;
 
+  /// Switches the map's automatic arrangement off once mounted, for tests of
+  /// something that the arrangement would move (it is on for every map).
+  bool keepPositions = false;
+
   MapEditorReady get state => cubit.state as MapEditorReady;
 
   Finder node(String id) => find.byKey(ValueKey('mind-map-canvas-node-$id'));
@@ -54,6 +58,10 @@ final class EditorFixture {
       locale: locale,
       textScale: textScale,
     );
+    if (keepPositions) {
+      await cubit.setAutoArrange(false);
+      await tester.pumpAndSettle();
+    }
   }
 }
 

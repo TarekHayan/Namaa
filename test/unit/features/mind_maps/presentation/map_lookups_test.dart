@@ -1,9 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
-import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_map_tokens.dart';
-import 'package:namma_project/features/mind_maps/presentation/map_icons.dart';
 
 void main() {
   group('idea colors', () {
@@ -78,58 +76,6 @@ void main() {
     test('an unknown color draws as it is', () {
       expect(AppMapColors.resolve(0xff123456, colors), const Color(0xff123456));
       expect(AppMapColors.indexOf(0xff123456), isNull);
-    });
-  });
-
-  group('idea icons', () {
-    test('the sixteen current icons draw as themselves', () {
-      expect(kMapIconChoices, hasLength(16));
-      for (final id in kMapIconChoices) {
-        expect(canonicalMapIcon(id), id);
-        expect(mapIconData(id), isNotNull);
-      }
-      expect(mapIconData('target'), AppIcons.target);
-      expect(mapIconData('maps'), AppIcons.mindMaps);
-    });
-
-    test('«بدون» draws nothing and stays as stored', () {
-      expect(canonicalMapIcon(mapIconNone), mapIconNone);
-      expect(mapIconData(mapIconNone), isNull);
-    });
-
-    test('every old stored icon draws as the nearest current one', () {
-      const old = [
-        'target',
-        'book',
-        'code',
-        'sparkles',
-        'star',
-        'lightbulb',
-        'idea',
-        'flag',
-        'compass',
-        'layers',
-        'briefcase',
-        'heart',
-        'zap',
-        'folder',
-        'award',
-        'rocket',
-        'coffee',
-        'task',
-        'note',
-      ];
-      for (final id in old) {
-        expect(kMapIconChoices, contains(canonicalMapIcon(id)), reason: id);
-        expect(mapIconData(id), isNotNull, reason: id);
-      }
-      // The default icon of every new idea.
-      expect(canonicalMapIcon('idea'), 'sparkle');
-    });
-
-    test('an unknown id draws the default sparkle', () {
-      expect(canonicalMapIcon('mystery'), 'sparkle');
-      expect(mapIconData('mystery'), AppIcons.sparkle);
     });
   });
 }

@@ -321,6 +321,8 @@ void main() {
     testWidgets('from the central idea: main idea chips, brainstorming loop', (
       tester,
     ) async {
+      // The free slot of the field is under test, not the arrangement.
+      fx.keepPositions = true;
       await fx.mount(tester);
       await tester.tap(find.byKey(kMindMapAddNodeKey));
       await tester.pumpAndSettle();
@@ -361,6 +363,7 @@ void main() {
     testWidgets('under another idea the first kind is «branch»', (
       tester,
     ) async {
+      fx.keepPositions = true;
       await fx.mount(tester);
       await tester.tap(fx.node(fx.site.designId));
       await tester.pumpAndSettle();
@@ -430,6 +433,87 @@ void main() {
       expect(card.left, greaterThan(spot.center.dx));
       await type(tester, 'Photos');
       expect(byTitle('Photos').kind, MindMapNodeKind.branch);
+    });
+  });
+
+  group('auto-arrange', () {
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(find.byKey(kMindMapNodeTitleFieldKey), text);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+
+    Map<String, Offset> positions() => {
+      for (final n in fx.state.graph.nodes)
+        if (!n.isDeleted) n.id: Offset(n.x, n.y),
+    };
+
+    testWidgets('the arrange menu holds the switch, on by default', (
+      tester,
+    ) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      expect(fx.state.graph.map.settings.autoArrange, isTrue);
+      await tester.tap(find.byKey(kMindMapApplyLayoutKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Auto-arrange'), findsOneWidget);
+      expect(
+        tester.widget<Switch>(find.byKey(kMindMapAutoArrangeKey)).value,
+        isTrue,
+      );
+      await tester.tap(find.byKey(kMindMapAutoArrangeKey));
+      await tester.pumpAndSettle();
+      expect(fx.state.graph.map.settings.autoArrange, isFalse);
+      expect(
+        tester.widget<Switch>(find.byKey(kMindMapAutoArrangeKey)).value,
+        isFalse,
+      );
+      // The choice only saves; nothing moved.
+      expect(positions()[fx.site.designId], const Offset(250, -90));
+    });
+
+    testWidgets('adding an idea arranges the map again, and undo puts it '
+        'back', (tester) async {
+      await fx.mount(tester);
+      final before = positions();
+      await tester.tap(find.byKey(kMindMapAddNodeKey));
+      await tester.pumpAndSettle();
+      await type(tester, 'Marketing');
+      final after = positions();
+      expect(after.length, before.length + 1);
+      expect(after[fx.site.designId], isNot(before[fx.site.designId]));
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      await fx.cubit.undo();
+      await tester.pumpAndSettle();
+      expect(positions(), before);
+    });
+
+    testWidgets('with it off an add moves nothing', (tester) async {
+      await fx.mount(tester);
+      await fx.cubit.setAutoArrange(false);
+      final before = positions();
+      await tester.tap(find.byKey(kMindMapAddNodeKey));
+      await tester.pumpAndSettle();
+      await type(tester, 'Marketing');
+      final after = positions();
+      for (final entry in before.entries) {
+        expect(after[entry.key], entry.value, reason: entry.key);
+      }
+    });
+
+    testWidgets('deleting an idea arranges the rest, and undo restores', (
+      tester,
+    ) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      final before = positions();
+      await fx.cubit.deleteNode(fx.site.homeId);
+      await tester.pumpAndSettle();
+      final after = positions();
+      expect(after.containsKey(fx.site.homeId), isFalse);
+      expect(after[fx.site.designId], isNot(before[fx.site.designId]));
+      await fx.cubit.undo();
+      await tester.pumpAndSettle();
+      expect(positions(), before);
     });
   });
 
@@ -769,7 +853,7 @@ void main() {
       expect(find.byKey(kMindMapZoomOutKey), findsNothing);
     });
 
-    testWidgets('descriptions and icons hide below 60% zoom', (tester) async {
+    testWidgets('descriptions hide below 60% zoom', (tester) async {
       await fx.seed();
       await fx.harness.addNode(
         fx.site.mapId,

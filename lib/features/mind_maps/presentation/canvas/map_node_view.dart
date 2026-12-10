@@ -11,8 +11,8 @@ import 'package:namma_project/app/widgets/app_dashed_border.dart';
 
 import '../../domain/mind_map.dart';
 import '../../domain/mind_map_node.dart';
-import '../map_icons.dart';
 import 'map_node_metrics.dart';
+import 'map_sticky_border.dart';
 
 /// What an idea looks like while an idea is being dragged.
 enum MapNodeDragState {
@@ -31,17 +31,37 @@ enum MapNodeDragState {
 /// The link of an idea to a Task.
 enum MapNodeLink { none, linked, unavailable }
 
+/// The idea color a kind draws when no color was chosen (central: the
+/// theme's accent, which is not one of the six): a main idea is blue, a branch
+/// purple, a task green and a note yellow. Position in the six idea colors.
+int? mapDefaultColorIndex(MindMapNodeKind kind) => switch (kind) {
+  MindMapNodeKind.central => null,
+  MindMapNodeKind.mainIdea => AppMapColors.blue,
+  MindMapNodeKind.branch => AppMapColors.purple,
+  MindMapNodeKind.task => AppMapColors.green,
+  MindMapNodeKind.note => AppMapColors.yellow,
+};
+
 /// The colors of an idea: its accent, its fill and its outline, resolved in
-/// the active theme.
+/// the active theme. A chosen color wins; with none chosen the idea draws the
+/// default of its kind (stored colors are never rewritten).
 final class MapNodePalette {
-  MapNodePalette(AppColors colors, int argb, int level)
-    : accent = AppMapColors.resolve(argb, colors) {
+  MapNodePalette(AppColors colors, MindMapNode node, int level)
+    : accent = _accent(colors, node) {
     fill = Color.alphaBlend(
       accent.withValues(alpha: AppMapLevelLooks.fillShare(level)),
       colors.surface,
     );
     outline = accent;
     outlineWidth = AppMapLevelLooks.borderWidth(level);
+  }
+
+  static Color _accent(AppColors colors, MindMapNode node) {
+    if (node.appearance.colorChosen) {
+      return AppMapColors.resolve(node.appearance.argb, colors);
+    }
+    final index = mapDefaultColorIndex(node.kind);
+    return index == null ? colors.primary : colors.mapNodes[index];
   }
 
   final Color accent;
@@ -90,7 +110,7 @@ class MapNodeView extends StatelessWidget {
   final int level;
   final bool selected;
 
-  /// Whether the description and the icon are drawn (zoomed in enough).
+  /// Whether the description is drawn (zoomed in enough).
   final bool detail;
   final String semanticsLabel;
   final MapNodeDragState dragState;
@@ -118,8 +138,9 @@ class MapNodeView extends StatelessWidget {
     final spec = style.spec;
     final shape = style.shape;
     final central = style.central;
-    final palette = MapNodePalette(colors, node.appearance.argb, level);
-    final round = style.round;
+    final palette = MapNodePalette(colors, node, level);
+    final round = style.stacked;
+    final sticky = style.sticky;
     final done = status == MindMapNodeStatus.completed;
     final dropping =
         dragState == MapNodeDragState.dropValid ||
@@ -128,17 +149,22 @@ class MapNodeView extends StatelessWidget {
       MapNodeShape.rectangle => AppMapSizes.rectangleRadius,
       MapNodeShape.pill => size.height / 2,
       MapNodeShape.circle => size.shortestSide / 2,
+      MapNodeShape.square => AppMapSizes.noteRadius,
       _ => AppMapSizes.kindRoundedRadius,
     };
     // The default color keeps the central idea on the theme's primary; any
     // chosen color fills it at full strength, with dark ink (the idea colors
     // are light).
-    final centralChosen =
-        central && node.appearance.argb != const MapNodeAppearance().argb;
+    final centralChosen = central && node.appearance.colorChosen;
     final fill = central
-        ? (centralChosen ? palette.accent : colors.primary)
+        ? palette.accent
         : dropping && dragState == MapNodeDragState.dropValid
         ? colors.accentSoft
+        : sticky
+        ? Color.alphaBlend(
+            palette.accent.withValues(alpha: AppMapSizes.noteFillShare),
+            colors.surface,
+          )
         : palette.fill;
     final centralInk = centralChosen
         ? colors.textPrimary
@@ -146,33 +172,49 @@ class MapNodeView extends StatelessWidget {
     final foreground = central ? centralInk : colors.textPrimary;
     final muted = central ? centralInk : colors.textSecondary;
     final ring = selected || highlighted;
-    final decoration = BoxDecoration(
-      color: fill,
-      borderRadius: BorderRadius.circular(radius),
-      border:
-          central ||
-              style.dashed ||
-              dropping ||
-              dragState == MapNodeDragState.dragging
-          ? null
-          : Border.all(color: palette.outline, width: palette.outlineWidth),
-      boxShadow: [
-        if (ring) ...[
-          BoxShadow(
-            color: colors.background,
-            spreadRadius: AppMapSizes.selectionGap,
-          ),
-          BoxShadow(
-            color: colors.primary,
-            spreadRadius: AppMapSizes.selectionGap + AppMapSizes.selectionRing,
-          ),
-          ...colors.overlayShadow,
-        ] else if (central)
-          ...colors.raisedShadow
-        else
-          ...colors.cardShadow,
-      ],
-    );
+    final shadows = [
+      if (ring) ...[
+        BoxShadow(
+          color: colors.background,
+          spreadRadius: AppMapSizes.selectionGap,
+        ),
+        BoxShadow(
+          color: colors.primary,
+          spreadRadius: AppMapSizes.selectionGap + AppMapSizes.selectionRing,
+        ),
+        ...colors.overlayShadow,
+      ] else if (central)
+        ...colors.raisedShadow
+      else
+        ...colors.cardShadow,
+    ];
+    // A sticky note is drawn as its own outline (the folded corner); every
+    // other idea is a box with its corners and its border.
+    final Decoration decoration = sticky
+        ? ShapeDecoration(
+            color: fill,
+            shadows: shadows,
+            shape: MapStickyBorder(
+              radius: AppMapSizes.noteRadius,
+              fold: AppMapSizes.noteFold,
+              foldColor: Color.alphaBlend(
+                palette.accent.withValues(alpha: AppMapSizes.noteFoldShare),
+                colors.surface,
+              ),
+            ),
+          )
+        : BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(radius),
+            border:
+                central || dropping || dragState == MapNodeDragState.dragging
+                ? null
+                : Border.all(
+                    color: palette.outline,
+                    width: palette.outlineWidth,
+                  ),
+            boxShadow: shadows,
+          );
 
     final titleStyle = metrics.titleStyle.copyWith(
       color: foreground,
@@ -230,17 +272,6 @@ class MapNodeView extends StatelessWidget {
             size: AppMapSizes.linkMark,
             color: muted,
           );
-    final icon = mapIconData(node.appearance.icon);
-    final iconWidget = icon == null
-        ? null
-        : detail
-        ? Icon(
-            icon,
-            size: spec.iconSize,
-            color: central ? foreground : palette.accent,
-          )
-        : SizedBox(width: spec.iconSize);
-
     final Widget content;
     if (central) {
       content = Padding(
@@ -250,26 +281,17 @@ class MapNodeView extends StatelessWidget {
                 horizontal: spec.horizontalPadding,
                 vertical: spec.verticalPadding,
               ),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                SizedBox(
-                  height: spec.iconSize,
-                  child: detail ? iconWidget : null,
-                ),
-                const SizedBox(height: AppMapLevelLooks.roundRowBottom),
-              ],
-              title(),
-            ],
-          ),
-        ),
+        child: Center(child: title()),
       );
     } else if (round) {
-      final marks = [?mark, ?iconWidget, ?linkIcon];
+      final marks = [?mark, ?linkIcon];
       content = Padding(
-        padding: const EdgeInsets.all(AppMapLevelLooks.roundPadding),
+        padding: sticky
+            ? EdgeInsets.symmetric(
+                horizontal: spec.horizontalPadding,
+                vertical: spec.verticalPadding,
+              )
+            : const EdgeInsets.all(AppMapLevelLooks.roundPadding),
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -302,10 +324,6 @@ class MapNodeView extends StatelessWidget {
         child: Row(
           children: [
             ?mark,
-            if (iconWidget != null) ...[
-              iconWidget,
-              const SizedBox(width: AppMapSizes.nodeGap),
-            ],
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -336,15 +354,6 @@ class MapNodeView extends StatelessWidget {
             : colors.textMuted,
         radius: radius,
         width: AppMapSizes.dropOutline,
-        child: node0,
-      );
-    } else if (style.dashed && !central) {
-      node0 = AppDashedBorder(
-        color: palette.outline,
-        radius: radius,
-        width: palette.outlineWidth,
-        dashLength: AppMapSizes.noteDashLength,
-        dashGap: AppMapSizes.noteDashGap,
         child: node0,
       );
     }

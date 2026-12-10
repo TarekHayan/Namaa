@@ -62,11 +62,40 @@ final class MapLevelLook {
     titleMaxLines: 2,
   );
 
+  /// The sticky note: a small, square-ish card at every level (its title size
+  /// still follows the level). It grows downward, not wider, so a long title
+  /// takes more lines (up to four) before it ellipsizes.
+  static const _noteBranch = MapLevelLook._(
+    level: 1,
+    minWidth: 84,
+    maxWidth: 132,
+    minHeight: 84,
+    squareRange: (84, 132),
+    titleSize: 15,
+    titleMaxLines: 4,
+  );
+  static const _noteDeep = MapLevelLook._(
+    level: 2,
+    minWidth: 80,
+    maxWidth: 124,
+    minHeight: 80,
+    squareRange: (80, 124),
+    titleSize: 13,
+    titleMaxLines: 4,
+  );
+
   static MapLevelLook forLevel(int level) => level <= 0
       ? _center
       : level == 1
       ? _branch
       : _deep;
+
+  /// The look of a [kind] at [level]: the level's, except that a note keeps
+  /// its own small card size.
+  static MapLevelLook forKind(MindMapNodeKind kind, int level) =>
+      kind == MindMapNodeKind.note && level >= 1
+      ? (level == 1 ? _noteBranch : _noteDeep)
+      : forLevel(level);
 
   /// The level of every live node, derived from the parent slots.
   static Map<String, int> levelsOf(MapGraph graph) {
@@ -100,14 +129,15 @@ final class MapLevelLook {
 
   /// The shape of an idea comes from its kind and never from the level or
   /// from the stored `appearance.shape` (owner, 2026-12-09): the central idea
-  /// is a circle, a main idea a sharp rectangle, a branch a pill, a task and
-  /// a note a rounded rectangle (the note is told apart by its dashed border).
+  /// is a circle, a main idea a sharp rectangle, a branch a pill, a task a
+  /// rounded rectangle and a note a sticky note: a small square-ish card with
+  /// one folded corner ([MapNodeShape.square]).
   static MapNodeShape shapeOfKind(MindMapNodeKind kind) => switch (kind) {
     MindMapNodeKind.central => MapNodeShape.circle,
     MindMapNodeKind.mainIdea => MapNodeShape.rectangle,
     MindMapNodeKind.branch => MapNodeShape.pill,
-    MindMapNodeKind.task ||
-    MindMapNodeKind.note => MapNodeShape.roundedRectangle,
+    MindMapNodeKind.task => MapNodeShape.roundedRectangle,
+    MindMapNodeKind.note => MapNodeShape.square,
   };
 
   /// What to draw for [node] at [level]: the shape of its kind and the size
@@ -115,7 +145,7 @@ final class MapLevelLook {
   static MapNodeLook effective(MindMapNode node, int level) => MapNodeLook(
     level: level,
     shape: shapeOfKind(node.kind),
-    look: forLevel(level),
+    look: forKind(node.kind, level),
   );
 }
 

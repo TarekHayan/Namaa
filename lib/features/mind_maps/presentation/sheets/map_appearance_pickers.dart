@@ -9,31 +9,37 @@ import '../../domain/mind_map.dart';
 import '../../domain/mind_map_node.dart';
 import '../canvas/map_node_metrics.dart';
 import '../canvas/map_node_view.dart';
-import '../map_icons.dart';
 import '../map_labels.dart';
 import '../mind_maps_strings.dart';
 
 /// The six idea colors as a swatch picker; [argb] is what is saved (an old or
-/// unknown color marks nothing as chosen unless it stands for a swatch).
+/// unknown color marks nothing as chosen unless it stands for a swatch). While
+/// no color is chosen ([MapNodeAppearance.notChosenArgb]) the swatch of the
+/// default color of [kind] is the one marked; with no [kind], or for the
+/// central idea (the theme's accent), none is.
 class MapColorPicker extends StatelessWidget {
   const MapColorPicker({
     super.key,
     required this.strings,
     required this.argb,
     required this.onChanged,
+    this.kind,
     this.keyPrefix = 'mind_map_color',
   });
 
   final MindMapsStrings strings;
   final int argb;
   final ValueChanged<int> onChanged;
+  final MindMapNodeKind? kind;
   final String keyPrefix;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return AppSwatchPicker(
-      selectedIndex: AppMapColors.indexOf(argb),
+      selectedIndex: argb == MapNodeAppearance.notChosenArgb
+          ? (kind == null ? null : mapDefaultColorIndex(kind!))
+          : AppMapColors.indexOf(argb),
       onChanged: (index) => onChanged(AppMapColors.storedArgb(index)),
       swatches: [
         for (var i = 0; i < colors.mapNodes.length; i++)
@@ -42,78 +48,6 @@ class MapColorPicker extends StatelessWidget {
             color: colors.mapNodes[i],
             label: strings.colorName(i),
           ),
-      ],
-    );
-  }
-}
-
-/// The sixteen icons and «بدون» as a grid of square choices.
-class MapIconPicker extends StatelessWidget {
-  const MapIconPicker({
-    super.key,
-    required this.strings,
-    required this.icon,
-    required this.onChanged,
-  });
-
-  final MindMapsStrings strings;
-  final String icon;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final current = canonicalMapIcon(icon);
-    Widget choice(String id) {
-      final selected = id == current;
-      final glyph = mapIconData(id);
-      return Semantics(
-        button: true,
-        selected: selected,
-        label: strings.iconName(id),
-        excludeSemantics: true,
-        onTap: () => onChanged(id),
-        child: InkWell(
-          key: ValueKey('mind_map_icon_$id'),
-          onTap: () => onChanged(id),
-          borderRadius: AppRadii.mdAll,
-          child: Container(
-            width: AppMapSizes.iconChoice,
-            height: AppMapSizes.iconChoice,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? colors.accentSoft : colors.surfaceSecondary,
-              borderRadius: AppRadii.mdAll,
-              border: Border.all(
-                color: selected ? colors.primary : colors.border,
-                width: selected ? AppSizes.outline : 1,
-              ),
-            ),
-            child: glyph == null
-                ? Text(
-                    strings.iconNone,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.role(
-                      AppTextRole.captionStrong,
-                      colors.textSecondary,
-                    ),
-                  )
-                : Icon(
-                    glyph,
-                    size: AppSizes.iconMd,
-                    color: selected ? colors.accentText : colors.textSecondary,
-                  ),
-          ),
-        ),
-      );
-    }
-
-    return Wrap(
-      spacing: AppSpacing.s1,
-      runSpacing: AppSpacing.s1,
-      children: [
-        choice(mapIconNone),
-        for (final id in kMapIconChoices) choice(id),
       ],
     );
   }
@@ -273,8 +207,8 @@ class MapNodePreview extends StatelessWidget {
   final String title;
   final MapNodeAppearance appearance;
 
-  /// The idea's real kind, which decides its shape (a note is dashed, a task
-  /// rounded). Null draws a central idea at level 0 and a branch otherwise.
+  /// The idea's real kind, which decides its shape and its default color (a
+  /// note is a sticky note, a task rounded). Null draws a central idea at level 0 and a branch otherwise.
   final MindMapNodeKind? kind;
 
   /// The level the idea sits at, which decides its look while it follows its

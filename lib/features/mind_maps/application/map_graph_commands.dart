@@ -8,6 +8,7 @@ import '../domain/map_connection.dart';
 import '../domain/map_graph_rules.dart';
 import '../domain/mind_map.dart';
 import '../domain/mind_map_node.dart';
+import 'map_auto_arrange.dart';
 import 'map_commands.dart';
 import 'map_repository.dart';
 
@@ -62,6 +63,7 @@ final class MapGraphCommands {
     double x = 0,
     double y = 0,
     String? parentId,
+    MapAutoArrange? arrange,
     String? expectedOwnerId,
   }) => _run(mapId, expectedOwnerId, (graph, now) {
     if (kind == MindMapNodeKind.central ||
@@ -99,11 +101,17 @@ final class MapGraphCommands {
             revisionId: _nextId(),
             updatedAt: now,
           );
-    return GraphEdit(
-      ownerId: graph.map.ownerId,
-      mapId: mapId,
-      nodes: [GraphDelta(null, node)],
-      parentSlots: slot == null ? [] : [GraphDelta(null, slot)],
+    return autoArranged(
+      graph,
+      GraphEdit(
+        ownerId: graph.map.ownerId,
+        mapId: mapId,
+        nodes: [GraphDelta(null, node)],
+        parentSlots: slot == null ? [] : [GraphDelta(null, slot)],
+      ),
+      arrange: arrange,
+      nextId: _nextId,
+      now: now,
     );
   });
 
@@ -152,6 +160,7 @@ final class MapGraphCommands {
     required String mapId,
     required String nodeId,
     required bool confirmed,
+    MapAutoArrange? arrange,
     String? expectedOwnerId,
   }) => _run(mapId, expectedOwnerId, (graph, now) {
     final rules = MapGraphRules(graph);
@@ -160,7 +169,7 @@ final class MapGraphCommands {
       throw const _InvalidGraph();
     }
     final at = _after(now, old.updatedAt);
-    return GraphEdit(
+    final edit = GraphEdit(
       ownerId: old.ownerId,
       mapId: mapId,
       nodes: [
@@ -194,12 +203,20 @@ final class MapGraphCommands {
           ),
       ],
     );
+    return autoArranged(
+      graph,
+      edit,
+      arrange: arrange,
+      nextId: _nextId,
+      now: now,
+    );
   });
 
   Future<AppResult<GraphEdit>> setParent({
     required String mapId,
     required String childId,
     required String? parentId,
+    MapAutoArrange? arrange,
     String? expectedOwnerId,
   }) => _run(mapId, expectedOwnerId, (graph, now) {
     final rules = MapGraphRules(graph);
@@ -222,10 +239,16 @@ final class MapGraphCommands {
       updatedAt: at,
       deletedAt: parentId == null ? at : null,
     );
-    return GraphEdit(
-      ownerId: graph.map.ownerId,
-      mapId: mapId,
-      parentSlots: [GraphDelta(old, updated)],
+    return autoArranged(
+      graph,
+      GraphEdit(
+        ownerId: graph.map.ownerId,
+        mapId: mapId,
+        parentSlots: [GraphDelta(old, updated)],
+      ),
+      arrange: arrange,
+      nextId: _nextId,
+      now: now,
     );
   });
 

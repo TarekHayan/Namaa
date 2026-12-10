@@ -126,6 +126,7 @@ class _MapAppearanceSheetState extends State<MapAppearanceSheet> {
       ),
       spacing: _spacingTouched ? _spacing : old.spacing,
       lineStyle: _lineStyle,
+      autoArrange: old.autoArrange,
     );
     setState(() {
       _saving = true;

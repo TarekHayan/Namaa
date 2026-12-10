@@ -5,6 +5,7 @@ import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 
+import '../application/map_auto_arrange.dart';
 import '../application/map_editor_history.dart';
 import '../application/map_graph_commands.dart';
 import '../application/map_reconciliation.dart';
@@ -118,6 +119,11 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
   List<MapConflictView> _conflicts = [];
   Map<String, MapLinkedTask> _linkedTasks = {};
   MapGraph? _graph;
+
+  /// Tells the cubit what only the screen knows when the map arranges itself
+  /// after an add, a delete or a new parent: the text direction and the size
+  /// each idea is drawn at. Set by the editor screen.
+  MapAutoArrange Function()? arrangeContext;
   String? _selectedId;
   AppFailure? _lastFailure;
   bool _busy = false;
@@ -167,6 +173,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
       parentId: parentId,
       x: x,
       y: y,
+      arrange: arrangeContext?.call(),
       expectedOwnerId: ownerId,
     ),
     selectNew: true,
@@ -203,6 +210,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
       mapId: mapId,
       nodeId: id,
       confirmed: true,
+      arrange: arrangeContext?.call(),
       expectedOwnerId: ownerId,
     ),
   );
@@ -212,6 +220,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
       mapId: mapId,
       childId: child,
       parentId: parent,
+      arrange: arrangeContext?.call(),
       expectedOwnerId: ownerId,
     ),
   );
@@ -260,6 +269,19 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
               settings: settings,
               expectedOwnerId: ownerId,
             ),
+    );
+  }
+
+  /// Turns the map's automatic arrangement on or off.
+  Future<bool> setAutoArrange(bool value) {
+    final commands = _settingsCommands;
+    if (commands == null) return Future.value(false);
+    return _perform(
+      () => commands.setAutoArrange(
+        mapId: mapId,
+        autoArrange: value,
+        expectedOwnerId: ownerId,
+      ),
     );
   }
 

@@ -4,6 +4,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:namma_project/app/composition/tasks_preview_adapters.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
+import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/app/widgets/app_dashed_border.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
@@ -17,6 +18,7 @@ import 'package:namma_project/features/mind_maps/data/map_payload_codec.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/canvas/map_node_view.dart';
+import 'package:namma_project/features/mind_maps/presentation/canvas/map_sticky_border.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 
@@ -363,14 +365,51 @@ void main() {
     );
     expect(decorationOf(task).borderRadius, BorderRadius.circular(12));
     expect(decorationOf(task).border, isNotNull);
-    expect(decorationOf(note).borderRadius, BorderRadius.circular(12));
+    // A note is a sticky note (its own outline with a folded corner), not a
+    // dashed rounded rectangle.
+    final noteDecoration =
+        tester
+                .widget<DecoratedBox>(
+                  find
+                      .descendant(
+                        of: viewOf(note),
+                        matching: find.byType(DecoratedBox),
+                      )
+                      .first,
+                )
+                .decoration
+            as ShapeDecoration;
+    expect(noteDecoration.shape, isA<MapStickyBorder>());
+    for (final id in [note, task]) {
+      expect(
+        find.descendant(of: viewOf(id), matching: find.byType(AppDashedBorder)),
+        findsNothing,
+      );
+    }
+    // No idea shows an icon, the central one included.
+    for (final id in [map.centralNodeId, main, main2, branch, task, note]) {
+      expect(
+        find.descendant(of: viewOf(id), matching: find.byType(Icon)),
+        findsNothing,
+        reason: id,
+      );
+    }
+    // With no color chosen each kind draws its own: main idea blue, branch
+    // purple, task green; the note is yellow.
+    final palette = AppColors.of(tester.element(viewOf(main)));
+    Color outlineOf(String id) =>
+        (decorationOf(id).border! as Border).top.color;
+    expect(outlineOf(main), palette.mapNodes[AppMapColors.blue]);
+    expect(outlineOf(branch), palette.mapNodes[AppMapColors.purple]);
+    expect(outlineOf(task), palette.mapNodes[AppMapColors.green]);
     expect(
-      find.descendant(of: viewOf(note), matching: find.byType(AppDashedBorder)),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: viewOf(task), matching: find.byType(AppDashedBorder)),
-      findsNothing,
+      noteDecoration.color,
+      Color.alphaBlend(
+        palette.mapNodes[AppMapColors.yellow].withValues(
+          alpha: AppMapSizes.noteFillShare,
+        ),
+        palette.surface,
+      ),
     );
     // The central idea shows its chosen color, not the theme's default.
     final defaultCentral = decorationOf(main).color;
@@ -399,6 +438,20 @@ void main() {
       (radial[main]! - radial[map.centralNodeId]!).distance,
       greaterThan(0),
     );
+
+    // Auto-arrange is on by default and is switched off in the arrange menu.
+    Future<MindMapSettings> savedSettings() async => (await repo.readGraph(
+      ownerId: kTasksPreviewAccountId,
+      mapId: map.id,
+    )).valueOrNull!.map.settings;
+    expect((await savedSettings()).autoArrange, isTrue);
+    await tester.tap(find.byKey(kMindMapApplyLayoutKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(kMindMapAutoArrangeKey));
+    await tester.pumpAndSettle();
+    expect((await savedSettings()).autoArrange, isFalse);
+    await tester.tap(find.byKey(kMindMapArrangeBarrierKey));
+    await tester.pumpAndSettle();
 
     // Line style: curved by default, elbow chosen in the settings sheet.
     expect(
@@ -434,6 +487,7 @@ void main() {
       mapId: map.id,
     )).valueOrNull!;
     expect(after.map.settings.lineStyle, MapLineStyle.elbow);
+    expect(after.map.settings.autoArrange, isFalse);
     expect(after.map.settings.layout, MapLayout.radial);
     expect(
       after.nodes.singleWhere((n) => n.id == map.centralNodeId).appearance.argb,

@@ -9,6 +9,7 @@ import 'package:namma_project/features/mind_maps/domain/mind_map.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/canvas/map_node_metrics.dart';
 import 'package:namma_project/features/mind_maps/presentation/canvas/map_node_view.dart';
+import 'package:namma_project/features/mind_maps/presentation/canvas/map_sticky_border.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 import 'package:namma_project/features/mind_maps/presentation/sheets/map_appearance_pickers.dart';
 
@@ -33,6 +34,13 @@ void main() {
       find.descendant(of: view, matching: find.byType(DecoratedBox)).first,
     );
     return box.decoration as BoxDecoration;
+  }
+
+  ShapeDecoration shapeDecorationOf(WidgetTester tester, Finder view) {
+    final box = tester.widget<DecoratedBox>(
+      find.descendant(of: view, matching: find.byType(DecoratedBox)).first,
+    );
+    return box.decoration as ShapeDecoration;
   }
 
   group('level looks on the canvas', () {
@@ -107,15 +115,15 @@ void main() {
       expect(tester.getSize(viewOf(task.id)).height, greaterThanOrEqualTo(36));
       expect(taskSize.width, inInclusiveRange(72, 150), reason: 'level 2');
 
-      final noteDeco = decorationOf(tester, viewOf(note.id));
-      expect(noteDeco.borderRadius, BorderRadius.circular(12));
-      expect(noteDeco.border, isNull, reason: 'a note paints dashes instead');
+      // A note is a sticky note: its own small outline, no dashes, no border.
+      final noteDeco = shapeDecorationOf(tester, viewOf(note.id));
+      expect(noteDeco.shape, isA<MapStickyBorder>());
       expect(
         find.descendant(
           of: viewOf(note.id),
           matching: find.byType(AppDashedBorder),
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         find.descendant(
@@ -124,6 +132,15 @@ void main() {
         ),
         findsNothing,
       );
+      final noteSize = tester.getSize(viewOf(note.id));
+      expect(noteSize.width, inInclusiveRange(80, 124));
+      expect(noteSize.height, greaterThanOrEqualTo(80));
+      expect(
+        noteSize.height,
+        lessThan(noteSize.width * 1.6),
+        reason: 'squarish',
+      );
+      expect(noteSize.width, lessThan(taskSize.width + 60));
 
       // Main idea: sharp rectangle; branch: pill; central: circle.
       expect(
@@ -137,6 +154,24 @@ void main() {
       );
       final central = tester.getSize(viewOf(fx.site.centralId));
       expect(central.width, central.height);
+    });
+
+    testWidgets('the folded corner is the end-top one: top-right in English, '
+        'top-left in Arabic', (tester) async {
+      const border = MapStickyBorder(
+        radius: 4,
+        fold: 14,
+        foldColor: Color(0xFF000000),
+      );
+      const rect = Rect.fromLTWH(0, 0, 100, 100);
+      const nearTopRight = Offset(98, 2);
+      const nearTopLeft = Offset(2, 2);
+      final ltr = border.getOuterPath(rect, textDirection: TextDirection.ltr);
+      expect(ltr.contains(nearTopRight), isFalse, reason: 'cut by the fold');
+      expect(ltr.contains(nearTopLeft), isTrue);
+      final rtl = border.getOuterPath(rect, textDirection: TextDirection.rtl);
+      expect(rtl.contains(nearTopLeft), isFalse, reason: 'cut by the fold');
+      expect(rtl.contains(nearTopRight), isTrue);
     });
 
     testWidgets('size follows the level, not the kind', (tester) async {
@@ -459,23 +494,18 @@ void main() {
       expect(firstDecoration(tester).color, colors.primary);
     });
 
-    testWidgets('it shows its chosen icon', (tester) async {
-      await pumpCentral(tester, const MapNodeAppearance(icon: 'star'));
-      expect(
-        find.descendant(
-          of: find.byType(MapNodeView),
-          matching: find.byType(Icon),
-        ),
-        findsOneWidget,
-      );
-      await pumpCentral(tester, const MapNodeAppearance(icon: 'none'));
-      expect(
-        find.descendant(
-          of: find.byType(MapNodeView),
-          matching: find.byType(Icon),
-        ),
-        findsNothing,
-      );
+    testWidgets('it draws no icon, whatever icon is stored', (tester) async {
+      for (final icon in const ['star', 'none', 'idea']) {
+        await pumpCentral(tester, MapNodeAppearance(icon: icon));
+        expect(
+          find.descendant(
+            of: find.byType(MapNodeView),
+            matching: find.byType(Icon),
+          ),
+          findsNothing,
+          reason: icon,
+        );
+      }
     });
 
     testWidgets('the preview draws the idea kind and follows the color', (
@@ -494,17 +524,194 @@ void main() {
           ),
         ),
       );
+      ShapeDecoration noteDecoration() =>
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .descendant(
+                          of: find.byType(MapNodeView),
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as ShapeDecoration;
       await pumpNote(MapNodeAppearance(argb: AppMapColors.storedArgb(0)));
-      expect(find.byType(AppDashedBorder), findsOneWidget);
+      expect(find.byType(AppDashedBorder), findsNothing);
+      final colors = AppColors.of(tester.element(find.byType(MapNodeView)));
+      Color fill(int index) => Color.alphaBlend(
+        colors.mapNodes[index].withValues(alpha: AppMapSizes.noteFillShare),
+        colors.surface,
+      );
+      expect(noteDecoration().color, fill(0));
+      await pumpNote(MapNodeAppearance(argb: AppMapColors.storedArgb(4)));
+      expect(noteDecoration().color, fill(4));
+    });
+  });
+
+  group('default colors by kind', () {
+    Future<void> pumpKind(
+      WidgetTester tester,
+      MindMapNodeKind kind,
+      MapNodeAppearance appearance, {
+      int level = 1,
+    }) => tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.namaa,
+        home: Scaffold(
+          body: MapNodePreview(
+            title: 'Idea',
+            appearance: appearance,
+            level: level,
+            kind: kind,
+          ),
+        ),
+      ),
+    );
+
+    Decoration firstDecoration(WidgetTester tester) => tester
+        .widget<DecoratedBox>(
+          find
+              .descendant(
+                of: find.byType(MapNodeView),
+                matching: find.byType(DecoratedBox),
+              )
+              .first,
+        )
+        .decoration;
+
+    Color outline(WidgetTester tester) =>
+        ((firstDecoration(tester) as BoxDecoration).border! as Border)
+            .top
+            .color;
+
+    testWidgets('a main idea is blue, a branch purple, a task green, a note '
+        'yellow and the central idea the theme accent', (tester) async {
+      const none = MapNodeAppearance();
+      await pumpKind(tester, MindMapNodeKind.mainIdea, none);
+      final colors = AppColors.of(tester.element(find.byType(MapNodeView)));
+      expect(outline(tester), colors.mapNodes[AppMapColors.blue]);
+      await pumpKind(tester, MindMapNodeKind.branch, none, level: 2);
+      expect(outline(tester), colors.mapNodes[AppMapColors.purple]);
+      await pumpKind(tester, MindMapNodeKind.task, none, level: 2);
+      expect(outline(tester), colors.mapNodes[AppMapColors.green]);
+      await pumpKind(tester, MindMapNodeKind.note, none, level: 2);
+      expect(
+        (firstDecoration(tester) as ShapeDecoration).color,
+        Color.alphaBlend(
+          colors.mapNodes[AppMapColors.yellow].withValues(
+            alpha: AppMapSizes.noteFillShare,
+          ),
+          colors.surface,
+        ),
+      );
+      await pumpKind(tester, MindMapNodeKind.central, none, level: 0);
+      expect((firstDecoration(tester) as BoxDecoration).color, colors.primary);
+    });
+
+    testWidgets('a color the person picked wins over the default', (
+      tester,
+    ) async {
+      final red = MapNodeAppearance(argb: AppMapColors.storedArgb(2));
+      await pumpKind(tester, MindMapNodeKind.task, red, level: 2);
+      final colors = AppColors.of(tester.element(find.byType(MapNodeView)));
+      expect(outline(tester), colors.mapNodes[AppMapColors.red]);
+      // The same idea of another kind keeps the chosen color, and an idea
+      // with none chosen follows its kind.
+      await pumpKind(tester, MindMapNodeKind.branch, red, level: 2);
+      expect(outline(tester), colors.mapNodes[AppMapColors.red]);
+      await pumpKind(
+        tester,
+        MindMapNodeKind.branch,
+        const MapNodeAppearance(),
+        level: 2,
+      );
+      expect(outline(tester), colors.mapNodes[AppMapColors.purple]);
+    });
+
+    testWidgets('changing the kind of an idea with no chosen color changes '
+        'its default color', (tester) async {
+      const none = MapNodeAppearance();
+      final stamp = DateTime.utc(2026, 12, 11);
+      MindMapNode idea(MindMapNodeKind kind) => MindMapNode(
+        ownerId: 'o',
+        mapId: 'm',
+        id: 'n',
+        kind: kind,
+        title: 'Idea',
+        x: 0,
+        y: 0,
+        revisionId: 'v',
+        createdAt: stamp,
+        updatedAt: stamp,
+      );
+      await pumpKind(tester, MindMapNodeKind.task, none);
       final colors = AppColors.of(tester.element(find.byType(MapNodeView)));
       expect(
-        tester.widget<AppDashedBorder>(find.byType(AppDashedBorder)).color,
-        colors.mapNodes[0],
+        MapNodePalette(colors, idea(MindMapNodeKind.mainIdea), 1).accent,
+        colors.mapNodes[AppMapColors.blue],
       );
-      await pumpNote(MapNodeAppearance(argb: AppMapColors.storedArgb(4)));
       expect(
-        tester.widget<AppDashedBorder>(find.byType(AppDashedBorder)).color,
-        colors.mapNodes[4],
+        MapNodePalette(colors, idea(MindMapNodeKind.task), 1).accent,
+        colors.mapNodes[AppMapColors.green],
+      );
+      expect(none.colorChosen, isFalse);
+      expect(
+        MapNodeAppearance(argb: AppMapColors.storedArgb(0)).colorChosen,
+        isTrue,
+      );
+    });
+  });
+
+  group('no icons on the canvas', () {
+    testWidgets('no idea of any kind draws an icon', (tester) async {
+      for (final kind in MindMapNodeKind.values) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.namaa,
+            home: Scaffold(
+              body: MapNodePreview(
+                title: 'Idea',
+                appearance: const MapNodeAppearance(icon: 'rocket'),
+                level: kind == MindMapNodeKind.central ? 0 : 1,
+                kind: kind,
+              ),
+            ),
+          ),
+        );
+        expect(
+          find.descendant(
+            of: find.byType(MapNodeView),
+            matching: find.byType(Icon),
+          ),
+          findsNothing,
+          reason: '$kind',
+        );
+      }
+    });
+
+    testWidgets('the saved icon is kept when a color is picked', (
+      tester,
+    ) async {
+      await fx.seed();
+      final stored = await fx.harness.addNode(
+        fx.site.mapId,
+        'Stored icon',
+        parentId: fx.site.designId,
+        x: 500,
+        appearance: const MapNodeAppearance(icon: 'rocket'),
+      );
+      await fx.mount(tester, size: const Size(1440, 900));
+      expect(
+        find.descendant(of: viewOf(stored.id), matching: find.byType(Icon)),
+        findsNothing,
+      );
+      expect(
+        fx.state.graph.nodes
+            .firstWhere((n) => n.id == stored.id)
+            .appearance
+            .icon,
+        'rocket',
       );
     });
   });

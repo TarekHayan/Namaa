@@ -1895,6 +1895,12 @@ abstract class FoundationLocalizations {
   /// **'More options'**
   String get mindMapMoreOptions;
 
+  /// No description provided for @mindMapAutoArrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-arrange'**
+  String get mindMapAutoArrange;
+
   /// No description provided for @mindMapLayoutRadial.
   ///
   /// In en, this message translates to:
@@ -2374,18 +2380,6 @@ abstract class FoundationLocalizations {
   /// **'Color'**
   String get mindMapColorLabel;
 
-  /// No description provided for @mindMapIconLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Icon'**
-  String get mindMapIconLabel;
-
-  /// No description provided for @mindMapIconNone.
-  ///
-  /// In en, this message translates to:
-  /// **'None'**
-  String get mindMapIconNone;
-
   /// No description provided for @mindMapLineShape.
   ///
   /// In en, this message translates to:
@@ -2451,102 +2445,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Green'**
   String get mindMapColorGreen;
-
-  /// No description provided for @mindMapIconTarget.
-  ///
-  /// In en, this message translates to:
-  /// **'Target'**
-  String get mindMapIconTarget;
-
-  /// No description provided for @mindMapIconFlag.
-  ///
-  /// In en, this message translates to:
-  /// **'Flag'**
-  String get mindMapIconFlag;
-
-  /// No description provided for @mindMapIconSparkle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sparkle'**
-  String get mindMapIconSparkle;
-
-  /// No description provided for @mindMapIconList.
-  ///
-  /// In en, this message translates to:
-  /// **'List'**
-  String get mindMapIconList;
-
-  /// No description provided for @mindMapIconCalendar.
-  ///
-  /// In en, this message translates to:
-  /// **'Calendar'**
-  String get mindMapIconCalendar;
-
-  /// No description provided for @mindMapIconClock.
-  ///
-  /// In en, this message translates to:
-  /// **'Clock'**
-  String get mindMapIconClock;
-
-  /// No description provided for @mindMapIconHome.
-  ///
-  /// In en, this message translates to:
-  /// **'Home'**
-  String get mindMapIconHome;
-
-  /// No description provided for @mindMapIconText.
-  ///
-  /// In en, this message translates to:
-  /// **'Text'**
-  String get mindMapIconText;
-
-  /// No description provided for @mindMapIconTag.
-  ///
-  /// In en, this message translates to:
-  /// **'Tag'**
-  String get mindMapIconTag;
-
-  /// No description provided for @mindMapIconSun.
-  ///
-  /// In en, this message translates to:
-  /// **'Sun'**
-  String get mindMapIconSun;
-
-  /// No description provided for @mindMapIconMoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Moon'**
-  String get mindMapIconMoon;
-
-  /// No description provided for @mindMapIconGlobe.
-  ///
-  /// In en, this message translates to:
-  /// **'Globe'**
-  String get mindMapIconGlobe;
-
-  /// No description provided for @mindMapIconUser.
-  ///
-  /// In en, this message translates to:
-  /// **'Person'**
-  String get mindMapIconUser;
-
-  /// No description provided for @mindMapIconPencil.
-  ///
-  /// In en, this message translates to:
-  /// **'Pencil'**
-  String get mindMapIconPencil;
-
-  /// No description provided for @mindMapIconCheck.
-  ///
-  /// In en, this message translates to:
-  /// **'Check'**
-  String get mindMapIconCheck;
-
-  /// No description provided for @mindMapIconMaps.
-  ///
-  /// In en, this message translates to:
-  /// **'Maps'**
-  String get mindMapIconMaps;
 
   /// No description provided for @mindMapBackgroundLabel.
   ///
