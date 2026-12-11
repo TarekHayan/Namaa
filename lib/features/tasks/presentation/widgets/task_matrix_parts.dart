@@ -262,6 +262,7 @@ class MatrixRows extends StatelessWidget {
                   actions: env.actions,
                   rows: env.rows,
                   showPriority: false,
+                  showSteps: false,
                   entranceIndex: i,
                 ),
               ),

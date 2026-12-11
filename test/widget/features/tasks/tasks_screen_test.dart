@@ -16,6 +16,7 @@ import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
 import '../../../support/tasks_test_support.dart';
 import '../../../support/tasks_widget_harness.dart';
+import '../../../support/time_dial_support.dart';
 
 const Size _tablet = Size(834, 1194);
 const Size _desktop = Size(1440, 900);
@@ -77,15 +78,14 @@ void main() {
   }
 
   group('filters and the list', () {
-    taskTest('four filter chips and a category chip', (tester) async {
+    taskTest('three filter chips and a category chip', (tester) async {
       await harness.pump(tester);
 
       expect(find.byKey(kTasksTodayFilterKey), findsOneWidget);
-      expect(find.byKey(kTasksUrgentFilterKey), findsOneWidget);
       expect(find.byKey(kTasksAllFilterKey), findsOneWidget);
       expect(find.byKey(kTasksCompletedFilterKey), findsOneWidget);
       expect(find.byKey(kTasksCategoryFilterKey), findsOneWidget);
-      expect(find.text('Urgent'), findsOneWidget);
+      expect(find.text('Urgent'), findsNothing);
       expect(find.text('Overdue'), findsNothing);
       expect(find.text('History'), findsNothing);
       // No app bar, title or view toggle of its own.
@@ -141,13 +141,6 @@ void main() {
 
       expect(find.text('2 tasks from earlier days'), findsOneWidget);
       expect(find.byKey(row('earlier-a')), findsNothing);
-      expect(
-        find.descendant(
-          of: find.byKey(kTasksUrgentFilterKey),
-          matching: find.text('3'),
-        ),
-        findsOneWidget,
-      );
 
       await tester.tap(find.byKey(kTasksEarlierKey));
       await tester.pumpAndSettle();
@@ -303,14 +296,11 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    taskTest('empty Urgent and Completed say so', (tester) async {
+    taskTest('empty Completed says so', (tester) async {
       harness.repository.replace(<Task>[
         testTask(id: 'open', quadrant: EisenhowerQuadrant.notUrgentImportant),
       ]);
       await harness.pump(tester);
-
-      await tapVisible(tester, find.byKey(kTasksUrgentFilterKey));
-      expect(find.text('No urgent tasks'), findsOneWidget);
 
       await tapVisible(tester, find.byKey(kTasksCompletedFilterKey));
       expect(find.text('No completed tasks yet'), findsOneWidget);
@@ -543,6 +533,43 @@ void main() {
         find.textContaining('one two three'),
       );
       expect(description.maxLines, 2);
+    });
+
+    taskTest('lists the steps under the title and ticks one from the row', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        testTask(
+          id: 'steps',
+          checklistItems: const <ChecklistItem>[
+            ChecklistItem(id: 's1', text: 'Draft', completed: true, order: 0),
+            ChecklistItem(id: 's2', text: 'Review', completed: false, order: 1),
+          ],
+        ),
+      ]);
+      await harness.pump(tester);
+
+      expect(find.text('Draft'), findsOneWidget);
+      expect(find.text('Review'), findsOneWidget);
+      expect(find.text('1/2'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('task-step-toggle-s2')));
+      await tester.pumpAndSettle();
+
+      // The sheet did not open, the counter moved and the step was saved.
+      expect(find.byKey(kTaskSheetKey), findsNothing);
+      expect(find.text('2/2'), findsOneWidget);
+      final saved = harness.repository.task('steps');
+      expect(saved.checklistItems.map((step) => step.completed), [true, true]);
+      expect(saved.isCompleted, isFalse);
+
+      await tester.tap(find.byKey(const ValueKey('task-step-toggle-s1')));
+      await tester.pumpAndSettle();
+      expect(find.text('1/2'), findsOneWidget);
+      expect(
+        harness.repository.task('steps').checklistItems.first.completed,
+        isFalse,
+      );
     });
 
     taskTest('+20 XP shows only on open tasks that never earned points', (
@@ -881,6 +908,44 @@ void main() {
   });
 
   group('the task sheet', () {
+    taskTest('the deadline has a date field and a time field', (tester) async {
+      await harness.pump(tester);
+      await tester.tap(find.byKey(kTaskAddButtonKey));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Report');
+      await tapVisible(tester, find.byKey(kTaskMoreDetailsButtonKey));
+
+      expect(find.text('No deadline'), findsOneWidget);
+      await tapVisible(tester, find.byKey(kTaskDeadlineButtonKey));
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text('No deadline'), findsNothing);
+      expect(find.text('23:59'), findsOneWidget);
+
+      await tapVisible(tester, find.byKey(kTaskDeadlineTimeButtonKey));
+      expect(find.byType(TimePickerDialog), findsOneWidget);
+      await pickDialTime(tester, 14, 30);
+      expect(find.text('14:30'), findsOneWidget);
+
+      await tester.tap(find.byKey(kTaskSaveButtonKey));
+      await tester.pumpAndSettle();
+      final saved = harness.repository.tasks.single.targetDeadline!.toLocal();
+      expect((saved.hour, saved.minute), (14, 30));
+      expect(
+        DateTime(saved.year, saved.month, saved.day),
+        DateTime(2026, 10, 8),
+      );
+
+      await tester.tap(find.byKey(row(harness.repository.tasks.single.id)));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.byKey(kTaskDeadlineClearKey));
+      expect(find.text('No deadline'), findsOneWidget);
+      await tester.tap(find.byKey(kTaskSaveButtonKey));
+      await tester.pumpAndSettle();
+      expect(harness.repository.tasks.single.targetDeadline, isNull);
+    });
+
     taskTest('creates a task with steps, saved together', (tester) async {
       await harness.pump(tester);
       await tester.tap(find.byKey(kTaskAddButtonKey));

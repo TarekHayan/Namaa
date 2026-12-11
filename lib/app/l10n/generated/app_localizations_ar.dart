@@ -107,9 +107,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get tasksFilterCompleted => 'المكتملة';
 
   @override
-  String get tasksFilterUrgent => 'عاجل';
-
-  @override
   String get tasksCategoryFilter => 'التصنيف';
 
   @override
@@ -223,6 +220,9 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get taskDeadlineLabel => 'الموعد النهائي';
 
   @override
+  String get taskDeadlineTimeLabel => 'وقت الموعد النهائي';
+
+  @override
   String get taskClear => 'مسح';
 
   @override
@@ -321,9 +321,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get tasksAllDoneBody => 'يوم مرتب. خذ استراحة، أو جهّز شيئًا للغد.';
-
-  @override
-  String get tasksUrgentEmpty => 'لا مهام عاجلة';
 
   @override
   String get tasksCompletedEmpty => 'لا مهام مكتملة بعد';

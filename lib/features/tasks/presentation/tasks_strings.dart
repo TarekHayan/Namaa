@@ -12,7 +12,6 @@ abstract interface class TasksStrings {
   String get tasksFilterToday;
   String get tasksFilterAll;
   String get tasksFilterCompleted;
-  String get tasksFilterUrgent;
   String get tasksCategoryFilter;
   String tasksTodayHeading(String date);
   String tasksProgress(int done, int total);
@@ -71,7 +70,6 @@ abstract interface class TasksStrings {
   String get taskCreate;
   String get tasksAllDone;
   String get tasksAllDoneBody;
-  String get tasksUrgentEmpty;
   String get tasksCompletedEmpty;
   String get tasksCompletedEmptyBody;
   String tasksCategoryEmptyToday(String category);
@@ -114,6 +112,7 @@ abstract interface class TasksStrings {
   String get taskScheduledDateLabel;
   String get taskScheduledTimeLabel;
   String get taskDeadlineLabel;
+  String get taskDeadlineTimeLabel;
   String taskTodayDay(String day);
   String get taskNoTime;
   String get taskNoDeadline;

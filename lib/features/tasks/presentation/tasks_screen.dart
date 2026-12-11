@@ -17,6 +17,7 @@ import 'package:namma_project/app/widgets/app_status_view.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
 import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
+import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_actions.dart';
 import 'package:namma_project/features/tasks/presentation/task_defaults.dart';
@@ -34,7 +35,6 @@ import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 export 'widgets/task_filter_bar.dart'
     show
         kTasksTodayFilterKey,
-        kTasksUrgentFilterKey,
         kTasksAllFilterKey,
         kTasksCompletedFilterKey,
         kTasksCategoryFilterKey;
@@ -72,6 +72,7 @@ export 'widgets/task_sheet.dart'
         kTaskTimeClearKey,
         kTaskDeadlineButtonKey,
         kTaskDeadlineClearKey,
+        kTaskDeadlineTimeButtonKey,
         kTaskMoreDetailsButtonKey,
         kTaskChecklistAddButtonKey,
         kTaskSaveButtonKey,
@@ -456,6 +457,19 @@ class _TasksScreenState extends State<TasksScreen>
     }
   }
 
+  Future<void> _toggleStep(Task task, ChecklistItem step) async {
+    final toast = AppToast.of(context);
+    final l10n = _l10n;
+    final result = await widget.cubit.setChecklistItemCompleted(
+      taskId: task.id,
+      itemId: step.id,
+      completed: !step.completed,
+    );
+    if (result.failureOrNull != null) {
+      toast.show(l10n.taskSaveFailed, icon: AppIcons.alert);
+    }
+  }
+
   Future<void> _movePriority(Task task, EisenhowerQuadrant quadrant) async {
     if (quadrant == task.quadrant) return;
     final toast = AppToast.of(context);
@@ -614,6 +628,7 @@ class _TasksScreenState extends State<TasksScreen>
     final actions = TaskRowActions(
       onOpen: (task) => _openSheet(task: task),
       onToggleComplete: _toggleComplete,
+      onToggleStep: _toggleStep,
       onMovePriority: _movePriority,
       onRequestDelete: (task) => setState(() => _confirmingDeleteId = task.id),
       onConfirmDelete: _confirmDelete,
@@ -660,7 +675,6 @@ class _TasksScreenState extends State<TasksScreen>
             TaskFilterBar(
               l10n: l10n,
               filter: state.filter,
-              urgentCount: state.urgentCount,
               category: state.selectedCategory,
               onFilter: widget.cubit.selectFilter,
               onCategory: widget.cubit.selectCategory,

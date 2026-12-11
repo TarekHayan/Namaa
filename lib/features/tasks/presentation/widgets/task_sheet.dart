@@ -37,6 +37,7 @@ const Key kTaskScheduledTimeButtonKey = Key('task_scheduled_time_button');
 const Key kTaskTimeClearKey = Key('task_time_clear');
 const Key kTaskDeadlineButtonKey = Key('task_deadline_button');
 const Key kTaskDeadlineClearKey = Key('task_deadline_clear');
+const Key kTaskDeadlineTimeButtonKey = Key('task_deadline_time_button');
 const Key kTaskMoreDetailsButtonKey = Key('task_more_details_button');
 const Key kTaskChecklistAddButtonKey = Key('task_checklist_add_button');
 const Key kTaskSaveButtonKey = Key('task_save_button');
@@ -332,7 +333,9 @@ class _TaskSheetState extends State<TaskSheet> {
     });
   }
 
-  Future<void> _pickDeadline() async {
+  /// The deadline is one moment (a day and a time). Picking the day alone
+  /// keeps the time already chosen, or the end of that day.
+  Future<void> _pickDeadlineDay() async {
     final current = _deadline;
     final date = await showDatePicker(
       context: context,
@@ -341,6 +344,21 @@ class _TaskSheetState extends State<TaskSheet> {
       lastDate: DateTime(2100),
     );
     if (date == null || !mounted) return;
+    setState(() {
+      _deadline = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        current?.hour ?? 23,
+        current?.minute ?? 59,
+      );
+      _deadlineChanged = true;
+    });
+  }
+
+  /// Picking the time first puts the deadline on the scheduled day.
+  Future<void> _pickDeadlineTime() async {
+    final current = _deadline;
     final time = await showTimePicker(
       context: context,
       initialTime: current == null
@@ -349,11 +367,12 @@ class _TaskSheetState extends State<TaskSheet> {
       initialEntryMode: TimePickerEntryMode.dialOnly,
     );
     if (time == null || !mounted) return;
+    final day = current ?? _scheduledDate;
     setState(() {
       _deadline = DateTime(
-        date.year,
-        date.month,
-        date.day,
+        day.year,
+        day.month,
+        day.day,
         time.hour,
         time.minute,
       );
@@ -746,9 +765,6 @@ class _TaskSheetState extends State<TaskSheet> {
   }
 
   Widget _moreDetails(AppColors colors, TasksStrings l10n, DateTime? deadline) {
-    final deadlineText = deadline == null
-        ? l10n.taskNoDeadline
-        : l10n.formatDayTime(deadline);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -837,9 +853,11 @@ class _TaskSheetState extends State<TaskSheet> {
                 key: kTaskDeadlineButtonKey,
                 icon: AppIcons.deadline,
                 label: l10n.taskDeadlineLabel,
-                value: deadlineText,
+                value: deadline == null
+                    ? l10n.taskNoDeadline
+                    : l10n.formatDay(deadline),
                 muted: deadline == null,
-                onTap: _pickDeadline,
+                onTap: _pickDeadlineDay,
                 clearLabel: l10n.taskClear,
                 clearKey: kTaskDeadlineClearKey,
                 onClear: deadline == null
@@ -848,6 +866,16 @@ class _TaskSheetState extends State<TaskSheet> {
                         _deadline = null;
                         _deadlineChanged = true;
                       }),
+              ),
+              AppValueRow(
+                key: kTaskDeadlineTimeButtonKey,
+                icon: AppIcons.time,
+                label: l10n.taskDeadlineTimeLabel,
+                value: deadline == null
+                    ? l10n.taskNoTime
+                    : l10n.formatTime(deadline),
+                muted: deadline == null,
+                onTap: _pickDeadlineTime,
               ),
             ],
           ),

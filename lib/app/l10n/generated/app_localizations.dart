@@ -293,12 +293,6 @@ abstract class FoundationLocalizations {
   /// **'Completed'**
   String get tasksFilterCompleted;
 
-  /// No description provided for @tasksFilterUrgent.
-  ///
-  /// In en, this message translates to:
-  /// **'Urgent'**
-  String get tasksFilterUrgent;
-
   /// No description provided for @tasksCategoryFilter.
   ///
   /// In en, this message translates to:
@@ -521,6 +515,12 @@ abstract class FoundationLocalizations {
   /// **'Deadline'**
   String get taskDeadlineLabel;
 
+  /// No description provided for @taskDeadlineTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadline time'**
+  String get taskDeadlineTimeLabel;
+
   /// No description provided for @taskClear.
   ///
   /// In en, this message translates to:
@@ -688,12 +688,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'A tidy day. Take a break, or prepare something for tomorrow.'**
   String get tasksAllDoneBody;
-
-  /// No description provided for @tasksUrgentEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No urgent tasks'**
-  String get tasksUrgentEmpty;
 
   /// No description provided for @tasksCompletedEmpty.
   ///

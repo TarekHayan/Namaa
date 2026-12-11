@@ -2,7 +2,7 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
-enum TaskListFilter { today, all, completed, urgent }
+enum TaskListFilter { today, all, completed }
 
 enum TasksSyncStatus { idle, synchronizing, ready, recoverableFailure }
 
@@ -47,7 +47,6 @@ final class TasksReady extends TasksState {
     required this.today,
     required this.nowUtc,
     this.selectedCategory,
-    this.urgentCount = 0,
     this.earlierCount = 0,
     this.scheduledTodayCount = 0,
     this.completedTodayCount = 0,
@@ -83,7 +82,6 @@ final class TasksReady extends TasksState {
   /// Counts after the category choice: open tasks whose day or deadline
   /// passed, open tasks scheduled before [today], and today's tasks (all, and
   /// the completed ones).
-  final int urgentCount;
   final int earlierCount;
   final int scheduledTodayCount;
   final int completedTodayCount;
@@ -113,7 +111,6 @@ final class TasksReady extends TasksState {
     DateTime? today,
     DateTime? nowUtc,
     Object? selectedCategory = _unchanged,
-    int? urgentCount,
     int? earlierCount,
     int? scheduledTodayCount,
     int? completedTodayCount,
@@ -131,7 +128,6 @@ final class TasksReady extends TasksState {
     selectedCategory: identical(selectedCategory, _unchanged)
         ? this.selectedCategory
         : selectedCategory as TaskCategory?,
-    urgentCount: urgentCount ?? this.urgentCount,
     earlierCount: earlierCount ?? this.earlierCount,
     scheduledTodayCount: scheduledTodayCount ?? this.scheduledTodayCount,
     completedTodayCount: completedTodayCount ?? this.completedTodayCount,

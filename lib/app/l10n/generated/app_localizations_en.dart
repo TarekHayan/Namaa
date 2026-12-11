@@ -111,9 +111,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get tasksFilterCompleted => 'Completed';
 
   @override
-  String get tasksFilterUrgent => 'Urgent';
-
-  @override
   String get tasksCategoryFilter => 'Category';
 
   @override
@@ -227,6 +224,9 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get taskDeadlineLabel => 'Deadline';
 
   @override
+  String get taskDeadlineTimeLabel => 'Deadline time';
+
+  @override
   String get taskClear => 'Clear';
 
   @override
@@ -324,9 +324,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   @override
   String get tasksAllDoneBody =>
       'A tidy day. Take a break, or prepare something for tomorrow.';
-
-  @override
-  String get tasksUrgentEmpty => 'No urgent tasks';
 
   @override
   String get tasksCompletedEmpty => 'No completed tasks yet';

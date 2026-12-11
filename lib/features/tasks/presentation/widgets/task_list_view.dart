@@ -13,6 +13,7 @@ import 'package:namma_project/app/widgets/app_list_heading.dart';
 import 'package:namma_project/app/widgets/app_notice.dart';
 import 'package:namma_project/app/widgets/app_staggered_entrance.dart';
 import 'package:namma_project/app/widgets/app_world_scene.dart';
+import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
@@ -37,6 +38,7 @@ final class TaskRowActions {
   const TaskRowActions({
     required this.onOpen,
     required this.onToggleComplete,
+    required this.onToggleStep,
     required this.onMovePriority,
     required this.onRequestDelete,
     required this.onConfirmDelete,
@@ -45,6 +47,9 @@ final class TaskRowActions {
 
   final ValueChanged<Task> onOpen;
   final ValueChanged<Task> onToggleComplete;
+
+  /// Ticks or unticks one step of a task right from its row.
+  final void Function(Task task, ChecklistItem step) onToggleStep;
   final void Function(Task task, EisenhowerQuadrant quadrant) onMovePriority;
   final ValueChanged<Task> onRequestDelete;
   final ValueChanged<Task> onConfirmDelete;
@@ -80,6 +85,7 @@ class TaskRowTile extends StatelessWidget {
     required this.actions,
     required this.rows,
     this.showPriority = true,
+    this.showSteps = true,
     this.entranceIndex,
   });
 
@@ -91,6 +97,10 @@ class TaskRowTile extends StatelessWidget {
 
   /// Shows the row's priority tag; the matrix hides it.
   final bool showPriority;
+
+  /// Lists the task's steps under its title; the matrix keeps only the
+  /// counter.
+  final bool showSteps;
 
   /// The row's place on the page's first opening, for its entrance; null for
   /// no entrance.
@@ -124,8 +134,10 @@ class TaskRowTile extends StatelessWidget {
       swipeEnabled: rows.swipeEnabled,
       focusNode: rows.focusNodeFor(task.id),
       showPriority: showPriority,
+      showSteps: showSteps,
       onOpen: () => actions.onOpen(task),
       onToggleComplete: () => actions.onToggleComplete(task),
+      onToggleStep: (step) => actions.onToggleStep(task, step),
       onMovePriority: (quadrant) => actions.onMovePriority(task, quadrant),
       onDelete: () => actions.onRequestDelete(task),
     );
@@ -220,7 +232,6 @@ class TaskListView extends StatelessWidget {
             : l10n.tasksFilterToday,
       TaskListFilter.all => l10n.tasksFilterAll,
       TaskListFilter.completed => l10n.tasksFilterCompleted,
-      TaskListFilter.urgent => l10n.tasksFilterUrgent,
     };
     return categoryName == null ? base : '$base · $categoryName';
   }
@@ -408,10 +419,6 @@ class TaskListView extends StatelessWidget {
       );
     }
     return switch (state.filter) {
-      TaskListFilter.urgent => AppEmptyCard(
-        icon: AppIcons.check,
-        title: l10n.tasksUrgentEmpty,
-      ),
       TaskListFilter.completed => AppEmptyCard(
         icon: AppIcons.check,
         title: l10n.tasksCompletedEmpty,

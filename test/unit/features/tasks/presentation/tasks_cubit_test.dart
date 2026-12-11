@@ -142,44 +142,8 @@ void main() {
 
       cubit.selectFilter(TaskListFilter.completed);
       expect(_visibleIds(cubit), <String>{'completed'});
-
-      cubit.selectFilter(TaskListFilter.urgent);
-      expect(_visibleIds(cubit), <String>{'today', 'later', 'earlier'});
     },
   );
-
-  test('Urgent shows only open tasks of the two urgent quadrants', () async {
-    final today = clock.localDate();
-    await cubit.load(kTasksTestAccountA);
-    repository.replace(<Task>[
-      _task(id: 'ui', title: 'UI', scheduledDate: today),
-      _task(
-        id: 'uni',
-        title: 'UNI',
-        scheduledDate: today,
-        quadrant: EisenhowerQuadrant.urgentNotImportant,
-      ),
-      _task(
-        id: 'nui',
-        title: 'NUI',
-        scheduledDate: today,
-        quadrant: EisenhowerQuadrant.notUrgentImportant,
-      ),
-      _task(
-        id: 'nuni',
-        title: 'NUNI',
-        scheduledDate: today,
-        quadrant: EisenhowerQuadrant.notUrgentNotImportant,
-      ),
-      _task(id: 'done', title: 'Done', completedAt: clock.utcNow()),
-    ]);
-    await _nextEvent();
-
-    cubit.selectFilter(TaskListFilter.urgent);
-
-    expect(_visibleIds(cubit), <String>{'ui', 'uni'});
-    expect((cubit.state as TasksReady).urgentCount, 2);
-  });
 
   test('counts follow the day, the quadrant and the category', () async {
     final today = clock.localDate();
@@ -215,14 +179,12 @@ void main() {
     expect(state.scheduledTodayCount, 3);
     expect(state.completedTodayCount, 1);
     expect(state.earlierCount, 1);
-    expect(state.urgentCount, 3);
 
     cubit.selectCategory(TaskCategory.study);
     state = cubit.state as TasksReady;
     expect(state.scheduledTodayCount, 2);
     expect(state.completedTodayCount, 1);
     expect(state.earlierCount, 0);
-    expect(state.urgentCount, 1);
   });
 
   test('quick add saves a title with the defaults on the shown day', () async {
@@ -284,12 +246,11 @@ void main() {
     );
     await _nextEvent();
 
-    cubit.selectFilter(TaskListFilter.urgent);
-    expect(_visibleIds(cubit), <String>{'overdue'});
+    cubit.selectFilter(TaskListFilter.all);
+    expect(_visibleIds(cubit), <String>{'overdue', 'history'});
     expect(
-      (cubit.state as TasksReady)
-          .visibleTasks
-          .single
+      (cubit.state as TasksReady).visibleTasks
+          .firstWhere((task) => task.id == 'overdue')
           .checklistItems
           .single
           .completed,

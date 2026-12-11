@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
+import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_priority_mark.dart';
@@ -135,6 +136,29 @@ void main() {
       expect(find.byType(AppBar), findsNothing);
       expect(find.byKey(kTaskQuickAddFieldKey), findsNothing);
       expect(find.byKey(kTasksTodayFilterKey), findsNothing);
+    });
+
+    matrixTest('rows keep the steps counter and list no steps', (tester) async {
+      harness.repository.replace(<Task>[
+        testTask(
+          id: 'with-steps',
+          checklistItems: const <ChecklistItem>[
+            ChecklistItem(
+              id: 's1',
+              text: 'Only inline',
+              completed: false,
+              order: 0,
+            ),
+          ],
+        ),
+      ]);
+      await pumpMatrix(tester);
+      await openQuadrant(tester, _doFirst);
+
+      expect(row('with-steps'), findsOneWidget);
+      expect(find.text('0/1'), findsOneWidget);
+      expect(find.text('Only inline'), findsNothing);
+      expect(find.byKey(const ValueKey('task-step-toggle-s1')), findsNothing);
     });
 
     matrixTest('a priority with nothing says so calmly', (tester) async {

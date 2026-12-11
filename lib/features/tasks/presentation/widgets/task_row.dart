@@ -8,6 +8,7 @@ import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_check_mark.dart';
 import 'package:namma_project/app/widgets/app_complete_transition.dart';
 import 'package:namma_project/app/widgets/app_rising_points.dart';
+import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
@@ -16,7 +17,8 @@ import 'package:namma_project/features/tasks/presentation/widgets/task_row_menu.
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
 /// One task in a list: the completion circle, the full title, up to two lines
-/// of description, the reason it is overdue, one meta line, and the «⋮» menu.
+/// of description, the reason it is overdue, the steps (each ticked right in
+/// the row), one meta line, and the «⋮» menu.
 /// Tapping anywhere opens the task. The row is one keyboard stop: Enter opens
 /// it and Space completes or reopens it. On a phone it also swipes: toward the
 /// reading start completes (or reopens), toward the end asks to delete; both
@@ -35,10 +37,12 @@ class TaskRow extends StatefulWidget {
     required this.swipeEnabled,
     required this.onOpen,
     required this.onToggleComplete,
+    required this.onToggleStep,
     required this.onMovePriority,
     required this.onDelete,
     this.focusNode,
     this.showPriority = true,
+    this.showSteps = true,
   });
 
   final Task task;
@@ -55,12 +59,19 @@ class TaskRow extends StatefulWidget {
   final bool swipeEnabled;
   final VoidCallback onOpen;
   final VoidCallback onToggleComplete;
+
+  /// Ticks or unticks one of the steps listed under the title.
+  final ValueChanged<ChecklistItem> onToggleStep;
   final ValueChanged<EisenhowerQuadrant> onMovePriority;
   final VoidCallback onDelete;
   final FocusNode? focusNode;
 
   /// Shows the row's priority tag.
   final bool showPriority;
+
+  /// Lists the steps under the title, each with its own check; false keeps
+  /// only the «0/1» counter.
+  final bool showSteps;
 
   @override
   State<TaskRow> createState() => _TaskRowState();
@@ -295,6 +306,8 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
                         reason: reason,
                         showXp: widget.showXp,
                         showPriority: widget.showPriority,
+                        showSteps: widget.showSteps,
+                        onToggleStep: widget.onToggleStep,
                         completedAt: done || frame.undoing
                             ? task.completedAt ?? _lastCompletedAt
                             : null,
@@ -408,6 +421,8 @@ class _Details extends StatelessWidget {
     required this.reason,
     required this.showXp,
     required this.showPriority,
+    required this.showSteps,
+    required this.onToggleStep,
     required this.completedAt,
     required this.labelAmount,
     required this.labelMoves,
@@ -424,6 +439,8 @@ class _Details extends StatelessWidget {
   final String? reason;
   final bool showXp;
   final bool showPriority;
+  final bool showSteps;
+  final ValueChanged<ChecklistItem> onToggleStep;
 
   /// The completion time to show in the «completed» label, if any.
   final DateTime? completedAt;
@@ -470,6 +487,16 @@ class _Details extends StatelessWidget {
             text: reason!,
             color: colors.warningText,
           ),
+        ],
+        if (showSteps && steps.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.s1),
+          for (final step in steps)
+            _StepLine(
+              key: ValueKey<String>('task-step-${task.id}-${step.id}'),
+              step: step,
+              l10n: l10n,
+              onToggle: () => onToggleStep(step),
+            ),
         ],
         const SizedBox(height: AppSpacing.s2),
         Wrap(
@@ -521,6 +548,53 @@ class _Details extends StatelessWidget {
             if (showXp)
               _XpBadge(key: ValueKey<String>('task-xp-${task.id}'), l10n: l10n),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// One step under a task's title: a small check and its text. Ticking it
+/// never opens the task; a done step shows ticked and dimmed.
+class _StepLine extends StatelessWidget {
+  const _StepLine({
+    super.key,
+    required this.step,
+    required this.l10n,
+    required this.onToggle,
+  });
+
+  final ChecklistItem step;
+  final TasksStrings l10n;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final done = step.completed;
+    return Row(
+      children: [
+        AppCheckMark(
+          inkKey: ValueKey<String>('task-step-toggle-${step.id}'),
+          small: true,
+          done: done,
+          quiet: done,
+          label: '${l10n.taskStepCheck}, ${step.text}',
+          onTap: onToggle,
+        ),
+        const SizedBox(width: AppSpacing.s1),
+        Expanded(
+          child: Text(
+            step.text,
+            textDirection: AppTypography.directionFor(
+              step.text,
+              Directionality.of(context),
+            ),
+            style: AppTypography.role(
+              AppTextRole.label,
+              done ? colors.textMuted : colors.textPrimary,
+            ).copyWith(decoration: done ? TextDecoration.lineThrough : null),
+          ),
         ),
       ],
     );

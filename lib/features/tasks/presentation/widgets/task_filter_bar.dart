@@ -11,19 +11,17 @@ import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
 
 const Key kTasksTodayFilterKey = Key('tasks_today_filter');
-const Key kTasksUrgentFilterKey = Key('tasks_urgent_filter');
 const Key kTasksAllFilterKey = Key('tasks_all_filter');
 const Key kTasksCompletedFilterKey = Key('tasks_completed_filter');
 const Key kTasksCategoryFilterKey = Key('tasks_category_filter');
 
-/// The filter chips: «اليوم», «المتأخرة» with its count, «الكل», «المكتملة»,
+/// The filter chips: «اليوم», «الكل», «المكتملة»,
 /// then the category chip. They slide sideways when the width is short.
 class TaskFilterBar extends StatelessWidget {
   const TaskFilterBar({
     super.key,
     required this.l10n,
     required this.filter,
-    required this.urgentCount,
     required this.category,
     required this.onFilter,
     required this.onCategory,
@@ -31,7 +29,6 @@ class TaskFilterBar extends StatelessWidget {
 
   final TasksStrings l10n;
   final TaskListFilter filter;
-  final int urgentCount;
   final TaskCategory? category;
   final ValueChanged<TaskListFilter> onFilter;
   final ValueChanged<TaskCategory?> onCategory;
@@ -49,17 +46,6 @@ class TaskFilterBar extends StatelessWidget {
             label: l10n.tasksFilterToday,
             selected: filter == TaskListFilter.today,
             onTap: () => onFilter(TaskListFilter.today),
-          ),
-          const SizedBox(width: AppSpacing.s2),
-          AppChipButton(
-            key: kTasksUrgentFilterKey,
-            label: l10n.tasksFilterUrgent,
-            count: urgentCount > 0 ? '$urgentCount' : null,
-            semanticLabel: urgentCount > 0
-                ? '${l10n.tasksFilterUrgent} $urgentCount'
-                : null,
-            selected: filter == TaskListFilter.urgent,
-            onTap: () => onFilter(TaskListFilter.urgent),
           ),
           const SizedBox(width: AppSpacing.s2),
           AppChipButton(

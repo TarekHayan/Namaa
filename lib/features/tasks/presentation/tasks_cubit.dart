@@ -369,12 +369,10 @@ final class TasksCubit extends Cubit<TasksState> {
         ? base.allTasks
         : base.allTasks.where((task) => task.category == category);
     final scheduledToday = TaskRules.scheduledOn(scoped, today);
-    final urgent = TaskRules.urgent(scoped);
     final visible = switch (base.filter) {
       TaskListFilter.today => scheduledToday,
       TaskListFilter.all => TaskRules.all(scoped),
       TaskListFilter.completed => TaskReviewQueries.completedHistory(scoped),
-      TaskListFilter.urgent => urgent,
     };
     emit(
       base.copyWith(
@@ -382,7 +380,6 @@ final class TasksCubit extends Cubit<TasksState> {
         matrix: TaskRules.matrix(scoped),
         today: today,
         nowUtc: nowUtc,
-        urgentCount: urgent.length,
         earlierCount: TaskRules.openBefore(scoped, today).length,
         scheduledTodayCount: scheduledToday.length,
         completedTodayCount: scheduledToday

@@ -23,6 +23,11 @@
 - Q: Does a new task get a default estimated duration? → A: No. A task created without a duration has none (null), never 30 minutes; tasks saved earlier keep their stored value (owner, 2026-12-09).
 - Q: What does the list's urgent filter show, and where do overdue tasks appear? → A: The filter is «عاجل» / Urgent (FR-005) and shows only open tasks in the urgent quadrants; overdue work is shown in Today and among All tasks, not as a Tasks filter (owner, 2026-12-09).
 
+### Session 2026-12-11
+
+- Q: Does the list keep the Urgent filter? → A: No. The Urgent filter is removed from the Tasks list (Today, All, Completed remain); urgency is shown in the Matrix tab only. This replaces the 2026-12-09 answer about the filter (owner, 2026-12-11).
+- Q: How is the deadline entered and how do steps show in the list? → A: The deadline is two fields in the task sheet, a date field (calendar) and a time field (clock), like the planned date and time; it is still one stored moment. A list row shows the task's steps under its title, each tickable in place; the matrix rows keep only the steps counter (owner, 2026-12-11).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Capture and organize finite work (Priority: P1)
@@ -75,7 +80,7 @@ As a user, I can keep checklist items within a task and review today's, urgent, 
 1. **Given** a task, **When** the user adds, edits, marks, unmarks, or removes a checklist item, **Then** that task's checklist reflects the change and other tasks remain unchanged.
 2. **Given** every checklist item is marked complete, **When** the user has not explicitly completed the parent task, **Then** that task remains incomplete and no Task XP is awarded.
 3. **Given** tasks for today and other dates, **When** the user selects Today or All, **Then** the matching tasks are shown according to their dates and completion state.
-4. **Given** tasks in urgent quadrants, **When** the user selects Urgent, **Then** only tasks from those quadrants are shown.
+4. **Given** tasks in urgent quadrants, **When** the user opens the matrix, **Then** they are grouped under the urgent priorities there; the list has no Urgent filter (owner, 2026-12-11).
 5. **Given** completed tasks, **When** the user opens completed/history, **Then** the tasks and their completion dates can be reviewed.
 6. **Given** incomplete work whose scheduled date or target deadline has passed, **When** the user opens overdue, **Then** those tasks are shown; a task whose only elapsed value is its time on today's date is not shown as overdue.
 
@@ -96,7 +101,7 @@ As a user, I can keep checklist items within a task and review today's, urgent, 
 - **FR-002**: A task MUST have a nonblank title. Each task MUST have a date; supported optional or user-selected information MUST include description, time, deadline, category, Eisenhower quadrant, and estimated duration.
 - **FR-003**: For a task created without changing the prototype form defaults, the date MUST be today, category `work`, quadrant `urgent_important`, and no estimated duration (null; owner decision, 2026-12-09). Users MUST be able to set one and to change other supported values.
 - **FR-004**: Supported categories MUST be work, study, personal, health, spiritual, finance, and other. Supported quadrants MUST be urgent/important, not urgent/important, urgent/not important, and not urgent/not important, matching the verified prototype model.
-- **FR-005**: The Tasks area MUST provide a list and four-quadrant matrix. The list MUST support the prototype's Today, Urgent, All, and Completed filters and category filtering. Moving a task between quadrants MUST update the same task in both views.
+- **FR-005**: The Tasks area MUST provide a list and four-quadrant matrix. The list MUST support the prototype's Today, All, and Completed filters and category filtering (the Urgent filter was removed on 2026-12-11; urgency is shown in the matrix). Moving a task between quadrants MUST update the same task in both views.
 - **FR-006**: Task completion MUST record a completion time; reopening MUST clear the current completion time. Completed work MUST remain reviewable through history as required by the plan.
 - **FR-007**: The configured completion XP for a task MUST be awarded on its first completion only. Reopening, recompleting, restarting, synchronization retries, and completing from a future Mind Map link MUST NOT award it again. Deleting a rewarded Task MUST NOT reverse its earned XP. The reward MUST have one authoritative record owned by the shared XP capability.
 - **FR-008**: A task MAY contain checklist items as approved in the plan. Each item MUST be a simple step with text and completion state, owned by one Task; it MUST NOT have an independent schedule, category, or XP. Users MUST be able to add, edit, mark, unmark, and remove items without changing another Task's checklist. Completing every checklist item MUST NOT complete the parent Task or award Task XP; only the user's explicit Task completion action does so. Incomplete checklist items MUST NOT block explicit Task completion or its one-time XP award.
