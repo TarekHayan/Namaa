@@ -53,6 +53,9 @@ void main() {
     expect(restored.settings.layout, MapLayout.freeform);
     expect(restored.settings.backgroundPattern, MapCanvasPattern.grid);
     expect(restored.settings.defaultNode.shape, MapNodeShape.hexagon);
+    // The map-level color and the link look are still stored and read, even
+    // though nothing draws them any more.
+    expect(restored.settings.defaultNode.argb, nodeStyle.argb);
     expect(restored.settings.defaultConnection.width, 3.5);
     expect(restored.settings.defaultConnection.pattern, MapLinePattern.dashed);
     expect(restored.settings.spacing, 180);

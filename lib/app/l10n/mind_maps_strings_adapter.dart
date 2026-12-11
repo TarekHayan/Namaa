@@ -334,17 +334,5 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get backgroundPlain => _l10n.mindMapBackgroundPlain;
   @override
-  String get newIdeaColor => _l10n.mindMapNewIdeaColor;
-  @override
-  String get newLinks => _l10n.mindMapNewLinks;
-  @override
-  String get lineSolid => _l10n.mindMapLineSolid;
-  @override
-  String get lineDashed => _l10n.mindMapLineDashed;
-  @override
-  String get lineDotted => _l10n.mindMapLineDotted;
-  @override
   String get spacingLabel => _l10n.mindMapSpacingLabel;
-  @override
-  String get styleNote => _l10n.mindMapStyleNote;
 }

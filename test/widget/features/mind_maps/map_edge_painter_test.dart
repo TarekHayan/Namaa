@@ -19,7 +19,13 @@ final _at = DateTime.utc(2026, 12, 8);
 
 /// A center, four main ideas with children of different lengths, one deeper
 /// idea and a side link, laid out by the real engine.
-MapGraph _map(MapLayout layout, MapLineStyle style, {bool rtl = false}) {
+MapGraph _map(
+  MapLayout layout,
+  MapLineStyle style, {
+  bool rtl = false,
+  Map<String, MindMapNodeKind> kinds = const {},
+  MapConnectionAppearance link = const MapConnectionAppearance(),
+}) {
   final parents = <String, String>{};
   final titles = <String, String>{'center': 'Project'};
   for (var m = 1; m <= 4; m++) {
@@ -37,7 +43,9 @@ MapGraph _map(MapLayout layout, MapLineStyle style, {bool rtl = false}) {
     ownerId: 'o',
     mapId: 'm',
     id: id,
-    kind: id == 'center' ? MindMapNodeKind.central : MindMapNodeKind.branch,
+    kind: id == 'center'
+        ? MindMapNodeKind.central
+        : kinds[id] ?? MindMapNodeKind.branch,
     title: titles[id]!,
     x: x,
     y: y,
@@ -64,6 +72,7 @@ MapGraph _map(MapLayout layout, MapLineStyle style, {bool rtl = false}) {
           mapId: 'm',
           childNodeId: e.key,
           parentNodeId: e.value,
+          appearance: link,
           revisionId: 'v',
           updatedAt: _at,
         ),
@@ -323,5 +332,91 @@ void main() {
       // Dashed: many short pieces rather than one path per link.
       expect(sideStrokes.length, greaterThan(3), reason: style.name);
     }
+  });
+
+  group('a line takes its style from the idea it leads to', () {
+    // The parent strokes only: not the side links (thinner).
+    List<_Stroke> parentStrokes(MapGraph graph) => [
+      for (final stroke in _paint(graph))
+        if ((stroke.paint.strokeWidth - AppMapSizes.sideLineWidth).abs() > 0.01)
+          stroke,
+    ];
+
+    double length(_Stroke stroke) =>
+        stroke.path.computeMetrics().fold(0.0, (sum, m) => sum + m.length);
+
+    int piecesOf(List<_Stroke> strokes, double dash) =>
+        strokes.where((stroke) => (length(stroke) - dash).abs() < 0.2).length;
+
+    test('main ideas and branches are solid, a task dashed, a note dotted', () {
+      final solid = parentStrokes(_map(MapLayout.tree, MapLineStyle.straight));
+      expect(piecesOf(solid, AppMapSizes.dashedLine), 0);
+      expect(piecesOf(solid, AppMapSizes.dottedLine), 0);
+      final mainIdeas = parentStrokes(
+        _map(
+          MapLayout.tree,
+          MapLineStyle.straight,
+          kinds: {
+            'm1': MindMapNodeKind.mainIdea,
+            'm2': MindMapNodeKind.mainIdea,
+          },
+        ),
+      );
+      expect(mainIdeas.length, solid.length, reason: 'still one path each');
+
+      final task = parentStrokes(
+        _map(
+          MapLayout.tree,
+          MapLineStyle.straight,
+          kinds: {'m1_1': MindMapNodeKind.task},
+        ),
+      );
+      expect(task.length, greaterThan(solid.length), reason: 'dashes');
+      expect(piecesOf(task, AppMapSizes.dashedLine), greaterThan(0));
+      expect(piecesOf(task, AppMapSizes.dottedLine), 0);
+
+      final note = parentStrokes(
+        _map(
+          MapLayout.tree,
+          MapLineStyle.straight,
+          kinds: {'m1_1': MindMapNodeKind.note},
+        ),
+      );
+      expect(piecesOf(note, AppMapSizes.dottedLine), greaterThan(0));
+      expect(piecesOf(note, AppMapSizes.dashedLine), 0);
+    });
+
+    test('the pattern and width saved on a link are ignored', () {
+      const stored = MapConnectionAppearance(
+        width: 4,
+        pattern: MapLinePattern.dotted,
+      );
+      final strokes = parentStrokes(
+        _map(MapLayout.tree, MapLineStyle.straight, link: stored),
+      );
+      expect(piecesOf(strokes, AppMapSizes.dottedLine), 0);
+      expect(strokes, isNotEmpty);
+    });
+
+    test('every line has the same fixed width', () {
+      expect(AppMapSizes.lineWidth, 2.5);
+      for (final link in const [
+        MapConnectionAppearance(),
+        MapConnectionAppearance(width: 4),
+        MapConnectionAppearance(width: 1.5),
+      ]) {
+        final strokes = parentStrokes(
+          _map(
+            MapLayout.tree,
+            MapLineStyle.curved,
+            link: link,
+            kinds: {'m1_1': MindMapNodeKind.task, 'm1_2': MindMapNodeKind.note},
+          ),
+        );
+        for (final stroke in strokes) {
+          expect(stroke.paint.strokeWidth, AppMapSizes.lineWidth);
+        }
+      }
+    });
   });
 }

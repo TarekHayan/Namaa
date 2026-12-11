@@ -1392,25 +1392,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapBackgroundPlain => 'Plain';
 
   @override
-  String get mindMapNewIdeaColor => 'Color of new ideas';
-
-  @override
-  String get mindMapNewLinks => 'Style of new links';
-
-  @override
-  String get mindMapLineSolid => 'Solid';
-
-  @override
-  String get mindMapLineDashed => 'Dashed';
-
-  @override
-  String get mindMapLineDotted => 'Dotted';
-
-  @override
   String get mindMapSpacingLabel => 'Spacing between ideas';
-
-  @override
-  String get mindMapStyleNote => 'Applies to new ideas and links only.';
 
   @override
   String get todayNewTask => 'New task';

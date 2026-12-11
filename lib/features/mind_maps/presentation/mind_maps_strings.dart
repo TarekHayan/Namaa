@@ -169,13 +169,7 @@ abstract interface class MindMapsStrings {
   String get backgroundDots;
   String get backgroundDark;
   String get backgroundPlain;
-  String get newIdeaColor;
-  String get newLinks;
-  String get lineSolid;
-  String get lineDashed;
-  String get lineDotted;
   String get spacingLabel;
-  String get styleNote;
 }
 
 typedef MindMapsStringsResolver =

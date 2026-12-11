@@ -6,6 +6,7 @@ import 'package:namma_project/app/theme/app_map_tokens.dart';
 
 import '../../application/map_repository.dart';
 import '../../domain/mind_map.dart';
+import '../../domain/mind_map_node.dart';
 import 'map_edge_routes.dart';
 import 'map_scene.dart';
 
@@ -26,6 +27,15 @@ final class MapEdgeMotion {
   final double draw;
   final double opacity;
 }
+
+/// The style of the line that leads to an idea of [kind]: a main idea and a
+/// branch get a solid line, a task a dashed one and a note a dotted one
+/// (owner, 2026-12-11). The per-link style a link was saved with is ignored.
+MapLinePattern mapLinePatternOfKind(MindMapNodeKind kind) => switch (kind) {
+  MindMapNodeKind.task => MapLinePattern.dashed,
+  MindMapNodeKind.note => MapLinePattern.dotted,
+  _ => MapLinePattern.solid,
+};
 
 /// Paints the lines of the map: from each parent to its children in the map's
 /// line style (curved, straight or elbow, routed by [MapEdgeRouter]), and the
@@ -76,8 +86,8 @@ final class MapEdgePainter extends CustomPainter {
         canvas,
         router.parentLine(from, to).path,
         color: AppMapColors.resolve(slot.appearance.argb, colors),
-        width: slot.appearance.width,
-        pattern: slot.appearance.pattern,
+        width: AppMapSizes.lineWidth,
+        pattern: mapLinePatternOfKind(to.kind),
         opacity:
             (faded ? AppMapSizes.lineMutedOpacity : AppMapSizes.lineOpacity) *
             (moving?.opacity ?? 1),

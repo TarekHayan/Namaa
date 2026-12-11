@@ -77,7 +77,12 @@ void main() {
         title: 'New',
         parentId: first.id,
       )).valueOrNull!.nodes.single.after;
-      expect(later.appearance.argb, 0xffabcdef);
+      // The map-level color is stored, but a new idea gets no chosen color
+      // (it draws its kind's default); the other defaults still apply.
+      expect(later.appearance.argb, MapNodeAppearance.notChosenArgb);
+      expect(later.appearance.colorChosen, isFalse);
+      expect(later.appearance.icon, 'star');
+      expect(later.appearance.nodeSize, MapSize.large);
       final connected = (await repo().readGraph(
         ownerId: kMindMapsTestAccountA,
         mapId: mapId,

@@ -132,30 +132,63 @@ void main() {
   });
 
   group('map appearance', () {
-    testWidgets('saves the background, new idea color, links and spacing', (
+    testWidgets(
+      'saves the background and spacing, and keeps the stored defaults',
+      (tester) async {
+        await fx.mount(tester, size: const Size(1200, 900));
+        await tester.tap(find.byKey(kMindMapSettingsKey));
+        await tester.pumpAndSettle();
+        expect(find.byKey(kMapAppearanceSheetKey), findsOneWidget);
+        final before = fx.state.graph.map.settings;
+        await tester.tap(
+          find.byKey(const ValueKey('mind_map_background_grid')),
+        );
+        await tester.ensureVisible(find.byKey(kMapSpacingSliderKey));
+        await tester.pumpAndSettle();
+        await tester.drag(
+          find.byKey(kMapSpacingSliderKey),
+          const Offset(80, 0),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(kMapAppearanceSaveKey));
+        await tester.pumpAndSettle();
+        final settings = fx.state.graph.map.settings;
+        expect(settings.backgroundPattern, MapCanvasPattern.grid);
+        expect(settings.defaultNode.argb, before.defaultNode.argb);
+        expect(settings.defaultConnection.pattern, MapLinePattern.solid);
+        expect(
+          settings.defaultConnection.width,
+          before.defaultConnection.width,
+        );
+        expect(settings.spacing, greaterThan(120));
+        expect(find.byKey(kMapAppearanceSheetKey), findsNothing);
+      },
+    );
+
+    testWidgets('has no new-idea color, link look or thickness section', (
       tester,
     ) async {
       await fx.mount(tester, size: const Size(1200, 900));
       await tester.tap(find.byKey(kMindMapSettingsKey));
       await tester.pumpAndSettle();
       expect(find.byKey(kMapAppearanceSheetKey), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('mind_map_background_grid')));
-      await tester.tap(find.byKey(const ValueKey('mind_map_new_color_2')));
-      await tester.tap(find.byKey(const ValueKey('mind_map_line_dashed')));
-      await tester.tap(find.byKey(const ValueKey('mind_map_width_4.0')));
-      await tester.ensureVisible(find.byKey(kMapSpacingSliderKey));
-      await tester.pumpAndSettle();
-      await tester.drag(find.byKey(kMapSpacingSliderKey), const Offset(80, 0));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(kMapAppearanceSaveKey));
-      await tester.pumpAndSettle();
-      final settings = fx.state.graph.map.settings;
-      expect(settings.backgroundPattern, MapCanvasPattern.grid);
-      expect(settings.defaultNode.argb, AppMapColors.storedArgb(2));
-      expect(settings.defaultConnection.pattern, MapLinePattern.dashed);
-      expect(settings.defaultConnection.width, 4);
-      expect(settings.spacing, greaterThan(120));
-      expect(find.byKey(kMapAppearanceSheetKey), findsNothing);
+      expect(find.text('Color of new ideas'), findsNothing);
+      expect(find.text('Style of new links'), findsNothing);
+      expect(find.text('Solid'), findsNothing);
+      expect(find.text('Dashed'), findsNothing);
+      expect(find.text('Dotted'), findsNothing);
+      for (var i = 0; i < 6; i++) {
+        expect(find.byKey(ValueKey('mind_map_new_color_$i')), findsNothing);
+      }
+      for (final name in const ['solid', 'dashed', 'dotted']) {
+        expect(find.byKey(ValueKey('mind_map_line_$name')), findsNothing);
+      }
+      for (final width in const ['1.5', '2.5', '4.0']) {
+        expect(find.byKey(ValueKey('mind_map_width_$width')), findsNothing);
+      }
+      // What stays: the background, the line shape and the spacing.
+      expect(find.text('Line shape'), findsOneWidget);
+      expect(find.byKey(kMapSpacingSliderKey), findsOneWidget);
     });
 
     testWidgets('does not offer the arrangement, and asks before discarding', (

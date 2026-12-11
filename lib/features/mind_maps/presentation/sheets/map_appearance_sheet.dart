@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
-import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_form_field.dart';
-import 'package:namma_project/app/widgets/app_segmented_control.dart';
 import 'package:namma_project/app/widgets/app_sheet_frame.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
 
@@ -24,9 +22,10 @@ const Key kMapAppearanceKeepKey = Key('mind_map_appearance_keep');
 const Key kMapAppearanceFailureKey = Key('mind_map_appearance_failure');
 const Key kMapSpacingSliderKey = Key('mind_map_spacing_slider');
 
-/// The «مظهر الخريطة» sheet: the background, the color of new ideas, the style
-/// and width of new links and the spacing. What it chooses applies to new
-/// ideas and links only. The arrangement is chosen from «ترتيب», not here.
+/// The «مظهر الخريطة» sheet: the background, the line shape and the spacing.
+/// An idea's color is chosen in its own sheet and a line's style follows the
+/// kind of the idea it leads to, so neither is here. The arrangement is chosen
+/// from «ترتيب», not here.
 /// [onSave] saves the settings and says whether it worked.
 class MapAppearanceSheet extends StatefulWidget {
   const MapAppearanceSheet({
@@ -57,9 +56,6 @@ class MapAppearanceSheet extends StatefulWidget {
 
 class _MapAppearanceSheetState extends State<MapAppearanceSheet> {
   late MapCanvasPattern _pattern = widget.settings.backgroundPattern;
-  late int _argb = widget.settings.defaultNode.argb;
-  late MapLinePattern _line = widget.settings.defaultConnection.pattern;
-  late double _width = widget.settings.defaultConnection.width;
   late double _spacing = widget.settings.spacing.clamp(
     AppMapSizes.spacingMin,
     AppMapSizes.spacingMax,
@@ -78,9 +74,6 @@ class _MapAppearanceSheetState extends State<MapAppearanceSheet> {
 
   bool get _dirty =>
       _pattern != widget.settings.backgroundPattern ||
-      _argb != widget.settings.defaultNode.argb ||
-      _line != widget.settings.defaultConnection.pattern ||
-      _width != widget.settings.defaultConnection.width ||
       _spacingTouched && _spacing != widget.settings.spacing;
 
   void _requestClose() {
@@ -106,24 +99,12 @@ class _MapAppearanceSheetState extends State<MapAppearanceSheet> {
   Future<void> _save() async {
     if (_saving) return;
     final old = widget.settings;
-    final node = old.defaultNode;
-    final connection = old.defaultConnection;
     final next = MindMapSettings(
       layout: old.layout,
       backgroundArgb: old.backgroundArgb,
       backgroundPattern: _pattern,
-      defaultNode: MapNodeAppearance(
-        argb: _argb,
-        icon: node.icon,
-        shape: node.shape,
-        nodeSize: node.nodeSize,
-        textSize: node.textSize,
-      ),
-      defaultConnection: MapConnectionAppearance(
-        argb: connection.argb,
-        width: _width,
-        pattern: _line,
-      ),
+      defaultNode: old.defaultNode,
+      defaultConnection: old.defaultConnection,
       spacing: _spacingTouched ? _spacing : old.spacing,
       lineStyle: _lineStyle,
       autoArrange: old.autoArrange,
@@ -172,70 +153,7 @@ class _MapAppearanceSheetState extends State<MapAppearanceSheet> {
             onChanged: _chooseLineStyle,
           ),
           const SizedBox(height: AppSpacing.s5),
-          AppFieldLabel(strings.newIdeaColor),
-          const SizedBox(height: AppSpacing.s2),
-          MapColorPicker(
-            strings: strings,
-            argb: _argb,
-            keyPrefix: 'mind_map_new_color',
-            onChanged: (value) => setState(() => _argb = value),
-          ),
-          const SizedBox(height: AppSpacing.s5),
-          AppFieldLabel(strings.newLinks),
-          const SizedBox(height: AppSpacing.s2),
-          AppSegmentedControl(
-            selectedIndex: MapLinePattern.values.indexOf(_line),
-            onChanged: (index) =>
-                setState(() => _line = MapLinePattern.values[index]),
-            segments: [
-              for (final pattern in MapLinePattern.values)
-                AppSegment(
-                  key: ValueKey('mind_map_line_${pattern.name}'),
-                  label: strings.lineName(pattern),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s2),
-          AppSegmentedControl(
-            selectedIndex: _widthIndex,
-            onChanged: (index) =>
-                setState(() => _width = AppMapSizes.lineWidths[index]),
-            segments: [
-              for (final width in AppMapSizes.lineWidths)
-                AppSegment(
-                  key: ValueKey('mind_map_width_$width'),
-                  label: '$width',
-                ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s2),
-          _curveSample(colors),
-          const SizedBox(height: AppSpacing.s5),
           _spacingField(strings, colors),
-          const SizedBox(height: AppSpacing.s4),
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.s3),
-            decoration: BoxDecoration(
-              color: colors.surfaceSecondary,
-              borderRadius: AppRadii.mdAll,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(AppIcons.info, size: AppSizes.iconSm, color: colors.info),
-                const SizedBox(width: AppSpacing.s2),
-                Expanded(
-                  child: Text(
-                    strings.styleNote,
-                    style: AppTypography.role(
-                      AppTextRole.caption,
-                      colors.textPrimary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
       footer: AppSheetFooter(
@@ -257,11 +175,6 @@ class _MapAppearanceSheetState extends State<MapAppearanceSheet> {
         failureKey: kMapAppearanceFailureKey,
       ),
     );
-  }
-
-  int get _widthIndex {
-    final index = AppMapSizes.lineWidths.indexOf(_width);
-    return index < 0 ? 1 : index;
   }
 
   Widget _backgrounds(MindMapsStrings strings, AppColors colors) => Row(
@@ -340,28 +253,6 @@ class _MapAppearanceSheetState extends State<MapAppearanceSheet> {
     ],
   );
 
-  Widget _curveSample(AppColors colors) => Container(
-    padding: const EdgeInsets.all(AppSpacing.s3),
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: colors.background,
-      borderRadius: AppRadii.mdAll,
-    ),
-    child: ExcludeSemantics(
-      child: CustomPaint(
-        size: const Size(
-          AppMapSizes.curveSampleWidth,
-          AppMapSizes.curveSampleHeight,
-        ),
-        painter: _CurveSamplePainter(
-          color: AppMapColors.resolve(_argb, colors),
-          width: _width,
-          pattern: _line,
-        ),
-      ),
-    ),
-  );
-
   Widget _spacingField(MindMapsStrings strings, AppColors colors) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -415,56 +306,4 @@ class _MapAppearanceSheetState extends State<MapAppearanceSheet> {
       ),
     ],
   );
-}
-
-class _CurveSamplePainter extends CustomPainter {
-  const _CurveSamplePainter({
-    required this.color,
-    required this.width,
-    required this.pattern,
-  });
-
-  final Color color;
-  final double width;
-  final MapLinePattern pattern;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final start = Offset(size.width * 0.1, size.height * 0.75);
-    final end = Offset(size.width * 0.9, size.height * 0.25);
-    final path = Path()
-      ..moveTo(start.dx, start.dy)
-      ..cubicTo(
-        size.width * 0.4,
-        start.dy,
-        size.width * 0.6,
-        end.dy,
-        end.dx,
-        end.dy,
-      );
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    if (pattern == MapLinePattern.solid) {
-      canvas.drawPath(path, paint);
-    } else {
-      final (dash, gap) = pattern == MapLinePattern.dashed
-          ? (AppMapSizes.dashedLine, AppMapSizes.dashedGap)
-          : (AppMapSizes.dottedLine, AppMapSizes.dottedGap);
-      for (final metric in path.computeMetrics()) {
-        for (var at = 0.0; at < metric.length; at += dash + gap) {
-          canvas.drawPath(metric.extractPath(at, at + dash), paint);
-        }
-      }
-    }
-    final dot = Paint()..color = color;
-    canvas.drawCircle(start, AppMapSizes.sampleDot, dot);
-    canvas.drawCircle(end, AppMapSizes.sampleDot, dot);
-  }
-
-  @override
-  bool shouldRepaint(covariant _CurveSamplePainter old) =>
-      old.color != color || old.width != width || old.pattern != pattern;
 }

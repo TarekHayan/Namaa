@@ -2482,47 +2482,11 @@ abstract class FoundationLocalizations {
   /// **'Plain'**
   String get mindMapBackgroundPlain;
 
-  /// No description provided for @mindMapNewIdeaColor.
-  ///
-  /// In en, this message translates to:
-  /// **'Color of new ideas'**
-  String get mindMapNewIdeaColor;
-
-  /// No description provided for @mindMapNewLinks.
-  ///
-  /// In en, this message translates to:
-  /// **'Style of new links'**
-  String get mindMapNewLinks;
-
-  /// No description provided for @mindMapLineSolid.
-  ///
-  /// In en, this message translates to:
-  /// **'Solid'**
-  String get mindMapLineSolid;
-
-  /// No description provided for @mindMapLineDashed.
-  ///
-  /// In en, this message translates to:
-  /// **'Dashed'**
-  String get mindMapLineDashed;
-
-  /// No description provided for @mindMapLineDotted.
-  ///
-  /// In en, this message translates to:
-  /// **'Dotted'**
-  String get mindMapLineDotted;
-
   /// No description provided for @mindMapSpacingLabel.
   ///
   /// In en, this message translates to:
   /// **'Spacing between ideas'**
   String get mindMapSpacingLabel;
-
-  /// No description provided for @mindMapStyleNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Applies to new ideas and links only.'**
-  String get mindMapStyleNote;
 
   /// No description provided for @todayNewTask.
   ///

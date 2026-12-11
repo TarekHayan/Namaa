@@ -1393,25 +1393,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapBackgroundPlain => 'سادة';
 
   @override
-  String get mindMapNewIdeaColor => 'لون العقد الجديدة';
-
-  @override
-  String get mindMapNewLinks => 'مظهر الروابط الجديدة';
-
-  @override
-  String get mindMapLineSolid => 'متصل';
-
-  @override
-  String get mindMapLineDashed => 'متقطع';
-
-  @override
-  String get mindMapLineDotted => 'منقط';
-
-  @override
   String get mindMapSpacingLabel => 'المسافة بين العقد';
-
-  @override
-  String get mindMapStyleNote => 'تنطبق على العقد والروابط الجديدة فقط.';
 
   @override
   String get todayNewTask => 'مهمة جديدة';

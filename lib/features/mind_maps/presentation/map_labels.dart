@@ -42,12 +42,6 @@ extension MapLabels on MindMapsStrings {
     MapLineStyle.elbow => lineShapeElbow,
   };
 
-  String lineName(MapLinePattern pattern) => switch (pattern) {
-    MapLinePattern.solid => lineSolid,
-    MapLinePattern.dashed => lineDashed,
-    MapLinePattern.dotted => lineDotted,
-  };
-
   String backgroundName(MapCanvasPattern pattern) => switch (pattern) {
     MapCanvasPattern.theme => backgroundBasic,
     MapCanvasPattern.grid => backgroundGrid,

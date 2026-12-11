@@ -65,10 +65,7 @@ final class MapNodeStyle {
       minWidth: base.minWidth,
       maxWidth: base.maxWidth,
       minHeight: base.minHeight,
-      // A sticky note keeps its text out of the folded corner.
-      horizontalPadding: look.shape == MapNodeShape.square
-          ? AppMapSizes.noteFold
-          : AppMapLevelLooks.horizontalPadding,
+      horizontalPadding: AppMapLevelLooks.horizontalPadding,
       verticalPadding: AppMapLevelLooks.verticalPadding(level),
       roundMin: base.squareRange.$1,
       roundMax: base.squareRange.$2,
@@ -85,12 +82,12 @@ final class MapNodeStyle {
   /// A circle: its marks sit in a small row above the title.
   bool get round => shape == MapNodeShape.circle;
 
-  /// A sticky note: a small square-ish card with one folded corner.
-  bool get sticky => shape == MapNodeShape.square;
+  /// A note: a small square with a task's corners and border.
+  bool get square => shape == MapNodeShape.square;
 
   /// Whether the marks sit in a small row above a centered title (a circle
-  /// and a sticky note) instead of beside a start-aligned one.
-  bool get stacked => round || sticky;
+  /// and a note) instead of beside a start-aligned one.
+  bool get stacked => round || square;
 }
 
 /// How an idea's text is set, and how big the idea is. The drawing, the hit
@@ -167,7 +164,7 @@ final class MapTextMetrics {
     final description = central ? '' : node.description?.trim() ?? '';
     final hasMarkNow = hasMark && !central;
     final hasLinkNow = hasLink && !central;
-    // A circle and a sticky note carry their marks in a row above the title.
+    // A circle and a note carry their marks in a row above the title.
     final markRow = (hasMarkNow || hasLinkNow)
         ? AppMapSizes.statusMark + AppMapLevelLooks.roundRowBottom
         : 0.0;
@@ -176,7 +173,7 @@ final class MapTextMetrics {
         _roundSide(node.title, description, style, rowHeight: markRow),
       );
     }
-    final extras = style.sticky
+    final extras = style.square
         ? 0.0
         : (hasMarkNow ? AppMapSizes.statusMark + AppMapSizes.nodeGap : 0) +
               (hasLinkNow ? AppMapSizes.linkMark + AppMapSizes.nodeGap : 0);
@@ -211,7 +208,7 @@ final class MapTextMetrics {
     );
     final height = math.max(
       spec.minHeight,
-      title + body + (style.sticky ? markRow : 0.0) + spec.verticalPadding * 2,
+      title + body + (style.square ? markRow : 0.0) + spec.verticalPadding * 2,
     );
     return Size(width, height);
   }

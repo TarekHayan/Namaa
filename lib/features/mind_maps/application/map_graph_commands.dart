@@ -85,7 +85,9 @@ final class MapGraphCommands {
       y: y,
       priority: priority,
       status: status,
-      appearance: appearance ?? graph.map.settings.defaultNode,
+      // A new idea gets no chosen color (it draws its kind's default); the
+      // map-level color is stored but no longer used (owner, 2026-12-11).
+      appearance: appearance ?? _unchosen(graph.map.settings.defaultNode),
       revisionId: _nextId(),
       createdAt: now,
       updatedAt: now,
@@ -359,6 +361,15 @@ final class MapGraphCommands {
         category: category,
         messageKey: key,
         occurredAt: _nowUtc().toUtc(),
+      );
+
+  /// [appearance] without a chosen color: its other values stay.
+  static MapNodeAppearance _unchosen(MapNodeAppearance appearance) =>
+      MapNodeAppearance(
+        icon: appearance.icon,
+        shape: appearance.shape,
+        nodeSize: appearance.nodeSize,
+        textSize: appearance.textSize,
       );
 
   static String _uuid() {

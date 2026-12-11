@@ -12,7 +12,6 @@ import 'package:namma_project/app/widgets/app_dashed_border.dart';
 import '../../domain/mind_map.dart';
 import '../../domain/mind_map_node.dart';
 import 'map_node_metrics.dart';
-import 'map_sticky_border.dart';
 
 /// What an idea looks like while an idea is being dragged.
 enum MapNodeDragState {
@@ -140,7 +139,7 @@ class MapNodeView extends StatelessWidget {
     final central = style.central;
     final palette = MapNodePalette(colors, node, level);
     final round = style.stacked;
-    final sticky = style.sticky;
+    final square = style.square;
     final done = status == MindMapNodeStatus.completed;
     final dropping =
         dragState == MapNodeDragState.dropValid ||
@@ -149,7 +148,6 @@ class MapNodeView extends StatelessWidget {
       MapNodeShape.rectangle => AppMapSizes.rectangleRadius,
       MapNodeShape.pill => size.height / 2,
       MapNodeShape.circle => size.shortestSide / 2,
-      MapNodeShape.square => AppMapSizes.noteRadius,
       _ => AppMapSizes.kindRoundedRadius,
     };
     // The default color keeps the central idea on the theme's primary; any
@@ -160,11 +158,6 @@ class MapNodeView extends StatelessWidget {
         ? palette.accent
         : dropping && dragState == MapNodeDragState.dropValid
         ? colors.accentSoft
-        : sticky
-        ? Color.alphaBlend(
-            palette.accent.withValues(alpha: AppMapSizes.noteFillShare),
-            colors.surface,
-          )
         : palette.fill;
     final centralInk = centralChosen
         ? colors.textPrimary
@@ -188,33 +181,16 @@ class MapNodeView extends StatelessWidget {
       else
         ...colors.cardShadow,
     ];
-    // A sticky note is drawn as its own outline (the folded corner); every
-    // other idea is a box with its corners and its border.
-    final Decoration decoration = sticky
-        ? ShapeDecoration(
-            color: fill,
-            shadows: shadows,
-            shape: MapStickyBorder(
-              radius: AppMapSizes.noteRadius,
-              fold: AppMapSizes.noteFold,
-              foldColor: Color.alphaBlend(
-                palette.accent.withValues(alpha: AppMapSizes.noteFoldShare),
-                colors.surface,
-              ),
-            ),
-          )
-        : BoxDecoration(
-            color: fill,
-            borderRadius: BorderRadius.circular(radius),
-            border:
-                central || dropping || dragState == MapNodeDragState.dragging
-                ? null
-                : Border.all(
-                    color: palette.outline,
-                    width: palette.outlineWidth,
-                  ),
-            boxShadow: shadows,
-          );
+    // Every idea is a box with its corners and its border; a note has the
+    // same corners and border as a task, only square.
+    final Decoration decoration = BoxDecoration(
+      color: fill,
+      borderRadius: BorderRadius.circular(radius),
+      border: central || dropping || dragState == MapNodeDragState.dragging
+          ? null
+          : Border.all(color: palette.outline, width: palette.outlineWidth),
+      boxShadow: shadows,
+    );
 
     final titleStyle = metrics.titleStyle.copyWith(
       color: foreground,
@@ -286,7 +262,7 @@ class MapNodeView extends StatelessWidget {
     } else if (round) {
       final marks = [?mark, ?linkIcon];
       content = Padding(
-        padding: sticky
+        padding: square
             ? EdgeInsets.symmetric(
                 horizontal: spec.horizontalPadding,
                 vertical: spec.verticalPadding,

@@ -62,7 +62,7 @@ final class MapLevelLook {
     titleMaxLines: 2,
   );
 
-  /// The sticky note: a small, square-ish card at every level (its title size
+  /// The note: a small square card at every level (its title size
   /// still follows the level). It grows downward, not wider, so a long title
   /// takes more lines (up to four) before it ellipsizes.
   static const _noteBranch = MapLevelLook._(
@@ -130,8 +130,8 @@ final class MapLevelLook {
   /// The shape of an idea comes from its kind and never from the level or
   /// from the stored `appearance.shape` (owner, 2026-12-09): the central idea
   /// is a circle, a main idea a sharp rectangle, a branch a pill, a task a
-  /// rounded rectangle and a note a sticky note: a small square-ish card with
-  /// one folded corner ([MapNodeShape.square]).
+  /// rounded rectangle and a note a small square with a task's corners and
+  /// border ([MapNodeShape.square]).
   static MapNodeShape shapeOfKind(MindMapNodeKind kind) => switch (kind) {
     MindMapNodeKind.central => MapNodeShape.circle,
     MindMapNodeKind.mainIdea => MapNodeShape.rectangle,

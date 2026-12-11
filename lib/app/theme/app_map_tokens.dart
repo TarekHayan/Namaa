@@ -159,7 +159,7 @@ abstract final class AppMapLevelLooks {
   /// The title's line height: the central idea's and the others'.
   static double lineHeight(int level) => level <= 0 ? 1.35 : 1.4;
 
-  /// A circle or a sticky note keeps this padding around its text, and its
+  /// A circle or a note keeps this padding around its text, and its
   /// small row of status and link sits this far above the title, with this gap
   /// between the marks.
   static const double roundPadding = 4;
@@ -219,17 +219,10 @@ abstract final class AppMapSizes {
     circleDiameter: 110,
   );
 
-  /// The corners of an idea by shape: a task is a rounded rectangle.
+  /// The corners of an idea by shape: a task and a note are rounded
+  /// rectangles with the same corners.
   static const double kindRoundedRadius = 12;
   static const double rectangleRadius = 4;
-
-  /// A sticky note (a note idea): the radius of its three plain corners, the
-  /// size of its folded corner (the end-top one) and how much of the idea
-  /// color fills the card and its fold.
-  static const double noteRadius = 4;
-  static const double noteFold = 14;
-  static const double noteFillShare = 0.24;
-  static const double noteFoldShare = 0.5;
 
   /// The status mark of an idea, its check and the gap that follows it.
   static const double statusMark = 18;
@@ -349,8 +342,6 @@ abstract final class AppMapSizes {
   /// A background choice's preview height.
   static const double backgroundPreview = 40;
 
-  static const double curveSampleWidth = 200;
-  static const double curveSampleHeight = 40;
   static const double sampleDot = 6;
 
   /// The tiny preview of a line shape in the map appearance sheet.
@@ -360,8 +351,8 @@ abstract final class AppMapSizes {
   static const double spacingMin = 120;
   static const double spacingMax = 300;
 
-  /// The widths a connection can have.
-  static const List<double> lineWidths = [1.5, 2.5, 4];
+  /// The width of every parent line (the same for every kind).
+  static const double lineWidth = 2.5;
 
   /// A card in the library: the progress bar and its percentage.
   static const double cardProgress = 6;

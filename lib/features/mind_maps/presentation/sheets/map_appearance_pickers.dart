@@ -208,7 +208,7 @@ class MapNodePreview extends StatelessWidget {
   final MapNodeAppearance appearance;
 
   /// The idea's real kind, which decides its shape and its default color (a
-  /// note is a sticky note, a task rounded). Null draws a central idea at level 0 and a branch otherwise.
+  /// note is a square, a task rounded). Null draws a central idea at level 0 and a branch otherwise.
   final MindMapNodeKind? kind;
 
   /// The level the idea sits at, which decides its look while it follows its

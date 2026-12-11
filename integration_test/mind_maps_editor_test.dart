@@ -18,7 +18,6 @@ import 'package:namma_project/features/mind_maps/data/map_payload_codec.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/canvas/map_node_view.dart';
-import 'package:namma_project/features/mind_maps/presentation/canvas/map_sticky_border.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 
@@ -365,21 +364,13 @@ void main() {
     );
     expect(decorationOf(task).borderRadius, BorderRadius.circular(12));
     expect(decorationOf(task).border, isNotNull);
-    // A note is a sticky note (its own outline with a folded corner), not a
+    // A note is a square with a task's corners and border (no fold), not a
     // dashed rounded rectangle.
-    final noteDecoration =
-        tester
-                .widget<DecoratedBox>(
-                  find
-                      .descendant(
-                        of: viewOf(note),
-                        matching: find.byType(DecoratedBox),
-                      )
-                      .first,
-                )
-                .decoration
-            as ShapeDecoration;
-    expect(noteDecoration.shape, isA<MapStickyBorder>());
+    expect(decorationOf(note).borderRadius, BorderRadius.circular(12));
+    expect(
+      (decorationOf(note).border! as Border).top.width,
+      (decorationOf(task).border! as Border).top.width,
+    );
     for (final id in [note, task]) {
       expect(
         find.descendant(of: viewOf(id), matching: find.byType(AppDashedBorder)),
@@ -402,15 +393,7 @@ void main() {
     expect(outlineOf(main), palette.mapNodes[AppMapColors.blue]);
     expect(outlineOf(branch), palette.mapNodes[AppMapColors.purple]);
     expect(outlineOf(task), palette.mapNodes[AppMapColors.green]);
-    expect(
-      noteDecoration.color,
-      Color.alphaBlend(
-        palette.mapNodes[AppMapColors.yellow].withValues(
-          alpha: AppMapSizes.noteFillShare,
-        ),
-        palette.surface,
-      ),
-    );
+    expect(outlineOf(note), palette.mapNodes[AppMapColors.yellow]);
     // The central idea shows its chosen color, not the theme's default.
     final defaultCentral = decorationOf(main).color;
     expect(decorationOf(map.centralNodeId).color, isNot(defaultCentral));

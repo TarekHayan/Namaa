@@ -9,7 +9,6 @@ import 'package:namma_project/features/mind_maps/domain/mind_map.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/canvas/map_node_metrics.dart';
 import 'package:namma_project/features/mind_maps/presentation/canvas/map_node_view.dart';
-import 'package:namma_project/features/mind_maps/presentation/canvas/map_sticky_border.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 import 'package:namma_project/features/mind_maps/presentation/sheets/map_appearance_pickers.dart';
 
@@ -34,13 +33,6 @@ void main() {
       find.descendant(of: view, matching: find.byType(DecoratedBox)).first,
     );
     return box.decoration as BoxDecoration;
-  }
-
-  ShapeDecoration shapeDecorationOf(WidgetTester tester, Finder view) {
-    final box = tester.widget<DecoratedBox>(
-      find.descendant(of: view, matching: find.byType(DecoratedBox)).first,
-    );
-    return box.decoration as ShapeDecoration;
   }
 
   group('level looks on the canvas', () {
@@ -115,9 +107,15 @@ void main() {
       expect(tester.getSize(viewOf(task.id)).height, greaterThanOrEqualTo(36));
       expect(taskSize.width, inInclusiveRange(72, 150), reason: 'level 2');
 
-      // A note is a sticky note: its own small outline, no dashes, no border.
-      final noteDeco = shapeDecorationOf(tester, viewOf(note.id));
-      expect(noteDeco.shape, isA<MapStickyBorder>());
+      // A note is a square with a task's corners and border: no fold, no
+      // dashes.
+      final noteDeco = decorationOf(tester, viewOf(note.id));
+      expect(noteDeco.borderRadius, taskDeco.borderRadius);
+      expect(
+        (noteDeco.border! as Border).top.width,
+        (taskDeco.border! as Border).top.width,
+        reason: 'the same border as a task',
+      );
       expect(
         find.descendant(
           of: viewOf(note.id),
@@ -156,22 +154,31 @@ void main() {
       expect(central.width, central.height);
     });
 
-    testWidgets('the folded corner is the end-top one: top-right in English, '
-        'top-left in Arabic', (tester) async {
-      const border = MapStickyBorder(
-        radius: 4,
-        fold: 14,
-        foldColor: Color(0xFF000000),
+    testWidgets('a note has no folded corner: its decoration is a plain box '
+        'and the corners all share one radius', (tester) async {
+      await fx.seed();
+      final note = await fx.harness.addNode(
+        fx.site.mapId,
+        'Note idea',
+        kind: MindMapNodeKind.note,
+        parentId: fx.site.designId,
+        x: 500,
       );
-      const rect = Rect.fromLTWH(0, 0, 100, 100);
-      const nearTopRight = Offset(98, 2);
-      const nearTopLeft = Offset(2, 2);
-      final ltr = border.getOuterPath(rect, textDirection: TextDirection.ltr);
-      expect(ltr.contains(nearTopRight), isFalse, reason: 'cut by the fold');
-      expect(ltr.contains(nearTopLeft), isTrue);
-      final rtl = border.getOuterPath(rect, textDirection: TextDirection.rtl);
-      expect(rtl.contains(nearTopLeft), isFalse, reason: 'cut by the fold');
-      expect(rtl.contains(nearTopRight), isTrue);
+      await fx.mount(tester, size: const Size(1440, 900));
+      final box = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: viewOf(note.id),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      expect(box.decoration, isA<BoxDecoration>());
+      final deco = box.decoration as BoxDecoration;
+      expect(
+        deco.borderRadius,
+        BorderRadius.circular(AppMapSizes.kindRoundedRadius),
+      );
     });
 
     testWidgets('size follows the level, not the kind', (tester) async {
@@ -524,7 +531,7 @@ void main() {
           ),
         ),
       );
-      ShapeDecoration noteDecoration() =>
+      BoxDecoration noteDecoration() =>
           tester
                   .widget<DecoratedBox>(
                     find
@@ -535,12 +542,12 @@ void main() {
                         .first,
                   )
                   .decoration
-              as ShapeDecoration;
+              as BoxDecoration;
       await pumpNote(MapNodeAppearance(argb: AppMapColors.storedArgb(0)));
       expect(find.byType(AppDashedBorder), findsNothing);
       final colors = AppColors.of(tester.element(find.byType(MapNodeView)));
       Color fill(int index) => Color.alphaBlend(
-        colors.mapNodes[index].withValues(alpha: AppMapSizes.noteFillShare),
+        colors.mapNodes[index].withValues(alpha: AppMapLevelLooks.fillShare(2)),
         colors.surface,
       );
       expect(noteDecoration().color, fill(0));
@@ -596,15 +603,7 @@ void main() {
       await pumpKind(tester, MindMapNodeKind.task, none, level: 2);
       expect(outline(tester), colors.mapNodes[AppMapColors.green]);
       await pumpKind(tester, MindMapNodeKind.note, none, level: 2);
-      expect(
-        (firstDecoration(tester) as ShapeDecoration).color,
-        Color.alphaBlend(
-          colors.mapNodes[AppMapColors.yellow].withValues(
-            alpha: AppMapSizes.noteFillShare,
-          ),
-          colors.surface,
-        ),
-      );
+      expect(outline(tester), colors.mapNodes[AppMapColors.yellow]);
       await pumpKind(tester, MindMapNodeKind.central, none, level: 0);
       expect((firstDecoration(tester) as BoxDecoration).color, colors.primary);
     });
