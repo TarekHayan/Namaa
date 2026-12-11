@@ -5,6 +5,8 @@ import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/core/data/local/task_completion_unit_of_work.dart';
 import 'package:namma_project/features/mind_maps/application/map_commands.dart';
+import 'package:namma_project/features/mind_maps/application/map_editor_history.dart';
+import 'package:namma_project/features/mind_maps/application/map_from_task_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_graph_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_queries.dart';
 import 'package:namma_project/features/mind_maps/application/map_task_link_commands.dart';
@@ -12,6 +14,9 @@ import 'package:namma_project/features/mind_maps/data/drift_map_repository.dart'
 import 'package:namma_project/features/mind_maps/data/map_payload_codec.dart';
 import 'package:namma_project/features/mind_maps/data/tasks_map_link_adapter.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
+import 'package:namma_project/features/mind_maps/presentation/map_editor_cubit.dart';
+import 'package:namma_project/features/mind_maps/presentation/map_editor_state.dart';
+import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_completion_service.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/data/drift_task_repository.dart';
@@ -97,6 +102,7 @@ void main() {
       );
       TasksMapLinkAdapter bridge() => TasksMapLinkAdapter(
         repository: tasks(),
+        commands: TaskCommands(repository: tasks(), session: session),
         completionService: taskService(),
         session: session,
       );
@@ -234,6 +240,154 @@ void main() {
       expect(awards, hasLength(1));
       expect(awards.single.source, kTaskDoneAwardSource);
       expect(awards.single.amount, kTaskCompletionXp);
+    },
+  );
+
+  testWidgets(
+    'a task with steps becomes a map; a step ticked in the map is ticked in '
+    'Tasks, and a step edited in Tasks changes the map',
+    (tester) async {
+      final temp = TemporaryDatabasePath();
+      final db = await FoundationDatabase.openEncrypted(
+        path: temp.allocate(),
+        key: List<int>.generate(32, (i) => i + 61),
+      );
+      addTearDown(() async {
+        await db.close();
+        temp.dispose();
+      });
+      const session = TasksPreviewSession();
+      const owner = kTasksPreviewAccountId;
+      final maps = DriftMapRepository(
+        database: db,
+        codec: const MapPayloadCodec(),
+      );
+      final tasks = DriftTaskRepository(
+        database: db,
+        codec: const TaskPayloadCodec(),
+      );
+      final taskCommands = TaskCommands(repository: tasks, session: session);
+      final bridge = TasksMapLinkAdapter(
+        repository: tasks,
+        completionService: TaskCompletionService(
+          repository: tasks,
+          unitOfWork: DriftTaskCompletionUnitOfWork(
+            database: db,
+            codec: const TaskPayloadCodec(),
+            awardLedger: DriftAwardLedger(db),
+          ),
+          session: session,
+        ),
+        commands: taskCommands,
+        session: session,
+      );
+      final task = (await taskCommands.createTaskWithChecklist(
+        const CreateTaskInput(title: 'Launch site'),
+        const [
+          ChecklistStepInput(text: 'Design'),
+          ChecklistStepInput(text: 'Build'),
+        ],
+        expectedAccountId: owner,
+      )).valueOrNull!;
+      final stepIds = [for (final item in task.checklistItems) item.id];
+
+      final map =
+          (await MapFromTaskCommands(
+                repository: maps,
+                tasks: bridge,
+                session: session,
+              ).createFromTask(ownerId: owner, taskId: task.id, rtl: false))
+              .valueOrNull!;
+      final cubit = MapEditorCubit(
+        repository: maps,
+        commands: MapGraphCommands(repository: maps, session: session),
+        history: MapEditorHistory(
+          repository: maps,
+          session: session,
+          ownerId: owner,
+          mapId: map.id,
+        ),
+        tasks: bridge,
+        taskLinks: MapTaskLinkCommands(
+          repository: maps,
+          tasks: bridge,
+          session: session,
+        ),
+        session: session,
+        ownerId: owner,
+        mapId: map.id,
+      );
+      addTearDown(cubit.close);
+
+      Future<void> until(bool Function() done) async {
+        for (var i = 0; i < 100 && !done(); i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+        expect(done(), isTrue);
+      }
+
+      MapEditorReady ready() => cubit.state as MapEditorReady;
+      MindMapNode branch(String stepId) =>
+          ready().graph.nodes.firstWhere((node) => node.stepId == stepId);
+      Future<Task> stored() async => (await tasks.readTask(
+        accountId: owner,
+        taskId: task.id,
+      )).valueOrNull!;
+
+      await until(
+        () =>
+            cubit.state is MapEditorReady &&
+            ready().linkedTasks.containsKey(stepIds.first),
+      );
+      expect(ready().graph.nodes, hasLength(3));
+      expect(branch(stepIds[0]).title, 'Design');
+      expect(branch(stepIds[1]).title, 'Build');
+
+      // Completing the branch in the map ticks the step in Tasks.
+      expect(await cubit.completeLinkedTask(stepIds[0]), isTrue);
+      var saved = await stored();
+      expect(saved.checklistItems.first.completed, isTrue);
+      expect(saved.isCompleted, isFalse, reason: 'the Task itself stays open');
+      expect(
+        MapQueries.visibleStatus(branch(stepIds[0]), ready().linkedTasks),
+        MindMapNodeStatus.completed,
+      );
+
+      // Unticking the step in Tasks reopens the branch.
+      expect(
+        (await taskCommands.setChecklistItemCompleted(
+          taskId: task.id,
+          itemId: stepIds[0],
+          completed: false,
+          expectedAccountId: owner,
+        )).failureOrNull,
+        isNull,
+      );
+      await until(
+        () =>
+            MapQueries.visibleStatus(branch(stepIds[0]), ready().linkedTasks) ==
+            MindMapNodeStatus.notStarted,
+      );
+
+      // Renaming the step in Tasks renames the branch.
+      expect(
+        (await taskCommands.editChecklistItem(
+          taskId: task.id,
+          itemId: stepIds[1],
+          text: 'Build it',
+          expectedAccountId: owner,
+        )).failureOrNull,
+        isNull,
+      );
+      await until(() => branch(stepIds[1]).title == 'Build it');
+
+      // Renaming the branch renames the step.
+      expect(
+        await cubit.editNode(nodeId: branch(stepIds[0]).id, title: 'Design UI'),
+        isTrue,
+      );
+      saved = await stored();
+      expect(saved.checklistItems.first.text, 'Design UI');
     },
   );
 }

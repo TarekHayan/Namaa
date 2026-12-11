@@ -40,6 +40,7 @@ class TaskRow extends StatefulWidget {
     required this.onToggleStep,
     required this.onMovePriority,
     required this.onDelete,
+    this.onTurnIntoMap,
     this.focusNode,
     this.showPriority = true,
     this.showSteps = true,
@@ -64,6 +65,9 @@ class TaskRow extends StatefulWidget {
   final ValueChanged<ChecklistItem> onToggleStep;
   final ValueChanged<EisenhowerQuadrant> onMovePriority;
   final VoidCallback onDelete;
+
+  /// Turns the task into a mind map; null hides the menu action.
+  final VoidCallback? onTurnIntoMap;
   final FocusNode? focusNode;
 
   /// Shows the row's priority tag.
@@ -323,6 +327,7 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
                     onMovePriority: widget.onMovePriority,
                     onToggleComplete: widget.onToggleComplete,
                     onDelete: widget.onDelete,
+                    onTurnIntoMap: widget.onTurnIntoMap,
                   ),
                 ],
               ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
+import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_completion_service.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/application/task_sync_service.dart';
@@ -14,15 +15,18 @@ final class TasksMapLinkAdapter implements MapTaskLinkPort {
   const TasksMapLinkAdapter({
     required TaskRepository repository,
     required TaskCompletionService completionService,
+    required TaskCommands commands,
     required CloudSessionPort session,
     TaskSyncService? syncService,
   }) : _repository = repository,
        _completionService = completionService,
+       _commands = commands,
        _session = session,
        _syncService = syncService;
 
   final TaskRepository _repository;
   final TaskCompletionService _completionService;
+  final TaskCommands _commands;
   final CloudSessionPort _session;
   final TaskSyncService? _syncService;
 
@@ -162,10 +166,68 @@ final class TasksMapLinkAdapter implements MapTaskLinkPort {
     return AppResult.success(null);
   }
 
-  static MapLinkedTask _project(Task task) => MapLinkedTask.available(
-    id: task.id,
-    title: task.title,
-    completed: task.isCompleted,
-    completionChangedAt: task.completionChangedAt,
+  @override
+  Future<AppResult<void>> setStepCompleted(
+    String expectedOwner,
+    String taskId,
+    String stepId, {
+    required bool completed,
+  }) => _changeStep(
+    expectedOwner,
+    () => _commands.setChecklistItemCompleted(
+      taskId: taskId,
+      itemId: stepId,
+      completed: completed,
+      expectedAccountId: expectedOwner,
+    ),
   );
+
+  @override
+  Future<AppResult<void>> renameStep(
+    String expectedOwner,
+    String taskId,
+    String stepId,
+    String text,
+  ) => _changeStep(
+    expectedOwner,
+    () => _commands.editChecklistItem(
+      taskId: taskId,
+      itemId: stepId,
+      text: text,
+      expectedAccountId: expectedOwner,
+    ),
+  );
+
+  Future<AppResult<void>> _changeStep(
+    String owner,
+    Future<AppResult<Task>> Function() change,
+  ) async {
+    if (!await _current(owner)) return AppResult.failure(_accountFailure());
+    final result = await change();
+    if (result.failureOrNull case final failure?) {
+      return AppResult.failure(failure);
+    }
+    if (!await _current(owner)) return AppResult.failure(_accountFailure());
+    if (_syncService != null) unawaited(_syncService.synchronize());
+    return AppResult.success(null);
+  }
+
+  static MapLinkedTask _project(Task task) {
+    final steps = [...task.checklistItems]
+      ..sort((a, b) => a.order.compareTo(b.order));
+    return MapLinkedTask.available(
+      id: task.id,
+      title: task.title,
+      completed: task.isCompleted,
+      completionChangedAt: task.completionChangedAt,
+      steps: [
+        for (final step in steps)
+          MapLinkedStep(
+            id: step.id,
+            text: step.text,
+            completed: step.completed,
+          ),
+      ],
+    );
+  }
 }

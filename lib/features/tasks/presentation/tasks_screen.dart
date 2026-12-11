@@ -118,6 +118,7 @@ class TasksScreen extends StatefulWidget {
     this.session,
     this.entryIntent,
     this.view = TasksView.list,
+    this.onTurnIntoMap,
   });
 
   final TasksCubit cubit;
@@ -126,6 +127,11 @@ class TasksScreen extends StatefulWidget {
   final CloudSessionPort? session;
   final OwnerEntryIntent? entryIntent;
   final TasksView view;
+
+  /// «تحويل لخريطة ذهنية»: makes a mind map from the task with this id and
+  /// opens it; resolves to whether it worked. The app wires it to Mind Maps,
+  /// so this feature does not know them. Null hides the action.
+  final Future<bool> Function(String taskId)? onTurnIntoMap;
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
@@ -290,6 +296,7 @@ class _TasksScreenState extends State<TasksScreen>
     accountId: widget.accountId!,
     session: widget.session,
     actions: this,
+    onTurnIntoMap: widget.onTurnIntoMap == null ? null : _turnIntoMap,
     placement: placement,
     onClose: close,
     handle: handle,
@@ -470,6 +477,17 @@ class _TasksScreenState extends State<TasksScreen>
     }
   }
 
+  /// Makes a mind map from [task] and opens it; a failure shows a toast.
+  Future<bool> _turnIntoMap(Task task) async {
+    final convert = widget.onTurnIntoMap;
+    if (convert == null) return false;
+    final toast = AppToast.of(context);
+    final l10n = _l10n;
+    final done = await convert(task.id);
+    if (!done) toast.show(l10n.taskTurnIntoMapFailed, icon: AppIcons.alert);
+    return done;
+  }
+
   Future<void> _movePriority(Task task, EisenhowerQuadrant quadrant) async {
     if (quadrant == task.quadrant) return;
     final toast = AppToast.of(context);
@@ -633,6 +651,9 @@ class _TasksScreenState extends State<TasksScreen>
       onRequestDelete: (task) => setState(() => _confirmingDeleteId = task.id),
       onConfirmDelete: _confirmDelete,
       onCancelDelete: () => setState(() => _confirmingDeleteId = null),
+      onTurnIntoMap: widget.onTurnIntoMap == null
+          ? null
+          : (task) => unawaited(_turnIntoMap(task)),
     );
     final bodyPadding = EdgeInsets.fromLTRB(
       sidePadding,

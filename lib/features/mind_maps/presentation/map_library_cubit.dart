@@ -5,6 +5,7 @@ import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/mind_maps/application/map_commands.dart';
+import 'package:namma_project/features/mind_maps/application/map_from_task_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_queries.dart';
 import 'package:namma_project/features/mind_maps/application/map_reconciliation.dart';
 import 'package:namma_project/features/mind_maps/application/map_repository.dart';
@@ -22,6 +23,7 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
     this.tasks,
     this.syncService,
     this.conflictReader,
+    this.fromTask,
   }) : _repository = repository,
        _commands = commands,
        super(const MapLibraryInitial());
@@ -33,6 +35,9 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
   final MapTaskLinkPort? tasks;
   final MapSyncService? syncService;
   final MapConflictReaderPort? conflictReader;
+
+  /// Makes a map from a Task («خريطة جديدة» from a task).
+  final MapFromTaskCommands? fromTask;
   StreamSubscription<List<MapGraph>>? _subscription;
   StreamSubscription<List<MapLinkedTask>>? _taskSubscription;
   StreamSubscription<MapSyncSnapshot>? _syncSubscription;
@@ -64,7 +69,7 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
     if (tasks != null) {
       _taskSubscription = tasks!.watchAccessibleTasks(ownerId).listen((items) {
         if (isClosed || _ownerId != ownerId) return;
-        _linkedTasks = {for (final item in items) item.id: item};
+        _linkedTasks = indexMapLinkedTasks(items);
         _emitReady();
       });
     }
@@ -105,6 +110,25 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
           expectedOwnerId: _ownerId,
         ),
       );
+
+  /// Creates a map from [taskId]: the Task is the central idea and its steps
+  /// are branches linked to them. [rtl] is the text direction it is arranged
+  /// for.
+  Future<AppResult<MindMap>> createFromTask(
+    String taskId, {
+    required bool rtl,
+  }) {
+    final commands = fromTask;
+    final owner = _ownerId;
+    if (commands == null || owner == null) {
+      return Future.value(
+        AppResult.failure(_failure('mind_maps.error.task_link')),
+      );
+    }
+    return _capture(
+      commands.createFromTask(ownerId: owner, taskId: taskId, rtl: rtl),
+    );
+  }
 
   Future<AppResult<MindMap>> rename(String mapId, String title) => _capture(
     _commands.renameMap(mapId: mapId, title: title, expectedOwnerId: _ownerId),

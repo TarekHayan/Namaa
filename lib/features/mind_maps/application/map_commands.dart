@@ -216,6 +216,7 @@ final class MapCommands {
           priority: old.priority,
           appearance: old.appearance,
           taskId: old.taskId,
+          stepId: old.stepId,
           revisionId: _nextId(),
           createdAt: now,
           updatedAt: now,

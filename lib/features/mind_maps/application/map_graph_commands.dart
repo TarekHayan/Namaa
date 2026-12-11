@@ -135,7 +135,7 @@ final class MapGraphCommands {
         (title != null && title.trim().isEmpty) ||
         (x != null && !x.isFinite) ||
         (y != null && !y.isFinite) ||
-        (old.taskId != null && status == MindMapNodeStatus.completed)) {
+        (old.isLinked && status == MindMapNodeStatus.completed)) {
       throw const _InvalidGraph();
     }
     final updated = copyMapNode(
@@ -460,6 +460,7 @@ MindMapNode copyMapNode(
   DateTime? deletedAt,
   bool restore = false,
   Object? taskId = _unchangedTaskId,
+  Object? stepId = _unchangedTaskId,
 }) => MindMapNode(
   ownerId: old.ownerId,
   mapId: old.mapId,
@@ -474,6 +475,7 @@ MindMapNode copyMapNode(
   priority: priority ?? old.priority,
   appearance: appearance ?? old.appearance,
   taskId: identical(taskId, _unchangedTaskId) ? old.taskId : taskId as String?,
+  stepId: identical(stepId, _unchangedTaskId) ? old.stepId : stepId as String?,
   revisionId: revisionId,
   createdAt: old.createdAt,
   updatedAt: updatedAt,

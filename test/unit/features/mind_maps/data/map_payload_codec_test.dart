@@ -115,6 +115,30 @@ void main() {
     expect(restored.revisionId, 'revision-node');
   });
 
+  test('a step link survives the payload, and a missing key reads as null', () {
+    final node = MindMapNode(
+      ownerId: kMindMapsTestAccountA,
+      mapId: kMindMapsTestMapId,
+      id: kMindMapsTestNodeId,
+      kind: MindMapNodeKind.mainIdea,
+      title: 'Draft',
+      x: 1,
+      y: 2,
+      stepId: 'step-1',
+      revisionId: 'revision-node',
+      createdAt: created,
+      updatedAt: updated,
+    );
+    final payload = codec.encodeNode(node);
+    expect(jsonDecode(payload)['stepId'], 'step-1');
+    final restored = codec.decodeNode(payload);
+    expect(restored.stepId, 'step-1');
+    expect(restored.taskId, isNull);
+    // An older payload (and an older client's) has no stepId.
+    final old = jsonDecode(payload) as Map<String, dynamic>..remove('stepId');
+    expect(codec.decodeNode(jsonEncode(old)).stepId, isNull);
+  });
+
   test(
     'parent and side relationships preserve stable identities and style',
     () {

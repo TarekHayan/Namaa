@@ -256,10 +256,10 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
         _description.text.trim() != (node.description ?? '').trim() ||
         _priority != node.priority ||
         _appearanceChanged ||
-        (_status != node.status && node.taskId == null);
+        (_status != node.status && !node.isLinked);
     var ok = true;
     final linkedStatus =
-        node.taskId != null &&
+        node.isLinked &&
         _status != node.status &&
         _status != MindMapNodeStatus.completed;
     if (content || linkedStatus) {
@@ -270,7 +270,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
         editDescription: true,
         priority: _priority,
         appearance: _appearance,
-        status: node.taskId == null || linkedStatus ? _status : null,
+        status: !node.isLinked || linkedStatus ? _status : null,
       );
     }
     if (ok && _parentId != _parentOf(node.id)) {
@@ -330,7 +330,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
 
   void _pickStatus(int index, MapLinkedTask? task) {
     final status = MindMapNodeStatus.values[index];
-    final linked = _saved.taskId != null;
+    final linked = _saved.isLinked;
     if (!linked) {
       setState(() => _status = status);
       return;
@@ -475,8 +475,8 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     final ready = _ready;
     final direction = Directionality.of(context);
     final node = _saved;
-    final linked = node.taskId != null;
-    final task = linked ? ready?.linkedTasks[node.taskId] : null;
+    final linked = node.isLinked;
+    final task = linked ? ready?.linkedTasks[node.linkRef] : null;
     final visible = task != null && task.available
         ? (task.completed
               ? MindMapNodeStatus.completed

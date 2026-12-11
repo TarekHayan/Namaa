@@ -56,7 +56,10 @@ void main() {
         final expected = await _describe(database);
         await database.close();
         // Guards the test: Drift's own statements and its last write are seen.
-        expect(writes, contains(contains('CREATE TABLE')));
+        expect(
+          writes,
+          contains(anyOf(contains('CREATE TABLE'), contains('ALTER TABLE'))),
+        );
         expect(writes.last, _versionWrite);
 
         for (final (index, write) in writes.indexed) {

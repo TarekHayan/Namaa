@@ -58,6 +58,7 @@ import 'package:namma_project/features/foundation/presentation/state/locale_cubi
 import 'package:namma_project/features/foundation/presentation/state/synchronization_cubit.dart';
 import 'package:namma_project/features/habits/presentation/habits_cubit.dart';
 import 'package:namma_project/features/habits/presentation/habits_screen.dart';
+import 'package:namma_project/features/mind_maps/application/map_from_task_commands.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_screen.dart';
 import 'package:namma_project/features/prayer/application/prayer_conflict_reader.dart';
@@ -902,6 +903,9 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
   @override
   Widget build(BuildContext context) {
     final entryIntent = OwnerEntryIntentScope.maybeOf(context);
+    final getIt = GetIt.instance;
+    final router = GoRouter.of(context);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     return TasksScreen(
       cubit: _cubit,
       accountId: widget.accountId,
@@ -911,6 +915,24 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
       view: entryIntent == OwnerEntryIntent.taskMatrix
           ? TasksView.matrix
           : TasksView.list,
+      // «تحويل لخريطة ذهنية»: Tasks does not know Mind Maps, so the app makes
+      // the map and opens it in the Mind Maps tab.
+      onTurnIntoMap: getIt.isRegistered<MapFromTaskCommands>()
+          ? (taskId) async {
+              final created = await getIt<MapFromTaskCommands>().createFromTask(
+                ownerId: widget.accountId,
+                taskId: taskId,
+                rtl: rtl,
+              );
+              final map = created.valueOrNull;
+              if (map == null) return false;
+              router.go(
+                kMindMapsRoute,
+                extra: OpenLatestMapRequest(mapId: map.id),
+              );
+              return true;
+            }
+          : null,
     );
   }
 }

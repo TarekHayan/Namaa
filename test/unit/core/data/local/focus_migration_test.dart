@@ -92,7 +92,7 @@ void main() {
       "'2026-11-24', 120)";
 
   test('the schema is v12, and v12 only adds focus_sessions', () {
-    expect(kFoundationSchemaVersion, 12);
+    expect(kFoundationSchemaVersion, 13);
     expect(schemaTables(12).difference(schemaTables(11)), {'focus_sessions'});
     expect(schemaTables(11).difference(schemaTables(12)), isEmpty);
   });
@@ -122,8 +122,8 @@ void main() {
         await db.close();
 
         db = await FoundationDatabase.openEncrypted(path: path, key: key);
-        expect(db.schemaVersion, 12);
-        expect(await db.journalStatusFor(12), 'completed');
+        expect(db.schemaVersion, 13);
+        expect(await db.journalStatusFor(13), 'completed');
         await expectFocusSchema(db);
         expectKept(before, await contents(db, version));
         await db.rawExecute(insertSession);
@@ -155,8 +155,8 @@ void main() {
       key: key,
     );
     try {
-      expect(db.schemaVersion, 12);
-      expect(await db.journalStatusFor(12), 'completed');
+      expect(db.schemaVersion, 13);
+      expect(await db.journalStatusFor(13), 'completed');
       await expectFocusSchema(db);
     } finally {
       await db.close();
@@ -178,7 +178,7 @@ void main() {
         testMigrationHook: (migrator, from, to, step) async =>
             steps.add('$from>$to@$step'),
       );
-      expect(steps, ['11>12@12']);
+      expect(steps, ['11>13@12', '11>13@13']);
     } finally {
       await db?.close();
       temp.dispose();
@@ -227,12 +227,12 @@ void main() {
         schemaVersion: 11,
       );
       expectKept(before, await contents(db, 11));
-      expect(await db.journalStatusFor(12), 'failed');
+      expect(await db.journalStatusFor(13), 'failed');
       expect(await indexColumns(db, 'focus_sessions_owner_day'), isEmpty);
       await db.close();
 
       db = await FoundationDatabase.openEncrypted(path: path, key: key);
-      expect(await db.journalStatusFor(12), 'recovered');
+      expect(await db.journalStatusFor(13), 'recovered');
       await expectFocusSchema(db);
       expectKept(before, await contents(db, 11));
     } finally {

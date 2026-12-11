@@ -43,6 +43,7 @@ final class TaskRowActions {
     required this.onRequestDelete,
     required this.onConfirmDelete,
     required this.onCancelDelete,
+    this.onTurnIntoMap,
   });
 
   final ValueChanged<Task> onOpen;
@@ -54,6 +55,9 @@ final class TaskRowActions {
   final ValueChanged<Task> onRequestDelete;
   final ValueChanged<Task> onConfirmDelete;
   final VoidCallback onCancelDelete;
+
+  /// Turns a task into a mind map; null hides the action.
+  final ValueChanged<Task>? onTurnIntoMap;
 }
 
 /// The state of the rows on screen that is not in the cubit.
@@ -140,6 +144,9 @@ class TaskRowTile extends StatelessWidget {
       onToggleStep: (step) => actions.onToggleStep(task, step),
       onMovePriority: (quadrant) => actions.onMovePriority(task, quadrant),
       onDelete: () => actions.onRequestDelete(task),
+      onTurnIntoMap: actions.onTurnIntoMap == null
+          ? null
+          : () => actions.onTurnIntoMap!(task),
     );
   }
 }

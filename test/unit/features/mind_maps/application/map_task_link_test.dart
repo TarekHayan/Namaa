@@ -14,6 +14,7 @@ import 'package:namma_project/features/mind_maps/data/drift_map_repository.dart'
 import 'package:namma_project/features/mind_maps/data/map_payload_codec.dart';
 import 'package:namma_project/features/mind_maps/data/tasks_map_link_adapter.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
+import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_completion_service.dart';
 import 'package:namma_project/features/tasks/application/task_reconciliation.dart';
 import 'package:namma_project/features/tasks/application/task_remote_reader.dart';
@@ -62,6 +63,7 @@ void main() {
     );
     bridge = TasksMapLinkAdapter(
       repository: repository,
+      commands: TaskCommands(repository: repository, session: session),
       completionService: service,
       session: session,
     );
@@ -284,6 +286,7 @@ void main() {
     });
     final authenticated = TasksMapLinkAdapter(
       repository: repository,
+      commands: TaskCommands(repository: repository, session: session),
       completionService: TaskCompletionService(
         repository: repository,
         unitOfWork: DriftTaskCompletionUnitOfWork(
@@ -337,6 +340,7 @@ void main() {
       final tasks = _ControlledTasks(repository);
       final controlled = TasksMapLinkAdapter(
         repository: tasks,
+        commands: TaskCommands(repository: tasks, session: session),
         completionService: TaskCompletionService(
           repository: repository,
           unitOfWork: DriftTaskCompletionUnitOfWork(

@@ -286,6 +286,20 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get linkAction => _l10n.mindMapLinkAction;
   @override
+  String get newMapTitle => _l10n.mindMapNewTitle;
+  @override
+  String get newFromScratch => _l10n.mindMapNewFromScratch;
+  @override
+  String get newFromScratchHint => _l10n.mindMapNewFromScratchHint;
+  @override
+  String get newFromTask => _l10n.mindMapNewFromTask;
+  @override
+  String get newFromTaskHint => _l10n.mindMapNewFromTaskHint;
+  @override
+  String get pickTaskTitle => _l10n.mindMapPickTaskTitle;
+  @override
+  String get createFromTask => _l10n.mindMapCreateFromTask;
+  @override
   String get linksLabel => _l10n.mindMapLinksLabel;
   @override
   String get parentIdea => _l10n.mindMapParentIdea;

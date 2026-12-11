@@ -19,6 +19,7 @@ import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.
 import 'package:namma_project/features/mind_maps/presentation/map_editor_state.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_screen.dart';
+import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_completion_service.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/data/drift_task_repository.dart';
@@ -79,6 +80,7 @@ void main() {
     );
     final bridge = TasksMapLinkAdapter(
       repository: tasks,
+      commands: TaskCommands(repository: tasks, session: session),
       completionService: TaskCompletionService(
         repository: tasks,
         unitOfWork: DriftTaskCompletionUnitOfWork(
@@ -314,6 +316,7 @@ void main() {
     );
     final bridge = TasksMapLinkAdapter(
       repository: tasks,
+      commands: TaskCommands(repository: tasks, session: session),
       completionService: TaskCompletionService(
         repository: tasks,
         unitOfWork: DriftTaskCompletionUnitOfWork(

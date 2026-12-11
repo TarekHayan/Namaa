@@ -144,6 +144,7 @@ import 'package:namma_project/features/habits/data/supabase_habit_sync_adapter.d
 import 'package:namma_project/features/habits/domain/habit.dart';
 import 'package:namma_project/features/habits/presentation/habits_cubit.dart';
 import 'package:namma_project/features/mind_maps/application/map_commands.dart';
+import 'package:namma_project/features/mind_maps/application/map_from_task_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_reconciliation.dart';
 import 'package:namma_project/features/mind_maps/application/map_remote_reader.dart';
 import 'package:namma_project/features/mind_maps/application/map_repository.dart';
@@ -551,6 +552,7 @@ Future<void> configureDependencies({
         tasks: getIt<MapTaskLinkPort>(),
         syncService: preview ? null : getIt<MapSyncService>(),
         conflictReader: getIt<MapConflictReaderPort>(),
+        fromTask: getIt<MapFromTaskCommands>(),
       ),
     );
     final habitRepository = DriftHabitRepository(
@@ -1177,8 +1179,16 @@ void _registerUseCasesAndCubits(
       () => TasksMapLinkAdapter(
         repository: getIt<TaskRepository>(),
         completionService: getIt<TaskCompletionService>(),
+        commands: getIt<TaskCommands>(),
         session: getIt<CloudSessionPort>(),
         syncService: enableTaskSync ? getIt<TaskSyncService>() : null,
+      ),
+    );
+    getIt.registerLazySingleton<MapFromTaskCommands>(
+      () => MapFromTaskCommands(
+        repository: getIt<MapRepository>(),
+        tasks: getIt<MapTaskLinkPort>(),
+        session: getIt<CloudSessionPort>(),
       ),
     );
   }

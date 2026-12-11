@@ -145,6 +145,13 @@ abstract interface class MindMapsStrings {
   String get tasksFailure;
   String get back;
   String get linkAction;
+  String get newMapTitle;
+  String get newFromScratch;
+  String get newFromScratchHint;
+  String get newFromTask;
+  String get newFromTaskHint;
+  String get pickTaskTitle;
+  String get createFromTask;
   String get linksLabel;
   String get parentIdea;
   String get independent;

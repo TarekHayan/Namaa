@@ -25,6 +25,7 @@ final class MindMapNode {
     this.priority = MindMapNodePriority.medium,
     this.appearance = const MapNodeAppearance(),
     this.taskId,
+    this.stepId,
     this.deletedAt,
   }) : title = requireMapTitle(title, 'title') {
     for (final (value, field) in [
@@ -39,6 +40,7 @@ final class MindMapNode {
       throw ArgumentError('Node coordinates must be finite');
     }
     if (taskId != null) requireMapIdentity(taskId!, 'taskId');
+    if (stepId != null) requireMapIdentity(stepId!, 'stepId');
     requireMapUtc(createdAt, 'createdAt');
     requireMapUtc(updatedAt, 'updatedAt');
     if (updatedAt.isBefore(createdAt)) {
@@ -72,10 +74,21 @@ final class MindMapNode {
   final MindMapNodePriority priority;
   final MapNodeAppearance appearance;
   final String? taskId;
+
+  /// The checklist step of a Task this idea stands for (010, «تحويل لخريطة
+  /// ذهنية»): its status and text follow the step. A step-linked idea has no
+  /// [taskId]; the Tasks port finds the step's Task.
+  final String? stepId;
   final String revisionId;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
 
   bool get isDeleted => deletedAt != null;
+
+  /// Linked to a Task or to one of a Task's steps.
+  bool get isLinked => taskId != null || stepId != null;
+
+  /// The id the linked Task or step is found under (a step's id wins).
+  String? get linkRef => stepId ?? taskId;
 }

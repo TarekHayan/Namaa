@@ -49,6 +49,7 @@ const Key kTaskChangedElsewhereKey = Key('task_changed_elsewhere');
 const Key kTaskSheetCompleteKey = Key('task_sheet_complete');
 const Key kTaskSheetReopenKey = Key('task_sheet_reopen');
 const Key kTaskSheetDeleteKey = Key('task_sheet_delete');
+const Key kTaskSheetTurnIntoMapKey = Key('task_sheet_turn_into_map');
 const Key kTaskSheetDeleteConfirmKey = Key('task_sheet_delete_confirm');
 const Key kTaskSheetDeleteCancelKey = Key('task_sheet_delete_cancel');
 
@@ -71,6 +72,7 @@ class TaskSheet extends StatefulWidget {
     required this.accountId,
     required this.actions,
     required this.placement,
+    this.onTurnIntoMap,
     required this.onClose,
     this.handle,
     this.session,
@@ -84,6 +86,10 @@ class TaskSheet extends StatefulWidget {
   final TasksStringsResolver stringsResolver;
   final String accountId;
   final TaskActions actions;
+
+  /// Makes a mind map from the task and opens it; resolves to whether it
+  /// worked. Null hides «تحويل لخريطة ذهنية».
+  final Future<bool> Function(Task task)? onTurnIntoMap;
   final AppSheetPlacement placement;
 
   /// Closes the sheet's host: pops its route or hides its panel. Called with
@@ -674,6 +680,8 @@ class _TaskSheetState extends State<TaskSheet> {
         ],
       ),
       _moreDetails(colors, l10n, deadline),
+      if (task != null && widget.onTurnIntoMap != null)
+        _turnIntoMapBlock(colors, l10n, task),
       if (task != null) _deleteBlock(colors, l10n),
     ];
     return Column(
@@ -931,6 +939,31 @@ class _TaskSheetState extends State<TaskSheet> {
       ],
     );
   }
+
+  Future<void> _turnIntoMap(Task task) async {
+    final convert = widget.onTurnIntoMap;
+    if (convert == null || _busy || _saving) return;
+    setState(() => _busy = true);
+    final done = await convert(task);
+    if (!mounted) return;
+    if (done) {
+      widget.onClose();
+    } else {
+      setState(() => _busy = false);
+    }
+  }
+
+  Widget _turnIntoMapBlock(AppColors colors, TasksStrings l10n, Task task) =>
+      AppButton(
+        key: kTaskSheetTurnIntoMapKey,
+        label: l10n.taskTurnIntoMap,
+        icon: AppIcons.mindMaps,
+        look: AppButtonLook.refined,
+        variant: AppButtonVariant.outline,
+        color: colors.primary,
+        expanded: true,
+        onPressed: _busy || _saving ? null : () => _turnIntoMap(task),
+      );
 
   Widget _deleteBlock(AppColors colors, TasksStrings l10n) {
     if (_confirmDelete) {

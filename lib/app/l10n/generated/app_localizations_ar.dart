@@ -446,6 +446,12 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get taskDeleteTask => 'حذف المهمة';
 
   @override
+  String get taskTurnIntoMap => 'تحويل لخريطة ذهنية';
+
+  @override
+  String get taskTurnIntoMapFailed => 'تعذر إنشاء الخريطة. حاول مرة أخرى.';
+
+  @override
   String get taskDeleteQuestion => 'حذف هذه المهمة؟';
 
   @override
@@ -1316,6 +1322,28 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get mindMapLinkAction => 'ربط';
+
+  @override
+  String get mindMapNewTitle => 'خريطة جديدة';
+
+  @override
+  String get mindMapNewFromScratch => 'من الصفر';
+
+  @override
+  String get mindMapNewFromScratchHint => 'ابدأ بخريطة فاضية وابنِها بنفسك';
+
+  @override
+  String get mindMapNewFromTask => 'من مهمة موجودة';
+
+  @override
+  String get mindMapNewFromTaskHint =>
+      'المهمة هي الفكرة المركزية وخطواتها فروع';
+
+  @override
+  String get mindMapPickTaskTitle => 'اختر مهمة';
+
+  @override
+  String get mindMapCreateFromTask => 'إنشاء الخريطة';
 
   @override
   String get mindMapLinksLabel => 'الروابط';

@@ -7,8 +7,8 @@ extension _MapEditorActions on _MapEditorScreenState {
     if (ready == null || ready.busy) return;
     final toast = AppToast.of(context);
     final strings = _s;
-    if (node.taskId != null) {
-      final linked = ready.linkedTasks[node.taskId];
+    if (node.isLinked) {
+      final linked = ready.linkedTasks[node.linkRef];
       if (linked == null || !linked.available) return;
       if (linked.completed) {
         await _cubit.reopenLinkedTask(linked.id);

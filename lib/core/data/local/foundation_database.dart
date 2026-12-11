@@ -27,7 +27,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite3;
 part 'foundation_database.g.dart';
 
 /// Current schema version of the Foundation database.
-const int kFoundationSchemaVersion = 12;
+const int kFoundationSchemaVersion = 13;
 
 /// Vault key under which the database key material is protected.
 const String kDatabaseKeyVaultName = 'foundation.db.key';
@@ -294,6 +294,10 @@ class MindMapNodeRecords extends Table {
   TextColumn get priority => text()();
   TextColumn get appearanceJson => text()();
   TextColumn get taskId => text().nullable()();
+
+  /// Added in schema version 13: the Task step this idea is linked to (010,
+  /// «تحويل لخريطة ذهنية»). Null for an ordinary idea.
+  TextColumn get stepId => text().nullable()();
   TextColumn get revisionId => text()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -891,6 +895,14 @@ class FoundationDatabase extends _$FoundationDatabase {
         ]) {
           await _createIndexIfMissing(migrator, index);
         }
+      }
+      if (to >= 13 && from < 13) {
+        await testMigrationHook?.call(migrator, from, to, 13);
+        await _addColumnIfMissing(
+          migrator,
+          mindMapNodeRecords,
+          mindMapNodeRecords.stepId,
+        );
       }
       await _recordJournalComplete(to);
     },

@@ -132,7 +132,7 @@ Other rules:
     (the Adhkar reader).
 - **Local DB.** It is an encrypted Drift/SQLite database,
   `lib/core/data/local/foundation_database.dart`, now at
-  `kFoundationSchemaVersion = 12`.
+  `kFoundationSchemaVersion = 13`.
   - Every schema change needs an automatic migration that keeps existing data,
     and a migration test.
   - Generated `*.g.dart` files are committed. Regenerate them with

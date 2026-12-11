@@ -68,7 +68,7 @@ final class MapsOverviewAdapter implements OverviewMapsPort {
             ?.watchAccessibleTasks(ownerId)
             .listen(
               (items) {
-                linked = {for (final task in items) task.id: task};
+                linked = indexMapLinkedTasks(items);
                 emit();
               },
               onError: (Object error, StackTrace stack) {

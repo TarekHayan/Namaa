@@ -250,6 +250,10 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get taskDeleteTask => _l10n.taskDeleteTask;
   @override
+  String get taskTurnIntoMap => _l10n.taskTurnIntoMap;
+  @override
+  String get taskTurnIntoMapFailed => _l10n.taskTurnIntoMapFailed;
+  @override
   String get taskDiscardQuestion => _l10n.taskDiscardQuestion;
   @override
   String get taskDiscard => _l10n.taskDiscard;

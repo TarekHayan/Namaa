@@ -893,6 +893,18 @@ abstract class FoundationLocalizations {
   /// **'Delete task'**
   String get taskDeleteTask;
 
+  /// No description provided for @taskTurnIntoMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn into a mind map'**
+  String get taskTurnIntoMap;
+
+  /// No description provided for @taskTurnIntoMapFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the map. Try again.'**
+  String get taskTurnIntoMapFailed;
+
   /// No description provided for @taskDeleteQuestion.
   ///
   /// In en, this message translates to:
@@ -2331,6 +2343,48 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Link'**
   String get mindMapLinkAction;
+
+  /// No description provided for @mindMapNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New mind map'**
+  String get mindMapNewTitle;
+
+  /// No description provided for @mindMapNewFromScratch.
+  ///
+  /// In en, this message translates to:
+  /// **'From scratch'**
+  String get mindMapNewFromScratch;
+
+  /// No description provided for @mindMapNewFromScratchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with an empty map and build it yourself'**
+  String get mindMapNewFromScratchHint;
+
+  /// No description provided for @mindMapNewFromTask.
+  ///
+  /// In en, this message translates to:
+  /// **'From an existing task'**
+  String get mindMapNewFromTask;
+
+  /// No description provided for @mindMapNewFromTaskHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The task is the central idea and its steps are branches'**
+  String get mindMapNewFromTaskHint;
+
+  /// No description provided for @mindMapPickTaskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a task'**
+  String get mindMapPickTaskTitle;
+
+  /// No description provided for @mindMapCreateFromTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Create map'**
+  String get mindMapCreateFromTask;
 
   /// No description provided for @mindMapLinksLabel.
   ///

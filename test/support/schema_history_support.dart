@@ -184,6 +184,12 @@ Future<FoundationDatabase> openHistoricalSchema(
         'ALTER TABLE habit_day_records DROP COLUMN daily_count',
       );
     }
+    if (version < 13 && tables.contains('mind_map_node_records')) {
+      // Added in v13: the Task step an idea is linked to.
+      await db.rawExecute(
+        'ALTER TABLE mind_map_node_records DROP COLUMN step_id',
+      );
+    }
     if (fixture['outboxBase'] == false) {
       await db.rawExecute(
         'ALTER TABLE pending_changes DROP COLUMN base_updated_at',

@@ -34,6 +34,7 @@ import 'mind_maps_strings.dart';
 import 'widgets/map_library_card.dart';
 import 'widgets/map_library_grid.dart';
 import 'widgets/map_library_states.dart';
+import 'widgets/map_new_sheet.dart';
 import 'widgets/map_sheet.dart';
 
 export 'widgets/map_library_card.dart'
@@ -140,9 +141,12 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
       _clearSearch();
       return;
     }
+    final wanted = request.mapId;
     if (state.maps.isEmpty) return;
+    // A named map may not be listed yet (it was just created): wait for it.
+    if (wanted != null && !state.maps.any((m) => m.map.id == wanted)) return;
     _handledRequest = request;
-    final id = state.maps.first.map.id;
+    final id = wanted ?? state.maps.first.map.id;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _editor == null) _openMap(id);
     });
@@ -275,6 +279,41 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
   }
 
   // Sheets and card actions ------------------------------------------------
+
+  /// «خريطة جديدة»: from scratch (the map sheet) or from one of the tasks.
+  Future<void> _newMap() async {
+    if (widget.cubit.fromTask == null || widget.cubit.tasks == null) {
+      await _showSheet();
+      return;
+    }
+    final strings = _strings;
+    await showAppSheetHost(
+      context,
+      (placement, close) => MapNewSheet(
+        strings: strings,
+        placement: placement,
+        onClose: close,
+        ownerId: widget.ownerId,
+        tasks: widget.cubit.tasks,
+        onScratch: () {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) unawaited(_showSheet());
+          });
+        },
+        onFromTask: (taskId) async {
+          final rtl = Directionality.of(context) == TextDirection.rtl;
+          final created = await widget.cubit.createFromTask(taskId, rtl: rtl);
+          final map = created.valueOrNull;
+          if (map != null && mounted) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _openMap(map.id);
+            });
+          }
+          return created.failureOrNull == null;
+        },
+      ),
+    );
+  }
 
   Future<void> _showSheet({
     String? mapId,
@@ -476,7 +515,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
               final padding = _padding(width);
               final newButton = AppNewButton(
                 label: strings.create,
-                onTap: _showSheet,
+                onTap: _newMap,
                 buttonKey: kMapLibraryCreateKey,
               );
               final search = AppSearchField(
@@ -498,10 +537,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
                             query: state.searchText,
                             onClear: _clearSearch,
                           )
-                        : MapLibraryEmpty(
-                            strings: strings,
-                            onCreate: _showSheet,
-                          ),
+                        : MapLibraryEmpty(strings: strings, onCreate: _newMap),
                   ],
                 );
               } else {

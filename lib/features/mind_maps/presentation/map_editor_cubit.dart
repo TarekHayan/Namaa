@@ -66,8 +66,10 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
           .watchAccessibleTasks(ownerId)
           .listen(
             (items) {
-              _linkedTasks = {for (final item in items) item.id: item};
+              _linkedTasks = indexMapLinkedTasks(items);
+              _tasksKnown = true;
               _emitReady();
+              unawaited(_reconcileSteps());
             },
             onError: (_, _) {
               // Keep the last known tasks so linked ideas do not all flip to
@@ -90,6 +92,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
                 _selectedId = null;
               }
               _emitReady();
+              unawaited(_reconcileSteps());
             }
           },
           onError: (Object error, StackTrace stack) {
@@ -118,6 +121,12 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
   StreamSubscription<CloudSessionSnapshot>? _sessionSubscription;
   List<MapConflictView> _conflicts = [];
   Map<String, MapLinkedTask> _linkedTasks = {};
+  bool _tasksKnown = false;
+  bool _reconciling = false;
+
+  /// The text each linked step had when the editor last compared it with its
+  /// idea, so only a real change of the step is copied to the idea.
+  final Map<String, String> _stepTexts = {};
   MapGraph? _graph;
 
   /// Tells the cubit what only the screen knows when the map arranges itself
@@ -180,6 +189,33 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
   );
 
   Future<bool> editNode({
+    required String nodeId,
+    String? title,
+    String? description,
+    bool editDescription = false,
+    MindMapNodePriority? priority,
+    MapNodeAppearance? appearance,
+    MindMapNodeStatus? status,
+    double? x,
+    double? y,
+  }) async {
+    // An idea linked to a step renames the step too; the step goes first so
+    // the idea never gets ahead of the Task it follows.
+    if (title != null && !await _renameLinkedStep(nodeId, title)) return false;
+    return _editNode(
+      nodeId: nodeId,
+      title: title,
+      description: description,
+      editDescription: editDescription,
+      priority: priority,
+      appearance: appearance,
+      status: status,
+      x: x,
+      y: y,
+    );
+  }
+
+  Future<bool> _editNode({
     required String nodeId,
     String? title,
     String? description,
@@ -334,6 +370,96 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     );
   }
 
+  MindMapNode? _liveNode(String nodeId) {
+    for (final node in _graph?.nodes ?? const <MindMapNode>[]) {
+      if (node.id == nodeId && !node.isDeleted) return node;
+    }
+    return null;
+  }
+
+  /// Renames the step of the idea [nodeId] (when it has one) to [title].
+  Future<bool> _renameLinkedStep(String nodeId, String title) async {
+    final node = _liveNode(nodeId);
+    final stepId = node?.stepId;
+    final tasks = _tasks;
+    final step = stepId == null ? null : _linkedTasks[stepId];
+    final text = title.trim();
+    if (stepId == null ||
+        tasks == null ||
+        step == null ||
+        !step.available ||
+        step.title == text) {
+      return true;
+    }
+    final result = await tasks.renameStep(
+      ownerId,
+      step.stepTaskId!,
+      stepId,
+      text,
+    );
+    if (result.failureOrNull != null) {
+      _lastFailure = result.failureOrNull;
+      _emitReady();
+      return false;
+    }
+    _stepTexts[stepId] = text;
+    return true;
+  }
+
+  /// Keeps the ideas linked to steps in line with the Task: an idea whose step
+  /// was renamed takes the new text, and an idea whose step was deleted turns
+  /// into an ordinary idea. Nothing is changed until the map's Task is known
+  /// (it may not be synced yet), and these changes are not undoable.
+  Future<void> _reconcileSteps() async {
+    final graph = _graph;
+    if (_reconciling ||
+        _busy ||
+        _unavailable ||
+        graph == null ||
+        !_tasksKnown) {
+      return;
+    }
+    final central = graph.nodes.where((n) => n.id == graph.map.centralNodeId);
+    final centralTask = central.isEmpty ? null : central.first.taskId;
+    final mapTask = centralTask == null ? null : _linkedTasks[centralTask];
+    _reconciling = true;
+    try {
+      for (final node in graph.nodes) {
+        final stepId = node.stepId;
+        if (node.isDeleted || stepId == null) continue;
+        final step = _linkedTasks[stepId];
+        if (step == null || !step.available) {
+          // Only a step that is gone from a Task that is here is deleted.
+          if (mapTask == null || !mapTask.available || _busy) continue;
+          await _taskLinks?.setStepLink(
+            ownerId: ownerId,
+            mapId: mapId,
+            nodeId: node.id,
+            stepId: null,
+          );
+          _stepTexts.remove(stepId);
+          continue;
+        }
+        final seen = _stepTexts[stepId];
+        _stepTexts[stepId] = step.title!;
+        if ((seen == null || seen != step.title) &&
+            node.title != step.title &&
+            !_busy) {
+          await _commands.editNode(
+            mapId: mapId,
+            nodeId: node.id,
+            title: step.title,
+            expectedOwnerId: ownerId,
+          );
+        }
+      }
+    } finally {
+      _reconciling = false;
+    }
+    await _refreshConfirmedGraph();
+    _emitReady();
+  }
+
   Future<bool> setLinkedInProgress(String nodeId) =>
       editNode(nodeId: nodeId, status: MindMapNodeStatus.inProgress);
 
@@ -343,11 +469,20 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
   Future<bool> _taskAction(String taskId, bool complete) async {
     final tasks = _tasks;
     if (tasks == null || _busy) return false;
+    // [taskId] is a step's id when the idea is linked to a step.
+    final stepTask = _linkedTasks[taskId]?.stepTaskId;
     _busy = true;
     _emitReady();
     final AppResult<void> result;
     try {
-      result = complete
+      result = stepTask != null
+          ? await tasks.setStepCompleted(
+              ownerId,
+              stepTask,
+              taskId,
+              completed: complete,
+            )
+          : complete
           ? await tasks.complete(ownerId, taskId)
           : await tasks.reopen(ownerId, taskId);
     } catch (_) {
@@ -357,9 +492,12 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     }
     _lastFailure = result.failureOrNull;
     if (result.failureOrNull == null) {
-      final refreshed = await tasks.readLinkedTask(ownerId, taskId);
+      final refreshed = await tasks.readLinkedTask(ownerId, stepTask ?? taskId);
       if (refreshed.valueOrNull case final task?) {
-        _linkedTasks = {..._linkedTasks, taskId: task};
+        _linkedTasks = {
+          ..._linkedTasks,
+          ...indexMapLinkedTasks([task]),
+        };
       }
     }
     _emitReady();

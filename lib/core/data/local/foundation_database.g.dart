@@ -6204,6 +6204,15 @@ class $MindMapNodeRecordsTable extends MindMapNodeRecords
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _stepIdMeta = const VerificationMeta('stepId');
+  @override
+  late final GeneratedColumn<String> stepId = GeneratedColumn<String>(
+    'step_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _revisionIdMeta = const VerificationMeta(
     'revisionId',
   );
@@ -6263,6 +6272,7 @@ class $MindMapNodeRecordsTable extends MindMapNodeRecords
     priority,
     appearanceJson,
     taskId,
+    stepId,
     revisionId,
     createdAt,
     updatedAt,
@@ -6381,6 +6391,12 @@ class $MindMapNodeRecordsTable extends MindMapNodeRecords
         taskId.isAcceptableOrUnknown(data['task_id']!, _taskIdMeta),
       );
     }
+    if (data.containsKey('step_id')) {
+      context.handle(
+        _stepIdMeta,
+        stepId.isAcceptableOrUnknown(data['step_id']!, _stepIdMeta),
+      );
+    }
     if (data.containsKey('revision_id')) {
       context.handle(
         _revisionIdMeta,
@@ -6472,6 +6488,10 @@ class $MindMapNodeRecordsTable extends MindMapNodeRecords
         DriftSqlType.string,
         data['${effectivePrefix}task_id'],
       ),
+      stepId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}step_id'],
+      ),
       revisionId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}revision_id'],
@@ -6512,6 +6532,10 @@ class MindMapNodeRecord extends DataClass
   final String priority;
   final String appearanceJson;
   final String? taskId;
+
+  /// Added in schema version 13: the Task step this idea is linked to (010,
+  /// «تحويل لخريطة ذهنية»). Null for an ordinary idea.
+  final String? stepId;
   final String revisionId;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -6530,6 +6554,7 @@ class MindMapNodeRecord extends DataClass
     required this.priority,
     required this.appearanceJson,
     this.taskId,
+    this.stepId,
     required this.revisionId,
     required this.createdAt,
     required this.updatedAt,
@@ -6556,6 +6581,9 @@ class MindMapNodeRecord extends DataClass
     map['appearance_json'] = Variable<String>(appearanceJson);
     if (!nullToAbsent || taskId != null) {
       map['task_id'] = Variable<String>(taskId);
+    }
+    if (!nullToAbsent || stepId != null) {
+      map['step_id'] = Variable<String>(stepId);
     }
     map['revision_id'] = Variable<String>(revisionId);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -6587,6 +6615,9 @@ class MindMapNodeRecord extends DataClass
       taskId: taskId == null && nullToAbsent
           ? const Value.absent()
           : Value(taskId),
+      stepId: stepId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(stepId),
       revisionId: Value(revisionId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -6615,6 +6646,7 @@ class MindMapNodeRecord extends DataClass
       priority: serializer.fromJson<String>(json['priority']),
       appearanceJson: serializer.fromJson<String>(json['appearanceJson']),
       taskId: serializer.fromJson<String?>(json['taskId']),
+      stepId: serializer.fromJson<String?>(json['stepId']),
       revisionId: serializer.fromJson<String>(json['revisionId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -6638,6 +6670,7 @@ class MindMapNodeRecord extends DataClass
       'priority': serializer.toJson<String>(priority),
       'appearanceJson': serializer.toJson<String>(appearanceJson),
       'taskId': serializer.toJson<String?>(taskId),
+      'stepId': serializer.toJson<String?>(stepId),
       'revisionId': serializer.toJson<String>(revisionId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -6659,6 +6692,7 @@ class MindMapNodeRecord extends DataClass
     String? priority,
     String? appearanceJson,
     Value<String?> taskId = const Value.absent(),
+    Value<String?> stepId = const Value.absent(),
     String? revisionId,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -6679,6 +6713,7 @@ class MindMapNodeRecord extends DataClass
     priority: priority ?? this.priority,
     appearanceJson: appearanceJson ?? this.appearanceJson,
     taskId: taskId.present ? taskId.value : this.taskId,
+    stepId: stepId.present ? stepId.value : this.stepId,
     revisionId: revisionId ?? this.revisionId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -6705,6 +6740,7 @@ class MindMapNodeRecord extends DataClass
           ? data.appearanceJson.value
           : this.appearanceJson,
       taskId: data.taskId.present ? data.taskId.value : this.taskId,
+      stepId: data.stepId.present ? data.stepId.value : this.stepId,
       revisionId: data.revisionId.present
           ? data.revisionId.value
           : this.revisionId,
@@ -6730,6 +6766,7 @@ class MindMapNodeRecord extends DataClass
           ..write('priority: $priority, ')
           ..write('appearanceJson: $appearanceJson, ')
           ..write('taskId: $taskId, ')
+          ..write('stepId: $stepId, ')
           ..write('revisionId: $revisionId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -6753,6 +6790,7 @@ class MindMapNodeRecord extends DataClass
     priority,
     appearanceJson,
     taskId,
+    stepId,
     revisionId,
     createdAt,
     updatedAt,
@@ -6775,6 +6813,7 @@ class MindMapNodeRecord extends DataClass
           other.priority == this.priority &&
           other.appearanceJson == this.appearanceJson &&
           other.taskId == this.taskId &&
+          other.stepId == this.stepId &&
           other.revisionId == this.revisionId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -6795,6 +6834,7 @@ class MindMapNodeRecordsCompanion extends UpdateCompanion<MindMapNodeRecord> {
   final Value<String> priority;
   final Value<String> appearanceJson;
   final Value<String?> taskId;
+  final Value<String?> stepId;
   final Value<String> revisionId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -6814,6 +6854,7 @@ class MindMapNodeRecordsCompanion extends UpdateCompanion<MindMapNodeRecord> {
     this.priority = const Value.absent(),
     this.appearanceJson = const Value.absent(),
     this.taskId = const Value.absent(),
+    this.stepId = const Value.absent(),
     this.revisionId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -6834,6 +6875,7 @@ class MindMapNodeRecordsCompanion extends UpdateCompanion<MindMapNodeRecord> {
     required String priority,
     required String appearanceJson,
     this.taskId = const Value.absent(),
+    this.stepId = const Value.absent(),
     required String revisionId,
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -6866,6 +6908,7 @@ class MindMapNodeRecordsCompanion extends UpdateCompanion<MindMapNodeRecord> {
     Expression<String>? priority,
     Expression<String>? appearanceJson,
     Expression<String>? taskId,
+    Expression<String>? stepId,
     Expression<String>? revisionId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -6886,6 +6929,7 @@ class MindMapNodeRecordsCompanion extends UpdateCompanion<MindMapNodeRecord> {
       if (priority != null) 'priority': priority,
       if (appearanceJson != null) 'appearance_json': appearanceJson,
       if (taskId != null) 'task_id': taskId,
+      if (stepId != null) 'step_id': stepId,
       if (revisionId != null) 'revision_id': revisionId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -6908,6 +6952,7 @@ class MindMapNodeRecordsCompanion extends UpdateCompanion<MindMapNodeRecord> {
     Value<String>? priority,
     Value<String>? appearanceJson,
     Value<String?>? taskId,
+    Value<String?>? stepId,
     Value<String>? revisionId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -6928,6 +6973,7 @@ class MindMapNodeRecordsCompanion extends UpdateCompanion<MindMapNodeRecord> {
       priority: priority ?? this.priority,
       appearanceJson: appearanceJson ?? this.appearanceJson,
       taskId: taskId ?? this.taskId,
+      stepId: stepId ?? this.stepId,
       revisionId: revisionId ?? this.revisionId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -6978,6 +7024,9 @@ class MindMapNodeRecordsCompanion extends UpdateCompanion<MindMapNodeRecord> {
     if (taskId.present) {
       map['task_id'] = Variable<String>(taskId.value);
     }
+    if (stepId.present) {
+      map['step_id'] = Variable<String>(stepId.value);
+    }
     if (revisionId.present) {
       map['revision_id'] = Variable<String>(revisionId.value);
     }
@@ -7012,6 +7061,7 @@ class MindMapNodeRecordsCompanion extends UpdateCompanion<MindMapNodeRecord> {
           ..write('priority: $priority, ')
           ..write('appearanceJson: $appearanceJson, ')
           ..write('taskId: $taskId, ')
+          ..write('stepId: $stepId, ')
           ..write('revisionId: $revisionId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -16319,6 +16369,7 @@ typedef $$MindMapNodeRecordsTableCreateCompanionBuilder =
       required String priority,
       required String appearanceJson,
       Value<String?> taskId,
+      Value<String?> stepId,
       required String revisionId,
       required DateTime createdAt,
       required DateTime updatedAt,
@@ -16340,6 +16391,7 @@ typedef $$MindMapNodeRecordsTableUpdateCompanionBuilder =
       Value<String> priority,
       Value<String> appearanceJson,
       Value<String?> taskId,
+      Value<String?> stepId,
       Value<String> revisionId,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -16418,6 +16470,11 @@ class $$MindMapNodeRecordsTableFilterComposer
 
   ColumnFilters<String> get taskId => $composableBuilder(
     column: $table.taskId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stepId => $composableBuilder(
+    column: $table.stepId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16516,6 +16573,11 @@ class $$MindMapNodeRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get stepId => $composableBuilder(
+    column: $table.stepId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get revisionId => $composableBuilder(
     column: $table.revisionId,
     builder: (column) => ColumnOrderings(column),
@@ -16591,6 +16653,9 @@ class $$MindMapNodeRecordsTableAnnotationComposer
   GeneratedColumn<String> get taskId =>
       $composableBuilder(column: $table.taskId, builder: (column) => column);
 
+  GeneratedColumn<String> get stepId =>
+      $composableBuilder(column: $table.stepId, builder: (column) => column);
+
   GeneratedColumn<String> get revisionId => $composableBuilder(
     column: $table.revisionId,
     builder: (column) => column,
@@ -16659,6 +16724,7 @@ class $$MindMapNodeRecordsTableTableManager
                 Value<String> priority = const Value.absent(),
                 Value<String> appearanceJson = const Value.absent(),
                 Value<String?> taskId = const Value.absent(),
+                Value<String?> stepId = const Value.absent(),
                 Value<String> revisionId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -16678,6 +16744,7 @@ class $$MindMapNodeRecordsTableTableManager
                 priority: priority,
                 appearanceJson: appearanceJson,
                 taskId: taskId,
+                stepId: stepId,
                 revisionId: revisionId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -16699,6 +16766,7 @@ class $$MindMapNodeRecordsTableTableManager
                 required String priority,
                 required String appearanceJson,
                 Value<String?> taskId = const Value.absent(),
+                Value<String?> stepId = const Value.absent(),
                 required String revisionId,
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -16718,6 +16786,7 @@ class $$MindMapNodeRecordsTableTableManager
                 priority: priority,
                 appearanceJson: appearanceJson,
                 taskId: taskId,
+                stepId: stepId,
                 revisionId: revisionId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,

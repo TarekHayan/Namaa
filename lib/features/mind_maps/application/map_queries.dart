@@ -77,7 +77,7 @@ abstract final class MapQueries {
     MindMapNode node,
     Map<String, MapLinkedTask> tasks,
   ) {
-    final taskId = node.taskId;
+    final taskId = node.linkRef;
     if (taskId == null) return node.status;
     final task = tasks[taskId];
     if (task == null || !task.available) return null;

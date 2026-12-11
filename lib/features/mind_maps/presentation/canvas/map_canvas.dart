@@ -276,7 +276,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
           node,
           style,
           hasMark: !style.central,
-          hasLink: node.taskId != null,
+          hasLink: node.isLinked,
         );
       }
       _nodeSizes = sizes;
@@ -410,7 +410,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
     final parent = parentTitle == null
         ? strings.nodeIndependent
         : strings.nodeParent(parentTitle);
-    final linked = node.taskId != null;
+    final linked = node.isLinked;
     final state = strings.statusName(
       status ?? MindMapNodeStatus.notStarted,
       linked: linked,
@@ -419,7 +419,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
     if (!linked) {
       return strings.nodeAnnouncement(node.title, kind, state, parent);
     }
-    final available = widget.linkedTasks[node.taskId]?.available ?? false;
+    final available = widget.linkedTasks[node.linkRef]?.available ?? false;
     return strings.nodeAnnouncementLinked(
       node.title,
       kind,
@@ -433,8 +433,8 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
     final level = scene.levelOf(node);
     final central = level == 0;
     final status = MapQueries.visibleStatus(node, widget.linkedTasks);
-    final task = node.taskId == null ? null : widget.linkedTasks[node.taskId];
-    final link = node.taskId == null
+    final task = node.linkRef == null ? null : widget.linkedTasks[node.linkRef];
+    final link = node.linkRef == null
         ? MapNodeLink.none
         : (task?.available ?? false)
         ? MapNodeLink.linked
@@ -495,7 +495,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
             semanticsLabel: _announcement(node, status),
             statusLabel: strings.statusName(
               status ?? MindMapNodeStatus.notStarted,
-              linked: node.taskId != null,
+              linked: node.isLinked,
             ),
             statusKey: ValueKey('mind-map-node-status-badge-${node.id}'),
             dragState: dragState,

@@ -451,6 +451,12 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get taskDeleteTask => 'Delete task';
 
   @override
+  String get taskTurnIntoMap => 'Turn into a mind map';
+
+  @override
+  String get taskTurnIntoMapFailed => 'Could not create the map. Try again.';
+
+  @override
   String get taskDeleteQuestion => 'Delete this task?';
 
   @override
@@ -1315,6 +1321,29 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get mindMapLinkAction => 'Link';
+
+  @override
+  String get mindMapNewTitle => 'New mind map';
+
+  @override
+  String get mindMapNewFromScratch => 'From scratch';
+
+  @override
+  String get mindMapNewFromScratchHint =>
+      'Start with an empty map and build it yourself';
+
+  @override
+  String get mindMapNewFromTask => 'From an existing task';
+
+  @override
+  String get mindMapNewFromTaskHint =>
+      'The task is the central idea and its steps are branches';
+
+  @override
+  String get mindMapPickTaskTitle => 'Choose a task';
+
+  @override
+  String get mindMapCreateFromTask => 'Create map';
 
   @override
   String get mindMapLinksLabel => 'Links';

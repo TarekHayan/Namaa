@@ -135,6 +135,8 @@ abstract interface class TasksStrings {
   String get taskPointsKept;
   String get taskChangedElsewhere;
   String get taskDeleteTask;
+  String get taskTurnIntoMap;
+  String get taskTurnIntoMapFailed;
   String get taskDiscardQuestion;
   String get taskDiscard;
   String get taskKeepEditing;

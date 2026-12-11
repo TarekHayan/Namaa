@@ -653,6 +653,12 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
   - **Done**: Widget tests show the sheet has no color section and saves the stored default unchanged; unit tests show a new idea has no chosen color and the codec round-trips the stored value.
 - [x] T138 [US6] Line style by kind, fixed thickness (owner, 2026-12-11): remove «مظهر الروابط الجديدة», the thickness choice and the line preview from the sheet, with their strings and the `lineWidths` token; a line's style comes from the child idea's kind (main idea and branch solid, task dashed, note dotted) and every line is 2.5 thick (`AppMapSizes.lineWidth`); stored per-link pattern and width stay and are ignored for drawing; the per-map line shape stays (FR-049).
   - **Done**: Painter tests cover solid, dashed and dotted by child kind, the fixed width, and stored link patterns and widths being ignored; widget tests show no link-look or thickness sections.
+- [x] T139 [US6] Step link storage (owner, 2026-12-11): `MindMapNode.stepId`, the nullable `step_id` column with schema v13 and an automatic migration that keeps every row, the codec reading and writing `stepId` (a missing key reads as none), and the AGENTS.md schema number (FR-052). The server stores the node payload as jsonb unchanged (migrations 0010 and 0013 validate only the known keys), so no Supabase change.
+  - **Done**: A migration test upgrades v12 (and v8 to v11) keeping every row with a null `step_id`, then restarts without a migration; the older migration tests expect v13; the codec round-trips `stepId` and reads a payload without it; the Drift repository keeps it after a restart and in a duplicated map.
+- [x] T140 [US6] Turn a task into a map (owner, 2026-12-11): `MapFromTaskCommands`; «تحويل لخريطة ذهنية» in the task row menu and the task sheet (wired by the app, Tasks does not import Mind Maps); «خريطة جديدة» asks from scratch or from a task, with a searchable task list; the new map opens in the editor (FR-050, FR-051).
+  - **Done**: A unit test shows the central idea linked to the task and one linked branch per step in step order, arranged, with a failure and an empty-steps case; widget tests cover the menu action, the task sheet action, the choice sheet with its task picker and opening the editor.
+- [x] T141 [US6] Steps and branches stay in sync (owner, 2026-12-11): the editor reads steps through the Tasks port, completing or renaming either side changes the other, a deleted step turns its idea into an ordinary one and a deleted idea leaves the step (FR-052).
+  - **Done**: Cubit tests cover step tick to branch completed and back, branch completion ticking the step, both rename directions, step deleted, branch deleted and nothing unlinked while the Task is unknown; an integration test converts a task with steps, ticks a step in the map and sees it ticked in Tasks (Windows).
 - [ ] T127 The product owner checks the Mind Maps rework on Windows and on the iPhone: the four layouts on a real map (SC-007), the level looks identified at a glance (SC-008), the shape by kind (task and note told apart at a glance), the three line styles and their sync to a second device (SC-009), an existing map opening unchanged (SC-010), and the look against the approved boards.
   - **Depends**: T126.
   - **Done**: The owner's reported results are recorded in verification.md. Nothing is claimed without them; agents never mark this task.
@@ -727,7 +733,7 @@ Phase 1 Setup (T001–T006)
               │     └─> US3 (T052–T058)  task link; needs the US2 service methods (T046)
               ├─> US4 (T059–T069)  history, totals and sync; needs T026, T047 and T017
               └─> Phase 7 (T070–T077)  notification, floating timer, overview card; needs T046 and T060
-                    └─> Phase 7d (T110–T138)  Mind Maps structure and look; independent of Focus code
+                    └─> Phase 7d (T110–T141)  Mind Maps structure and look; independent of Focus code
                           └─> Phase 8 (T078–T092)  D5 removals, architecture, CI, evidence, staging, gate
 ```
 
@@ -783,6 +789,6 @@ After T030:
 - **Polish, verification and handoff:** 15 (T078–T092), of which T088 is the owner's and T089 needs the owner's approval.
 - **Custom lengths (Phase 7b):** 7 (T093–T099).
 - **Full-screen timer (Phase 7c):** 10 (T100–T109), of which T109 is the owner's.
-- **Mind Maps structure and look (Phase 7d):** 29 (T110–T138), of which the board approval in T110 and the check T127 are the owner's. T091 and T092 are reopened (2026-12-08) and rerun after T126.
+- **Mind Maps structure and look (Phase 7d):** 32 (T110–T141), of which the board approval in T110 and the check T127 are the owner's. T091 and T092 are reopened (2026-12-08) and rerun after T126.
 
-The total is 134 tasks.
+The total is 137 tasks.

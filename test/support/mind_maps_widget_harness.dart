@@ -15,6 +15,7 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/mind_maps/application/map_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_editor_history.dart';
+import 'package:namma_project/features/mind_maps/application/map_from_task_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_graph_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_reconciliation.dart';
 import 'package:namma_project/features/mind_maps/application/map_repository.dart';
@@ -143,6 +144,16 @@ class FakeMapTasks implements MapTaskLinkPort {
   int completes = 0;
   int reopens = 0;
 
+  /// The linked task's checklist steps, in order. Tests change them with
+  /// [setSteps]; the port's step actions change them too.
+  List<MapLinkedStep> steps = const [];
+
+  /// Replaces the steps and tells the watchers, as a Task edit would.
+  void setSteps(List<MapLinkedStep> value) {
+    steps = value;
+    publish();
+  }
+
   MapLinkedTask get task => unavailable
       ? const MapLinkedTask.unavailable('task')
       : MapLinkedTask.available(
@@ -150,6 +161,7 @@ class FakeMapTasks implements MapTaskLinkPort {
           title: 'Write proposal',
           completed: completed,
           completionChangedAt: DateTime.utc(2026),
+          steps: steps,
         );
 
   MapLinkedTask get other => MapLinkedTask.available(
@@ -192,6 +204,43 @@ class FakeMapTasks implements MapTaskLinkPort {
     String expectedOwner,
     String taskId,
   ) async => AppResult.success(taskId == 'task' ? task : other);
+
+  @override
+  Future<AppResult<void>> setStepCompleted(
+    String expectedOwner,
+    String taskId,
+    String stepId, {
+    required bool completed,
+  }) async {
+    stepCompletions++;
+    setSteps([
+      for (final step in steps)
+        step.id == stepId
+            ? MapLinkedStep(id: step.id, text: step.text, completed: completed)
+            : step,
+    ]);
+    return const AppResult.success(null);
+  }
+
+  int stepCompletions = 0;
+  int stepRenames = 0;
+
+  @override
+  Future<AppResult<void>> renameStep(
+    String expectedOwner,
+    String taskId,
+    String stepId,
+    String text,
+  ) async {
+    stepRenames++;
+    setSteps([
+      for (final step in steps)
+        step.id == stepId
+            ? MapLinkedStep(id: step.id, text: text, completed: step.completed)
+            : step,
+    ]);
+    return const AppResult.success(null);
+  }
 
   @override
   Future<AppResult<void>> complete(String expectedOwner, String taskId) async {
@@ -253,6 +302,17 @@ final class MindMapsHarness {
   final MemoryMapRepository repo = MemoryMapRepository();
   late final MapCommands commands;
   late final MapGraphCommands graph;
+
+  /// Makes a map from a Task (null without a Tasks port).
+  late final MapFromTaskCommands? fromTask = tasks == null
+      ? null
+      : MapFromTaskCommands(
+          repository: repo,
+          tasks: tasks!,
+          session: session,
+          nextId: ids.nextOperationId,
+          nowUtc: clock.nextVersion,
+        );
   final List<MapEditorCubit> _editors = [];
   final List<MapLibraryCubit> _libraries = [];
 
@@ -392,6 +452,7 @@ final class MindMapsHarness {
       commands: commands,
       session: session,
       tasks: tasks,
+      fromTask: fromTask,
     );
     _libraries.add(cubit);
     return cubit;
