@@ -40,6 +40,8 @@ import 'package:namma_project/features/focus/application/focus_display_port.dart
 import 'package:namma_project/features/focus/application/focus_identity_port.dart';
 import 'package:namma_project/features/focus/application/focus_session_repository.dart';
 import 'package:namma_project/features/focus/application/focus_task_actions_port.dart';
+import 'package:namma_project/features/focus/application/focus_task_plan_coordinator.dart';
+import 'package:namma_project/features/focus/application/focus_task_plan_state_port.dart';
 import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
@@ -59,6 +61,7 @@ import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/focus/presentation/focus_floating_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
 import 'package:namma_project/features/focus/presentation/widgets/focus_countdown_text.dart';
+import 'package:namma_project/features/focus/presentation/widgets/focus_task_done_host.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_screen.dart';
@@ -1500,6 +1503,110 @@ void main() {
       expect(stored!.valueOrNull!.isCompleted, isTrue);
     },
   );
+
+  testWidgets(
+    'Phase 7f scenario 28: the final session of a planned task ends while the '
+    'app shows another tab, and «المهمة خلصت؟» opens there',
+    (tester) async {
+      final realNow = DateTime.now();
+      final localMorning = DateTime(
+        realNow.year,
+        realNow.month,
+        realNow.day,
+        0,
+        5,
+      );
+      final h = _FullAppFlowHarness(
+        initialUtc: localMorning.toUtc(),
+        useSystemNow: false,
+      );
+      await h.openApp(tester);
+
+      // One 25 minute session is the whole duration.
+      final created = await tester.runAsync(
+        () => GetIt.instance<TaskCommands>().createTask(
+          CreateTaskInput(
+            title: 'Single session task',
+            estimatedDurationMinutes: 25,
+            focusPlan: TaskFocusPlan(
+              focusMinutes: 25,
+              shortBreakMinutes: 5,
+              longBreakMinutes: 15,
+            ),
+          ),
+        ),
+      );
+      expect(created!.failureOrNull, isNull);
+      final taskId = created.valueOrNull!.id;
+
+      final achieve = AppFrameDestinations.worlds[1];
+      await h.tapAndWait(
+        tester,
+        find.byKey(achieve.slotKey),
+        find.byKey(kOverviewScreenKey),
+        'Achieve overview',
+      );
+      await h.tapAndWait(
+        tester,
+        find.byKey(achieve.tabFor(kFocusRoute)!.key),
+        find.byKey(kFocusScreenKey),
+        'Focus page',
+      );
+      await h.tapAndWait(
+        tester,
+        find.byKey(kFocusTaskFieldKey),
+        find.byKey(kFocusTaskPickerKey),
+        'task picker',
+      );
+      await h.tapAndWait(
+        tester,
+        find.text('Single session task'),
+        find.byKey(kFocusPlanSummaryKey),
+        'the task setup under the task field',
+      );
+      expect(h.service.current.timer.taskLink?.taskId, taskId);
+
+      // Start the session, then leave Focus for the Tasks tab.
+      await h.service.start();
+      await h.tapAndWait(
+        tester,
+        find.byKey(achieve.tabFor(kTasksRoute)!.key),
+        find.byKey(kTasksAllFilterKey),
+        'Tasks page',
+      );
+      expect(find.byKey(kFocusScreenKey), findsNothing);
+
+      final plannedEnd = h.service.current.timer.plannedEndUtc!;
+      h.clock.now = plannedEnd.subtract(const Duration(milliseconds: 50));
+      await h.service.recheck();
+      h.clock.now = plannedEnd;
+      await h.service.state.firstWhere(
+        (view) => view.timer.status == FocusTimerStatus.idle,
+      );
+
+      await h.pumpUntil(
+        tester,
+        find.byKey(kFocusTaskDonePanelKey),
+        '«المهمة خلصت؟» over the Tasks tab',
+      );
+      expect(find.byKey(kFocusScreenKey), findsNothing);
+      expect(find.byKey(kTasksAllFilterKey), findsOneWidget);
+
+      await h.tap(tester, find.byKey(kFocusTaskDoneYesKey));
+      await h.pumpUntilTrue(
+        tester,
+        () => h.service.current.timer.taskLink == null,
+        'the task unlinked after completing',
+      );
+      final stored = await tester.runAsync(
+        () => GetIt.instance<TaskRepository>().readTask(
+          accountId: kTasksPreviewAccountId,
+          taskId: taskId,
+        ),
+      );
+      expect(stored!.valueOrNull!.isCompleted, isTrue);
+    },
+  );
 }
 
 /// Points the Focus preview owner's task writes at the Tasks preview owner.
@@ -1762,6 +1869,7 @@ final class _FullAppFlowHarness {
         nowUtc: DateTime.utc(2026, 12, 1, 9),
       );
 
+      await getIt.unregister<FocusTaskPlanCoordinator>();
       await getIt.unregister<FocusTimerService>();
       await getIt.unregister<CompleteFocusSession>();
       await getIt.unregister<FocusClockPort>();
@@ -1792,6 +1900,24 @@ final class _FullAppFlowHarness {
         service,
         dispose: (s) => s.dispose(),
       );
+      // The preview Focus owner has no Tasks account behind it: the writes go
+      // to the Tasks preview owner, whose tasks Focus lists.
+      final plans = FocusTaskPlanCoordinator(
+        service: service,
+        tasks: getIt<FocusTasksPort>(),
+        sessions: getIt<FocusSessionRepository>(),
+        store: getIt<FocusTaskPlanStatePort>(),
+        actions: _PreviewTaskActions(
+          TasksFocusActionsAdapter(
+            commands: getIt<TaskCommands>(),
+            completionService: getIt<TaskCompletionService>(),
+          ),
+        ),
+      );
+      getIt.registerSingleton<FocusTaskPlanCoordinator>(
+        plans,
+        dispose: (c) => c.dispose(),
+      );
       getIt.registerFactoryParam<FocusCubit, String, void>(
         (ownerId, _) => FocusCubit(
           ownerId: ownerId,
@@ -1800,14 +1926,7 @@ final class _FullAppFlowHarness {
           tasks: getIt<FocusTasksPort>(),
           sessions: getIt<FocusSessionRepository>(),
           display: display,
-          // The preview Focus owner has no Tasks account behind it: the writes
-          // go to the Tasks preview owner, whose tasks Focus lists.
-          taskActions: _PreviewTaskActions(
-            TasksFocusActionsAdapter(
-              commands: getIt<TaskCommands>(),
-              completionService: getIt<TaskCompletionService>(),
-            ),
-          ),
+          plans: plans,
         ),
       );
       getIt.registerLazySingleton<OverviewFocusPort>(

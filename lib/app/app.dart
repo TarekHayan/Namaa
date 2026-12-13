@@ -47,6 +47,7 @@ import 'package:namma_project/features/adhkar/presentation/adhkar_screen.dart';
 import 'package:namma_project/features/adhkar/presentation/my_adhkar_cubit.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_sync_service.dart';
+import 'package:namma_project/features/focus/application/focus_task_plan_coordinator.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
 import 'package:namma_project/features/focus/domain/focus_lengths.dart';
@@ -54,6 +55,7 @@ import 'package:namma_project/features/focus/domain/focus_task_sessions.dart';
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/focus/presentation/focus_floating_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
+import 'package:namma_project/features/focus/presentation/widgets/focus_task_done_host.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_state.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
@@ -376,6 +378,13 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
                 stringsResolver: resolveFocusStrings,
                 onOpenFocus: () => GoRouter.of(context).go(kFocusRoute),
               ),
+        pageHost: getIt.isRegistered<FocusTaskPlanCoordinator>()
+            ? (context, child) => FocusTaskDoneHost(
+                coordinator: getIt<FocusTaskPlanCoordinator>(),
+                stringsResolver: resolveFocusStrings,
+                child: child,
+              )
+            : null,
         sideBarStore: getIt.isRegistered<LocalStorePort>()
             ? _LocalSideBarStore(getIt<LocalStorePort>())
             : null,

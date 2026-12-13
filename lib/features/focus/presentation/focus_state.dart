@@ -220,10 +220,6 @@ sealed class FocusNotice {
   const factory FocusNotice.breakFinished() = FocusBreakFinishedNotice;
   const factory FocusNotice.saveFailed() = FocusSaveFailedNotice;
   const factory FocusNotice.planSaveFailed() = FocusPlanSaveFailedNotice;
-  const factory FocusNotice.taskFinished({
-    required String taskId,
-    required String title,
-  }) = FocusTaskFinishedNotice;
   const factory FocusNotice.started({
     required FocusMode mode,
     required int minutes,
@@ -288,24 +284,6 @@ final class FocusPlanSaveFailedNotice extends FocusNotice {
 
   @override
   int get hashCode => (FocusPlanSaveFailedNotice).hashCode;
-}
-
-/// The last focus session of a planned task ended: the page asks whether the
-/// task is done.
-final class FocusTaskFinishedNotice extends FocusNotice {
-  const FocusTaskFinishedNotice({required this.taskId, required this.title});
-  final String taskId;
-  final String title;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is FocusTaskFinishedNotice &&
-          other.taskId == taskId &&
-          other.title == title;
-
-  @override
-  int get hashCode => Object.hash(FocusTaskFinishedNotice, taskId, title);
 }
 
 final class FocusStartedNotice extends FocusNotice {

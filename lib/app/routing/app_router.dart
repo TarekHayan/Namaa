@@ -333,6 +333,7 @@ final class AppFrameServices {
     this.serenityOverview,
     this.introStore,
     this.focusOverlay,
+    this.pageHost,
   });
 
   final void Function(BuildContext context)? onPreferences;
@@ -352,6 +353,10 @@ final class AppFrameServices {
 
   /// Optional floating overlay placed in [_PageArea] outside the Focus page.
   final WidgetBuilder? focusOverlay;
+
+  /// Wraps the frame's content on every page (the app-wide «المهمة خلصت؟»
+  /// question of Focus).
+  final Widget Function(BuildContext context, Widget child)? pageHost;
 }
 
 class _MemorySideBarStore implements AppFrameSideBarStore {
@@ -418,6 +423,7 @@ class _FrameHostState extends State<_FrameHost> {
       sideBarStore: _store,
       introStore: widget.frame.introStore,
       focusOverlay: widget.frame.focusOverlay,
+      pageHost: widget.frame.pageHost,
       points: points,
       child: widget.child,
     );

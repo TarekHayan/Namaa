@@ -94,6 +94,7 @@ class AppFrame extends StatefulWidget {
     this.points,
     this.introStore,
     this.focusOverlay,
+    this.pageHost,
   });
 
   /// The path of the page on screen.
@@ -121,6 +122,10 @@ class AppFrame extends StatefulWidget {
 
   /// Optional floating overlay rendered inside the page area outside Focus.
   final WidgetBuilder? focusOverlay;
+
+  /// Wraps everything the frame shows on every page (the app-wide question
+  /// «المهمة خلصت؟» of Focus lives here: it opens over any page).
+  final Widget Function(BuildContext context, Widget child)? pageHost;
 
   @override
   State<AppFrame> createState() => _AppFrameState();
@@ -228,6 +233,9 @@ class _AppFrameState extends State<AppFrame> {
     );
   }
 
+  Widget _withPageHost(BuildContext context, Widget child) =>
+      widget.pageHost?.call(context, child) ?? child;
+
   @override
   Widget build(BuildContext context) {
     final copy = FoundationLocalizations.of(context);
@@ -246,72 +254,52 @@ class _AppFrameState extends State<AppFrame> {
         // window changes with the world, not only the page.
         child: AppWorldTheme(
           world: world.world,
-          child: AppIntroHost(
-            location: widget.location,
-            store: widget.introStore,
-            fullScreen: _fullScreen,
-            child: ValueListenableBuilder<int>(
-              valueListenable: _fullScreen,
-              builder: (context, fullScreen, _) => LayoutBuilder(
-                builder: (context, constraints) {
-                  final showOverlay =
-                      widget.focusOverlay != null &&
-                      widget.location != kFocusRoute &&
-                      fullScreen == 0;
-                  final overlayInset =
-                      constraints.maxWidth < AppLayout.railBreakpoint
-                      ? AppSpacing.s4
-                      : AppSpacing.s6;
-                  final page = _PageArea(
-                    world: world,
-                    location: widget.location,
-                    atmosphere: fullScreen == 0,
-                    showHeader:
-                        fullScreen == 0 &&
-                        (AppLayout.navigationFor(constraints.maxWidth) !=
-                                AppNavigationLayout.sideBar ||
-                            _collapsed),
-                    onTab: _selectTab,
-                    focusOverlay: showOverlay ? widget.focusOverlay : null,
-                    overlayInset: overlayInset,
-                    child: widget.child,
-                  );
-                  if (fullScreen > 0) return page;
-                  return switch (AppLayout.navigationFor(
-                    constraints.maxWidth,
-                  )) {
-                    AppNavigationLayout.bottomBar => Scaffold(
-                      body: page,
-                      bottomNavigationBar: AppBottomBar(
-                        key: kFrameBottomBarKey,
-                        selectedIndex: AppFrameDestinations.worlds.indexOf(
-                          world,
-                        ),
-                        items: [
-                          for (final entry in AppFrameDestinations.worlds)
-                            _worldItem(copy, entry),
-                          AppNavItem(
-                            key: kFrameMoreKey,
-                            label: copy.dashboardMore,
-                            icon: AppIcons.more,
-                            world: AppWorld.home,
-                            onTap: () => _openMore(context),
-                          ),
-                        ],
-                      ),
-                    ),
-                    AppNavigationLayout.rail => Row(
-                      children: [
-                        AppNavRail(
-                          key: kFrameRailKey,
+          child: _withPageHost(
+            context,
+            AppIntroHost(
+              location: widget.location,
+              store: widget.introStore,
+              fullScreen: _fullScreen,
+              child: ValueListenableBuilder<int>(
+                valueListenable: _fullScreen,
+                builder: (context, fullScreen, _) => LayoutBuilder(
+                  builder: (context, constraints) {
+                    final showOverlay =
+                        widget.focusOverlay != null &&
+                        widget.location != kFocusRoute &&
+                        fullScreen == 0;
+                    final overlayInset =
+                        constraints.maxWidth < AppLayout.railBreakpoint
+                        ? AppSpacing.s4
+                        : AppSpacing.s6;
+                    final page = _PageArea(
+                      world: world,
+                      location: widget.location,
+                      atmosphere: fullScreen == 0,
+                      showHeader:
+                          fullScreen == 0 &&
+                          (AppLayout.navigationFor(constraints.maxWidth) !=
+                                  AppNavigationLayout.sideBar ||
+                              _collapsed),
+                      onTab: _selectTab,
+                      focusOverlay: showOverlay ? widget.focusOverlay : null,
+                      overlayInset: overlayInset,
+                      child: widget.child,
+                    );
+                    if (fullScreen > 0) return page;
+                    return switch (AppLayout.navigationFor(
+                      constraints.maxWidth,
+                    )) {
+                      AppNavigationLayout.bottomBar => Scaffold(
+                        body: page,
+                        bottomNavigationBar: AppBottomBar(
+                          key: kFrameBottomBarKey,
                           selectedIndex: AppFrameDestinations.worlds.indexOf(
                             world,
                           ),
                           items: [
                             for (final entry in AppFrameDestinations.worlds)
                               _worldItem(copy, entry),
-                          ],
-                          trailing: [
                             AppNavItem(
                               key: kFrameMoreKey,
                               label: copy.dashboardMore,
@@ -321,19 +309,42 @@ class _AppFrameState extends State<AppFrame> {
                             ),
                           ],
                         ),
-                        Expanded(child: page),
-                      ],
-                    ),
-                    AppNavigationLayout.sideBar => Row(
-                      children: [
-                        FocusTraversalGroup(
-                          child: _sideBar(context, copy, world),
-                        ),
-                        Expanded(child: FocusTraversalGroup(child: page)),
-                      ],
-                    ),
-                  };
-                },
+                      ),
+                      AppNavigationLayout.rail => Row(
+                        children: [
+                          AppNavRail(
+                            key: kFrameRailKey,
+                            selectedIndex: AppFrameDestinations.worlds.indexOf(
+                              world,
+                            ),
+                            items: [
+                              for (final entry in AppFrameDestinations.worlds)
+                                _worldItem(copy, entry),
+                            ],
+                            trailing: [
+                              AppNavItem(
+                                key: kFrameMoreKey,
+                                label: copy.dashboardMore,
+                                icon: AppIcons.more,
+                                world: AppWorld.home,
+                                onTap: () => _openMore(context),
+                              ),
+                            ],
+                          ),
+                          Expanded(child: page),
+                        ],
+                      ),
+                      AppNavigationLayout.sideBar => Row(
+                        children: [
+                          FocusTraversalGroup(
+                            child: _sideBar(context, copy, world),
+                          ),
+                          Expanded(child: FocusTraversalGroup(child: page)),
+                        ],
+                      ),
+                    };
+                  },
+                ),
               ),
             ),
           ),

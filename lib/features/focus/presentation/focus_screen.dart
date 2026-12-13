@@ -10,7 +10,6 @@ import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
-import 'package:namma_project/app/widgets/app_confirmation.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
 import 'package:namma_project/app/widgets/app_full_screen.dart';
 import 'package:namma_project/app/widgets/app_icon_badge.dart';
@@ -90,9 +89,6 @@ const Key kFocusEmptyStateKey = Key('focus_empty_state');
 const Key kFocusEmptyStartKey = Key('focus_empty_start');
 const Key kFocusFloatingSwitchKey = Key('focus_floating_switch');
 const Key kFocusFloatingSwitchTileKey = Key('focus_floating_switch_tile');
-const Key kFocusTaskDonePanelKey = Key('focus_task_done_panel');
-const Key kFocusTaskDoneYesKey = Key('focus_task_done_yes');
-const Key kFocusTaskDoneNoKey = Key('focus_task_done_no');
 
 /// The «التركيز» tab of «إنجاز»: displays the timer card, session settings,
 /// all-time statistics, and completed-session history (or empty/loading/error
@@ -219,45 +215,11 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// «المهمة خلصت؟» after the last focus session of a planned task. «أيوه»
-  /// completes the task through Tasks; «لسه» keeps it open.
-  Future<void> _askTaskDone(
-    String taskId,
-    String title,
-    FocusStrings strings,
-  ) async {
-    final done = await showAppConfirmDialog(
-      context: context,
-      title: strings.taskDoneTitle,
-      body: strings.taskDoneBody(title),
-      cancelLabel: strings.taskDoneNo,
-      confirmLabel: strings.taskDoneYes,
-      destructive: false,
-      panelKey: kFocusTaskDonePanelKey,
-      confirmKey: kFocusTaskDoneYesKey,
-      cancelKey: kFocusTaskDoneNoKey,
-    );
-    if (done != true || !mounted) return;
-    final completed = await widget.cubit.completeTask(taskId);
-    if (!mounted) return;
-    AppToast.of(context).show(
-      completed ? strings.taskDoneCompleted : strings.taskDoneFailed,
-      icon: completed ? AppIcons.check : AppIcons.alert,
-    );
-  }
-
   void _onNotice(FocusNotice notice) {
     if (!mounted) return;
-    // The question is asked even over the full-screen timer.
-    if (notice case FocusTaskFinishedNotice(:final taskId, :final title)) {
-      unawaited(_askTaskDone(taskId, title, widget.stringsResolver(context)));
-      return;
-    }
     if (!TickerMode.valuesOf(context).enabled) return;
     final strings = widget.stringsResolver(context);
     switch (notice) {
-      case FocusTaskFinishedNotice():
-        break;
       case FocusPlanSaveFailedNotice():
         AppToast.of(context).show(strings.planSaveFailed, icon: AppIcons.alert);
       case FocusCompletedNotice(:final xp):

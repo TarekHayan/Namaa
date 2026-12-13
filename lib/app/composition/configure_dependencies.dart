@@ -109,6 +109,8 @@ import 'package:namma_project/features/focus/application/focus_inbound_sync_port
 import 'package:namma_project/features/focus/application/focus_session_repository.dart';
 import 'package:namma_project/features/focus/application/focus_sync_service.dart';
 import 'package:namma_project/features/focus/application/focus_task_actions_port.dart';
+import 'package:namma_project/features/focus/application/focus_task_plan_coordinator.dart';
+import 'package:namma_project/features/focus/application/focus_task_plan_state_port.dart';
 import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
@@ -116,6 +118,7 @@ import 'package:namma_project/features/focus/data/asset_focus_chime.dart';
 import 'package:namma_project/features/focus/data/drift_focus_session_repository.dart';
 import 'package:namma_project/features/focus/data/focus_inbound_synchronizer.dart';
 import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
+import 'package:namma_project/features/focus/data/preference_focus_task_plan_store.dart';
 import 'package:namma_project/features/focus/data/preference_focus_timer_store.dart';
 import 'package:namma_project/features/focus/data/supabase_focus_gateway.dart';
 import 'package:namma_project/features/focus/data/supabase_focus_reader.dart';
@@ -729,6 +732,9 @@ Future<void> configureDependencies({
     getIt.registerLazySingleton<FocusTimerStatePort>(
       () => PreferenceFocusTimerStore(localStore),
     );
+    getIt.registerLazySingleton<FocusTaskPlanStatePort>(
+      () => PreferenceFocusTaskPlanStore(localStore),
+    );
     getIt.registerLazySingleton<FocusCompletionCommitPort>(
       () => DriftFocusUnitOfWork(
         database: database,
@@ -830,6 +836,20 @@ Future<void> configureDependencies({
       ),
       dispose: (service) => service.dispose(),
     );
+    // What a task's focus setup does to the timer lives for the whole app, so
+    // it works while the Focus page is closed.
+    getIt.registerSingleton<FocusTaskPlanCoordinator>(
+      FocusTaskPlanCoordinator(
+        service: getIt<FocusTimerService>(),
+        tasks: getIt<FocusTasksPort>(),
+        sessions: getIt<FocusSessionRepository>(),
+        store: getIt<FocusTaskPlanStatePort>(),
+        actions: getIt.isRegistered<FocusTaskActionsPort>()
+            ? getIt<FocusTaskActionsPort>()
+            : null,
+      ),
+      dispose: (coordinator) => coordinator.dispose(),
+    );
     getIt.registerFactoryParam<FocusCubit, String, void>(
       (ownerId, _) => FocusCubit(
         ownerId: ownerId,
@@ -838,9 +858,7 @@ Future<void> configureDependencies({
         tasks: getIt<FocusTasksPort>(),
         sessions: getIt<FocusSessionRepository>(),
         display: getIt<FocusDisplayPort>(),
-        taskActions: getIt.isRegistered<FocusTaskActionsPort>()
-            ? getIt<FocusTaskActionsPort>()
-            : null,
+        plans: getIt<FocusTaskPlanCoordinator>(),
       ),
     );
     getIt.registerLazySingleton<TodayTasksPort>(
