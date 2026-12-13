@@ -9,7 +9,7 @@ Nothing here is built yet.
   `branchId?`, `sortKey`). With a placement it is a project task; without one it is standalone. A
   task never changes from one kind to the other.
 - **Why**: completion, the one-time 20 XP (`task_done` + task id, on the device and in
-  `apply_task_change`), checklist, focus plan, Focus sessions, the outbox, conflicts and the task
+  `apply_task_change`), focus plan, Focus sessions, the outbox, conflicts and the task
   sheet already work per task id. `apply_task_change` stores the payload as it is, so the task RPC
   needs no server change.
 - **Rejected**: a second "project task" record. It would need its own XP source, completion
@@ -102,8 +102,13 @@ Nothing here is built yet.
 - **Decision**: one `DetachTaskLinks` pass after a complete pull of tasks and maps. Each live idea
   with a `taskId` or `stepId` keeps its own name, gets its last shown state written into it, and
   loses the link, through the ordinary map write. It is deterministic as in R7 and has nothing to do
-  on the next run. Tasks are not written. The columns and payload fields stay for older payloads.
-- On a build with no account (local trial) the pass runs at start, since there is no pull.
+  on the next run. The columns and payload fields stay for older payloads.
+- **Steps** (FR-029a): in the same transaction, after the ideas have taken the state of their steps,
+  each task that still has steps is written once with an empty list through the ordinary task write,
+  also deterministic. The server copy is cleared by the same sync. `checklistItems: []` stays in the
+  payload because older builds require the field. The owner chose deletion on 2026-12-13.
+- The pass runs at start on the local data, before any task can be edited, and again after each
+  complete pull.
 - **Why not a schema migration**: rows changed there would not reach the server.
 
 ## R12. Server
@@ -125,8 +130,8 @@ Nothing here is built yet.
 ## R14. Motion
 
 - Reuse `AppMotion`. The card-to-page growth is one overlay flight measured from the card and the
-  page header, so the tab keeps its scroll position. The list-to-map flight uses the shared ids.
-  Both are skipped under reduced motion (a 100 ms fade).
+  page header, so the tab keeps its scroll position. There is no list-to-map flight: a project's map
+  opens in the Mind Maps editor with that editor's own motion (owner, 2026-12-13). It is skipped under reduced motion (a 100 ms fade).
 
 ## R15. What stays separate
 

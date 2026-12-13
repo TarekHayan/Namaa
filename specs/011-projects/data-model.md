@@ -31,6 +31,7 @@ A deadline that is not after the start is rejected (FR-009).
 ### Task (changed)
 
 - `placement: TaskPlacement?` with `projectId`, `branchId?`, `sortKey`.
+- `checklistItems` is removed (FR-029a). The column and payload field stay, always empty.
 - `scheduledDate` is nullable. `null` is valid only with a placement.
 - An edit may change `branchId` and `sortKey`. It may not add or remove a placement or change its
   `projectId`. The one exception: a conversion that brings back a deleted task (research R8).
@@ -65,7 +66,7 @@ cycles.
    are set together, `branch_id` only with them) and the index `(accountId, projectId)`.
    `scheduled_date` becomes nullable through `TableMigration`, keeping every row and index.
 
-Migration tests: real v14 and earlier fixtures to v15, with tasks, checklists, focus plans, pending
+Migration tests: real v14 and earlier fixtures to v15, with tasks, stored steps, focus plans, pending
 changes and map links intact; a failed step keeps the v14 data and journals the failure.
 
 Device preferences (not synced): `tasks.side.v1` (`tasks` or `projects`) and `completion.sound.v1`

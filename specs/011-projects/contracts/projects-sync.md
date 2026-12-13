@@ -31,8 +31,8 @@ So:
 
 - `ProjectSyncService` follows `MapSyncService`: outbox first, then one complete owner snapshot, with
   a session check after every wait.
-- A pass reads projects, maps, project items, then tasks. `LinkedPairReconciler` and
-  `DetachTaskLinks` run only when all four were read completely in that pass.
+- A pass reads projects, maps, project items, then tasks. `LinkedPairReconciler` runs
+  only when all four were read completely in that pass. `DetachTaskLinks` also runs at start.
 
 ## pgTAP
 

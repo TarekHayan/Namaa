@@ -30,7 +30,7 @@ after their last edit.
 | 10 | Edit both sides on two devices offline, then reconnect, 10 times | no duplicates, nothing silently lost | SC-006 |
 | 11 | Finish and reopen one task 10 times from different pages | one award | SC-005 |
 | 12 | Delete the project of one pair, and the map of another | the other side stays whole | FR-028 |
-| 13 | Update an app that has maps linked to tasks | every idea and task there, no link | SC-008 |
+| 13 | Update an app that has maps linked to tasks, and tasks with steps | every idea and task there, no link, no steps | SC-008, FR-029a |
 | 14 | Tick a task, a branch's last task, a project's last task, with music on | three different sounds, one at a time; the music goes on | FR-012b |
 | 15 | Sign in as another user | no project visible or writable | SC-007 |
 

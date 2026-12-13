@@ -8,7 +8,7 @@ Approved design: the owner's Claude Design canvas
 
 - The task sheet (pickers, duration stepper, focus rules), the map editor with its idea shapes and
   colors, and the app frame. The prototype shows simplified versions of them.
-- Nothing the Tasks page does today is removed, except the map link.
+- Nothing the Tasks page does today is removed, except the map link and steps.
 
 ## «المهام» tab
 
@@ -38,6 +38,9 @@ Approved design: the owner's Claude Design canvas
 1. On 390 px the task's meta line runs under the whole row, not in the narrow column.
 2. One progress display in the project header, not a ring and a bar.
 3. The branch's progress line reaches both ends of its card.
+4. No steps in tasks: not in the row, the menu or the sheet (owner, 2026-12-13).
+5. No small map in the project. Opening or converting goes to the Mind Maps editor, and back returns
+   to the project (owner, 2026-12-13).
 
 ## Maps
 
@@ -64,7 +67,6 @@ Approved design: the owner's Claude Design canvas
 | row added / removed | 200 ms / 240 ms |
 | check: fill, stroke, ring | 160 ms, 160 ms after 60 ms, 360 ms |
 | finishing chain | task, then branch, then project, one after another; never blocks a tap |
-| list to map and back: each row to its own idea, then the lines | 300 ms, all within 400 ms |
 | lift a row | after a 380 ms press |
 
 Any other value is in the approved artboard and is matched when building.

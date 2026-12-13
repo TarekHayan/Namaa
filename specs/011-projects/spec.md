@@ -39,6 +39,9 @@ Answered by the owner:
 - Q: Do project tasks show on the «مهام» side? → A: Only under its «اليوم» filter, when due today, with the project's name.
 - Q: How does a project open? → A: Its card grows into the page, and shrinks back to its place.
 - Q: Is the add area of the project page right? → A: No, too crowded; it changes in the second design round.
+- Q: May a task have steps inside it? → A: No. A task is one thing. Anything with parts is a project. This goes for standalone and project tasks.
+- Q: What happens to steps already written in old tasks? → A: They are deleted.
+- Q: Where does a project's map open? → A: In the Mind Maps section's own editor. There is no small map inside the project; the one in the prototype is dropped.
 
 Proposed to the owner and accepted with the approved design:
 
@@ -114,7 +117,7 @@ Standalone tasks no longer offer anything about mind maps.
 
 **Acceptance Scenarios**:
 
-1. **Given** a task, **When** its sheet or menu opens, **Then** there is no option to turn it into a map.
+1. **Given** a task, **When** its sheet or menu opens, **Then** there is no option to turn it into a map and no steps.
 2. **Given** «خريطة جديدة», **When** it is chosen, **Then** it offers starting empty or from an existing project, not from a task.
 3. **Given** an old map with ideas linked to tasks, **When** it opens after the update, **Then** every idea is there with its name and last state, and neither side changes the other any more.
 
@@ -141,11 +144,11 @@ Standalone tasks no longer offer anything about mind maps.
 - **FR-001**: Users MUST be able to create, edit, review and delete projects. A project MUST have a nonblank name and MAY have a description, a start and a deadline.
 - **FR-002**: A project MUST be able to hold branches, tasks and notes directly, and a branch MUST be able to hold tasks, notes and further branches.
 - **FR-003**: A branch MUST have a nonblank name and MAY have a start and a deadline. It MUST NOT have a check or any other way to finish it by hand.
-- **FR-004**: A project task MUST have a nonblank title and a check, and MAY have the same details a standalone task has: description, date, time, deadline, estimated duration, steps and focus setup. Unlike a standalone task it MAY have no date.
+- **FR-004**: A project task MUST have a nonblank title and a check, and MAY have the same details a standalone task has: description, date, time, deadline, estimated duration and focus setup. Unlike a standalone task it MAY have no date.
 - **FR-005**: A branch MUST be finished exactly when it has at least one task at any depth, every task under it is finished and no branch under it is empty.
 - **FR-006**: A project MUST be finished exactly when it has at least one task, all its direct tasks are finished and all its branches are finished.
 - **FR-007**: Finished states and progress MUST always be worked out from the tasks, at once after any change, and MUST NOT be set separately.
-- **FR-008**: Progress MUST be finished tasks out of all tasks at any depth. Branches, notes and steps MUST NOT count.
+- **FR-008**: Progress MUST be finished tasks out of all tasks at any depth. Branches and notes MUST NOT count.
 - **FR-009**: Every deadline MUST be after its own item's start. A date inside a project that falls after the project's deadline MUST be allowed with a visible hint.
 - **FR-010**: Users MUST be able to reorder items and move a task or branch to another place in the same project. A branch MUST NOT be moved under itself.
 - **FR-011**: A note MUST hold text only, and MUST NOT have a check, dates or anything under it.
@@ -153,8 +156,8 @@ Standalone tasks no longer offer anything about mind maps.
 **The list view**
 
 - **FR-012**: The «المهام» tab MUST hold two sides, «مهام» (standalone tasks) and «مشاريع» (projects), switched with one tap. It MUST reopen on the side used last on that device. Adding MUST follow the open side: a task on «مهام», a project on «مشاريع». The matrix stays a separate tab.
-- **FR-012a**: The look and motion of both sides MUST follow one Claude Design the owner approved. The two sides MUST be easy to tell apart, every motion MUST have a reduced-motion version, and the redesign MUST NOT remove anything the Tasks page does today except the map link (FR-029).
-- **FR-012b**: Finishing a standalone or project task MUST play a short sound with the check. Finishing a branch or a project MUST play its own fuller sound instead, never two at once. Reopening, undo, steps and changes arriving from another device MUST be silent. The sounds MUST follow the approved design, MUST NOT stop other audio, MUST respect the phone's silent mode, and MUST be possible to turn off, with the choice kept on the device. They are on by default.
+- **FR-012a**: The look and motion of both sides MUST follow one Claude Design the owner approved. The two sides MUST be easy to tell apart, every motion MUST have a reduced-motion version, and the redesign MUST NOT remove anything the Tasks page does today except the map link (FR-029) and steps (FR-029a).
+- **FR-012b**: Finishing a standalone or project task MUST play a short sound with the check. Finishing a branch or a project MUST play its own fuller sound instead, never two at once. Reopening, undo and changes arriving from another device MUST be silent. The sounds MUST follow the approved design, MUST NOT stop other audio, MUST respect the phone's silent mode, and MUST be possible to turn off, with the choice kept on the device. They are on by default.
 - **FR-013**: The projects list MUST show each project's name, progress and deadline when set, and MUST keep finished projects reviewable.
 - **FR-014**: A project MUST open as a list whose branches open and close with an arrow, and each closed branch MUST still show its progress.
 - **FR-015**: Adding a task to a branch MUST need only a title.
@@ -172,15 +175,16 @@ Standalone tasks no longer offer anything about mind maps.
 - **FR-021**: A project and a map MUST each be fully usable without the other.
 - **FR-022**: A project MUST offer turning it into a map, and a map MUST offer turning it into a project. Each MUST be all or nothing.
 - **FR-023**: The two sides MUST match as follows: project and central idea; branch and main idea or branch; project task and task idea; project note and note. The edge cases above give the two exceptions.
-- **FR-024**: A project MUST be linked to at most one map and a map to at most one project. A linked side MUST offer opening the other one.
+- **FR-024**: A project MUST be linked to at most one map and a map to at most one project. A linked side MUST offer opening the other one. A project's map MUST open in the Mind Maps editor, and no map is drawn inside a project.
 - **FR-025**: On a linked pair, finishing, reopening, adding, renaming, moving to another parent and deleting an item MUST show on both sides, offline too.
-- **FR-026**: Dates, durations, steps and focus setup MUST stay with the project. Positions, colors, line style, side links and the in-progress state MUST stay with the map.
+- **FR-026**: Dates, durations and focus setup MUST stay with the project. Positions, colors, line style, side links and the in-progress state MUST stay with the map.
 - **FR-027**: On a linked map a branch's finished state MUST follow FR-005 and MUST NOT be set by hand. Free maps MUST keep their current behavior.
 - **FR-028**: Deleting one whole side MUST leave the other side complete and unlinked.
 
 **Standalone tasks**
 
 - **FR-029**: Standalone tasks MUST NOT offer turning into a map, a map MUST NOT be started from a task, and an idea MUST NOT be linked to a standalone task or its steps. This replaces FR-050 to FR-052 of spec 010 and the task link of spec 005.
+- **FR-029a**: A task, standalone or in a project, MUST NOT have steps, anywhere in the app. Steps already stored MUST be deleted; the task itself and everything else in it MUST stay. This replaces FR-008 of spec 003 and its other checklist requirements.
 - **FR-030**: The new-map choice MUST offer an empty map or an existing project that has no map.
 - **FR-031**: Old maps linked to tasks MUST keep every idea with its name and last known state, and every task MUST stay as it was. No link MUST be turned into a project automatically.
 
@@ -217,5 +221,4 @@ Standalone tasks no longer offer anything about mind maps.
 - The same device and account rules as Tasks and Mind Maps apply, so no new sign-in work is needed.
 - Storing projects per account needs a server change. Applying it to staging or production needs the owner's approval at that time.
 - Project tasks use the same XP amount as standalone tasks. An extra reward for a whole project was not asked for.
-- Steps stay inside a project task's details and are not shown on the map.
 - Out of scope: sharing projects with other people, templates, repeating projects, timelines and charts, turning a standalone task into a project, and redesigning the «نظرة عامة» page.

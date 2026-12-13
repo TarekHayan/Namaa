@@ -23,7 +23,7 @@ ProjectCommands
 ```
 
 Task records in a batch are written through `TaskRepository`, never by Projects' own storage code.
-Editing a project task's details, steps and focus setup, and ticking it, go through the existing
+Editing a project task's details and focus setup, and ticking it, go through the existing
 `TaskCommands` and `TaskCompletionService`.
 
 ## Tasks (changed)
@@ -56,7 +56,7 @@ MirroringTaskRepository / MirroringProjectRepository / MirroringMapRepository
   Decorate commit; write the other side through the inner repositories; never call each other.
 
 LinkedPairReconciler.run(owner)   after a complete pull (research R7)
-DetachTaskLinks.run(owner)        after a complete pull (research R11)
+DetachTaskLinks.run(owner)        at start and after a complete pull; clears old steps (research R11)
 ```
 
 Mirror rules:
@@ -71,7 +71,8 @@ id and name, which ideas can be ticked, which can take ideas under them, and whi
 finished. A free map gets `null` and behaves as it does now.
 
 Removed once `DetachTaskLinks` is in: `MapTaskLinkPort`, `MapTaskLinkCommands`,
-`MapFromTaskCommands`, `TasksMapLinkAdapter`, their UI and their strings.
+`MapFromTaskCommands`, `TasksMapLinkAdapter`, their UI and their strings. Also removed: `ChecklistItem`, the checklist
+commands, and the steps in the task row and sheet.
 
 ## Sound
 

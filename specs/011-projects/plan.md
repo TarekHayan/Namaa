@@ -9,7 +9,7 @@
 Add Projects to the «المهام» tab: a project of branches, tasks and notes, worked as a list, that can
 become a mind map and stay linked with it.
 
-- **A project task is a Task** with a place in a project (research R1). Completion, XP, steps, focus
+- **A project task is a Task** with a place in a project (research R1). Completion, XP, focus
   setup, sessions and task sync are reused.
 - **Projects** is a new feature that owns projects, branches and notes. Finished states and progress
   are worked out, never stored.
@@ -17,6 +17,7 @@ become a mind map and stay linked with it.
   (R6). Each side is complete without the other.
 - **Maps and standalone tasks are separated**: old links are cleared once, keeping every idea's name
   and state (R11).
+- **Steps leave tasks**: a task is one thing (FR-029a). Stored steps are deleted.
 - **The Tasks page** gets the approved look, motion and finishing sounds for both sides.
 
 This command produces design artifacts only.
@@ -75,7 +76,7 @@ checks. None is claimed here.
 4. The tab with two sides, the projects list and page, motion and sounds (User Story 1).
 5. Today and Focus (User Story 2).
 6. The pair: conversion, mirroring, repair, map screens (User Story 3).
-7. Clearing old links and removing the task link (User Story 4).
+7. Clearing old links and steps, and removing both from the code (User Story 4).
 8. Checks, CI, the owner's trial, closing.
 
 The app is usable after step 4 and after every later step. Step 7 comes after 6, so maps are never
