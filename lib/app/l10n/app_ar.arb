@@ -251,6 +251,20 @@
       "count": {"type": "int"}
     }
   },
+  "taskFocusStatsMeta": "{sessions, plural, one{جلسة} two{جلستان} few{{sessions} جلسات} many{{sessions} جلسة} other{{sessions} جلسة}} · {minutes} د",
+  "@taskFocusStatsMeta": {
+    "placeholders": {
+      "sessions": {"type": "int"},
+      "minutes": {"type": "int"}
+    }
+  },
+  "taskFocusStatsTitle": "التركيز",
+  "taskFocusStatsLast": "آخر جلسة: {when}",
+  "@taskFocusStatsLast": {
+    "placeholders": {
+      "when": {"type": "String"}
+    }
+  },
   "taskDeadlineMeta": "الموعد النهائي {when}",
   "@taskDeadlineMeta": {
     "placeholders": {

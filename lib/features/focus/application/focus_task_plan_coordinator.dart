@@ -21,7 +21,9 @@ import 'package:namma_project/features/focus/domain/focus_timer.dart';
 /// - after each focus session of such a task the next break is selected (long
 ///   after every N-th session);
 /// - after the last session the user's lengths are back and a pending
-///   «المهمة خلصت؟» question is kept on the device until it is answered.
+///   «المهمة خلصت؟» question is kept on the device until it is answered;
+/// - a linked task with no estimated duration asks the same question after
+///   every completed focus session.
 ///
 /// It only listens to [FocusTimerService]; how sessions are recorded, XP and
 /// sync are unchanged. The window that asks the question lives in the app
@@ -404,7 +406,23 @@ final class FocusTaskPlanCoordinator {
       return;
     }
     final task = _taskById(link.taskId);
-    if (task == null || task.focusPlan == null) return;
+    if (task == null) return;
+    // A task with no estimated duration has no end to reach: after each
+    // session the person is asked whether it is done (010, 2026-12-13). The
+    // run's base is not needed.
+    final estimate = task.estimatedMinutes;
+    if (estimate == null || estimate < 1) {
+      _runBase = null;
+      await _setPending(
+        FocusPendingDone(
+          owner: owner,
+          taskId: task.id,
+          title: link.titleSnapshot,
+        ),
+      );
+      return;
+    }
+    if (task.focusPlan == null) return;
     final base = _runBase?.taskId == link.taskId
         ? _runBase!.minutes
         : _minutes[link.taskId] ?? 0;

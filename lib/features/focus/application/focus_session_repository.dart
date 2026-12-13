@@ -128,8 +128,28 @@ abstract interface class FocusSessionRepository {
   /// are absent. Read only; no schema of its own (010, 2026-12-13).
   Stream<Map<String, int>> watchTaskFocusedMinutes(String accountId);
 
+  /// Watches, by task ID, how many completed focus sessions are linked to
+  /// each task of [accountId], their total minutes and when the last one
+  /// ended. Tasks with none are absent. Read only; no schema of its own
+  /// (010, 2026-12-13).
+  Stream<Map<String, FocusTaskStats>> watchTaskFocusStats(String accountId);
+
   Future<AppResult<FocusHistoryEntry?>> read(
     String accountId,
     String sessionId,
   );
+}
+
+/// What a task has had in focus: its completed sessions, their minutes and
+/// when the last one ended (UTC).
+final class FocusTaskStats {
+  const FocusTaskStats({
+    required this.sessions,
+    required this.minutes,
+    required this.lastCompletedAtUtc,
+  });
+
+  final int sessions;
+  final int minutes;
+  final DateTime lastCompletedAtUtc;
 }

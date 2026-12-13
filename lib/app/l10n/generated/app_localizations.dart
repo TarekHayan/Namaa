@@ -1067,6 +1067,24 @@ abstract class FoundationLocalizations {
   /// **'{count} min'**
   String taskMinutesShort(int count);
 
+  /// No description provided for @taskFocusStatsMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{sessions, plural, =1{1 session} other{{sessions} sessions}} · {minutes} min'**
+  String taskFocusStatsMeta(int sessions, int minutes);
+
+  /// No description provided for @taskFocusStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get taskFocusStatsTitle;
+
+  /// No description provided for @taskFocusStatsLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last session: {when}'**
+  String taskFocusStatsLast(String when);
+
   /// No description provided for @taskDeadlineMeta.
   ///
   /// In en, this message translates to:

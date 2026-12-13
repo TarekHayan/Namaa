@@ -22,6 +22,7 @@ import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/tasks/presentation/task_actions.dart';
 import 'package:namma_project/features/tasks/presentation/task_defaults.dart';
+import 'package:namma_project/features/tasks/presentation/task_focus_stats.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
@@ -124,6 +125,7 @@ class TasksScreen extends StatefulWidget {
     this.onTurnIntoMap,
     this.focusSessionsFor,
     this.focusDefaults,
+    this.focusStats,
   });
 
   final TasksCubit cubit;
@@ -146,6 +148,11 @@ class TasksScreen extends StatefulWidget {
   /// The focus setup a task gets when its «إعداد التركيز» switch is turned
   /// on. The app wires it to the user's Focus lengths. Null hides the section.
   final TaskFocusPlan Function()? focusDefaults;
+
+  /// What each task has had in focus (its sessions, minutes and last session),
+  /// shown on its row and in its sheet. The app wires it to Focus. Null shows
+  /// nothing.
+  final TaskFocusStatsWatcher? focusStats;
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
@@ -183,6 +190,13 @@ class _TasksScreenState extends State<TasksScreen>
   final Map<String, FocusNode> _rowNodes = {};
   String? _returnFocusTo;
 
+  /// What each task has had in focus, by task ID; a notifier so an open
+  /// sheet follows it.
+  final ValueNotifier<Map<String, TaskFocusStats>> _focusStats = ValueNotifier(
+    const {},
+  );
+  StreamSubscription<Map<String, TaskFocusStats>>? _focusStatsSub;
+
   _PanelRequest? _panel;
   int _panelRevision = 0;
   AppSheetController _panelHandle = AppSheetController();
@@ -194,6 +208,20 @@ class _TasksScreenState extends State<TasksScreen>
     if (widget.accountId != null) {
       widget.cubit.load(widget.accountId!);
     }
+    _watchFocusStats();
+  }
+
+  void _watchFocusStats() {
+    unawaited(_focusStatsSub?.cancel());
+    _focusStatsSub = null;
+    _focusStats.value = const {};
+    final accountId = widget.accountId;
+    final watch = widget.focusStats;
+    if (accountId == null || watch == null) return;
+    _focusStatsSub = watch(accountId).listen((stats) {
+      _focusStats.value = stats;
+      if (mounted) setState(() {});
+    }, onError: (Object _, StackTrace _) {});
   }
 
   @override
@@ -208,6 +236,8 @@ class _TasksScreenState extends State<TasksScreen>
     WidgetsBinding.instance.removeObserver(this);
     widget.cubit.pause();
     _syncingTimer?.cancel();
+    unawaited(_focusStatsSub?.cancel());
+    _focusStats.dispose();
     for (final timer in _holdTimers.values) {
       timer.cancel();
     }
@@ -230,6 +260,9 @@ class _TasksScreenState extends State<TasksScreen>
     }
     if (widget.accountId != null && widget.accountId != oldWidget.accountId) {
       widget.cubit.load(widget.accountId!);
+    }
+    if (widget.accountId != oldWidget.accountId) {
+      _watchFocusStats();
     }
   }
 
@@ -313,6 +346,7 @@ class _TasksScreenState extends State<TasksScreen>
     onTurnIntoMap: widget.onTurnIntoMap == null ? null : _turnIntoMap,
     focusSessionsFor: widget.focusSessionsFor,
     focusDefaults: widget.focusDefaults,
+    focusStats: _focusStats,
     placement: placement,
     onClose: close,
     handle: handle,
@@ -658,6 +692,7 @@ class _TasksScreenState extends State<TasksScreen>
       swipeEnabled:
           AppLayout.navigationFor(width) == AppNavigationLayout.bottomBar,
       focusNodeFor: _focusNodeFor,
+      focusStats: _focusStats.value,
     );
     final actions = TaskRowActions(
       onOpen: (task) => _openSheet(task: task),

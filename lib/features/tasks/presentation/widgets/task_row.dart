@@ -11,6 +11,7 @@ import 'package:namma_project/app/widgets/app_rising_points.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/checklist_tree.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/presentation/task_focus_stats.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_priority_mark.dart';
@@ -43,6 +44,7 @@ class TaskRow extends StatefulWidget {
     required this.onMovePriority,
     required this.onDelete,
     this.onTurnIntoMap,
+    this.focusStats,
     this.focusNode,
     this.showPriority = true,
     this.showSteps = true,
@@ -70,6 +72,9 @@ class TaskRow extends StatefulWidget {
 
   /// Turns the task into a mind map; null hides the menu action.
   final VoidCallback? onTurnIntoMap;
+
+  /// The task's completed focus sessions; null or none shows nothing.
+  final TaskFocusStats? focusStats;
   final FocusNode? focusNode;
 
   /// Shows the row's priority tag.
@@ -313,6 +318,7 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
                         showXp: widget.showXp,
                         showPriority: widget.showPriority,
                         showSteps: widget.showSteps,
+                        focusStats: widget.focusStats,
                         onToggleStep: widget.onToggleStep,
                         completedAt: done || frame.undoing
                             ? task.completedAt ?? _lastCompletedAt
@@ -429,6 +435,7 @@ class _Details extends StatelessWidget {
     required this.showXp,
     required this.showPriority,
     required this.showSteps,
+    required this.focusStats,
     required this.onToggleStep,
     required this.completedAt,
     required this.labelAmount,
@@ -447,6 +454,7 @@ class _Details extends StatelessWidget {
   final bool showXp;
   final bool showPriority;
   final bool showSteps;
+  final TaskFocusStats? focusStats;
   final ValueChanged<ChecklistItem> onToggleStep;
 
   /// The completion time to show in the «completed» label, if any.
@@ -550,6 +558,16 @@ class _Details extends StatelessWidget {
                 icon: AppIcons.list,
                 text: '$doneSteps/$stepCount',
                 semantics: l10n.taskChecklistTitle,
+              ),
+            if (focusStats != null && focusStats!.sessions > 0)
+              _Meta(
+                key: ValueKey<String>('task-focus-${task.id}'),
+                icon: AppIcons.focus,
+                text: l10n.taskFocusStatsMeta(
+                  focusStats!.sessions,
+                  focusStats!.minutes,
+                ),
+                semantics: l10n.taskFocusStatsTitle,
               ),
             if (deadline != null)
               _Meta(icon: AppIcons.deadline, text: deadline),

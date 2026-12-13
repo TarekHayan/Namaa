@@ -243,6 +243,13 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String taskDurationSessions(int count) => _l10n.taskDurationSessions(count);
   @override
+  String taskFocusStatsMeta(int sessions, int minutes) =>
+      _l10n.taskFocusStatsMeta(sessions, minutes);
+  @override
+  String get taskFocusStatsTitle => _l10n.taskFocusStatsTitle;
+  @override
+  String taskFocusStatsLast(String when) => _l10n.taskFocusStatsLast(when);
+  @override
   String get taskFocusSetupTitle => _l10n.taskFocusSetupTitle;
   @override
   String get taskFocusSetupNeedDuration => _l10n.taskFocusSetupNeedDuration;

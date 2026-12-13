@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
@@ -22,6 +23,7 @@ import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/tasks/domain/task_rules.dart';
 import 'package:namma_project/features/tasks/presentation/task_actions.dart';
 import 'package:namma_project/features/tasks/presentation/task_defaults.dart';
+import 'package:namma_project/features/tasks/presentation/task_focus_stats.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
@@ -38,6 +40,7 @@ const Key kTaskDurationFieldKey = Key('task_duration_field');
 const Key kTaskDurationValidationKey = Key('task_duration_validation');
 const Key kTaskDurationSessionsKey = Key('task_duration_sessions');
 const Key kTaskFocusSwitchKey = Key('task_focus_switch');
+const Key kTaskFocusStatsKey = Key('task_focus_stats');
 const Key kTaskFocusNeedDurationKey = Key('task_focus_need_duration');
 const Key kTaskFocusClampedKey = Key('task_focus_clamped');
 const Key kTaskFocusFocusFieldKey = Key('task_focus_focus_field');
@@ -99,6 +102,7 @@ class TaskSheet extends StatefulWidget {
     this.onTurnIntoMap,
     this.focusSessionsFor,
     this.focusDefaults,
+    this.focusStats,
     required this.onClose,
     this.handle,
     this.session,
@@ -126,6 +130,10 @@ class TaskSheet extends StatefulWidget {
   /// the user's current Focus lengths and the default long-break rhythm.
   /// Tasks does not know Focus: the app supplies it. Null hides the section.
   final TaskFocusPlan Function()? focusDefaults;
+
+  /// What each task has had in focus, by task ID; the sheet shows the one
+  /// of its task, read only. Null shows nothing.
+  final ValueListenable<Map<String, TaskFocusStats>>? focusStats;
   final AppSheetPlacement placement;
 
   /// Closes the sheet's host: pops its route or hides its panel. Called with
@@ -1191,6 +1199,8 @@ class _TaskSheetState extends State<TaskSheet> {
               },
             ),
           if (widget.focusDefaults != null) ..._focusSetup(l10n),
+          if (widget.task != null && widget.focusStats != null)
+            _focusHistory(l10n, widget.task!.id),
           const SizedBox(height: AppSpacing.s4),
           TaskStepsEditor(
             l10n: l10n,
@@ -1211,6 +1221,55 @@ class _TaskSheetState extends State<TaskSheet> {
       ],
     );
   }
+
+  /// «التركيز»: the task's completed focus sessions, their minutes and the last
+  /// one, read only. Nothing while it has none.
+  Widget _focusHistory(TasksStrings l10n, String taskId) =>
+      ValueListenableBuilder<Map<String, TaskFocusStats>>(
+        valueListenable: widget.focusStats!,
+        builder: (context, all, _) {
+          final stats = all[taskId];
+          if (stats == null || stats.sessions < 1) {
+            return const SizedBox.shrink();
+          }
+          final colors = AppColors.of(context);
+          return Padding(
+            key: kTaskFocusStatsKey,
+            padding: const EdgeInsets.only(top: AppSpacing.s4),
+            child: Semantics(
+              container: true,
+              label: l10n.taskFocusStatsTitle,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        AppIcons.focus,
+                        size: AppSizes.iconSm,
+                        color: colors.textSecondary,
+                      ),
+                      const SizedBox(width: AppSpacing.s1),
+                      Text(
+                        l10n.taskFocusStatsMeta(stats.sessions, stats.minutes),
+                        style: AppTypography.role(
+                          AppTextRole.captionStrong,
+                          colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  AppFieldHelp(
+                    l10n.taskFocusStatsLast(
+                      l10n.formatDayTime(stats.lastSessionAt.toLocal()),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
 
   /// «إعداد التركيز»: a switch (off while there is no duration) and, when it
   /// is on, the four steppers laid out as Focus' custom-lengths sheet does.

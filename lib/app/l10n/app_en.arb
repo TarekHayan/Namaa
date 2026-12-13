@@ -251,6 +251,20 @@
       "count": {"type": "int"}
     }
   },
+  "taskFocusStatsMeta": "{sessions, plural, =1{1 session} other{{sessions} sessions}} · {minutes} min",
+  "@taskFocusStatsMeta": {
+    "placeholders": {
+      "sessions": {"type": "int"},
+      "minutes": {"type": "int"}
+    }
+  },
+  "taskFocusStatsTitle": "Focus",
+  "taskFocusStatsLast": "Last session: {when}",
+  "@taskFocusStatsLast": {
+    "placeholders": {
+      "when": {"type": "String"}
+    }
+  },
   "taskDeadlineMeta": "Due {when}",
   "@taskDeadlineMeta": {
     "placeholders": {

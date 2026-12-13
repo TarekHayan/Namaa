@@ -46,6 +46,7 @@ import 'package:namma_project/features/adhkar/presentation/adhkar_cubit.dart';
 import 'package:namma_project/features/adhkar/presentation/adhkar_screen.dart';
 import 'package:namma_project/features/adhkar/presentation/my_adhkar_cubit.dart';
 import 'package:namma_project/features/focus/application/focus_clock_port.dart';
+import 'package:namma_project/features/focus/application/focus_session_repository.dart';
 import 'package:namma_project/features/focus/application/focus_sync_service.dart';
 import 'package:namma_project/features/focus/application/focus_task_plan_coordinator.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
@@ -78,6 +79,7 @@ import 'package:namma_project/features/qiyam/domain/qiyam_conflict_evidence.dart
 import 'package:namma_project/features/qiyam/presentation/qiyam_cubit.dart';
 import 'package:namma_project/features/qiyam/presentation/qiyam_screen.dart';
 import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
+import 'package:namma_project/features/tasks/presentation/task_focus_stats.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
 import 'package:namma_project/features/today/application/today_adhkar_qiyam_port.dart';
@@ -949,6 +951,22 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
           longBreakMinutes: lengths.longBreakMinutes,
         );
       },
+      // What a task has had in focus: Tasks does not know Focus, so the app
+      // maps the Focus history to plain numbers.
+      focusStats: getIt.isRegistered<FocusSessionRepository>()
+          ? (accountId) => getIt<FocusSessionRepository>()
+                .watchTaskFocusStats(accountId)
+                .map(
+                  (all) => {
+                    for (final entry in all.entries)
+                      entry.key: TaskFocusStats(
+                        sessions: entry.value.sessions,
+                        minutes: entry.value.minutes,
+                        lastSessionAt: entry.value.lastCompletedAtUtc,
+                      ),
+                  },
+                )
+          : null,
       onTurnIntoMap: getIt.isRegistered<MapFromTaskCommands>()
           ? (taskId) async {
               final created = await getIt<MapFromTaskCommands>().createFromTask(

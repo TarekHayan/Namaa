@@ -135,6 +135,13 @@ abstract interface class TasksStrings {
   /// «≈ N جلسات تركيز»: the estimate split into focus sessions.
   String taskDurationSessions(int count);
 
+  /// «3 جلسات · 75 د»: a task's completed focus sessions and their minutes.
+  String taskFocusStatsMeta(int sessions, int minutes);
+  String get taskFocusStatsTitle;
+
+  /// «آخر جلسة: …»: [when] is a formatted day and time.
+  String taskFocusStatsLast(String when);
+
   /// The «إعداد التركيز» section of the task sheet (010, 2026-12-13).
   String get taskFocusSetupTitle;
 

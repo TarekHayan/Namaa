@@ -565,6 +565,25 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   }
 
   @override
+  String taskFocusStatsMeta(int sessions, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions sessions',
+      one: '1 session',
+    );
+    return '$_temp0 · $minutes min';
+  }
+
+  @override
+  String get taskFocusStatsTitle => 'Focus';
+
+  @override
+  String taskFocusStatsLast(String when) {
+    return 'Last session: $when';
+  }
+
+  @override
   String taskDeadlineMeta(String when) {
     return 'Due $when';
   }

@@ -15,6 +15,7 @@ import 'package:namma_project/app/widgets/app_staggered_entrance.dart';
 import 'package:namma_project/app/widgets/app_world_scene.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/presentation/task_focus_stats.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
@@ -67,6 +68,7 @@ final class TaskRowsContext {
     required this.justCompleted,
     required this.swipeEnabled,
     required this.focusNodeFor,
+    this.focusStats = const {},
   });
 
   /// The task whose row is replaced by the delete confirmation.
@@ -76,6 +78,9 @@ final class TaskRowsContext {
   final Set<String> justCompleted;
   final bool swipeEnabled;
   final FocusNode Function(String taskId) focusNodeFor;
+
+  /// What each task has had in focus, by task ID.
+  final Map<String, TaskFocusStats> focusStats;
 }
 
 /// One row of a task list, or its delete confirmation. Used by the list and
@@ -137,6 +142,7 @@ class TaskRowTile extends StatelessWidget {
       justCompleted: rows.justCompleted.contains(task.id),
       swipeEnabled: rows.swipeEnabled,
       focusNode: rows.focusNodeFor(task.id),
+      focusStats: rows.focusStats[task.id],
       showPriority: showPriority,
       showSteps: showSteps,
       onOpen: () => actions.onOpen(task),

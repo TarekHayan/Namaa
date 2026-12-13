@@ -173,6 +173,33 @@ final class DriftFocusSessionRepository implements FocusSessionRepository {
           );
 
   @override
+  Stream<Map<String, FocusTaskStats>> watchTaskFocusStats(String accountId) =>
+      _database
+          .customSelect(
+            'SELECT task_id AS task_id, COUNT(*) AS sessions, '
+            'COALESCE(SUM(duration_minutes), 0) AS minutes, '
+            'MAX(completed_at) AS last_at '
+            'FROM focus_sessions '
+            'WHERE account_id = ? AND task_id IS NOT NULL '
+            'GROUP BY task_id',
+            variables: [Variable.withString(accountId)],
+            readsFrom: {_database.focusSessions},
+          )
+          .watch()
+          .map(
+            (rows) => Map<String, FocusTaskStats>.unmodifiable({
+              for (final row in rows)
+                row.read<String>('task_id'): FocusTaskStats(
+                  sessions: row.read<int>('sessions'),
+                  minutes: row.read<int>('minutes'),
+                  lastCompletedAtUtc: DateTime.parse(
+                    row.read<String>('last_at'),
+                  ).toUtc(),
+                ),
+            }),
+          );
+
+  @override
   Future<AppResult<FocusHistoryEntry?>> read(
     String accountId,
     String sessionId,
