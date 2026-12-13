@@ -4,6 +4,7 @@ import '../application/focus_session_repository.dart';
 import '../application/focus_tasks_port.dart';
 import '../domain/focus_lengths.dart';
 import '../domain/focus_mode.dart';
+import '../domain/focus_task_schedule.dart';
 import '../domain/focus_task_sessions.dart';
 import '../domain/focus_timer.dart';
 
@@ -22,6 +23,7 @@ final class FocusState {
     this.saveFailed = false,
     this.openTasks = const [],
     this.taskSessionCounts = const {},
+    this.taskFocusedMinutes = const {},
     this.totals = FocusTotals.zero,
     this.history = const [],
     this.historyStatus = FocusLoadStatus.loading,
@@ -38,6 +40,9 @@ final class FocusState {
 
   /// Completed focus sessions linked to each task, by task ID.
   final Map<String, int> taskSessionCounts;
+
+  /// Minutes focused on each task (its completed sessions), by task ID.
+  final Map<String, int> taskFocusedMinutes;
   final FocusTotals totals;
   final List<FocusHistoryEntry> history;
   final FocusLoadStatus historyStatus;
@@ -51,8 +56,28 @@ final class FocusState {
       if (task.id != taskId) continue;
       return FocusTaskProgress.of(
         estimatedMinutes: task.estimatedMinutes,
-        focusMinutes: timer.lengths.focusMinutes,
+        // The task's own focus length wins over the timer's (2026-12-13).
+        focusMinutes:
+            task.focusPlan?.focusMinutes ?? timer.lengths.focusMinutes,
         completedSessions: taskSessionCounts[taskId] ?? 0,
+      );
+    }
+    return null;
+  }
+
+  /// How the open task [taskId] is spent in focus sessions, from its own plan
+  /// (the timer's focus length and the default long-break rhythm when it has
+  /// none) and the minutes already focused on it. Null when it is not open or
+  /// has no estimate.
+  FocusTaskSchedule? scheduleFor(String taskId) {
+    for (final task in openTasks) {
+      if (task.id != taskId) continue;
+      final plan = task.focusPlan;
+      return FocusTaskSchedule.of(
+        durationMinutes: task.estimatedMinutes,
+        focusMinutes: plan?.focusMinutes ?? timer.lengths.focusMinutes,
+        longBreakEvery: plan?.longBreakEvery ?? 4,
+        focusedMinutes: taskFocusedMinutes[taskId] ?? 0,
       );
     }
     return null;
@@ -100,6 +125,7 @@ final class FocusState {
     bool? saveFailed,
     List<FocusTaskOption>? openTasks,
     Map<String, int>? taskSessionCounts,
+    Map<String, int>? taskFocusedMinutes,
     FocusTotals? totals,
     List<FocusHistoryEntry>? history,
     FocusLoadStatus? historyStatus,
@@ -113,6 +139,7 @@ final class FocusState {
     saveFailed: saveFailed ?? this.saveFailed,
     openTasks: openTasks ?? this.openTasks,
     taskSessionCounts: taskSessionCounts ?? this.taskSessionCounts,
+    taskFocusedMinutes: taskFocusedMinutes ?? this.taskFocusedMinutes,
     totals: totals ?? this.totals,
     history: history ?? this.history,
     historyStatus: historyStatus ?? this.historyStatus,
@@ -131,6 +158,7 @@ final class FocusState {
           other.saveFailed == saveFailed &&
           listEquals(other.openTasks, openTasks) &&
           mapEquals(other.taskSessionCounts, taskSessionCounts) &&
+          mapEquals(other.taskFocusedMinutes, taskFocusedMinutes) &&
           other.totals == totals &&
           listEquals(other.history, history) &&
           other.historyStatus == historyStatus &&
@@ -146,6 +174,7 @@ final class FocusState {
     saveFailed,
     Object.hashAll(openTasks),
     Object.hashAll(taskSessionCounts.entries.map((e) => (e.key, e.value))),
+    Object.hashAll(taskFocusedMinutes.entries.map((e) => (e.key, e.value))),
     totals,
     Object.hashAll(history),
     historyStatus,

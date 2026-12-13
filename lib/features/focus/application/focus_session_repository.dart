@@ -123,6 +123,11 @@ abstract interface class FocusSessionRepository {
   /// [accountId], by task ID. Tasks with none are absent.
   Stream<Map<String, int>> watchTaskSessionCounts(String accountId);
 
+  /// Watches the minutes focused on each task of [accountId], by task ID: the
+  /// sum of its completed focus sessions. Breaks never count. Tasks with none
+  /// are absent. Read only; no schema of its own (010, 2026-12-13).
+  Stream<Map<String, int>> watchTaskFocusedMinutes(String accountId);
+
   Future<AppResult<FocusHistoryEntry?>> read(
     String accountId,
     String sessionId,

@@ -3012,6 +3012,47 @@ class $TaskRecordsTable extends TaskRecords
         type: DriftSqlType.int,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _focusMinutesMeta = const VerificationMeta(
+    'focusMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> focusMinutes = GeneratedColumn<int>(
+    'focus_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _focusShortBreakMinutesMeta =
+      const VerificationMeta('focusShortBreakMinutes');
+  @override
+  late final GeneratedColumn<int> focusShortBreakMinutes = GeneratedColumn<int>(
+    'focus_short_break_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _focusLongBreakMinutesMeta =
+      const VerificationMeta('focusLongBreakMinutes');
+  @override
+  late final GeneratedColumn<int> focusLongBreakMinutes = GeneratedColumn<int>(
+    'focus_long_break_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _focusLongBreakEveryMeta =
+      const VerificationMeta('focusLongBreakEvery');
+  @override
+  late final GeneratedColumn<int> focusLongBreakEvery = GeneratedColumn<int>(
+    'focus_long_break_every',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _checklistJsonMeta = const VerificationMeta(
     'checklistJson',
   );
@@ -3092,6 +3133,10 @@ class $TaskRecordsTable extends TaskRecords
     category,
     quadrant,
     estimatedDurationMinutes,
+    focusMinutes,
+    focusShortBreakMinutes,
+    focusLongBreakMinutes,
+    focusLongBreakEvery,
     checklistJson,
     completedAt,
     completionChangedAt,
@@ -3207,6 +3252,42 @@ class $TaskRecordsTable extends TaskRecords
         ),
       );
     }
+    if (data.containsKey('focus_minutes')) {
+      context.handle(
+        _focusMinutesMeta,
+        focusMinutes.isAcceptableOrUnknown(
+          data['focus_minutes']!,
+          _focusMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('focus_short_break_minutes')) {
+      context.handle(
+        _focusShortBreakMinutesMeta,
+        focusShortBreakMinutes.isAcceptableOrUnknown(
+          data['focus_short_break_minutes']!,
+          _focusShortBreakMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('focus_long_break_minutes')) {
+      context.handle(
+        _focusLongBreakMinutesMeta,
+        focusLongBreakMinutes.isAcceptableOrUnknown(
+          data['focus_long_break_minutes']!,
+          _focusLongBreakMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('focus_long_break_every')) {
+      context.handle(
+        _focusLongBreakEveryMeta,
+        focusLongBreakEvery.isAcceptableOrUnknown(
+          data['focus_long_break_every']!,
+          _focusLongBreakEveryMeta,
+        ),
+      );
+    }
     if (data.containsKey('checklist_json')) {
       context.handle(
         _checklistJsonMeta,
@@ -3309,6 +3390,22 @@ class $TaskRecordsTable extends TaskRecords
         DriftSqlType.int,
         data['${effectivePrefix}estimated_duration_minutes'],
       ),
+      focusMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}focus_minutes'],
+      ),
+      focusShortBreakMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}focus_short_break_minutes'],
+      ),
+      focusLongBreakMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}focus_long_break_minutes'],
+      ),
+      focusLongBreakEvery: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}focus_long_break_every'],
+      ),
       checklistJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}checklist_json'],
@@ -3354,6 +3451,13 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
   final String category;
   final String quadrant;
   final int? estimatedDurationMinutes;
+
+  /// Added in schema version 14: the task's own focus (Pomodoro) settings
+  /// (010, 2026-12-13). All four are set together or all are null.
+  final int? focusMinutes;
+  final int? focusShortBreakMinutes;
+  final int? focusLongBreakMinutes;
+  final int? focusLongBreakEvery;
   final String checklistJson;
   final DateTime? completedAt;
 
@@ -3374,6 +3478,10 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
     required this.category,
     required this.quadrant,
     this.estimatedDurationMinutes,
+    this.focusMinutes,
+    this.focusShortBreakMinutes,
+    this.focusLongBreakMinutes,
+    this.focusLongBreakEvery,
     required this.checklistJson,
     this.completedAt,
     this.completionChangedAt,
@@ -3408,6 +3516,18 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
       map['estimated_duration_minutes'] = Variable<int>(
         estimatedDurationMinutes,
       );
+    }
+    if (!nullToAbsent || focusMinutes != null) {
+      map['focus_minutes'] = Variable<int>(focusMinutes);
+    }
+    if (!nullToAbsent || focusShortBreakMinutes != null) {
+      map['focus_short_break_minutes'] = Variable<int>(focusShortBreakMinutes);
+    }
+    if (!nullToAbsent || focusLongBreakMinutes != null) {
+      map['focus_long_break_minutes'] = Variable<int>(focusLongBreakMinutes);
+    }
+    if (!nullToAbsent || focusLongBreakEvery != null) {
+      map['focus_long_break_every'] = Variable<int>(focusLongBreakEvery);
     }
     map['checklist_json'] = Variable<String>(checklistJson);
     if (!nullToAbsent || completedAt != null) {
@@ -3448,6 +3568,18 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
       estimatedDurationMinutes: estimatedDurationMinutes == null && nullToAbsent
           ? const Value.absent()
           : Value(estimatedDurationMinutes),
+      focusMinutes: focusMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(focusMinutes),
+      focusShortBreakMinutes: focusShortBreakMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(focusShortBreakMinutes),
+      focusLongBreakMinutes: focusLongBreakMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(focusLongBreakMinutes),
+      focusLongBreakEvery: focusLongBreakEvery == null && nullToAbsent
+          ? const Value.absent()
+          : Value(focusLongBreakEvery),
       checklistJson: Value(checklistJson),
       completedAt: completedAt == null && nullToAbsent
           ? const Value.absent()
@@ -3484,6 +3616,16 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
       estimatedDurationMinutes: serializer.fromJson<int?>(
         json['estimatedDurationMinutes'],
       ),
+      focusMinutes: serializer.fromJson<int?>(json['focusMinutes']),
+      focusShortBreakMinutes: serializer.fromJson<int?>(
+        json['focusShortBreakMinutes'],
+      ),
+      focusLongBreakMinutes: serializer.fromJson<int?>(
+        json['focusLongBreakMinutes'],
+      ),
+      focusLongBreakEvery: serializer.fromJson<int?>(
+        json['focusLongBreakEvery'],
+      ),
       checklistJson: serializer.fromJson<String>(json['checklistJson']),
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
       completionChangedAt: serializer.fromJson<DateTime?>(
@@ -3513,6 +3655,10 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
       'estimatedDurationMinutes': serializer.toJson<int?>(
         estimatedDurationMinutes,
       ),
+      'focusMinutes': serializer.toJson<int?>(focusMinutes),
+      'focusShortBreakMinutes': serializer.toJson<int?>(focusShortBreakMinutes),
+      'focusLongBreakMinutes': serializer.toJson<int?>(focusLongBreakMinutes),
+      'focusLongBreakEvery': serializer.toJson<int?>(focusLongBreakEvery),
       'checklistJson': serializer.toJson<String>(checklistJson),
       'completedAt': serializer.toJson<DateTime?>(completedAt),
       'completionChangedAt': serializer.toJson<DateTime?>(completionChangedAt),
@@ -3534,6 +3680,10 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
     String? category,
     String? quadrant,
     Value<int?> estimatedDurationMinutes = const Value.absent(),
+    Value<int?> focusMinutes = const Value.absent(),
+    Value<int?> focusShortBreakMinutes = const Value.absent(),
+    Value<int?> focusLongBreakMinutes = const Value.absent(),
+    Value<int?> focusLongBreakEvery = const Value.absent(),
     String? checklistJson,
     Value<DateTime?> completedAt = const Value.absent(),
     Value<DateTime?> completionChangedAt = const Value.absent(),
@@ -3560,6 +3710,16 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
     estimatedDurationMinutes: estimatedDurationMinutes.present
         ? estimatedDurationMinutes.value
         : this.estimatedDurationMinutes,
+    focusMinutes: focusMinutes.present ? focusMinutes.value : this.focusMinutes,
+    focusShortBreakMinutes: focusShortBreakMinutes.present
+        ? focusShortBreakMinutes.value
+        : this.focusShortBreakMinutes,
+    focusLongBreakMinutes: focusLongBreakMinutes.present
+        ? focusLongBreakMinutes.value
+        : this.focusLongBreakMinutes,
+    focusLongBreakEvery: focusLongBreakEvery.present
+        ? focusLongBreakEvery.value
+        : this.focusLongBreakEvery,
     checklistJson: checklistJson ?? this.checklistJson,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
     completionChangedAt: completionChangedAt.present
@@ -3595,6 +3755,18 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
       estimatedDurationMinutes: data.estimatedDurationMinutes.present
           ? data.estimatedDurationMinutes.value
           : this.estimatedDurationMinutes,
+      focusMinutes: data.focusMinutes.present
+          ? data.focusMinutes.value
+          : this.focusMinutes,
+      focusShortBreakMinutes: data.focusShortBreakMinutes.present
+          ? data.focusShortBreakMinutes.value
+          : this.focusShortBreakMinutes,
+      focusLongBreakMinutes: data.focusLongBreakMinutes.present
+          ? data.focusLongBreakMinutes.value
+          : this.focusLongBreakMinutes,
+      focusLongBreakEvery: data.focusLongBreakEvery.present
+          ? data.focusLongBreakEvery.value
+          : this.focusLongBreakEvery,
       checklistJson: data.checklistJson.present
           ? data.checklistJson.value
           : this.checklistJson,
@@ -3626,6 +3798,10 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
           ..write('category: $category, ')
           ..write('quadrant: $quadrant, ')
           ..write('estimatedDurationMinutes: $estimatedDurationMinutes, ')
+          ..write('focusMinutes: $focusMinutes, ')
+          ..write('focusShortBreakMinutes: $focusShortBreakMinutes, ')
+          ..write('focusLongBreakMinutes: $focusLongBreakMinutes, ')
+          ..write('focusLongBreakEvery: $focusLongBreakEvery, ')
           ..write('checklistJson: $checklistJson, ')
           ..write('completedAt: $completedAt, ')
           ..write('completionChangedAt: $completionChangedAt, ')
@@ -3637,7 +3813,7 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     accountId,
     taskId,
     title,
@@ -3649,13 +3825,17 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
     category,
     quadrant,
     estimatedDurationMinutes,
+    focusMinutes,
+    focusShortBreakMinutes,
+    focusLongBreakMinutes,
+    focusLongBreakEvery,
     checklistJson,
     completedAt,
     completionChangedAt,
     createdAt,
     updatedAt,
     deletedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3672,6 +3852,10 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
           other.category == this.category &&
           other.quadrant == this.quadrant &&
           other.estimatedDurationMinutes == this.estimatedDurationMinutes &&
+          other.focusMinutes == this.focusMinutes &&
+          other.focusShortBreakMinutes == this.focusShortBreakMinutes &&
+          other.focusLongBreakMinutes == this.focusLongBreakMinutes &&
+          other.focusLongBreakEvery == this.focusLongBreakEvery &&
           other.checklistJson == this.checklistJson &&
           other.completedAt == this.completedAt &&
           other.completionChangedAt == this.completionChangedAt &&
@@ -3692,6 +3876,10 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
   final Value<String> category;
   final Value<String> quadrant;
   final Value<int?> estimatedDurationMinutes;
+  final Value<int?> focusMinutes;
+  final Value<int?> focusShortBreakMinutes;
+  final Value<int?> focusLongBreakMinutes;
+  final Value<int?> focusLongBreakEvery;
   final Value<String> checklistJson;
   final Value<DateTime?> completedAt;
   final Value<DateTime?> completionChangedAt;
@@ -3711,6 +3899,10 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
     this.category = const Value.absent(),
     this.quadrant = const Value.absent(),
     this.estimatedDurationMinutes = const Value.absent(),
+    this.focusMinutes = const Value.absent(),
+    this.focusShortBreakMinutes = const Value.absent(),
+    this.focusLongBreakMinutes = const Value.absent(),
+    this.focusLongBreakEvery = const Value.absent(),
     this.checklistJson = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.completionChangedAt = const Value.absent(),
@@ -3731,6 +3923,10 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
     required String category,
     required String quadrant,
     this.estimatedDurationMinutes = const Value.absent(),
+    this.focusMinutes = const Value.absent(),
+    this.focusShortBreakMinutes = const Value.absent(),
+    this.focusLongBreakMinutes = const Value.absent(),
+    this.focusLongBreakEvery = const Value.absent(),
     this.checklistJson = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.completionChangedAt = const Value.absent(),
@@ -3758,6 +3954,10 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
     Expression<String>? category,
     Expression<String>? quadrant,
     Expression<int>? estimatedDurationMinutes,
+    Expression<int>? focusMinutes,
+    Expression<int>? focusShortBreakMinutes,
+    Expression<int>? focusLongBreakMinutes,
+    Expression<int>? focusLongBreakEvery,
     Expression<String>? checklistJson,
     Expression<DateTime>? completedAt,
     Expression<DateTime>? completionChangedAt,
@@ -3780,6 +3980,13 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
       if (quadrant != null) 'quadrant': quadrant,
       if (estimatedDurationMinutes != null)
         'estimated_duration_minutes': estimatedDurationMinutes,
+      if (focusMinutes != null) 'focus_minutes': focusMinutes,
+      if (focusShortBreakMinutes != null)
+        'focus_short_break_minutes': focusShortBreakMinutes,
+      if (focusLongBreakMinutes != null)
+        'focus_long_break_minutes': focusLongBreakMinutes,
+      if (focusLongBreakEvery != null)
+        'focus_long_break_every': focusLongBreakEvery,
       if (checklistJson != null) 'checklist_json': checklistJson,
       if (completedAt != null) 'completed_at': completedAt,
       if (completionChangedAt != null)
@@ -3803,6 +4010,10 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
     Value<String>? category,
     Value<String>? quadrant,
     Value<int?>? estimatedDurationMinutes,
+    Value<int?>? focusMinutes,
+    Value<int?>? focusShortBreakMinutes,
+    Value<int?>? focusLongBreakMinutes,
+    Value<int?>? focusLongBreakEvery,
     Value<String>? checklistJson,
     Value<DateTime?>? completedAt,
     Value<DateTime?>? completionChangedAt,
@@ -3825,6 +4036,12 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
       quadrant: quadrant ?? this.quadrant,
       estimatedDurationMinutes:
           estimatedDurationMinutes ?? this.estimatedDurationMinutes,
+      focusMinutes: focusMinutes ?? this.focusMinutes,
+      focusShortBreakMinutes:
+          focusShortBreakMinutes ?? this.focusShortBreakMinutes,
+      focusLongBreakMinutes:
+          focusLongBreakMinutes ?? this.focusLongBreakMinutes,
+      focusLongBreakEvery: focusLongBreakEvery ?? this.focusLongBreakEvery,
       checklistJson: checklistJson ?? this.checklistJson,
       completedAt: completedAt ?? this.completedAt,
       completionChangedAt: completionChangedAt ?? this.completionChangedAt,
@@ -3875,6 +4092,22 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
         estimatedDurationMinutes.value,
       );
     }
+    if (focusMinutes.present) {
+      map['focus_minutes'] = Variable<int>(focusMinutes.value);
+    }
+    if (focusShortBreakMinutes.present) {
+      map['focus_short_break_minutes'] = Variable<int>(
+        focusShortBreakMinutes.value,
+      );
+    }
+    if (focusLongBreakMinutes.present) {
+      map['focus_long_break_minutes'] = Variable<int>(
+        focusLongBreakMinutes.value,
+      );
+    }
+    if (focusLongBreakEvery.present) {
+      map['focus_long_break_every'] = Variable<int>(focusLongBreakEvery.value);
+    }
     if (checklistJson.present) {
       map['checklist_json'] = Variable<String>(checklistJson.value);
     }
@@ -3917,6 +4150,10 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
           ..write('category: $category, ')
           ..write('quadrant: $quadrant, ')
           ..write('estimatedDurationMinutes: $estimatedDurationMinutes, ')
+          ..write('focusMinutes: $focusMinutes, ')
+          ..write('focusShortBreakMinutes: $focusShortBreakMinutes, ')
+          ..write('focusLongBreakMinutes: $focusLongBreakMinutes, ')
+          ..write('focusLongBreakEvery: $focusLongBreakEvery, ')
           ..write('checklistJson: $checklistJson, ')
           ..write('completedAt: $completedAt, ')
           ..write('completionChangedAt: $completionChangedAt, ')
@@ -14844,6 +15081,10 @@ typedef $$TaskRecordsTableCreateCompanionBuilder =
       required String category,
       required String quadrant,
       Value<int?> estimatedDurationMinutes,
+      Value<int?> focusMinutes,
+      Value<int?> focusShortBreakMinutes,
+      Value<int?> focusLongBreakMinutes,
+      Value<int?> focusLongBreakEvery,
       Value<String> checklistJson,
       Value<DateTime?> completedAt,
       Value<DateTime?> completionChangedAt,
@@ -14865,6 +15106,10 @@ typedef $$TaskRecordsTableUpdateCompanionBuilder =
       Value<String> category,
       Value<String> quadrant,
       Value<int?> estimatedDurationMinutes,
+      Value<int?> focusMinutes,
+      Value<int?> focusShortBreakMinutes,
+      Value<int?> focusLongBreakMinutes,
+      Value<int?> focusLongBreakEvery,
       Value<String> checklistJson,
       Value<DateTime?> completedAt,
       Value<DateTime?> completionChangedAt,
@@ -14935,6 +15180,26 @@ class $$TaskRecordsTableFilterComposer
 
   ColumnFilters<int> get estimatedDurationMinutes => $composableBuilder(
     column: $table.estimatedDurationMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get focusMinutes => $composableBuilder(
+    column: $table.focusMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get focusShortBreakMinutes => $composableBuilder(
+    column: $table.focusShortBreakMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get focusLongBreakMinutes => $composableBuilder(
+    column: $table.focusLongBreakMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get focusLongBreakEvery => $composableBuilder(
+    column: $table.focusLongBreakEvery,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15033,6 +15298,26 @@ class $$TaskRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get focusMinutes => $composableBuilder(
+    column: $table.focusMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get focusShortBreakMinutes => $composableBuilder(
+    column: $table.focusShortBreakMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get focusLongBreakMinutes => $composableBuilder(
+    column: $table.focusLongBreakMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get focusLongBreakEvery => $composableBuilder(
+    column: $table.focusLongBreakEvery,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get checklistJson => $composableBuilder(
     column: $table.checklistJson,
     builder: (column) => ColumnOrderings(column),
@@ -15118,6 +15403,26 @@ class $$TaskRecordsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get focusMinutes => $composableBuilder(
+    column: $table.focusMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get focusShortBreakMinutes => $composableBuilder(
+    column: $table.focusShortBreakMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get focusLongBreakMinutes => $composableBuilder(
+    column: $table.focusLongBreakMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get focusLongBreakEvery => $composableBuilder(
+    column: $table.focusLongBreakEvery,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get checklistJson => $composableBuilder(
     column: $table.checklistJson,
     builder: (column) => column,
@@ -15188,6 +15493,10 @@ class $$TaskRecordsTableTableManager
                 Value<String> category = const Value.absent(),
                 Value<String> quadrant = const Value.absent(),
                 Value<int?> estimatedDurationMinutes = const Value.absent(),
+                Value<int?> focusMinutes = const Value.absent(),
+                Value<int?> focusShortBreakMinutes = const Value.absent(),
+                Value<int?> focusLongBreakMinutes = const Value.absent(),
+                Value<int?> focusLongBreakEvery = const Value.absent(),
                 Value<String> checklistJson = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<DateTime?> completionChangedAt = const Value.absent(),
@@ -15207,6 +15516,10 @@ class $$TaskRecordsTableTableManager
                 category: category,
                 quadrant: quadrant,
                 estimatedDurationMinutes: estimatedDurationMinutes,
+                focusMinutes: focusMinutes,
+                focusShortBreakMinutes: focusShortBreakMinutes,
+                focusLongBreakMinutes: focusLongBreakMinutes,
+                focusLongBreakEvery: focusLongBreakEvery,
                 checklistJson: checklistJson,
                 completedAt: completedAt,
                 completionChangedAt: completionChangedAt,
@@ -15229,6 +15542,10 @@ class $$TaskRecordsTableTableManager
                 required String category,
                 required String quadrant,
                 Value<int?> estimatedDurationMinutes = const Value.absent(),
+                Value<int?> focusMinutes = const Value.absent(),
+                Value<int?> focusShortBreakMinutes = const Value.absent(),
+                Value<int?> focusLongBreakMinutes = const Value.absent(),
+                Value<int?> focusLongBreakEvery = const Value.absent(),
                 Value<String> checklistJson = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<DateTime?> completionChangedAt = const Value.absent(),
@@ -15248,6 +15565,10 @@ class $$TaskRecordsTableTableManager
                 category: category,
                 quadrant: quadrant,
                 estimatedDurationMinutes: estimatedDurationMinutes,
+                focusMinutes: focusMinutes,
+                focusShortBreakMinutes: focusShortBreakMinutes,
+                focusLongBreakMinutes: focusLongBreakMinutes,
+                focusLongBreakEvery: focusLongBreakEvery,
                 checklistJson: checklistJson,
                 completedAt: completedAt,
                 completionChangedAt: completionChangedAt,

@@ -1,4 +1,5 @@
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 
 /// Pure projections over canonical Task aggregate instances.
 abstract final class TaskRules {
@@ -76,6 +77,39 @@ abstract final class TaskRules {
       );
     }
     return local.isAfter(startOf(scheduledDate, scheduledTime));
+  }
+
+  /// Whether [plan] fits a task estimated at [durationMinutes] (2026-12-13):
+  /// a plan needs a duration, and its focus length may not exceed it (equal
+  /// is one session with no break). No plan is always valid.
+  static bool isFocusPlanValid({
+    required TaskFocusPlan? plan,
+    required int? durationMinutes,
+  }) {
+    if (plan == null) return true;
+    if (durationMinutes == null || durationMinutes < 1) return false;
+    return plan.focusMinutes <= durationMinutes;
+  }
+
+  /// What an existing [plan] becomes when the estimate changes to
+  /// [durationMinutes]: cleared duration removes the plan; a duration lower
+  /// than the focus length lowers the focus length to it ([clamped], so the
+  /// UI can say so); otherwise the plan stays as it was.
+  static TaskFocusPlanOutcome reconcileFocusPlan({
+    required TaskFocusPlan? plan,
+    required int? durationMinutes,
+  }) {
+    if (plan == null) return const TaskFocusPlanOutcome(plan: null);
+    if (durationMinutes == null || durationMinutes < 1) {
+      return const TaskFocusPlanOutcome(plan: null, removed: true);
+    }
+    if (plan.focusMinutes > durationMinutes) {
+      return TaskFocusPlanOutcome(
+        plan: plan.copyWith(focusMinutes: durationMinutes),
+        clamped: true,
+      );
+    }
+    return TaskFocusPlanOutcome(plan: plan);
   }
 
   static bool _isOpen(Task task) => !task.isDeleted && !task.isCompleted;

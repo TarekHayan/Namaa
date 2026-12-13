@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
 /// Stable JSON codec for local outbox and remote Task aggregate payloads.
@@ -20,6 +21,8 @@ final class TaskPayloadCodec {
     'category': task.category.name,
     'quadrant': _quadrant(task.quadrant),
     'estimatedDurationMinutes': task.estimatedDurationMinutes,
+    // Absent when the task has no plan of its own (older clients omit it).
+    if (task.focusPlan case final plan?) 'focusPlan': encodePlan(plan),
     'checklistItems': <Map<String, Object?>>[
       for (final item in task.checklistItems)
         <String, Object?>{
@@ -62,6 +65,7 @@ final class TaskPayloadCodec {
           decoded,
           'estimatedDurationMinutes',
         ),
+        focusPlan: _focusPlan(decoded['focusPlan']),
         checklistItems: _checklist(decoded['checklistItems']),
         completedAt: _nullableUtcDateTime(decoded, 'completedAt'),
         completionChangedAt: _nullableUtcDateTime(
@@ -77,6 +81,27 @@ final class TaskPayloadCodec {
     } on Object catch (error) {
       throw FormatException('Invalid Task payload', error);
     }
+  }
+
+  /// The wire shape of a task's focus plan.
+  static Map<String, int> encodePlan(TaskFocusPlan plan) => <String, int>{
+    'focusMinutes': plan.focusMinutes,
+    'shortBreakMinutes': plan.shortBreakMinutes,
+    'longBreakMinutes': plan.longBreakMinutes,
+    'longBreakEvery': plan.longBreakEvery,
+  };
+
+  static TaskFocusPlan? _focusPlan(Object? value) {
+    if (value == null) return null;
+    if (value is! Map<String, dynamic>) {
+      throw const FormatException('focusPlan must be a JSON object or null');
+    }
+    return TaskFocusPlan(
+      focusMinutes: _integer(value, 'focusMinutes'),
+      shortBreakMinutes: _integer(value, 'shortBreakMinutes'),
+      longBreakMinutes: _integer(value, 'longBreakMinutes'),
+      longBreakEvery: _integer(value, 'longBreakEvery'),
+    );
   }
 
   static List<ChecklistItem> _checklist(Object? value) {

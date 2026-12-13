@@ -12,6 +12,7 @@ import 'package:namma_project/features/tasks/data/drift_task_repository.dart';
 import 'package:namma_project/features/tasks/data/task_payload_codec.dart';
 import 'package:namma_project/features/tasks/data/task_reconciler.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 
 import '../../../../support/foundation_test_support.dart';
 import '../../../../support/tasks_test_support.dart';
@@ -78,6 +79,70 @@ void main() {
       key: encryptionKey,
     );
     repository = DriftTaskRepository(database: database, codec: codec);
+  });
+
+  test('persists the focus plan in its columns and reads it back', () async {
+    final plan = TaskFocusPlan(
+      focusMinutes: 25,
+      shortBreakMinutes: 5,
+      longBreakMinutes: 15,
+      longBreakEvery: 3,
+    );
+    final planned = Task.create(
+      id: kTasksTestTaskId,
+      accountId: kTasksTestAccountA,
+      title: 'Planned',
+      scheduledDate: DateTime(2026, 10, 8),
+      createdAt: DateTime.utc(2026, 10, 8, 9),
+      estimatedDurationMinutes: 120,
+      focusPlan: plan,
+    );
+    expect(
+      (await repository.commitTask(
+        _write(task: planned, operationId: kTasksTestOperationId),
+      )).failureOrNull,
+      isNull,
+    );
+    expect(
+      await database.rawScalar('SELECT focus_minutes FROM task_records'),
+      25,
+    );
+    expect(
+      await database.rawScalar(
+        'SELECT focus_long_break_every FROM task_records',
+      ),
+      3,
+    );
+    expect(
+      (await repository.readTask(
+        accountId: kTasksTestAccountA,
+        taskId: kTasksTestTaskId,
+      )).valueOrNull?.focusPlan,
+      plan,
+    );
+
+    final cleared = planned.copyWith(
+      focusPlan: null,
+      updatedAt: DateTime.utc(2026, 10, 8, 10),
+    );
+    await repository.commitTask(
+      _write(
+        task: cleared,
+        operationId: 'op-clear-plan',
+        kind: ChangeKind.update,
+      ),
+    );
+    expect(
+      await database.rawScalar('SELECT focus_minutes FROM task_records'),
+      isNull,
+    );
+    expect(
+      (await repository.readTask(
+        accountId: kTasksTestAccountA,
+        taskId: kTasksTestTaskId,
+      )).valueOrNull?.focusPlan,
+      isNull,
+    );
   });
 
   test('preserves stable operation ID on an idempotent local retry', () async {

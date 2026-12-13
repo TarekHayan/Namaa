@@ -4,6 +4,7 @@ import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
+import 'package:namma_project/features/focus/domain/focus_task_plan.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 
@@ -120,5 +121,14 @@ final class TasksFocusAdapter implements FocusTasksPort {
     scheduledTime: task.scheduledTime,
     doFirst: task.quadrant == EisenhowerQuadrant.urgentImportant,
     estimatedMinutes: task.estimatedDurationMinutes,
+    focusPlan: switch (task.focusPlan) {
+      final plan? => FocusTaskPlan(
+        focusMinutes: plan.focusMinutes,
+        shortBreakMinutes: plan.shortBreakMinutes,
+        longBreakMinutes: plan.longBreakMinutes,
+        longBreakEvery: plan.longBreakEvery,
+      ),
+      null => null,
+    },
   );
 }

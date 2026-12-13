@@ -7,6 +7,7 @@ import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 
 import '../../../../support/tasks_test_support.dart';
 
@@ -29,6 +30,113 @@ void main() {
       localDate: clock.localDate,
       nextTaskId: ids.nextTaskId,
       nextOperationId: ids.nextOperationId,
+    );
+  });
+
+  group('task focus plan commands (010, 2026-12-13)', () {
+    final plan = TaskFocusPlan(
+      focusMinutes: 25,
+      shortBreakMinutes: 5,
+      longBreakMinutes: 15,
+    );
+
+    Future<Task> createWith({int? duration, TaskFocusPlan? focusPlan}) async {
+      final result = await commands.createTask(
+        CreateTaskInput(
+          title: 'Plan me',
+          estimatedDurationMinutes: duration,
+          focusPlan: focusPlan,
+        ),
+      );
+      return result.valueOrNull!;
+    }
+
+    test('create keeps a plan that fits the duration', () async {
+      final task = await createWith(duration: 120, focusPlan: plan);
+      expect(task.focusPlan, plan);
+      expect(repository.commits.single.task.focusPlan, plan);
+    });
+
+    test('create rejects a plan without a duration', () async {
+      final result = await commands.createTask(
+        CreateTaskInput(title: 'Plan me', focusPlan: plan),
+      );
+      expect(result.failureOrNull, isNotNull);
+      expect(repository.commits, isEmpty);
+    });
+
+    test('create rejects a focus length above the duration', () async {
+      final result = await commands.createTask(
+        CreateTaskInput(
+          title: 'Plan me',
+          estimatedDurationMinutes: 20,
+          focusPlan: plan,
+        ),
+      );
+      expect(result.failureOrNull, isNotNull);
+      expect(repository.commits, isEmpty);
+    });
+
+    test('create accepts focus length equal to the duration', () async {
+      final task = await createWith(duration: 25, focusPlan: plan);
+      expect(task.focusPlan, plan);
+    });
+
+    test('edit sets a plan against the new duration', () async {
+      final created = await createWith(duration: 30);
+      clock.advance(const Duration(minutes: 1));
+      final tooLong = await commands.editTask(
+        EditTaskInput(
+          taskId: created.id,
+          estimatedDurationMinutes: 20,
+          focusPlan: plan,
+        ),
+      );
+      expect(tooLong.failureOrNull, isNotNull);
+
+      clock.advance(const Duration(minutes: 1));
+      final ok = await commands.editTask(
+        EditTaskInput(taskId: created.id, focusPlan: plan),
+      );
+      expect(ok.valueOrNull?.focusPlan, plan);
+    });
+
+    test('lowering the duration clamps the focus length', () async {
+      final created = await createWith(duration: 120, focusPlan: plan);
+      clock.advance(const Duration(minutes: 1));
+      final edited = await commands.editTask(
+        EditTaskInput(taskId: created.id, estimatedDurationMinutes: 20),
+      );
+      expect(edited.valueOrNull?.focusPlan?.focusMinutes, 20);
+      expect(edited.valueOrNull?.focusPlan?.shortBreakMinutes, 5);
+      expect(edited.valueOrNull?.estimatedDurationMinutes, 20);
+    });
+
+    test('clearing the duration removes the plan', () async {
+      final created = await createWith(duration: 120, focusPlan: plan);
+      clock.advance(const Duration(minutes: 1));
+      final edited = await commands.editTask(
+        EditTaskInput(taskId: created.id, clearEstimatedDuration: true),
+      );
+      expect(edited.valueOrNull?.focusPlan, isNull);
+    });
+
+    test(
+      'an edit that leaves the duration keeps the plan; clear removes it',
+      () async {
+        final created = await createWith(duration: 120, focusPlan: plan);
+        clock.advance(const Duration(minutes: 1));
+        final renamed = await commands.editTask(
+          EditTaskInput(taskId: created.id, title: 'Renamed'),
+        );
+        expect(renamed.valueOrNull?.focusPlan, plan);
+        clock.advance(const Duration(minutes: 1));
+        final cleared = await commands.editTask(
+          EditTaskInput(taskId: created.id, clearFocusPlan: true),
+        );
+        expect(cleared.valueOrNull?.focusPlan, isNull);
+        expect(cleared.valueOrNull?.estimatedDurationMinutes, 120);
+      },
     );
   });
 

@@ -47,6 +47,9 @@ final class FocusCubit extends Cubit<FocusState> {
     _countsSub = sessions
         .watchTaskSessionCounts(ownerId)
         .listen(_onTaskCounts, onError: (Object _, StackTrace _) {});
+    _minutesSub = sessions
+        .watchTaskFocusedMinutes(ownerId)
+        .listen(_onTaskMinutes, onError: (Object _, StackTrace _) {});
     _subscribeHistory();
   }
 
@@ -67,6 +70,7 @@ final class FocusCubit extends Cubit<FocusState> {
   StreamSubscription<FocusEvent>? _eventSub;
   StreamSubscription<List<FocusTaskOption>>? _tasksSub;
   StreamSubscription<Map<String, int>>? _countsSub;
+  StreamSubscription<Map<String, int>>? _minutesSub;
   StreamSubscription<List<FocusHistoryEntry>>? _historySub;
   StreamSubscription<FocusTotals>? _totalsSub;
 
@@ -370,6 +374,11 @@ final class FocusCubit extends Cubit<FocusState> {
     emit(state.copyWith(taskSessionCounts: counts));
   }
 
+  void _onTaskMinutes(Map<String, int> minutes) {
+    if (_closing || isClosed) return;
+    emit(state.copyWith(taskFocusedMinutes: minutes));
+  }
+
   void _onTasksError(Object error, StackTrace stackTrace) {
     if (_closing || isClosed) return;
     _openTasks = const [];
@@ -466,6 +475,7 @@ final class FocusCubit extends Cubit<FocusState> {
     await _eventSub?.cancel();
     await _tasksSub?.cancel();
     await _countsSub?.cancel();
+    await _minutesSub?.cancel();
     await _historySub?.cancel();
     await _totalsSub?.cancel();
     if (!_noticesController.isClosed) {

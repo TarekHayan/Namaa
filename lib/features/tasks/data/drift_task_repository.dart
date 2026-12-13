@@ -216,6 +216,10 @@ final class DriftTaskRepository implements TaskRepository {
       category: task.category.name,
       quadrant: payload['quadrant']! as String,
       estimatedDurationMinutes: Value(task.estimatedDurationMinutes),
+      focusMinutes: Value(task.focusPlan?.focusMinutes),
+      focusShortBreakMinutes: Value(task.focusPlan?.shortBreakMinutes),
+      focusLongBreakMinutes: Value(task.focusPlan?.longBreakMinutes),
+      focusLongBreakEvery: Value(task.focusPlan?.longBreakEvery),
       checklistJson: Value(jsonEncode(payload['checklistItems'])),
       completedAt: Value(task.completedAt),
       completionChangedAt: Value(task.completionChangedAt),
@@ -238,6 +242,16 @@ final class DriftTaskRepository implements TaskRepository {
       'category': row.category,
       'quadrant': row.quadrant,
       'estimatedDurationMinutes': row.estimatedDurationMinutes,
+      if (row.focusMinutes != null &&
+          row.focusShortBreakMinutes != null &&
+          row.focusLongBreakMinutes != null &&
+          row.focusLongBreakEvery != null)
+        'focusPlan': <String, int>{
+          'focusMinutes': row.focusMinutes!,
+          'shortBreakMinutes': row.focusShortBreakMinutes!,
+          'longBreakMinutes': row.focusLongBreakMinutes!,
+          'longBreakEvery': row.focusLongBreakEvery!,
+        },
       'checklistItems': jsonDecode(row.checklistJson),
       'completedAt': row.completedAt?.toUtc().toIso8601String(),
       'completionChangedAt': row.completionChangedAt?.toUtc().toIso8601String(),

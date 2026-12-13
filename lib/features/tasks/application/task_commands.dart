@@ -5,6 +5,7 @@ import 'package:namma_project/features/tasks/application/task_command_support.da
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/tasks/domain/task_rules.dart';
 
 export 'package:namma_project/features/tasks/application/task_command_support.dart'
@@ -21,6 +22,7 @@ final class CreateTaskInput {
     this.category = TaskCategory.work,
     this.quadrant = EisenhowerQuadrant.urgentImportant,
     this.estimatedDurationMinutes,
+    this.focusPlan,
     this.checklistItems = const <ChecklistItem>[],
   });
 
@@ -33,6 +35,10 @@ final class CreateTaskInput {
   final TaskCategory category;
   final EisenhowerQuadrant quadrant;
   final int? estimatedDurationMinutes;
+
+  /// The task's own focus settings; needs [estimatedDurationMinutes] and may
+  /// not be longer than it.
+  final TaskFocusPlan? focusPlan;
   final List<ChecklistItem> checklistItems;
 }
 
@@ -52,6 +58,8 @@ final class EditTaskInput {
     this.quadrant,
     this.estimatedDurationMinutes,
     this.clearEstimatedDuration = false,
+    this.focusPlan,
+    this.clearFocusPlan = false,
   });
 
   final String taskId;
@@ -68,6 +76,13 @@ final class EditTaskInput {
   final EisenhowerQuadrant? quadrant;
   final int? estimatedDurationMinutes;
   final bool clearEstimatedDuration;
+
+  /// Sets the task's own focus settings. Checked against the duration the
+  /// task will have after this edit.
+  final TaskFocusPlan? focusPlan;
+
+  /// Removes the task's focus settings.
+  final bool clearFocusPlan;
 }
 
 /// One step of the checklist as the editor wants it saved. [id] is null for a
@@ -136,6 +151,7 @@ final class TaskCommands {
         input.scheduledTime,
         input.targetDeadline,
       );
+      _requireFocusPlanFits(input.focusPlan, input.estimatedDurationMinutes);
       final task = Task.create(
         id: _nextTaskId(),
         accountId: context.accountId,
@@ -148,6 +164,7 @@ final class TaskCommands {
         category: input.category,
         quadrant: input.quadrant,
         estimatedDurationMinutes: input.estimatedDurationMinutes,
+        focusPlan: input.focusPlan,
         checklistItems: input.checklistItems,
         createdAt: now,
       );
@@ -199,6 +216,7 @@ final class TaskCommands {
         category: input.category,
         quadrant: input.quadrant,
         estimatedDurationMinutes: input.estimatedDurationMinutes,
+        focusPlan: input.focusPlan,
         checklistItems: [
           for (var index = 0; index < steps.length; index += 1)
             ChecklistItem(
@@ -269,6 +287,24 @@ final class TaskCommands {
     if (!unchanged) {
       _requireDeadlineAfterStart(effectiveDate, scheduledTime, deadline);
     }
+    final duration = input.clearEstimatedDuration
+        ? null
+        : input.estimatedDurationMinutes ?? task.estimatedDurationMinutes;
+    TaskFocusPlan? focusPlan;
+    if (input.clearFocusPlan) {
+      focusPlan = null;
+    } else if (input.focusPlan != null) {
+      // An explicit plan must fit the duration the task ends up with.
+      _requireFocusPlanFits(input.focusPlan, duration);
+      focusPlan = input.focusPlan;
+    } else {
+      // A kept plan follows the duration: cleared removes it, lowered below
+      // the focus length lowers the focus length to it (2026-12-13).
+      focusPlan = TaskRules.reconcileFocusPlan(
+        plan: task.focusPlan,
+        durationMinutes: duration,
+      ).plan;
+    }
     return task.copyWith(
       title: input.title,
       description: input.clearDescription
@@ -288,6 +324,7 @@ final class TaskCommands {
       estimatedDurationMinutes: input.clearEstimatedDuration
           ? null
           : input.estimatedDurationMinutes ?? task.estimatedDurationMinutes,
+      focusPlan: focusPlan,
       updatedAt: now,
     );
   }
@@ -524,6 +561,19 @@ final class TaskCommands {
         deadline,
         'targetDeadline',
         'must be after the start',
+      );
+    }
+  }
+
+  static void _requireFocusPlanFits(TaskFocusPlan? plan, int? durationMinutes) {
+    if (!TaskRules.isFocusPlanValid(
+      plan: plan,
+      durationMinutes: durationMinutes,
+    )) {
+      throw ArgumentError.value(
+        plan,
+        'focusPlan',
+        'needs an estimated duration of at least the focus length',
       );
     }
   }

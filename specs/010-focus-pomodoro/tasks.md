@@ -663,6 +663,14 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
   - **Done**: Unit tests cover N with rounding up, X, the done state and no estimate; a repository test counts linked sessions per task and owner; a widget test shows the counter in the picker and on the timer card in English and Arabic and advances it when linked sessions are completed.
 - [x] T143 [US3] Session hint in the task sheet (owner, 2026-12-13): «≈ N جلسات تركيز» under the estimated duration with Arabic plural forms, the focus length passed by the app to the Tasks screen (FR-053).
   - **Done**: A widget test shows the line live while typing, in English and in the Arabic forms for 1, 2, 3, 10 and 11, and hides it without a duration or without the app wiring.
+- [x] T144 [US3] Task focus plan: data (owner, 2026-12-13): `TaskFocusPlan` and its rules in the Tasks domain (needs a duration, focus length at most the duration, lowering clamps, clearing removes), `focusPlan` on `Task`, the create and edit commands, four nullable columns with schema v14 and an automatic migration that keeps every row, and the AGENTS.md schema line (FR-055).
+  - **Done**: Unit tests cover the rules, the commands (create, edit, clamp, clear) and a v4..v13 to v14 migration that keeps every task and starts with no plan; the older migration tests expect v14.
+- [x] T145 [US3] Task focus plan: sync (owner, 2026-12-13): the task codec writes an optional `focusPlan` object (a missing key reads as none), the Drift repository stores and reads the four columns. No server migration is needed: the tasks RPC stores the payload unchanged.
+  - **Done**: Codec round-trip, an old payload without the key, a malformed plan, and the repository persisting and clearing the plan are tested.
+- [x] T146 [US3] Task focus plan: schedule on Focus (owner, 2026-12-13): `FocusTaskPlan` in `FocusTaskOption` through the Tasks adapter, the pure `FocusTaskSchedule` helper, and `FocusState.progressFor` using the plan's focus length (FR-053, FR-054, FR-055).
+  - **Done**: Schedule tests (120/25/4 gives 5 sessions with a last of 20, a long break after the 4th and none after the last; 60/60 gives one session and no break; 90 minutes with 50 focused gives 25 next and then 15) and an adapter test that the plan reaches Focus.
+- [x] T147 [US3] Focused minutes per task (owner, 2026-12-13): `watchTaskFocusedMinutes` on the sessions repository (read only, no schema change) and `FocusState.taskFocusedMinutes` with `scheduleFor`.
+  - **Done**: A repository test sums completed session minutes per linked task and owner, live; breaks are never stored.
 - [ ] T127 The product owner checks the Mind Maps rework on Windows and on the iPhone: the four layouts on a real map (SC-007), the level looks identified at a glance (SC-008), the shape by kind (task and note told apart at a glance), the three line styles and their sync to a second device (SC-009), an existing map opening unchanged (SC-010), and the look against the approved boards.
   - **Depends**: T126.
   - **Done**: The owner's reported results are recorded in verification.md. Nothing is claimed without them; agents never mark this task.
@@ -793,7 +801,7 @@ After T030:
 - **Polish, verification and handoff:** 15 (T078–T092), of which T088 is the owner's and T089 needs the owner's approval.
 - **Custom lengths (Phase 7b):** 7 (T093–T099).
 - **Full-screen timer (Phase 7c):** 10 (T100–T109), of which T109 is the owner's.
-- **Session counter (owner, 2026-12-13):** 2 (T142–T143).
+- **Session counter and task focus plan (owner, 2026-12-13):** 6 (T142–T147).
 - **Mind Maps structure and look (Phase 7d):** 32 (T110–T141), of which the board approval in T110 and the check T127 are the owner's. T091 and T092 are reopened (2026-12-08) and rerun after T126.
 
 The total is 139 tasks.

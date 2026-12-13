@@ -1,4 +1,5 @@
 import 'package:namma_project/core/domain/results/app_result.dart';
+import 'package:namma_project/features/focus/domain/focus_task_plan.dart';
 
 /// Read-only projection of an owner's Task shown in the Focus task picker.
 final class FocusTaskOption {
@@ -9,6 +10,7 @@ final class FocusTaskOption {
     this.scheduledTime,
     required this.doFirst,
     this.estimatedMinutes,
+    this.focusPlan,
   });
 
   final String id;
@@ -26,6 +28,9 @@ final class FocusTaskOption {
   /// The task's estimated duration in minutes, when it has one.
   final int? estimatedMinutes;
 
+  /// The task's own focus settings, when it has them (010, 2026-12-13).
+  final FocusTaskPlan? focusPlan;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -35,7 +40,8 @@ final class FocusTaskOption {
           other.scheduledDate == scheduledDate &&
           other.scheduledTime == scheduledTime &&
           other.doFirst == doFirst &&
-          other.estimatedMinutes == estimatedMinutes;
+          other.estimatedMinutes == estimatedMinutes &&
+          other.focusPlan == focusPlan;
 
   @override
   int get hashCode => Object.hash(
@@ -45,6 +51,7 @@ final class FocusTaskOption {
     scheduledTime,
     doFirst,
     estimatedMinutes,
+    focusPlan,
   );
 }
 

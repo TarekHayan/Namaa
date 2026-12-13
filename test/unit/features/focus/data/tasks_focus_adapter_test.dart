@@ -10,10 +10,12 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/data/tasks_focus_adapter.dart';
+import 'package:namma_project/features/focus/domain/focus_task_plan.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/data/drift_task_repository.dart';
 import 'package:namma_project/features/tasks/data/task_payload_codec.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 
 import '../../../../support/foundation_test_support.dart';
 import '../../../../support/mind_maps_test_support.dart';
@@ -212,6 +214,37 @@ void main() {
         ]);
       },
     );
+
+    test('the task focus plan reaches Focus through the port (T146)', () async {
+      await saveTask(
+        Task.create(
+          id: 'planned',
+          accountId: ownerA,
+          title: 'Planned',
+          scheduledDate: DateTime(2026, 12, 2),
+          createdAt: DateTime.utc(2026, 12),
+          estimatedDurationMinutes: 120,
+          focusPlan: TaskFocusPlan(
+            focusMinutes: 25,
+            shortBreakMinutes: 5,
+            longBreakMinutes: 15,
+            longBreakEvery: 3,
+          ),
+        ),
+        opId: 'op-planned',
+      );
+      final option = (await adapter.readTask(ownerA, 'planned')).valueOrNull!;
+      expect(
+        option.focusPlan,
+        const FocusTaskPlan(
+          focusMinutes: 25,
+          shortBreakMinutes: 5,
+          longBreakMinutes: 15,
+          longBreakEvery: 3,
+        ),
+      );
+      expect(option.estimatedMinutes, 120);
+    });
 
     test(
       'the task estimate reaches Focus as estimatedMinutes (T142)',

@@ -129,6 +129,10 @@ final class _FakeSessionRepository implements FocusSessionRepository {
       Stream<Map<String, int>>.value(const {});
 
   @override
+  Stream<Map<String, int>> watchTaskFocusedMinutes(String accountId) =>
+      Stream<Map<String, int>>.value(const {});
+
+  @override
   Stream<FocusDay> watchDay(String accountId, String localDate) {
     watchedDays.add((accountId: accountId, localDate: localDate));
     return _dayController.stream;

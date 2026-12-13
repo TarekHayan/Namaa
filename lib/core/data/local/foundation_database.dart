@@ -27,7 +27,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite3;
 part 'foundation_database.g.dart';
 
 /// Current schema version of the Foundation database.
-const int kFoundationSchemaVersion = 13;
+const int kFoundationSchemaVersion = 14;
 
 /// Vault key under which the database key material is protected.
 const String kDatabaseKeyVaultName = 'foundation.db.key';
@@ -163,6 +163,13 @@ class TaskRecords extends Table {
   TextColumn get category => text()();
   TextColumn get quadrant => text()();
   IntColumn get estimatedDurationMinutes => integer().nullable()();
+
+  /// Added in schema version 14: the task's own focus (Pomodoro) settings
+  /// (010, 2026-12-13). All four are set together or all are null.
+  IntColumn get focusMinutes => integer().nullable()();
+  IntColumn get focusShortBreakMinutes => integer().nullable()();
+  IntColumn get focusLongBreakMinutes => integer().nullable()();
+  IntColumn get focusLongBreakEvery => integer().nullable()();
   TextColumn get checklistJson =>
       text().withDefault(const Constant<String>('[]'))();
   DateTimeColumn get completedAt => dateTime().nullable()();
@@ -903,6 +910,17 @@ class FoundationDatabase extends _$FoundationDatabase {
           mindMapNodeRecords,
           mindMapNodeRecords.stepId,
         );
+      }
+      if (to >= 14 && from < 14) {
+        await testMigrationHook?.call(migrator, from, to, 14);
+        for (final column in <GeneratedColumn>[
+          taskRecords.focusMinutes,
+          taskRecords.focusShortBreakMinutes,
+          taskRecords.focusLongBreakMinutes,
+          taskRecords.focusLongBreakEvery,
+        ]) {
+          await _addColumnIfMissing(migrator, taskRecords, column);
+        }
       }
       await _recordJournalComplete(to);
     },

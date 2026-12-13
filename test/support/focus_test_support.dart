@@ -52,6 +52,10 @@ final class EmptyFocusSessionRepository implements FocusSessionRepository {
       taskCounts ?? Stream<Map<String, int>>.value(const {});
 
   @override
+  Stream<Map<String, int>> watchTaskFocusedMinutes(String accountId) =>
+      Stream<Map<String, int>>.value(const {});
+
+  @override
   Stream<FocusDay> watchDay(String accountId, String localDate) =>
       Stream<FocusDay>.value(FocusDay.zero);
 

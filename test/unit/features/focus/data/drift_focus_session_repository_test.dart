@@ -450,6 +450,39 @@ void main() {
     );
 
     test(
+      'watchTaskFocusedMinutes sums completed session minutes per linked task, per owner, live (T147)',
+      () async {
+        final emissions = <Map<String, int>>[];
+        final sub = repository
+            .watchTaskFocusedMinutes('owner-a')
+            .listen(emissions.add);
+        addTearDown(sub.cancel);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(emissions.last, isEmpty);
+
+        final base = DateTime.utc(2026, 12, 1, 9);
+        var n = 0;
+        Future<void> add(String owner, String? taskId, int minutes) =>
+            insertSessionRow(
+              accountId: owner,
+              sessionId: 'm-${n++}',
+              durationMinutes: minutes,
+              completedAtUtc: base.add(Duration(minutes: 30 * n)),
+              taskId: taskId,
+              taskTitle: taskId == null ? null : 'Task $taskId',
+            );
+        await add('owner-a', 'task-1', 25);
+        await add('owner-a', 'task-1', 20);
+        await add('owner-a', 'task-2', 50);
+        await add('owner-a', null, 25);
+        await add('owner-b', 'task-1', 60);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(emissions.last, {'task-1': 45, 'task-2': 50});
+      },
+    );
+
+    test(
       'watchTotals aggregates count, minutes, and focus_done XP per owner and updates live',
       () async {
         final emissions = <FocusTotals>[];

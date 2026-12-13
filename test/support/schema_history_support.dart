@@ -190,6 +190,17 @@ Future<FoundationDatabase> openHistoricalSchema(
         'ALTER TABLE mind_map_node_records DROP COLUMN step_id',
       );
     }
+    if (version < 14 && tables.contains('task_records')) {
+      // Added in v14: the task's own focus settings.
+      for (final column in const [
+        'focus_minutes',
+        'focus_short_break_minutes',
+        'focus_long_break_minutes',
+        'focus_long_break_every',
+      ]) {
+        await db.rawExecute('ALTER TABLE task_records DROP COLUMN $column');
+      }
+    }
     if (fixture['outboxBase'] == false) {
       await db.rawExecute(
         'ALTER TABLE pending_changes DROP COLUMN base_updated_at',
