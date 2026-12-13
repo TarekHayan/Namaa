@@ -2,6 +2,10 @@ part of 'map_canvas.dart';
 
 /// Keyboard handling while the canvas itself holds the focus.
 extension _MapCanvasKeyboard on _MapCanvasState {
+  bool get _noteSelected => widget.graph.nodes.any(
+    (node) => node.id == widget.selectedId && node.kind == MindMapNodeKind.note,
+  );
+
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     // Only the canvas itself reacts: a field inside an idea keeps its keys.
     if (!_focus.hasPrimaryFocus) return KeyEventResult.ignored;
@@ -78,7 +82,8 @@ extension _MapCanvasKeyboard on _MapCanvasState {
         _fit();
       case LogicalKeyboardKey.keyC:
         _center();
-      case LogicalKeyboardKey.tab when !shift:
+      // A note takes no children, so Tab moves the focus on from it.
+      case LogicalKeyboardKey.tab when !shift && !_noteSelected:
         widget.onCommand(MapKeyCommand.addChild);
       case LogicalKeyboardKey.enter:
       case LogicalKeyboardKey.numpadEnter:

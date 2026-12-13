@@ -1710,3 +1710,14 @@ The owner accepts that the Focus end notification can post about 44 s late on An
   - `flutter test` (whole suite, before 2df3ae2/4d6f207/9254b26): 2639 passed, 1 failed (`prayer_context_service_test.dart` timing; fixed in 9254b26, file passes 8/8). After the later commits: `flutter test test/widget/features/tasks test/unit/features/tasks` 238 passed; `flutter test test/widget/features/habits test/widget/features/achieve_overview test/widget/app` 531 passed.
   - Windows integration (`flutter test integration_test/<file> -d windows`): tasks_checklist_history, tasks_completion_sync, tasks_localized_route, tasks_offline_sync, habits_edit_delete, habits_localized_route, habits_offline_sync, habits_streak_history, focus_flow (7, rerun alone after a load-time clash with a parallel run), focus_localized_route (11), today_dashboard (15), today_performance: All tests passed. Mind Maps files: see T125.
   - Not run locally (need staging credentials, run by the PR gate T091): focus_offline_sync, today_sync, mind_maps_staging_sync, mind_maps_two_device_staging.
+
+## Local gate before the final PR 13 push (2026-12-13 and 2026-12-14)
+
+- Outdated tests updated for the owner's decisions of 2026-12-13: the automatic focus setup on link (FR-064), «المهمة خلصت؟» after every session of a task with no duration (FR-063), and notes with no line, no status and no share in the progress.
+- Defect found and fixed: with a note selected on the map canvas, Tab was swallowed and the keyboard could not leave the canvas. Tab now moves the focus on. Covered in `map_editor_screen_test.dart`.
+- Commands (Windows):
+  - `dart format --output=none --set-exit-if-changed lib test integration_test`: 0 changed. `flutter analyze`: No issues found.
+  - `flutter test` (whole suite, at 3df6d57, before the Tab fix): 2916 passed, 1 skipped, 0 failed. After the Tab fix: `flutter test test/widget/features/mind_maps test/unit/features/mind_maps test/architecture` all passed.
+  - `python -m unittest discover -s .github/scripts/tests -p "test_*.py"`: 71 tests, OK.
+  - Windows integration, the 27 files that need no staging account: 25 passed on the first run; `mind_maps_editor_test.dart` and `mind_maps_localized_route_test.dart` failed, and passed after the updates and the Tab fix.
+  - Not run locally: the files that need staging credentials and `supabase test db` (Docker not running). Both run in the PR gate (T091).

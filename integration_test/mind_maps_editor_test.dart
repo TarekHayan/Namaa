@@ -76,7 +76,7 @@ void main() {
     )).valueOrNull!.nodes.single.after.id;
     final a = await add('A', MindMapNodeKind.mainIdea, map.centralNodeId);
     final b = await add('B', MindMapNodeKind.branch, a);
-    final c = await add('C', MindMapNodeKind.note, b);
+    final c = await add('C', MindMapNodeKind.branch, b);
     final d = await add('D', MindMapNodeKind.mainIdea, map.centralNodeId);
     final e = await add('E', MindMapNodeKind.branch, a);
     expect(
@@ -172,9 +172,9 @@ void main() {
       b,
     );
     expect(graph.sideLinks.single.id, MindMapsTestIds.sideLinkId(a, c));
-    final note = graph.nodes.singleWhere((node) => node.id == c);
+    final moved = graph.nodes.singleWhere((node) => node.id == c);
     expect(
-      (note.x, note.y, note.status),
+      (moved.x, moved.y, moved.status),
       (230, -40, MindMapNodeStatus.completed),
     );
     expect(

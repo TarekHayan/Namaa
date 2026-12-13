@@ -195,7 +195,8 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.byKey(kMindMapNodeTitleFieldKey), findsNothing);
-    // A note is a kind the field offers; here it is added by the command.
+    // A note is a kind the field offers; here it is added by the command. It
+    // does not count in the progress.
     expect(
       await editor.addNode(
         kind: MindMapNodeKind.note,
@@ -204,9 +205,9 @@ void main() {
       ),
       isTrue,
     );
-    await waitForEditor((ready) => ready.summary.nodeCount == 3);
+    await waitForEditor((ready) => ready.graph.nodes.length == 3);
     await tester.pumpAndSettle();
-    expect(find.text('0 من 3 · 0%'), findsOneWidget);
+    expect(find.text('0 من 2 · 0%'), findsOneWidget);
     final graph = (await maps.readGraph(
       ownerId: kTasksPreviewAccountId,
       mapId:
@@ -245,7 +246,7 @@ void main() {
     await tester.pumpWidget(app(const Locale('en')));
     await tester.pumpAndSettle();
     expect(find.byKey(kMindMapEditorKey), findsOneWidget);
-    expect(find.textContaining(' of 3 · '), findsOneWidget);
+    expect(find.textContaining(' of 2 · '), findsOneWidget);
     expect(find.byKey(kMindMapCanvasKey), findsOneWidget);
     expect(
       Directionality.of(tester.element(find.byKey(kMindMapCanvasKey))),
@@ -425,7 +426,7 @@ void main() {
       isTrue,
     );
     await tester.pumpAndSettle();
-    expect(find.text('0 of 3 · 0%'), findsOneWidget);
+    expect(find.text('0 of 2 · 0%'), findsOneWidget);
     expect(
       (await maps.readGraph(
         ownerId: kTasksPreviewAccountId,
@@ -450,6 +451,6 @@ void main() {
     expect(find.text('Keyboard Task'), findsWidgets);
     await enter(find.byKey(kMindMapIdeaCancelKey));
     expect(find.byKey(kMindMapIdeaSheetKey), findsNothing);
-    expect(find.text('0 of 3 · 0%'), findsOneWidget);
+    expect(find.text('0 of 2 · 0%'), findsOneWidget);
   });
 }

@@ -759,6 +759,32 @@ void main() {
       expect(fx.state.selectedId, fx.site.contentId);
     });
 
+    testWidgets('Tab leaves the canvas when a note is selected', (
+      tester,
+    ) async {
+      await fx.mount(tester, size: const Size(1200, 800));
+      expect(
+        await fx.cubit.addNode(
+          kind: MindMapNodeKind.note,
+          title: 'Reminder',
+          parentId: fx.site.designId,
+        ),
+        isTrue,
+      );
+      await tester.pumpAndSettle();
+      final note = fx.state.graph.nodes.singleWhere(
+        (node) => node.title == 'Reminder',
+      );
+      await tester.tap(fx.node(note.id));
+      await tester.pumpAndSettle();
+      expect(fx.state.selectedId, note.id);
+      final canvas = FocusManager.instance.primaryFocus;
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, isNot(canvas));
+      expect(find.byKey(kMindMapQuickAddCardKey), findsNothing);
+    });
+
     testWidgets('Tab adds a child, Enter a sibling, Escape closes', (
       tester,
     ) async {
