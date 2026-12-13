@@ -88,7 +88,6 @@ final class MapSettingsCommands {
               spacing: s.spacing,
               lineStyle: lineStyle,
               autoArrange: s.autoArrange,
-              stepsLinked: s.stepsLinked,
             ),
           ),
         ),
@@ -127,7 +126,6 @@ final class MapSettingsCommands {
               spacing: s.spacing,
               lineStyle: s.lineStyle,
               autoArrange: autoArrange,
-              stepsLinked: s.stepsLinked,
             ),
           ),
         ),
@@ -170,7 +168,6 @@ final class MapSettingsCommands {
           spacing: spacing ?? old.settings.spacing,
           lineStyle: old.settings.lineStyle,
           autoArrange: old.settings.autoArrange,
-          stepsLinked: old.settings.stepsLinked,
         );
     if (newSettings.layout != layout) throw const _InvalidSettings();
     newSettings.validate();

@@ -512,27 +512,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get taskStepText => 'نص الخطوة';
 
   @override
-  String taskGroupCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count مهمة',
-      many: '$count مهمة',
-      few: '$count مهام',
-      two: 'مهمتان',
-      one: 'مهمة واحدة',
-      zero: 'لا مهام',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get taskGroupDone => 'اكتملت المجموعة';
-
-  @override
-  String get taskNoteLabel => 'ملاحظة';
-
-  @override
   String get taskDeleteTask => 'حذف المهمة';
 
   @override
@@ -1186,15 +1165,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get mindMapMoreOptions => 'خيارات أخرى';
-
-  @override
-  String get mindMapTurnIntoTask => 'حوّلها لمهمة';
-
-  @override
-  String get mindMapLinkedToTask => 'مرتبطة بمهمة';
-
-  @override
-  String get mindMapTurnedIntoTask => 'تم إنشاء مهمة من الخريطة';
 
   @override
   String get mindMapAutoArrange => 'ترتيب تلقائي';

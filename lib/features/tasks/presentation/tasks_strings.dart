@@ -163,9 +163,6 @@ abstract interface class TasksStrings {
   String get taskChecklistTextRequired;
   String get taskStepCheck;
   String get taskStepText;
-  String taskGroupCount(int count);
-  String get taskGroupDone;
-  String get taskNoteLabel;
   String get taskCompleteAction;
   String get taskPointsKept;
   String get taskChangedElsewhere;

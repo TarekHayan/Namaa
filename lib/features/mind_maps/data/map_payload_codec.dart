@@ -164,8 +164,6 @@ final class MapPayloadCodec {
     'spacing': value.spacing,
     'lineStyle': value.lineStyle.name,
     'autoArrange': value.autoArrange,
-    // Written only when on, so a map without a linked Task stays as before.
-    if (value.stepsLinked) 'stepsLinked': true,
   };
 
   MindMapSettings _readSettings(Map<String, dynamic> value) => MindMapSettings(
@@ -188,7 +186,6 @@ final class MapPayloadCodec {
     )!,
     // Maps saved before the option existed arrange automatically.
     autoArrange: value['autoArrange'] as bool? ?? true,
-    stepsLinked: value['stepsLinked'] as bool? ?? false,
   );
 
   // `shape` and `shapeFollowsLevel` are kept in the stored data so it round-trips,

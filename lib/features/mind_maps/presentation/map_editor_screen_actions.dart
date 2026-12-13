@@ -12,8 +12,7 @@ extension _MapEditorActions on _MapEditorScreenState {
     final strings = _s;
     if (node.isLinked) {
       final linked = ready.linkedTasks[node.linkRef];
-      // A group is done when the steps under it are: it is not ticked by hand.
-      if (linked == null || !linked.available || linked.isGroup) return;
+      if (linked == null || !linked.available) return;
       if (linked.completed) {
         await _cubit.reopenLinkedTask(linked.id);
         return;
@@ -35,14 +34,6 @@ extension _MapEditorActions on _MapEditorScreenState {
       MindMapNodeStatus.completed => MindMapNodeStatus.notStarted,
     };
     await _cubit.editNode(nodeId: node.id, status: next);
-  }
-
-  /// «حوّلها لمهمة»: one Task from the map, linked both ways.
-  Future<void> _turnIntoTask() async {
-    final toast = AppToast.of(context);
-    final strings = _s;
-    final taskId = await _cubit.turnIntoTask();
-    if (taskId != null) toast.show(strings.turnedIntoTask);
   }
 
   Future<void> _nudge(String id, double dx, double dy) async {

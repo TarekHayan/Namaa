@@ -34,7 +34,6 @@
 
 - Q: Does the list keep the Urgent filter? → A: No. The Urgent filter is removed from the Tasks list (Today, All, Completed remain); urgency is shown in the Matrix tab only. This replaces the 2026-12-09 answer about the filter (owner, 2026-12-11).
 - Q: How is the deadline entered and how do steps show in the list? → A: The deadline is two fields in the task sheet, a date field (calendar) and a time field (clock), like the planned date and time; it is still one stored moment. A list row shows the task's steps under its title, each tickable in place; the matrix rows keep only the steps counter (owner, 2026-12-11).
-- Q: Can a checklist hold groups and notes? → A: Yes, but only from a mind map turned into a task (specs/010, FR-059 to FR-061, 2026-12-13): a checklist item can be a step, a group (done when its steps are, never ticked by hand) or a note (text on its owner, never counted); the counter counts steps only; the task sheet shows them but cannot create them (owner, 2026-12-13).
 
 ## User Scenarios & Testing *(mandatory)*
 

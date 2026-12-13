@@ -1,20 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
-import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_choice_chip.dart';
 import 'package:namma_project/app/widgets/app_form_field.dart';
 import 'package:namma_project/app/widgets/app_notice.dart';
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
-import 'package:namma_project/features/tasks/domain/checklist_tree.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_priority_mark.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_sheet_saver.dart';
-import 'package:namma_project/features/tasks/presentation/widgets/task_step_tree.dart';
 
 /// «الأولوية»: the four priorities as a 2 x 2 grid, each with its meaning.
 class TaskPriorityOptions extends StatelessWidget {
@@ -169,10 +165,8 @@ class TaskCategoryOptions extends StatelessWidget {
 }
 
 /// «قائمة الخطوات»: a checkbox, the text edited in place and a remove button
-/// for each step, then «أضف خطوة». The order is fixed. A task made from a map
-/// also shows its groups (open and close like in the list; their text is not
-/// edited here) and its notes as marks; steps added here sit at the top level.
-class TaskStepsEditor extends StatefulWidget {
+/// for each step, then «أضف خطوة». The order is fixed.
+class TaskStepsEditor extends StatelessWidget {
   const TaskStepsEditor({
     super.key,
     required this.l10n,
@@ -197,100 +191,9 @@ class TaskStepsEditor extends StatefulWidget {
   final Key addKey;
 
   @override
-  State<TaskStepsEditor> createState() => _TaskStepsEditorState();
-}
-
-class _TaskStepsEditorState extends State<TaskStepsEditor> {
-  /// The groups the person opened; the rest stay closed.
-  final Set<String> _open = {};
-
-  void _toggle(String id) =>
-      setState(() => _open.contains(id) ? _open.remove(id) : _open.add(id));
-
-  List<Widget> _lines(
-    ChecklistTree tree,
-    Map<String, DraftStep> drafts,
-    String? parentId,
-    int depth,
-  ) {
-    final l10n = widget.l10n;
-    final reduced = AppMotion.reduced(context);
-    final indent = EdgeInsetsDirectional.only(start: depth * kTaskStepIndent);
-    final widgets = <Widget>[];
-    for (final item in tree.linesUnder(parentId)) {
-      final draft = drafts[item.id]!;
-      final notes = tree.notesOf(item.id);
-      if (item.isGroup) {
-        final open = _open.contains(item.id);
-        widgets.add(
-          Padding(
-            padding: indent,
-            child: TaskGroupLine(
-              key: ValueKey<String>('task-checklist-group-${item.id}'),
-              group: item,
-              stepCount: tree.stepsUnder(item.id).length,
-              done: tree.isDone(item),
-              expanded: open,
-              notes: notes,
-              l10n: l10n,
-              onToggle: () => _toggle(item.id),
-            ),
-          ),
-        );
-        widgets.add(
-          AnimatedSize(
-            duration: reduced ? Duration.zero : AppMotion.rowGapOpen,
-            curve: AppMotion.standard,
-            alignment: AlignmentDirectional.topStart,
-            child: SizedBox(
-              width: double.infinity,
-              child: open
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: _lines(tree, drafts, item.id, depth + 1),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ),
-        );
-        continue;
-      }
-      widgets.add(
-        Padding(
-          padding: indent,
-          child: _StepLine(
-            key: ValueKey<String>('task-checklist-row-${draft.uid}'),
-            l10n: l10n,
-            step: draft,
-            notes: notes,
-            error: widget.errors.contains(draft),
-            onToggle: () => widget.onToggle(draft),
-            onRemove: () => widget.onRemove(draft),
-            onChanged: () => widget.onChanged(draft),
-          ),
-        ),
-      );
-    }
-    return widgets;
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final l10n = widget.l10n;
     final colors = AppColors.of(context);
-    final drafts = {for (final step in widget.steps) step.uid: step};
-    final tree = ChecklistTree([
-      for (final (index, step) in widget.steps.indexed)
-        ChecklistItem(
-          id: step.uid,
-          text: step.text,
-          completed: step.completed,
-          order: index,
-          kind: step.kind,
-          parentId: step.parentId,
-        ),
-    ]);
-    final rootNotes = tree.notesOf(null);
+    final done = steps.where((step) => step.completed).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -298,12 +201,12 @@ class _TaskStepsEditorState extends State<TaskStepsEditor> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Flexible(child: AppFieldLabel(l10n.taskChecklistTitle)),
-            if (tree.stepCount > 0) const SizedBox(width: AppSpacing.s2),
-            if (tree.stepCount > 0)
+            if (steps.isNotEmpty) const SizedBox(width: AppSpacing.s2),
+            if (steps.isNotEmpty)
               Directionality(
                 textDirection: TextDirection.ltr,
                 child: Text(
-                  '${tree.doneStepCount} / ${tree.stepCount}',
+                  '$done / ${steps.length}',
                   style: AppTypography.role(
                     AppTextRole.label,
                     colors.textSecondary,
@@ -312,24 +215,21 @@ class _TaskStepsEditorState extends State<TaskStepsEditor> {
               ),
           ],
         ),
-        if (rootNotes.isNotEmpty)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.s1),
-            child: Wrap(
-              spacing: AppSpacing.s1,
-              runSpacing: AppSpacing.s1,
-              children: [
-                for (final note in rootNotes)
-                  TaskNoteMark(note: note, l10n: l10n),
-              ],
-            ),
+        for (final step in steps)
+          _StepLine(
+            key: ValueKey<String>('task-checklist-row-${step.uid}'),
+            l10n: l10n,
+            step: step,
+            error: errors.contains(step),
+            onToggle: () => onToggle(step),
+            onRemove: () => onRemove(step),
+            onChanged: () => onChanged(step),
           ),
-        ..._lines(tree, drafts, null, 0),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
-            key: widget.addKey,
-            onPressed: widget.onAdd,
+            key: addKey,
+            onPressed: onAdd,
             icon: const Icon(AppIcons.add, size: AppSizes.iconMd),
             label: Text(l10n.taskChecklistAdd),
             style: TextButton.styleFrom(
@@ -352,7 +252,6 @@ class _StepLine extends StatelessWidget {
     super.key,
     required this.l10n,
     required this.step,
-    required this.notes,
     required this.error,
     required this.onToggle,
     required this.onRemove,
@@ -361,9 +260,6 @@ class _StepLine extends StatelessWidget {
 
   final TasksStrings l10n;
   final DraftStep step;
-
-  /// The notes attached to this step, as marks after its text.
-  final List<ChecklistItem> notes;
   final bool error;
   final VoidCallback onToggle;
   final VoidCallback onRemove;
@@ -478,11 +374,6 @@ class _StepLine extends StatelessWidget {
                 ),
               ),
             ),
-            for (final note in notes)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(start: AppSpacing.s1),
-                child: TaskNoteMark(note: note, l10n: l10n),
-              ),
             IconButton(
               key: ValueKey<String>('task-checklist-remove-${step.uid}'),
               tooltip: l10n.taskChecklistRemove,

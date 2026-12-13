@@ -13,11 +13,8 @@ import 'map_task_link_port.dart';
 
 /// «تحويل لخريطة ذهنية»: builds a new map from one of the user's Tasks. The
 /// central idea is the Task (linked to it) and every checklist step becomes a
-/// task idea under it (owner, 2026-12-13), in the step order, linked to that
-/// step. A Task made from a map keeps its tree: a group is a branch holding
-/// the steps under it, and a note stays a note beside its owner. The map is
-/// marked as sharing its steps with the Task, so both stay in line. The whole
-/// map is one local write, already arranged in the map's layout.
+/// branch from it, in the step order, linked to that step. The whole map is
+/// one local write, already arranged in the map's layout.
 final class MapFromTaskCommands {
   MapFromTaskCommands({
     required MapRepository repository,
@@ -69,7 +66,6 @@ final class MapFromTaskCommands {
         revisionId: _nextId(),
         createdAt: now,
         updatedAt: now,
-        settings: const MindMapSettings(stepsLinked: true),
       );
       final settings = map.settings;
       // The ideas keep the step order: siblings are ordered by creation time.
@@ -90,22 +86,15 @@ final class MapFromTaskCommands {
         ),
       ];
       final slots = <ParentSlot>[];
-      // The steps come in tree order, so an idea's parent exists before it.
-      final nodeOfStep = <String, String>{};
       for (final (index, step) in task.steps.indexed) {
         final at = now.add(Duration(microseconds: index + 1));
         final id = _nextId();
-        nodeOfStep[step.id] = id;
         nodes.add(
           MindMapNode(
             ownerId: ownerId,
             mapId: mapId,
             id: id,
-            kind: switch (step.kind) {
-              MapLinkedStepKind.step => MindMapNodeKind.task,
-              MapLinkedStepKind.group => MindMapNodeKind.branch,
-              MapLinkedStepKind.note => MindMapNodeKind.note,
-            },
+            kind: MindMapNodeKind.mainIdea,
             title: step.text,
             x: 0,
             y: 0,
@@ -126,7 +115,7 @@ final class MapFromTaskCommands {
             ownerId: ownerId,
             mapId: mapId,
             childNodeId: id,
-            parentNodeId: nodeOfStep[step.parentId] ?? centralId,
+            parentNodeId: centralId,
             appearance: settings.defaultConnection,
             revisionId: _nextId(),
             updatedAt: at,

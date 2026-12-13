@@ -285,12 +285,6 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get taskStepText => _l10n.taskStepText;
   @override
-  String taskGroupCount(int count) => _l10n.taskGroupCount(count);
-  @override
-  String get taskGroupDone => _l10n.taskGroupDone;
-  @override
-  String get taskNoteLabel => _l10n.taskNoteLabel;
-  @override
   String get taskCompleteAction => _l10n.taskCompleteAction;
   @override
   String get taskPointsKept => _l10n.taskPointsKept;

@@ -228,14 +228,6 @@
   "taskMoreDetailsHint": "Description, deadline, duration, steps",
   "taskStepCheck": "Check step",
   "taskStepText": "Step text",
-  "taskGroupCount": "{count, plural, =0{No tasks} =1{1 task} other{{count} tasks}}",
-  "@taskGroupCount": {
-    "placeholders": {
-      "count": {"type": "int"}
-    }
-  },
-  "taskGroupDone": "Group done",
-  "taskNoteLabel": "Note",
   "taskDeleteTask": "Delete task",
   "taskTurnIntoMap": "Turn into a mind map",
   "taskTurnIntoMapFailed": "Could not create the map. Try again.",
@@ -564,9 +556,6 @@
   },
   "mindMapAppearance": "Map appearance",
   "mindMapMoreOptions": "More options",
-  "mindMapTurnIntoTask": "Turn into a task",
-  "mindMapLinkedToTask": "Linked to a task",
-  "mindMapTurnedIntoTask": "Task created from the map",
   "mindMapAutoArrange": "Auto-arrange",
   "mindMapLayoutRadial": "Radial",
   "mindMapLayoutTree": "Tree",

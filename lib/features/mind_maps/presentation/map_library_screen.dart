@@ -25,7 +25,6 @@ import 'package:namma_project/features/mind_maps/application/map_queries.dart';
 import 'package:namma_project/features/mind_maps/application/map_settings_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_sync_service.dart';
 import 'package:namma_project/features/mind_maps/application/map_task_link_commands.dart';
-import 'package:namma_project/features/mind_maps/application/map_to_task_commands.dart';
 
 import 'map_editor_cubit.dart';
 import 'map_editor_screen.dart';
@@ -201,13 +200,6 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
       taskLinks: tasks == null
           ? null
           : MapTaskLinkCommands(
-              repository: repository,
-              tasks: tasks,
-              session: session,
-            ),
-      toTask: tasks == null
-          ? null
-          : MapToTaskCommands(
               repository: repository,
               tasks: tasks,
               session: session,

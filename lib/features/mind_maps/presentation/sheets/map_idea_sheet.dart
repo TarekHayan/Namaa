@@ -335,7 +335,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
       setState(() => _status = status);
       return;
     }
-    if (task == null || !task.available || task.isGroup) return;
+    if (task == null || !task.available) return;
     if (status == MindMapNodeStatus.completed) {
       if (!task.completed) {
         unawaited(_run(() => widget.cubit.completeLinkedTask(task.id)));

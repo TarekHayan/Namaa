@@ -15,8 +15,6 @@ final class DraftStep {
     required String text,
     this.completed = false,
     required this.uid,
-    this.kind = ChecklistItemKind.step,
-    this.parentId,
   }) : savedText = id == null ? null : text,
        savedCompleted = id == null ? null : completed,
        controller = TextEditingController(text: text),
@@ -28,8 +26,6 @@ final class DraftStep {
     text: item.text,
     completed: item.completed,
     uid: item.id,
-    kind: item.kind,
-    parentId: item.parentId,
   );
 
   String? id;
@@ -39,12 +35,6 @@ final class DraftStep {
 
   /// A stable name for keys: the item's id, or a counter for a new step.
   final String uid;
-
-  /// What the item is, and the group (or step) it sits under. Only a step is
-  /// edited or ticked here; a group or a note comes from a map and is shown
-  /// as it is (010, 2026-12-13).
-  final ChecklistItemKind kind;
-  final String? parentId;
   final TextEditingController controller;
   final FocusNode focus;
 

@@ -16,13 +16,10 @@ const Key kMindMapSettingsKey = Key('mind_map_settings');
 const Key kMindMapMoreKey = Key('mind_map_more');
 const Key kMindMapProgressKey = Key('mind_map_progress');
 const Key kMindMapSyncingKey = Key('mind_map_syncing');
-const Key kMindMapTurnIntoTaskKey = Key('mind_map_turn_into_task');
-const Key kMindMapLinkedToTaskKey = Key('mind_map_linked_to_task');
 
 /// The editor's one top bar: back, the map's title with its progress line,
 /// undo and redo, and (wide) «ترتيب» and «مظهر الخريطة» or (phone) a «⋮» that
-/// holds them. A map with no Task shows «حوّلها لمهمة»; once it has one, a
-/// small mark says it is linked.
+/// holds them.
 class MapTopBar extends StatelessWidget {
   const MapTopBar({
     super.key,
@@ -42,8 +39,6 @@ class MapTopBar extends StatelessWidget {
     required this.onRedo,
     required this.onArrange,
     required this.onAppearance,
-    this.onTurnIntoTask,
-    this.linkedToTask = false,
   });
 
   final MindMapsStrings strings;
@@ -62,10 +57,6 @@ class MapTopBar extends StatelessWidget {
   final VoidCallback? onRedo;
   final VoidCallback onArrange;
   final VoidCallback onAppearance;
-
-  /// Turns the map into a Task; null when the map cannot (it has one).
-  final VoidCallback? onTurnIntoTask;
-  final bool linkedToTask;
 
   @override
   Widget build(BuildContext context) {
@@ -222,33 +213,8 @@ class MapTopBar extends StatelessWidget {
                 showCaret: false,
               ),
             ),
-            if (onTurnIntoTask != null) ...[
-              const SizedBox(width: AppSpacing.s2),
-              Flexible(
-                child: _TextTool(
-                  key: kMindMapTurnIntoTaskKey,
-                  icon: AppIcons.tasks,
-                  label: strings.turnIntoTask,
-                  open: false,
-                  onTap: onTurnIntoTask!,
-                  showCaret: false,
-                ),
-              ),
-            ] else if (linkedToTask) ...[
-              const SizedBox(width: AppSpacing.s2),
-              _LinkedMark(label: strings.linkedToTask, showLabel: true),
-            ],
             const SizedBox(width: AppSpacing.s1),
-          ] else ...[
-            if (onTurnIntoTask != null)
-              _ToolButton(
-                key: kMindMapTurnIntoTaskKey,
-                icon: AppIcons.tasks,
-                label: strings.turnIntoTask,
-                onTap: onTurnIntoTask,
-              )
-            else if (linkedToTask)
-              _LinkedMark(label: strings.linkedToTask, showLabel: false),
+          ] else
             _ToolButton(
               key: kMindMapMoreKey,
               icon: AppIcons.menu,
@@ -256,52 +222,7 @@ class MapTopBar extends StatelessWidget {
               onTap: onArrange,
               selected: arrangeOpen,
             ),
-          ],
         ],
-      ),
-    );
-  }
-}
-
-/// «مرتبطة بمهمة»: the map already has its Task, so there is nothing to turn.
-class _LinkedMark extends StatelessWidget {
-  const _LinkedMark({required this.label, required this.showLabel});
-
-  final String label;
-  final bool showLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Semantics(
-      label: label,
-      excludeSemantics: true,
-      child: Tooltip(
-        message: label,
-        child: Padding(
-          key: kMindMapLinkedToTaskKey,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                AppIcons.link,
-                size: AppSizes.iconMd,
-                color: colors.accentText,
-              ),
-              if (showLabel) ...[
-                const SizedBox(width: AppSpacing.s1),
-                Text(
-                  label,
-                  style: AppTypography.role(
-                    AppTextRole.captionStrong,
-                    colors.accentText,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
       ),
     );
   }

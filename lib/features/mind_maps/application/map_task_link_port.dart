@@ -9,9 +9,7 @@ final class MapLinkedTask {
     required this.completionChangedAt,
     this.steps = const [],
   }) : available = true,
-       stepTaskId = null,
-       stepKind = MapLinkedStepKind.step,
-       stepParentId = null;
+       stepTaskId = null;
 
   /// One checklist step of a Task, as an idea linked to the step sees it: [id]
   /// is the step's id, [title] its text, and [stepTaskId] its Task.
@@ -20,8 +18,6 @@ final class MapLinkedTask {
     required String text,
     required this.completed,
     required String taskId,
-    this.stepKind = MapLinkedStepKind.step,
-    this.stepParentId,
   }) : available = true,
        title = text,
        completionChangedAt = null,
@@ -34,9 +30,7 @@ final class MapLinkedTask {
       completed = false,
       completionChangedAt = null,
       steps = const [],
-      stepTaskId = null,
-      stepKind = MapLinkedStepKind.step,
-      stepParentId = null;
+      stepTaskId = null;
 
   final String id;
   final bool available;
@@ -50,53 +44,20 @@ final class MapLinkedTask {
   /// Set only on a step entry: the Task the step belongs to.
   final String? stepTaskId;
 
-  /// On a step entry: what the step is, and the group (or step) it sits
-  /// under (null: the top level of the Task).
-  final MapLinkedStepKind stepKind;
-  final String? stepParentId;
-
   bool get isStep => stepTaskId != null;
-
-  /// A group is done when its steps are, so it is never ticked by hand.
-  bool get isGroup => isStep && stepKind == MapLinkedStepKind.group;
 }
 
-/// What a Task's checklist entry is (010, 2026-12-13).
-enum MapLinkedStepKind { step, group, note }
-
-/// One step of a linked Task. A group's [completed] is derived from the steps
-/// under it. The steps of a Task come in tree order: a parent before the
-/// entries under it.
+/// One step of a linked Task.
 final class MapLinkedStep {
   const MapLinkedStep({
     required this.id,
     required this.text,
     required this.completed,
-    this.kind = MapLinkedStepKind.step,
-    this.parentId,
   });
 
   final String id;
   final String text;
   final bool completed;
-  final MapLinkedStepKind kind;
-  final String? parentId;
-}
-
-/// One entry to put in a Task made from a Map, or added to one: the id is
-/// shared with the idea it stands for.
-final class MapStepDraft {
-  const MapStepDraft({
-    required this.id,
-    required this.text,
-    required this.kind,
-    this.parentId,
-  });
-
-  final String id;
-  final String text;
-  final MapLinkedStepKind kind;
-  final String? parentId;
 }
 
 /// The Tasks the user can link plus one entry for each of their steps, by id.
@@ -111,8 +72,6 @@ Map<String, MapLinkedTask> indexMapLinkedTasks(Iterable<MapLinkedTask> tasks) {
         text: step.text,
         completed: step.completed,
         taskId: task.id,
-        stepKind: step.kind,
-        stepParentId: step.parentId,
       );
     }
   }
@@ -144,35 +103,5 @@ abstract interface class MapTaskLinkPort {
     String taskId,
     String stepId,
     String text,
-  );
-
-  /// Creates a Task from a Map: [title] and its whole tree of [steps] (a
-  /// parent before the entries under it) in one write. Returns the Task's id.
-  Future<AppResult<String>> createTaskFromMap(
-    String expectedOwner,
-    String title,
-    List<MapStepDraft> steps,
-  );
-
-  /// Adds one entry (a step, a group or a note) to a Task.
-  Future<AppResult<void>> addStep(
-    String expectedOwner,
-    String taskId,
-    MapStepDraft step,
-  );
-
-  /// Removes one entry from a Task, with everything under it.
-  Future<AppResult<void>> removeStep(
-    String expectedOwner,
-    String taskId,
-    String stepId,
-  );
-
-  /// Moves one entry under another group ([parentId], or the top level).
-  Future<AppResult<void>> moveStep(
-    String expectedOwner,
-    String taskId,
-    String stepId,
-    String? parentId,
   );
 }
