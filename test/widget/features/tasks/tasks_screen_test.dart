@@ -921,7 +921,15 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
       expect(find.text('No deadline'), findsNothing);
-      expect(find.text('23:59'), findsOneWidget);
+      expect(find.text('23:59'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(kTaskDeadlineTimeButtonKey),
+          matching: find.text('No time'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(kTaskDeadlineTimeClearKey), findsNothing);
 
       await tapVisible(tester, find.byKey(kTaskDeadlineTimeButtonKey));
       expect(find.byType(TimePickerDialog), findsOneWidget);
@@ -944,6 +952,43 @@ void main() {
       await tester.tap(find.byKey(kTaskSaveButtonKey));
       await tester.pumpAndSettle();
       expect(harness.repository.tasks.single.targetDeadline, isNull);
+    });
+
+    taskTest('the time X clears only the time, keeping the day', (
+      tester,
+    ) async {
+      await harness.pump(tester);
+      await tester.tap(find.byKey(kTaskAddButtonKey));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Report');
+      await tapVisible(tester, find.byKey(kTaskMoreDetailsButtonKey));
+      await tapVisible(tester, find.byKey(kTaskDeadlineButtonKey));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.byKey(kTaskDeadlineTimeButtonKey));
+      await pickDialTime(tester, 14, 30);
+      expect(find.byKey(kTaskDeadlineTimeClearKey), findsOneWidget);
+
+      await tapVisible(tester, find.byKey(kTaskDeadlineTimeClearKey));
+      expect(find.text('14:30'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(kTaskDeadlineTimeButtonKey),
+          matching: find.text('No time'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(kTaskDeadlineTimeClearKey), findsNothing);
+      expect(find.text('No deadline'), findsNothing);
+
+      await tester.tap(find.byKey(kTaskSaveButtonKey));
+      await tester.pumpAndSettle();
+      final saved = harness.repository.tasks.single.targetDeadline!.toLocal();
+      expect((saved.hour, saved.minute), (23, 59));
+      expect(
+        DateTime(saved.year, saved.month, saved.day),
+        DateTime(2026, 10, 8),
+      );
     });
 
     taskTest('the deadline calendar starts on the start day', (tester) async {

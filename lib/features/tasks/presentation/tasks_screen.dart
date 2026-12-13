@@ -72,6 +72,7 @@ export 'widgets/task_sheet.dart'
         kTaskTimeClearKey,
         kTaskDeadlineButtonKey,
         kTaskDeadlineClearKey,
+        kTaskDeadlineTimeClearKey,
         kTaskDeadlineTimeButtonKey,
         kTaskDeadlineHintKey,
         kTaskMoreDetailsButtonKey,

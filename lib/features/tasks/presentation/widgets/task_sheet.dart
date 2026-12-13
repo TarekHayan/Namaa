@@ -39,6 +39,7 @@ const Key kTaskTimeClearKey = Key('task_time_clear');
 const Key kTaskDeadlineButtonKey = Key('task_deadline_button');
 const Key kTaskDeadlineClearKey = Key('task_deadline_clear');
 const Key kTaskDeadlineTimeButtonKey = Key('task_deadline_time_button');
+const Key kTaskDeadlineTimeClearKey = Key('task_deadline_time_clear');
 const Key kTaskDeadlineHintKey = Key('task_deadline_hint');
 const Key kTaskMoreDetailsButtonKey = Key('task_more_details_button');
 const Key kTaskChecklistAddButtonKey = Key('task_checklist_add_button');
@@ -344,6 +345,10 @@ class _TaskSheetState extends State<TaskSheet> {
     scheduledTime: _scheduledTime,
     deadline: deadline,
   );
+
+  /// A deadline at 23:59 local is a day-only deadline: it shows "no time".
+  bool _hasDeadlineTime(DateTime? deadline) =>
+      deadline != null && !(deadline.hour == 23 && deadline.minute == 59);
 
   /// Takes [value] as the deadline when it is after the start; otherwise
   /// keeps the old value and shows the hint.
@@ -926,11 +931,24 @@ class _TaskSheetState extends State<TaskSheet> {
                 key: kTaskDeadlineTimeButtonKey,
                 icon: AppIcons.time,
                 label: l10n.taskDeadlineTimeLabel,
-                value: deadline == null
-                    ? l10n.taskNoTime
-                    : l10n.formatTime(deadline),
-                muted: deadline == null,
+                value: _hasDeadlineTime(deadline)
+                    ? l10n.formatTime(deadline!)
+                    : l10n.taskNoTime,
+                muted: !_hasDeadlineTime(deadline),
                 onTap: _pickDeadlineTime,
+                clearLabel: l10n.taskClear,
+                clearKey: kTaskDeadlineTimeClearKey,
+                onClear: _hasDeadlineTime(deadline)
+                    ? () => _setDeadline(
+                        DateTime(
+                          deadline!.year,
+                          deadline.month,
+                          deadline.day,
+                          23,
+                          59,
+                        ),
+                      )
+                    : null,
               ),
             ],
           ),
