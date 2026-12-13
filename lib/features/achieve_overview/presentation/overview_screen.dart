@@ -20,6 +20,9 @@ import 'overview_strings.dart';
 import 'widgets/overview_cards.dart';
 import 'widgets/overview_cover.dart';
 
+/// The hour (local time) from which the cover greets with the evening.
+const int kOverviewEveningHour = 17;
+
 const Key kOverviewScreenKey = Key('overview_screen');
 const Key kOverviewLoadingKey = Key('overview_loading');
 const Key kOverviewFailureKey = Key('overview_failure');
@@ -208,7 +211,7 @@ class _OverviewScreenState extends State<OverviewScreen>
     final cover = OverviewCover(
       strings: strings,
       today: s.today,
-      evening: now.hour >= 12,
+      evening: now.hour >= kOverviewEveningHour,
       scheduled: s.scheduledToday,
       completed: s.completedToday,
       firstVisit: first,

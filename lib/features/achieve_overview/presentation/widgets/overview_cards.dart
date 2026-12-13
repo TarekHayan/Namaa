@@ -111,7 +111,12 @@ class OverviewTasksCard extends StatelessWidget {
             _NoOpenTasks(text: strings.noOpenTasks)
           else
             for (final task in tasks)
-              _TaskRow(strings: strings, task: task, onToggle: onToggle),
+              _TaskRow(
+                strings: strings,
+                task: task,
+                onToggle: onToggle,
+                onOpen: onOpenTasks,
+              ),
         ],
       ),
     );
@@ -166,11 +171,15 @@ class _TaskRow extends StatelessWidget {
     required this.strings,
     required this.task,
     required this.onToggle,
+    required this.onOpen,
   });
 
   final OverviewStrings strings;
   final OverviewTask task;
   final ValueChanged<OverviewTask> onToggle;
+
+  /// Tapping the row (not the check) opens the Tasks tab.
+  final VoidCallback onOpen;
 
   String get _meta {
     final minute = task.scheduledMinuteOfDay;
@@ -200,38 +209,41 @@ class _TaskRow extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.s1),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    task.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textDirection: AppTypography.directionFor(
+            child: InkWell(
+              onTap: onOpen,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
                       task.title,
-                      Directionality.of(context),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textDirection: AppTypography.directionFor(
+                        task.title,
+                        Directionality.of(context),
+                      ),
+                      style: AppTypography.role(
+                        AppTextRole.body,
+                        task.isCompleted
+                            ? colors.textSecondary
+                            : colors.textPrimary,
+                      ),
                     ),
-                    style: AppTypography.role(
-                      AppTextRole.body,
-                      task.isCompleted
-                          ? colors.textSecondary
-                          : colors.textPrimary,
+                    Text(
+                      _meta,
+                      style: AppTypography.role(
+                        task.isUrgentImportant
+                            ? AppTextRole.captionStrong
+                            : AppTextRole.caption,
+                        task.isUrgentImportant
+                            ? colors.accentText
+                            : colors.textSecondary,
+                      ),
                     ),
-                  ),
-                  Text(
-                    _meta,
-                    style: AppTypography.role(
-                      task.isUrgentImportant
-                          ? AppTextRole.captionStrong
-                          : AppTextRole.caption,
-                      task.isUrgentImportant
-                          ? colors.accentText
-                          : colors.textSecondary,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

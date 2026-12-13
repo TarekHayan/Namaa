@@ -105,9 +105,28 @@ class _AppWorldTabsState extends State<AppWorldTabs> {
   double? _left;
   double? _width;
 
+  final ScrollController _scroll = ScrollController();
+
+  /// Whether the strip still scrolls toward its left / right edge.
+  bool _fadeLeft = false;
+  bool _fadeRight = false;
+  bool _firstReveal = true;
+
   static List<GlobalKey> _makeKeys(int count) => [
     for (var i = 0; i < count; i++) GlobalKey(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _revealSelected();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(AppWorldTabs oldWidget) {
@@ -115,6 +134,48 @@ class _AppWorldTabsState extends State<AppWorldTabs> {
     if (oldWidget.tabs.length != widget.tabs.length) {
       _tabKeys = _makeKeys(widget.tabs.length);
     }
+    if (oldWidget.selectedIndex != widget.selectedIndex ||
+        oldWidget.tabs.length != widget.tabs.length) {
+      _revealSelected();
+    }
+  }
+
+  /// Scrolls the selected tab into view once it is laid out: at once the
+  /// first time and with reduced motion, eased otherwise.
+  void _revealSelected() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final index = widget.selectedIndex;
+      if (index < 0 || index >= _tabKeys.length) return;
+      final tabContext = _tabKeys[index].currentContext;
+      if (tabContext == null || !_scroll.hasClients) return;
+      final instant = _firstReveal || AppMotion.reduced(context);
+      _firstReveal = false;
+      Scrollable.ensureVisible(
+        tabContext,
+        alignment: 0.5,
+        duration: instant ? Duration.zero : AppMotion.tabIndicator,
+        curve: AppMotion.standard,
+      );
+    });
+  }
+
+  bool _onMetrics(ScrollMetrics metrics) {
+    final canBefore = metrics.pixels > metrics.minScrollExtent + 0.5;
+    final canAfter = metrics.pixels < metrics.maxScrollExtent - 0.5;
+    final beforeIsLeft = metrics.axisDirection == AxisDirection.right;
+    final left = beforeIsLeft ? canBefore : canAfter;
+    final right = beforeIsLeft ? canAfter : canBefore;
+    if (left != _fadeLeft || right != _fadeRight) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() {
+          _fadeLeft = left;
+          _fadeRight = right;
+        });
+      });
+    }
+    return false;
   }
 
   void _measure() {
@@ -148,42 +209,76 @@ class _AppWorldTabsState extends State<AppWorldTabs> {
       shape: Border(bottom: BorderSide(color: colors.border)),
       child: SizedBox(
         height: AppLayout.worldTabsHeight,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2),
-          child: Stack(
-            key: _stackKey,
-            children: [
-              Row(
-                children: [
-                  for (var index = 0; index < widget.tabs.length; index++)
-                    Padding(
-                      key: _tabKeys[index],
-                      padding: EdgeInsetsDirectional.only(
-                        start: index == 0 ? 0 : AppSpacing.s1,
+        child: _fade(
+          SingleChildScrollView(
+            controller: _scroll,
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2),
+            child: Stack(
+              key: _stackKey,
+              children: [
+                Row(
+                  children: [
+                    for (var index = 0; index < widget.tabs.length; index++)
+                      Padding(
+                        key: _tabKeys[index],
+                        padding: EdgeInsetsDirectional.only(
+                          start: index == 0 ? 0 : AppSpacing.s1,
+                        ),
+                        child: _tab(context, index),
                       ),
-                      child: _tab(context, index),
-                    ),
-                ],
-              ),
-              if (left != null && width != null)
-                AnimatedPositioned(
-                  duration: AppMotion.reduced(context)
-                      ? Duration.zero
-                      : AppMotion.tabIndicator,
-                  curve: AppMotion.standard,
-                  left: left,
-                  width: width,
-                  bottom: 0,
-                  height: AppSizes.tabIndicator,
-                  child: IgnorePointer(
-                    child: ColoredBox(color: colors.primary),
-                  ),
+                  ],
                 ),
-            ],
+                if (left != null && width != null)
+                  AnimatedPositioned(
+                    duration: AppMotion.reduced(context)
+                        ? Duration.zero
+                        : AppMotion.tabIndicator,
+                    curve: AppMotion.standard,
+                    left: left,
+                    width: width,
+                    bottom: 0,
+                    height: AppSizes.tabIndicator,
+                    child: IgnorePointer(
+                      child: ColoredBox(color: colors.primary),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  /// Fades the side(s) of the strip that can still scroll.
+  Widget _fade(Widget strip) {
+    final listener = NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => _onMetrics(n.metrics),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) => _onMetrics(n.metrics),
+        child: strip,
+      ),
+    );
+    if (!_fadeLeft && !_fadeRight) return listener;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) {
+        final edge = (AppSpacing.s8 / bounds.width).clamp(0.0, 0.5);
+        return LinearGradient(
+          colors: [
+            if (_fadeLeft) const Color(0x00000000) else const Color(0xFF000000),
+            const Color(0xFF000000),
+            const Color(0xFF000000),
+            if (_fadeRight)
+              const Color(0x00000000)
+            else
+              const Color(0xFF000000),
+          ],
+          stops: [0, edge, 1 - edge, 1],
+        ).createShader(bounds);
+      },
+      child: listener,
     );
   }
 

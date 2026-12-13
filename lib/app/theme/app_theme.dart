@@ -29,16 +29,14 @@ abstract final class AppTheme {
   static ThemeData forColors(AppColors colors, [NamaaTheme? theme]) =>
       _build(colors, theme ?? NamaaTheme.namaa, 390);
 
-  /// [base] with the base and accent of [world], keeping its width-based
-  /// type and its active theme.
-  static ThemeData forWorld(ThemeData base, AppWorld world) {
+  /// [base] with the base and accent of [world], keeping its active theme.
+  /// [width] is the window width the type scale follows; the type is built
+  /// from the world's own colors, not copied from [base].
+  static ThemeData forWorld(ThemeData base, AppWorld world, {double? width}) {
     final theme = base.extension<NamaaTheme>() ?? NamaaTheme.namaa;
-    final rebuilt = _build(AppColors.forWorld(world, theme), theme, 390);
-    return rebuilt.copyWith(
-      textTheme: base.textTheme,
-      appBarTheme: rebuilt.appBarTheme.copyWith(
-        titleTextStyle: base.appBarTheme.titleTextStyle,
-      ),
+    return forWidth(
+      _build(AppColors.forWorld(world, theme), theme, 390),
+      width ?? 390,
     );
   }
 
@@ -171,6 +169,46 @@ abstract final class AppTheme {
         actionTextColor: colors.accentText,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: AppRadii.lgAll),
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: colors.primary,
+        selectionColor: colors.accentSoft,
+        selectionHandleColor: colors.primary,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        hintStyle: TextStyle(color: colors.textMuted),
+        labelStyle: TextStyle(color: colors.textSecondary),
+        prefixIconColor: colors.textSecondary,
+        suffixIconColor: colors.textSecondary,
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? colors.primary : null,
+        ),
+        checkColor: WidgetStatePropertyAll(colors.onAccentStrong),
+        side: BorderSide(color: colors.borderStrong, width: 1.5),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? colors.onAccentStrong
+              : colors.textSecondary,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? colors.primary
+              : colors.track,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? Colors.transparent
+              : colors.borderStrong,
+        ),
+      ),
+      dividerTheme: DividerThemeData(color: colors.border, thickness: 1),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbColor: WidgetStatePropertyAll(colors.borderStrong),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: colors.surface,

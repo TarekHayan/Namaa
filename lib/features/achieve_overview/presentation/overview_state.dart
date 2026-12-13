@@ -99,6 +99,11 @@ final class OverviewReady extends OverviewState {
   int get dueHabitCount => dueHabits.length;
   int get doneHabitCount => dueHabits.where((h) => h.done).length;
 
-  /// No tasks, habits or maps at all: the first visit.
-  bool get isNewUser => totalTasks == 0 && habits.isEmpty && latestMap == null;
+  /// No tasks, habits, maps or Focus today at all: the first visit.
+  bool get isNewUser =>
+      totalTasks == 0 &&
+      habits.isEmpty &&
+      latestMap == null &&
+      focus.todaySessions == 0 &&
+      focus.live == null;
 }

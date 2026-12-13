@@ -21,6 +21,7 @@ final class AppToast {
     this._colors,
     this._windowWidth,
     this._reduced,
+    this._lift,
   );
 
   /// How long a toast without an action stays.
@@ -32,12 +33,17 @@ final class AppToast {
     AppColors.of(context),
     MediaQuery.sizeOf(context).width,
     AppMotion.reduced(context),
+    AppToastLift.maybeOf(context)?.value ?? 0,
   );
 
   final ScaffoldMessengerState? _messenger;
   final AppColors _colors;
   final double _windowWidth;
   final bool _reduced;
+
+  /// How far the toast rises above the bottom edge to clear whatever the
+  /// frame keeps there (the floating Focus timer).
+  final double _lift;
 
   /// Replaces any toast on screen with one showing [message]. [key] goes on
   /// the snack bar so tests can find it. [icon] replaces the check mark.
@@ -73,7 +79,7 @@ final class AppToast {
           // A fixed width keeps the transparent snack bar from covering, and
           // swallowing taps on, whatever sits beside the toast.
           width: math.min(_windowWidth - AppSpacing.s5 * 2, maxWidth),
-          padding: const EdgeInsets.only(bottom: AppSpacing.s3),
+          padding: EdgeInsets.only(bottom: AppSpacing.s3 + _lift),
           duration: duration,
           content: _ToastEntrance(
             reduced: _reduced,
@@ -145,6 +151,21 @@ final class AppToast {
 
   /// The widest a toast grows on a large window.
   static const double maxWidth = 480;
+}
+
+/// How much room the frame keeps at the bottom of the page for a floating
+/// control (the Focus timer): [AppToast] rises by it so the two never overlap.
+/// The frame provides it; without one a toast does not lift.
+class AppToastLift extends InheritedWidget {
+  const AppToastLift({super.key, required this.lift, required super.child});
+
+  final ValueNotifier<double> lift;
+
+  static ValueNotifier<double>? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AppToastLift>()?.lift;
+
+  @override
+  bool updateShouldNotify(AppToastLift oldWidget) => lift != oldWidget.lift;
 }
 
 /// The toast's entrance: after [AppMotion.toastDelay] it rises

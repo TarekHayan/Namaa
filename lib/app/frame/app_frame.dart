@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:namma_project/core/application/ports/intro_store_port.dart';
 
 import '../l10n/generated/app_localizations.dart';
@@ -21,6 +22,7 @@ import '../widgets/app_full_screen.dart';
 import '../widgets/app_namaa_mark.dart';
 import '../widgets/app_navigation.dart';
 import '../widgets/app_sheets.dart';
+import '../widgets/app_toast.dart';
 import '../widgets/app_world_atmosphere.dart';
 import '../widgets/app_world_header.dart';
 import 'app_frame_destinations.dart';
@@ -133,6 +135,7 @@ class AppFrame extends StatefulWidget {
 
 class _AppFrameState extends State<AppFrame> {
   final ValueNotifier<int> _fullScreen = AppFullScreenRequests();
+  final ValueNotifier<double> _toastLift = ValueNotifier<double>(0);
   bool _collapsed = false;
 
   @override
@@ -156,6 +159,7 @@ class _AppFrameState extends State<AppFrame> {
   @override
   void dispose() {
     _fullScreen.dispose();
+    _toastLift.dispose();
     super.dispose();
   }
 
@@ -241,87 +245,73 @@ class _AppFrameState extends State<AppFrame> {
     final copy = FoundationLocalizations.of(context);
     final world = _world;
     final atHome = widget.location == kFoundationRootRoute;
-    return AppFullScreenScope(
-      requests: _fullScreen,
-      child: PopScope(
-        // Device back never walks through visited pages: from any world it
-        // returns to Home, and from Home it leaves the app.
-        canPop: atHome,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) widget.onWorld(AppFrameDestinations.worlds.first);
-        },
-        // The navigation takes the current world's base too, so the whole
-        // window changes with the world, not only the page.
-        child: AppWorldTheme(
-          world: world.world,
-          child: _withPageHost(
-            context,
-            AppIntroHost(
-              location: widget.location,
-              store: widget.introStore,
-              fullScreen: _fullScreen,
-              child: ValueListenableBuilder<int>(
-                valueListenable: _fullScreen,
-                builder: (context, fullScreen, _) => LayoutBuilder(
-                  builder: (context, constraints) {
-                    final showOverlay =
-                        widget.focusOverlay != null &&
-                        widget.location != kFocusRoute &&
-                        fullScreen == 0;
-                    final overlayInset =
-                        constraints.maxWidth < AppLayout.railBreakpoint
-                        ? AppSpacing.s4
-                        : AppSpacing.s6;
-                    final page = _PageArea(
-                      world: world,
-                      location: widget.location,
-                      atmosphere: fullScreen == 0,
-                      showHeader:
-                          fullScreen == 0 &&
-                          (AppLayout.navigationFor(constraints.maxWidth) !=
-                                  AppNavigationLayout.sideBar ||
-                              _collapsed),
-                      onTab: _selectTab,
-                      focusOverlay: showOverlay ? widget.focusOverlay : null,
-                      overlayInset: overlayInset,
-                      child: widget.child,
-                    );
-                    if (fullScreen > 0) return page;
-                    return switch (AppLayout.navigationFor(
-                      constraints.maxWidth,
-                    )) {
-                      AppNavigationLayout.bottomBar => Scaffold(
-                        body: page,
-                        bottomNavigationBar: AppBottomBar(
-                          key: kFrameBottomBarKey,
-                          selectedIndex: AppFrameDestinations.worlds.indexOf(
-                            world,
-                          ),
-                          items: [
-                            for (final entry in AppFrameDestinations.worlds)
-                              _worldItem(copy, entry),
-                            AppNavItem(
-                              key: kFrameMoreKey,
-                              label: copy.dashboardMore,
-                              icon: AppIcons.more,
-                              world: AppWorld.home,
-                              onTap: () => _openMore(context),
-                            ),
-                          ],
-                        ),
-                      ),
-                      AppNavigationLayout.rail => Row(
-                        children: [
-                          AppNavRail(
-                            key: kFrameRailKey,
+    return AppToastLift(
+      lift: _toastLift,
+      child: AppFullScreenScope(
+        requests: _fullScreen,
+        child: PopScope(
+          // Device back never walks through visited pages: from any world it
+          // returns to Home, and from Home it leaves the app.
+          canPop: atHome,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) widget.onWorld(AppFrameDestinations.worlds.first);
+          },
+          // The navigation takes the current world's base too, so the whole
+          // window changes with the world, not only the page.
+          child: AppWorldTheme(
+            world: world.world,
+            child: _withPageHost(
+              context,
+              AppIntroHost(
+                location: widget.location,
+                store: widget.introStore,
+                fullScreen: _fullScreen,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _fullScreen,
+                  builder: (context, fullScreen, _) => LayoutBuilder(
+                    builder: (context, constraints) {
+                      final showOverlay =
+                          widget.focusOverlay != null &&
+                          widget.location != kFocusRoute &&
+                          fullScreen == 0;
+                      if (!showOverlay && _toastLift.value != 0) {
+                        SchedulerBinding.instance.addPostFrameCallback(
+                          (_) => _toastLift.value = 0,
+                        );
+                      }
+                      final overlayInset =
+                          constraints.maxWidth < AppLayout.railBreakpoint
+                          ? AppSpacing.s4
+                          : AppSpacing.s6;
+                      final page = _PageArea(
+                        world: world,
+                        location: widget.location,
+                        atmosphere: fullScreen == 0,
+                        showHeader:
+                            fullScreen == 0 &&
+                            (AppLayout.navigationFor(constraints.maxWidth) !=
+                                    AppNavigationLayout.sideBar ||
+                                _collapsed),
+                        onTab: _selectTab,
+                        focusOverlay: showOverlay ? widget.focusOverlay : null,
+                        overlayInset: overlayInset,
+                        toastLift: _toastLift,
+                        child: widget.child,
+                      );
+                      if (fullScreen > 0) return page;
+                      return switch (AppLayout.navigationFor(
+                        constraints.maxWidth,
+                      )) {
+                        AppNavigationLayout.bottomBar => Scaffold(
+                          body: page,
+                          bottomNavigationBar: AppBottomBar(
+                            key: kFrameBottomBarKey,
                             selectedIndex: AppFrameDestinations.worlds.indexOf(
                               world,
                             ),
                             items: [
                               for (final entry in AppFrameDestinations.worlds)
                                 _worldItem(copy, entry),
-                            ],
-                            trailing: [
                               AppNavItem(
                                 key: kFrameMoreKey,
                                 label: copy.dashboardMore,
@@ -331,19 +321,41 @@ class _AppFrameState extends State<AppFrame> {
                               ),
                             ],
                           ),
-                          Expanded(child: page),
-                        ],
-                      ),
-                      AppNavigationLayout.sideBar => Row(
-                        children: [
-                          FocusTraversalGroup(
-                            child: _sideBar(context, copy, world),
-                          ),
-                          Expanded(child: FocusTraversalGroup(child: page)),
-                        ],
-                      ),
-                    };
-                  },
+                        ),
+                        AppNavigationLayout.rail => Row(
+                          children: [
+                            AppNavRail(
+                              key: kFrameRailKey,
+                              selectedIndex: AppFrameDestinations.worlds
+                                  .indexOf(world),
+                              items: [
+                                for (final entry in AppFrameDestinations.worlds)
+                                  _worldItem(copy, entry),
+                              ],
+                              trailing: [
+                                AppNavItem(
+                                  key: kFrameMoreKey,
+                                  label: copy.dashboardMore,
+                                  icon: AppIcons.more,
+                                  world: AppWorld.home,
+                                  onTap: () => _openMore(context),
+                                ),
+                              ],
+                            ),
+                            Expanded(child: page),
+                          ],
+                        ),
+                        AppNavigationLayout.sideBar => Row(
+                          children: [
+                            FocusTraversalGroup(
+                              child: _sideBar(context, copy, world),
+                            ),
+                            Expanded(child: FocusTraversalGroup(child: page)),
+                          ],
+                        ),
+                      };
+                    },
+                  ),
                 ),
               ),
             ),
@@ -475,6 +487,7 @@ class _PageArea extends StatelessWidget {
     required this.atmosphere,
     required this.onTab,
     required this.overlayInset,
+    required this.toastLift,
     required this.child,
     this.focusOverlay,
   });
@@ -487,6 +500,9 @@ class _PageArea extends StatelessWidget {
   final bool atmosphere;
   final void Function(AppFrameTab tab) onTab;
   final double overlayInset;
+
+  /// Told how much room the floating overlay takes, so toasts rise above it.
+  final ValueNotifier<double> toastLift;
   final WidgetBuilder? focusOverlay;
   final Widget child;
 
@@ -563,6 +579,7 @@ class _PageArea extends StatelessWidget {
     return CustomMultiChildLayout(
       delegate: _PageAreaLayoutDelegate(
         inset: overlayInset,
+        lift: toastLift,
         safeBottom: MediaQuery.paddingOf(context).bottom,
         textDirection: Directionality.of(context),
       ),
@@ -579,11 +596,13 @@ enum _PageAreaSlot { page, overlay }
 class _PageAreaLayoutDelegate extends MultiChildLayoutDelegate {
   _PageAreaLayoutDelegate({
     required this.inset,
+    required this.lift,
     required this.safeBottom,
     required this.textDirection,
   });
 
   final double inset;
+  final ValueNotifier<double> lift;
   final double safeBottom;
   final TextDirection textDirection;
 
@@ -595,6 +614,11 @@ class _PageAreaLayoutDelegate extends MultiChildLayoutDelegate {
     );
     final visible = overlaySize.width > 0 && overlaySize.height > 0;
     final bottomPadding = visible ? overlaySize.height + inset : 0.0;
+    if (lift.value != bottomPadding) {
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => lift.value = bottomPadding,
+      );
+    }
     final pageHeight = (size.height - bottomPadding).clamp(0.0, size.height);
     layoutChild(
       _PageAreaSlot.page,

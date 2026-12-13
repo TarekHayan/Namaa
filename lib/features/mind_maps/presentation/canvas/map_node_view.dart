@@ -160,7 +160,9 @@ class MapNodeView extends StatelessWidget {
         ? colors.accentSoft
         : palette.fill;
     final centralInk = centralChosen
-        ? colors.textPrimary
+        ? (ThemeData.estimateBrightnessForColor(fill) == Brightness.light
+              ? colors.onAccentStrong
+              : colors.textPrimary)
         : colors.onAccentStrong;
     final foreground = central ? centralInk : colors.textPrimary;
     final muted = central ? centralInk : colors.textSecondary;

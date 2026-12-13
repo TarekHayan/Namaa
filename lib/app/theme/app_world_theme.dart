@@ -32,22 +32,24 @@ class AppWorldTheme extends StatefulWidget {
 class _AppWorldThemeState extends State<AppWorldTheme> {
   ThemeData? _base;
   AppWorld? _world;
+  double? _width;
   ThemeData? _data;
 
   /// The theme data is rebuilt only when the surrounding theme or the world
   /// changes, so a rebuild of the frame does not restart the glide.
-  ThemeData _dataFor(ThemeData base) {
-    if (!identical(base, _base) || widget.world != _world) {
+  ThemeData _dataFor(ThemeData base, double width) {
+    if (!identical(base, _base) || widget.world != _world || width != _width) {
       _base = base;
       _world = widget.world;
-      _data = AppTheme.forWorld(base, widget.world);
+      _width = width;
+      _data = AppTheme.forWorld(base, widget.world, width: width);
     }
     return _data!;
   }
 
   @override
   Widget build(BuildContext context) {
-    final data = _dataFor(Theme.of(context));
+    final data = _dataFor(Theme.of(context), MediaQuery.sizeOf(context).width);
     return _AppWorldScope(
       world: widget.world,
       child: AnimatedTheme(
@@ -61,11 +63,17 @@ class _AppWorldThemeState extends State<AppWorldTheme> {
   }
 }
 
-class _AppWorldScope extends InheritedWidget {
+class _AppWorldScope extends InheritedTheme {
   const _AppWorldScope({required this.world, required super.child});
 
   final AppWorld world;
 
   @override
   bool updateShouldNotify(_AppWorldScope oldWidget) => world != oldWidget.world;
+
+  /// Dialogs and sheets opened from a world are built under the navigator, so
+  /// they re-enter this scope and keep resolving the same world.
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      _AppWorldScope(world: world, child: child);
 }
