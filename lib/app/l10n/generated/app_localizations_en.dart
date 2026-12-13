@@ -212,7 +212,19 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get taskDescriptionHint => 'Optional';
 
   @override
-  String get taskDurationLabel => 'Estimated Duration (minutes)';
+  String get taskDurationLabel => 'Estimated Duration';
+
+  @override
+  String get taskDurationUnit => 'min';
+
+  @override
+  String get taskDurationNone => 'No duration';
+
+  @override
+  String get taskDurationMinus => 'Subtract 5 minutes';
+
+  @override
+  String get taskDurationPlus => 'Add 5 minutes';
 
   @override
   String get taskScheduledDateLabel => 'Scheduled Date';

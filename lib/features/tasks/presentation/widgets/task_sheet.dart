@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
@@ -11,6 +10,7 @@ import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_confirmation.dart';
 import 'package:namma_project/app/widgets/app_form_field.dart';
+import 'package:namma_project/app/widgets/app_number_stepper.dart';
 import 'package:namma_project/app/widgets/app_sheet_frame.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
@@ -34,6 +34,16 @@ const Key kTaskDescriptionFieldKey = Key('task_description_field');
 const Key kTaskDurationFieldKey = Key('task_duration_field');
 const Key kTaskDurationValidationKey = Key('task_duration_validation');
 const Key kTaskDurationSessionsKey = Key('task_duration_sessions');
+const Key kTaskDurationClearKey = Key('task_duration_clear');
+const Key kTaskDurationMinusKey = Key('task_duration_minus');
+const Key kTaskDurationPlusKey = Key('task_duration_plus');
+
+/// The estimated duration stepper: 5-minute steps from 5 to 600 minutes; with
+/// no duration yet, + starts at 15.
+const int kTaskDurationMinMinutes = 5;
+const int kTaskDurationMaxMinutes = 600;
+const int kTaskDurationStepMinutes = 5;
+const int kTaskDurationFirstMinutes = 15;
 const Key kTaskScheduledDateButtonKey = Key('task_scheduled_date_button');
 const Key kTaskScheduledTimeButtonKey = Key('task_scheduled_time_button');
 const Key kTaskTimeClearKey = Key('task_time_clear');
@@ -972,29 +982,31 @@ class _TaskSheetState extends State<TaskSheet> {
           const SizedBox(height: AppSpacing.s4),
           AppFieldLabel(l10n.taskDurationLabel),
           const SizedBox(height: AppSpacing.s2),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: SizedBox(
-              width: AppSizes.durationField,
-              child: TextField(
-                key: kTaskDurationFieldKey,
-                controller: _duration,
-                focusNode: _durationFocus,
-                keyboardType: TextInputType.number,
-                textDirection: TextDirection.ltr,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                style: AppTypography.role(AppTextRole.body, colors.textPrimary),
-                decoration: appFilledFieldDecoration(
-                  colors,
-                  error: _durationError != null,
-                ),
-                onChanged: (_) {
-                  if (_durationError != null) {
-                    setState(() => _durationError = null);
-                  }
-                },
-              ),
-            ),
+          AppNumberStepper(
+            fieldKey: kTaskDurationFieldKey,
+            controller: _duration,
+            focusNode: _durationFocus,
+            min: kTaskDurationMinMinutes,
+            max: kTaskDurationMaxMinutes,
+            step: kTaskDurationStepMinutes,
+            firstValue: kTaskDurationFirstMinutes,
+            emptyHint: '—',
+            minusLabel: l10n.taskDurationMinus,
+            plusLabel: l10n.taskDurationPlus,
+            semanticLabel: _duration.text.trim().isEmpty
+                ? l10n.taskDurationNone
+                : l10n.taskDurationLabel,
+            unit: l10n.taskDurationUnit,
+            clearLabel: l10n.taskClear,
+            clearKey: kTaskDurationClearKey,
+            minusKey: kTaskDurationMinusKey,
+            plusKey: kTaskDurationPlusKey,
+            error: _durationError != null,
+            onChanged: () {
+              if (_durationError != null) {
+                setState(() => _durationError = null);
+              }
+            },
           ),
           if (_durationError != null)
             KeyedSubtree(

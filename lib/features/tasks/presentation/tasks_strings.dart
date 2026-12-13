@@ -126,6 +126,10 @@ abstract interface class TasksStrings {
   String get taskDescriptionLabel;
   String get taskDescriptionHint;
   String get taskDurationLabel;
+  String get taskDurationUnit;
+  String get taskDurationNone;
+  String get taskDurationMinus;
+  String get taskDurationPlus;
   String get taskDurationInvalid;
 
   /// «≈ N جلسات تركيز»: the estimate split into focus sessions.

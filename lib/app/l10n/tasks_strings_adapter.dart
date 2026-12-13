@@ -233,6 +233,14 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get taskDurationLabel => _l10n.taskDurationLabel;
   @override
+  String get taskDurationUnit => _l10n.taskDurationUnit;
+  @override
+  String get taskDurationNone => _l10n.taskDurationNone;
+  @override
+  String get taskDurationMinus => _l10n.taskDurationMinus;
+  @override
+  String get taskDurationPlus => _l10n.taskDurationPlus;
+  @override
   String taskDurationSessions(int count) => _l10n.taskDurationSessions(count);
   @override
   String get taskDurationInvalid => _l10n.taskDurationInvalid;

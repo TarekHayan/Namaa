@@ -1,7 +1,6 @@
-import 'dart:ui' show SemanticsRole, SemanticsValidationResult;
+import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
@@ -10,6 +9,7 @@ import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_confirmation.dart';
+import 'package:namma_project/app/widgets/app_number_stepper.dart';
 import 'package:namma_project/app/widgets/app_sheet_frame.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/app/widgets/app_sheets.dart';
@@ -130,18 +130,6 @@ class _FocusCustomLengthsSheetState extends State<_FocusCustomLengthsSheet> {
     for (var i = 0; i < _modes.length; i++) i,
   ].every((row) => _inRange(_minutes(row)));
 
-  void _step(int row, int delta) {
-    final minutes = _minutes(row);
-    if (minutes == null) return;
-    final next = minutes + delta;
-    setState(() {
-      _controllers[row].text = '$next';
-      _controllers[row].selection = TextSelection.collapsed(
-        offset: _controllers[row].text.length,
-      );
-    });
-  }
-
   void _save() {
     if (!_allValid) return;
     widget.cubit.setCustomLengths(
@@ -167,9 +155,6 @@ class _FocusCustomLengthsSheetState extends State<_FocusCustomLengthsSheet> {
         (phone
             ? AppLayout.pickerPhoneMaxHeightFactor
             : AppLayout.pickerDialogMaxHeightFactor);
-    final large =
-        MediaQuery.textScalerOf(context).scale(1) >=
-        AppSizes.focusCustomLargeTextScale;
 
     return AppSheetPanel(
       fullyRounded: !phone,
@@ -214,11 +199,9 @@ class _FocusCustomLengthsSheetState extends State<_FocusCustomLengthsSheet> {
                       controller: _controllers[row],
                       focusNode: _nodes[row],
                       autofocus: row == 0,
-                      large: large,
                       minutes: _minutes(row),
                       showError: _showsError(row),
                       onChanged: () => setState(() {}),
-                      onStep: (delta) => _step(row, delta),
                     ),
                   ],
                   _StopNote(cubit: widget.cubit, strings: strings),
@@ -247,11 +230,9 @@ class _LengthRow extends StatelessWidget {
     required this.controller,
     required this.focusNode,
     required this.autofocus,
-    required this.large,
     required this.minutes,
     required this.showError,
     required this.onChanged,
-    required this.onStep,
   });
 
   final Key fieldKey;
@@ -260,11 +241,9 @@ class _LengthRow extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final bool autofocus;
-  final bool large;
   final int? minutes;
   final bool showError;
   final VoidCallback onChanged;
-  final ValueChanged<int> onStep;
 
   @override
   Widget build(BuildContext context) {
@@ -274,47 +253,6 @@ class _LengthRow extends StatelessWidget {
         minutes != null &&
         minutes! >= kFocusMinMinutes &&
         minutes! <= kFocusMaxMinutes;
-    final size = large ? AppSizes.focusNudgeButtonSize : AppSizes.touchTarget;
-    final minusOn = minutes != null && minutes! > kFocusMinMinutes;
-    final plusOn = minutes != null && minutes! < kFocusMaxMinutes;
-
-    final minus = FocusTraversalOrder(
-      order: const NumericFocusOrder(1),
-      child: _StepButton(
-        label: strings.customMinus(mode),
-        icon: AppIcons.minus,
-        size: size,
-        large: large,
-        onTap: minusOn ? () => onStep(-1) : null,
-      ),
-    );
-    final plus = FocusTraversalOrder(
-      order: const NumericFocusOrder(3),
-      child: _StepButton(
-        label: strings.customPlus(mode),
-        icon: AppIcons.add,
-        size: size,
-        large: large,
-        onTap: plusOn ? () => onStep(1) : null,
-      ),
-    );
-    final value = FocusTraversalOrder(
-      order: const NumericFocusOrder(2),
-      child: _ValueBox(
-        fieldKey: fieldKey,
-        semanticLabel: valid
-            ? strings.customFieldSemantics(mode, minutes!)
-            : name,
-        unit: strings.customUnit,
-        controller: controller,
-        focusNode: focusNode,
-        autofocus: autofocus,
-        height: size,
-        error: showError,
-        onChanged: onChanged,
-      ),
-    );
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -324,32 +262,21 @@ class _LengthRow extends StatelessWidget {
           style: AppTypography.role(AppTextRole.bodyStrong, colors.textPrimary),
         ),
         const SizedBox(height: AppSpacing.s2),
-        FocusTraversalGroup(
-          policy: OrderedTraversalPolicy(),
-          child: large
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    value,
-                    const SizedBox(height: AppSpacing.s2),
-                    Row(
-                      children: [
-                        Expanded(child: minus),
-                        const SizedBox(width: AppSpacing.s2),
-                        Expanded(child: plus),
-                      ],
-                    ),
-                  ],
-                )
-              : Row(
-                  children: [
-                    minus,
-                    const SizedBox(width: AppSpacing.s2),
-                    Expanded(child: value),
-                    const SizedBox(width: AppSpacing.s2),
-                    plus,
-                  ],
-                ),
+        AppNumberStepper(
+          fieldKey: fieldKey,
+          controller: controller,
+          focusNode: focusNode,
+          autofocus: autofocus,
+          min: kFocusMinMinutes,
+          max: kFocusMaxMinutes,
+          minusLabel: strings.customMinus(mode),
+          plusLabel: strings.customPlus(mode),
+          semanticLabel: valid
+              ? strings.customFieldSemantics(mode, minutes!)
+              : name,
+          unit: strings.customUnit,
+          error: showError,
+          onChanged: onChanged,
         ),
         if (showError) ...[
           const SizedBox(height: AppSpacing.s2),
@@ -381,161 +308,6 @@ class _LengthRow extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _StepButton extends StatelessWidget {
-  const _StepButton({
-    required this.label,
-    required this.icon,
-    required this.size,
-    required this.large,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final double size;
-  final bool large;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final enabled = onTap != null;
-    final shape = RoundedRectangleBorder(
-      borderRadius: AppRadii.mdAll,
-      side: BorderSide(color: enabled ? colors.borderStrong : colors.border),
-    );
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: Material(
-        color: colors.surfaceSecondary,
-        shape: shape,
-        child: InkWell(
-          onTap: onTap,
-          customBorder: RoundedRectangleBorder(borderRadius: AppRadii.mdAll),
-          child: SizedBox(
-            width: large ? double.infinity : size,
-            height: size,
-            child: Center(
-              child: Icon(
-                icon,
-                size: large
-                    ? AppSizes.focusCustomStepIconLarge
-                    : AppSizes.focusCustomStepIcon,
-                color: enabled ? colors.textPrimary : colors.textMuted,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ValueBox extends StatelessWidget {
-  const _ValueBox({
-    required this.fieldKey,
-    required this.semanticLabel,
-    required this.unit,
-    required this.controller,
-    required this.focusNode,
-    required this.autofocus,
-    required this.height,
-    required this.error,
-    required this.onChanged,
-  });
-
-  final Key fieldKey;
-  final String semanticLabel;
-  final String unit;
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final bool autofocus;
-  final double height;
-  final bool error;
-  final VoidCallback onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final numberStyle = AppTypography.role(
-      AppTextRole.bodyStrong,
-      colors.textPrimary,
-    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
-    final scale = MediaQuery.textScalerOf(context).scale(1);
-    final focused = focusNode.hasFocus;
-    return Container(
-      constraints: BoxConstraints(
-        minHeight: height,
-        minWidth: AppSizes.focusCustomValueBasis,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
-      decoration: BoxDecoration(
-        color: colors.surfaceSecondary,
-        borderRadius: AppRadii.mdAll,
-        border: Border.all(
-          color: error ? colors.error : colors.borderStrong,
-          width: error ? AppSizes.outline : 1,
-        ),
-        boxShadow: focused
-            ? [
-                BoxShadow(color: colors.surface, spreadRadius: 2),
-                BoxShadow(color: colors.primary, spreadRadius: 4),
-              ]
-            : null,
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppSpacing.s2,
-        children: [
-          SizedBox(
-            width: AppSizes.focusCustomInputWidth * scale.clamp(1, 2),
-            child: Semantics(
-              label: semanticLabel,
-              textField: true,
-              validationResult: error
-                  ? SemanticsValidationResult.invalid
-                  : SemanticsValidationResult.none,
-              excludeSemantics: true,
-              child: TextField(
-                key: fieldKey,
-                controller: controller,
-                focusNode: focusNode,
-                autofocus: autofocus,
-                keyboardType: TextInputType.number,
-                textDirection: TextDirection.ltr,
-                textAlign: TextAlign.center,
-                maxLength: 3,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                style: numberStyle,
-                cursorColor: colors.primary,
-                onChanged: (_) => onChanged(),
-                decoration: const InputDecoration(
-                  isCollapsed: true,
-                  counterText: '',
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  filled: false,
-                  contentPadding: EdgeInsets.symmetric(vertical: AppSpacing.s3),
-                ),
-              ),
-            ),
-          ),
-          Text(
-            unit,
-            style: AppTypography.role(AppTextRole.label, colors.textSecondary),
-          ),
-        ],
-      ),
     );
   }
 }

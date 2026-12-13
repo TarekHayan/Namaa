@@ -494,8 +494,32 @@ abstract class FoundationLocalizations {
   /// No description provided for @taskDurationLabel.
   ///
   /// In en, this message translates to:
-  /// **'Estimated Duration (minutes)'**
+  /// **'Estimated Duration'**
   String get taskDurationLabel;
+
+  /// No description provided for @taskDurationUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get taskDurationUnit;
+
+  /// No description provided for @taskDurationNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No duration'**
+  String get taskDurationNone;
+
+  /// No description provided for @taskDurationMinus.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtract 5 minutes'**
+  String get taskDurationMinus;
+
+  /// No description provided for @taskDurationPlus.
+  ///
+  /// In en, this message translates to:
+  /// **'Add 5 minutes'**
+  String get taskDurationPlus;
 
   /// No description provided for @taskScheduledDateLabel.
   ///

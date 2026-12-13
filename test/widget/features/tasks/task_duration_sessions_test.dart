@@ -40,6 +40,13 @@ void main() {
     await tester.pump();
   }
 
+  Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pump();
+  }
+
   Finder hint() => find.byKey(kTaskDurationSessionsKey);
 
   void taskTest(String name, Future<void> Function(WidgetTester) body) =>
@@ -100,5 +107,57 @@ void main() {
     await openWithDuration(tester, split: (minutes) => (minutes + 49) ~/ 50);
     await typeMinutes(tester, '100');
     expect(find.text('≈ 2 focus sessions'), findsOneWidget);
+  });
+
+  group('stepper', () {
+    String minutes(WidgetTester tester) => tester
+        .widget<TextField>(find.byKey(kTaskDurationFieldKey))
+        .controller!
+        .text;
+
+    taskTest('starts empty: no hint line, + sets 15 and shows the line', (
+      tester,
+    ) async {
+      await openWithDuration(tester);
+      expect(minutes(tester), '');
+      expect(find.text('—'), findsOneWidget);
+      expect(find.byKey(kTaskDurationClearKey), findsNothing);
+      await tapVisible(tester, find.byKey(kTaskDurationPlusKey));
+      await tester.pump();
+      expect(minutes(tester), '15');
+      expect(find.text('≈ 1 focus session'), findsOneWidget);
+    });
+
+    taskTest('steps by 5 and the clear X returns to no duration', (
+      tester,
+    ) async {
+      await openWithDuration(tester);
+      final plus = find.byKey(kTaskDurationPlusKey);
+      await tapVisible(tester, plus);
+      await tester.pump();
+      await tapVisible(tester, plus);
+      await tester.pump();
+      expect(minutes(tester), '20');
+      await tapVisible(tester, find.byKey(kTaskDurationMinusKey));
+      await tester.pump();
+      expect(minutes(tester), '15');
+      await tapVisible(tester, find.byKey(kTaskDurationClearKey));
+      await tester.pump();
+      expect(minutes(tester), '');
+      expect(hint(), findsNothing);
+      expect(find.byKey(kTaskDurationClearKey), findsNothing);
+    });
+
+    taskTest('the stepped value is saved', (tester) async {
+      await openWithDuration(tester);
+      await tapVisible(tester, find.byKey(kTaskDurationPlusKey));
+      await tester.pump();
+      await tapVisible(tester, find.byKey(kTaskDurationPlusKey));
+      await tester.pump();
+      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Write');
+      await tester.tap(find.byKey(kTaskSaveButtonKey));
+      await tester.pumpAndSettle();
+      expect(harness.repository.tasks.single.estimatedDurationMinutes, 20);
+    });
   });
 }

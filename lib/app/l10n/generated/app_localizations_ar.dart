@@ -208,7 +208,19 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get taskDescriptionHint => 'اختياري';
 
   @override
-  String get taskDurationLabel => 'المدة التقديرية (بالدقائق)';
+  String get taskDurationLabel => 'المدة التقديرية';
+
+  @override
+  String get taskDurationUnit => 'دقيقة';
+
+  @override
+  String get taskDurationNone => 'بلا مدة';
+
+  @override
+  String get taskDurationMinus => 'إنقاص 5 دقائق';
+
+  @override
+  String get taskDurationPlus => 'إضافة 5 دقائق';
 
   @override
   String get taskScheduledDateLabel => 'التاريخ المجدول';

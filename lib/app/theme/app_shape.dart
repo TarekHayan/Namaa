@@ -126,9 +126,6 @@ abstract final class AppSizes {
   static const double dashLength = 6;
   static const double dashGap = 4;
 
-  /// The width of a short numeric field (a duration).
-  static const double durationField = 140;
-
   /// The smallest height of an option inside a menu.
   static const double menuOption = 52;
 
