@@ -91,6 +91,10 @@ abstract final class AppLayout {
 
   /// Content-sized picker sheet geometry on phones and dialogs.
   static const double pickerDialogWidth = 480;
+
+  /// Below this width the two «خريطة جديدة» options stack instead of sitting
+  /// side by side.
+  static const double mapChoiceRowMinWidth = 320;
   static const double pickerPhoneMaxHeightFactor = 0.9;
   static const double pickerDialogMaxHeightFactor = 0.8;
 

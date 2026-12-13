@@ -287,11 +287,10 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
       return;
     }
     final strings = _strings;
-    await showAppSheetHost(
+    await showMapNewSheet(
       context,
-      (placement, close) => MapNewSheet(
+      builder: (close) => MapNewSheet(
         strings: strings,
-        placement: placement,
         onClose: close,
         ownerId: widget.ownerId,
         tasks: widget.cubit.tasks,

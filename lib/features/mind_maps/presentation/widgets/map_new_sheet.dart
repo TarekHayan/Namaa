@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_layout.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_back_link.dart';
@@ -9,6 +10,7 @@ import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_search_field.dart';
 import 'package:namma_project/app/widgets/app_sheet_frame.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
+import 'package:namma_project/app/widgets/app_sheets.dart';
 
 import '../../application/map_task_link_port.dart';
 import '../mind_maps_strings.dart';
@@ -24,6 +26,18 @@ const Key kMapNewFailureKey = Key('mind_map_new_failure');
 
 enum _NewPage { choice, tasks }
 
+/// Opens «خريطة جديدة» as a content-sized sheet: a bottom sheet on a phone and
+/// a [AppLayout.pickerDialogWidth] dialog from the wide breakpoint. [builder]
+/// receives the close callback.
+Future<void> showMapNewSheet(
+  BuildContext context, {
+  required Widget Function(VoidCallback close) builder,
+}) => showAppAdaptiveSheet<void>(
+  context,
+  dialogMaxWidth: AppLayout.pickerDialogWidth,
+  (sheetContext) => builder(() => Navigator.of(sheetContext).pop()),
+);
+
 /// «خريطة جديدة»: asks whether to start from scratch or from one of the
 /// user's tasks. From scratch closes the sheet and runs [onScratch] (the map
 /// sheet). From a task shows a searchable list of the open tasks; choosing one
@@ -33,7 +47,6 @@ class MapNewSheet extends StatefulWidget {
   const MapNewSheet({
     super.key,
     required this.strings,
-    required this.placement,
     required this.onClose,
     required this.onScratch,
     required this.onFromTask,
@@ -42,7 +55,6 @@ class MapNewSheet extends StatefulWidget {
   });
 
   final MindMapsStrings strings;
-  final AppSheetPlacement placement;
   final VoidCallback onClose;
   final VoidCallback onScratch;
   final Future<bool> Function(String taskId) onFromTask;
@@ -100,17 +112,44 @@ class _MapNewSheetState extends State<MapNewSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => AppSheetFrame(
-    sheetKey: kMapNewSheetKey,
-    closeKey: kMapNewSheetCloseKey,
-    title: _page == _NewPage.choice ? _s.newMapTitle : _s.pickTaskTitle,
-    closeLabel: _s.close,
-    placement: widget.placement,
-    onRequestClose: widget.onClose,
-    canPop: !_busy,
-    body: _page == _NewPage.choice ? _choice(context) : _tasks(context),
-    footer: _page == _NewPage.tasks ? _footer(context) : null,
-  );
+  Widget build(BuildContext context) {
+    final phone = !AppLayout.isWide(context);
+    final size = MediaQuery.sizeOf(context);
+    final maxHeight =
+        size.height *
+        (phone
+            ? AppLayout.pickerPhoneMaxHeightFactor
+            : AppLayout.pickerDialogMaxHeightFactor);
+    final onTasks = _page == _NewPage.tasks;
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: phone ? MediaQuery.viewInsetsOf(context).bottom : 0,
+      ),
+      child: AppSheetPanel(
+        fullyRounded: !phone,
+        child: SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxHeight),
+            child: AppSheetFrame(
+              sheetKey: kMapNewSheetKey,
+              closeKey: kMapNewSheetCloseKey,
+              title: onTasks ? _s.pickTaskTitle : _s.newMapTitle,
+              closeLabel: _s.close,
+              placement: phone
+                  ? AppSheetPlacement.bottomSheet
+                  : AppSheetPlacement.dialog,
+              onRequestClose: widget.onClose,
+              canPop: !_busy,
+              sizeToContent: true,
+              body: onTasks ? _tasks(context) : _choice(context),
+              footer: onTasks ? _footer(context) : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _option({
     required Key key,
@@ -132,30 +171,27 @@ class _MapNewSheetState extends State<MapNewSheet> {
         child: AppCard(
           tone: AppCardTone.secondary,
           padding: const EdgeInsets.all(AppSpacing.s4),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: AppSizes.iconLg, color: colors.primary),
-              const SizedBox(width: AppSpacing.s3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTypography.role(
-                        AppTextRole.bodyStrong,
-                        colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.s1),
-                    Text(
-                      hint,
-                      style: AppTypography.role(
-                        AppTextRole.caption,
-                        colors.textSecondary,
-                      ),
-                    ),
-                  ],
+              const SizedBox(height: AppSpacing.s2),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: AppTypography.role(
+                  AppTextRole.bodyStrong,
+                  colors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s1),
+              Text(
+                hint,
+                textAlign: TextAlign.center,
+                style: AppTypography.role(
+                  AppTextRole.caption,
+                  colors.textSecondary,
                 ),
               ),
             ],
@@ -165,31 +201,50 @@ class _MapNewSheetState extends State<MapNewSheet> {
     );
   }
 
-  Widget _choice(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _option(
-        key: kMapNewFromScratchKey,
-        icon: AppIcons.add,
-        title: _s.newFromScratch,
-        hint: _s.newFromScratchHint,
-        onTap: () {
-          widget.onClose();
-          widget.onScratch();
-        },
-      ),
-      if (widget.tasks != null) ...[
-        const SizedBox(height: AppSpacing.s3),
-        _option(
-          key: kMapNewFromTaskKey,
-          icon: AppIcons.tasks,
-          title: _s.newFromTask,
-          hint: _s.newFromTaskHint,
-          onTap: _openTasks,
-        ),
-      ],
-    ],
-  );
+  Widget _choice(BuildContext context) {
+    final scratch = _option(
+      key: kMapNewFromScratchKey,
+      icon: AppIcons.add,
+      title: _s.newFromScratch,
+      hint: _s.newFromScratchHint,
+      onTap: () {
+        widget.onClose();
+        widget.onScratch();
+      },
+    );
+    if (widget.tasks == null) return scratch;
+    final fromTask = _option(
+      key: kMapNewFromTaskKey,
+      icon: AppIcons.tasks,
+      title: _s.newFromTask,
+      hint: _s.newFromTaskHint,
+      onTap: _openTasks,
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (box.maxWidth < AppLayout.mapChoiceRowMinWidth) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              scratch,
+              const SizedBox(height: AppSpacing.s3),
+              fromTask,
+            ],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: scratch),
+              const SizedBox(width: AppSpacing.s3),
+              Expanded(child: fromTask),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   Widget _tasks(BuildContext context) {
     final port = widget.tasks;

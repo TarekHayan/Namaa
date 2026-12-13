@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
+import 'package:namma_project/app/theme/app_layout.dart';
 import 'package:namma_project/features/mind_maps/application/map_task_link_port.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_cubit.dart';
@@ -57,6 +58,20 @@ void main() {
     expect(find.text('From scratch'), findsOneWidget);
     expect(find.text('From an existing task'), findsOneWidget);
     expect(find.byKey(kMapSheetKey), findsNothing);
+  });
+
+  testWidgets('the choice is a short sheet with the two options in one row', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(find.byKey(kMapLibraryCreateKey));
+    await tester.pumpAndSettle();
+    final sheet = tester.getSize(find.byKey(kMapNewSheetKey));
+    expect(sheet.height, lessThan(AppLayout.sheetDialogMaxHeight / 2));
+    final scratch = tester.getTopLeft(find.byKey(kMapNewFromScratchKey));
+    final fromTask = tester.getTopLeft(find.byKey(kMapNewFromTaskKey));
+    expect(scratch.dy, fromTask.dy);
+    expect(scratch.dx, isNot(fromTask.dx));
   });
 
   testWidgets('from scratch opens the map sheet', (tester) async {
