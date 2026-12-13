@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/application/sync_versions.dart';
 import 'package:namma_project/core/data/sync/entity_dispatch_router.dart';
@@ -136,7 +134,42 @@ final class HabitReconciler implements HabitReconciliationPort {
           parent = parentResult.valueOrNull;
         }
         if (parent == null) {
-          return AppResult.failure(_failure(AppFailureCategory.persistence));
+          // A day row with no parent habit must not block the whole snapshot:
+          // keep it visible as a conflict record and carry on.
+          final orphanPayload = _codec.encodeDay(day);
+          final entityId = '${day.habitId}:${day.localDate}:orphan';
+          final recorded = await _localStore.recordConflict(
+            ConflictRecordInput(
+              conflictId: syncConflictId(
+                accountId: accountId,
+                entityType: kHabitDayEntityType,
+                entityId: entityId,
+                activeAt: day.updatedAt,
+                retainedAt: day.updatedAt,
+                activePayload: orphanPayload,
+                retainedPayload: orphanPayload,
+              ),
+              accountId: accountId,
+              entityType: kHabitDayEntityType,
+              entityId: entityId,
+              activeVersion: RecordVersionInput(
+                source: VersionSource.remote,
+                versionTimestamp: day.updatedAt,
+                payload: orphanPayload,
+              ),
+              retainedVersion: RecordVersionInput(
+                source: VersionSource.remote,
+                versionTimestamp: day.updatedAt,
+                payload: orphanPayload,
+              ),
+              detectedAt: _detectedAt(),
+            ),
+          );
+          if (recorded.failureOrNull case final failure?) {
+            return AppResult.failure(failure);
+          }
+          conflicts++;
+          continue;
         }
         final result = await _store.readDay(
           accountId: accountId,
@@ -213,12 +246,14 @@ final class HabitReconciler implements HabitReconciliationPort {
         if (parent.isDeleted && day.updatedAt.isAfter(parent.deletedAt!)) {
           final recorded = await _localStore.recordConflict(
             ConflictRecordInput(
-              conflictId: _conflictId(
-                accountId,
-                kHabitDayEntityType,
-                '${day.habitId}:${day.localDate}:parent',
-                remotePayload,
-                _codec.encodeHabit(parent),
+              conflictId: syncConflictId(
+                accountId: accountId,
+                entityType: kHabitDayEntityType,
+                entityId: '${day.habitId}:${day.localDate}:parent',
+                activeAt: day.updatedAt,
+                retainedAt: parent.deletedAt!,
+                activePayload: remotePayload,
+                retainedPayload: _codec.encodeHabit(parent),
               ),
               accountId: accountId,
               entityType: kHabitDayEntityType,
@@ -288,20 +323,6 @@ final class HabitReconciler implements HabitReconciliationPort {
       detectedAt: _detectedAt(),
     ),
   );
-
-  static String _conflictId(
-    String owner,
-    String type,
-    String id,
-    String first,
-    String second,
-  ) {
-    var hash = 0x811c9dc5;
-    for (final byte in utf8.encode('$owner|$type|$id|$first|$second')) {
-      hash = ((hash ^ byte) * 0x01000193) & 0xffffffff;
-    }
-    return 'habit-inbound-$owner-$type-$id-${hash.toRadixString(16)}';
-  }
 
   static AppFailure _failure(AppFailureCategory category) =>
       AppFailure.recoverable(

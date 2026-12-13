@@ -1,43 +1,52 @@
-import 'dart:math' as math;
-
+import 'layout/map_layout_core.dart';
+import 'layout/map_layout_horizontal.dart';
+import 'layout/map_layout_radial.dart';
+import 'layout/map_layout_tree.dart';
+import 'layout/map_layout_vertical.dart';
 import 'map_graph.dart';
+import 'map_level_look.dart';
+import 'map_node_sizing.dart';
+import 'map_note_attachments.dart';
 import 'mind_map.dart';
+import 'mind_map_node.dart';
 
-/// Saved canvas coordinates; viewport transformations never alter these values.
-final class MapPoint {
-  const MapPoint(this.x, this.y);
-
-  final double x;
-  final double y;
-
-  @override
-  bool operator ==(Object other) =>
-      other is MapPoint && x == other.x && y == other.y;
-
-  @override
-  int get hashCode => Object.hash(x, y);
-}
+export 'layout/map_layout_core.dart' show MapPoint;
 
 /// Deterministic parent-only placement. Side links are deliberately ignored.
+///
+/// A note stuck beside its parent ([MapNoteAttachments]) takes no slot: it is
+/// not placed here, and its parent's box grows to leave room for it.
+///
+/// The gaps are the approved arrangement spacing (contracts/focus-ui.md,
+/// "Arrangement spacing rules"); they are written for the default map spacing
+/// of 120 and scale with the map's spacing setting. Every layout is computed
+/// for left-to-right and mirrored for Arabic.
 abstract final class MapLayoutEngine {
   static Map<String, MapPoint> place(
     MapGraph graph, {
     required MapLayout layout,
     required double spacing,
     bool rtl = false,
+    MapNodeSizeOf sizeOf = MapNodeSizing.estimate,
   }) {
     if (!spacing.isFinite || spacing < 20 || spacing > 1000) {
       throw ArgumentError.value(spacing, 'spacing');
     }
-    final nodes = {
+    final notes = MapNoteAttachments.of(graph);
+    final all = {
       for (final node in graph.nodes.where((n) => !n.isDeleted)) node.id: node,
+    };
+    final nodes = {
+      for (final node in all.values)
+        if (!notes.isAttached(node.id)) node.id: node,
     };
     if (layout == MapLayout.freeform) {
       return Map.unmodifiable({
         for (final node in nodes.values) node.id: MapPoint(node.x, node.y),
       });
     }
-    final children = <String, List<String>>{
+    if (nodes.isEmpty) return const {};
+    final raw = <String, List<String>>{
       for (final id in nodes.keys) id: <String>[],
     };
     final parent = <String, String>{};
@@ -48,176 +57,81 @@ abstract final class MapLayoutEngine {
         continue;
       }
       parent[slot.childNodeId] = slot.parentNodeId;
-      children[slot.parentNodeId]!.add(slot.childNodeId);
+      raw[slot.parentNodeId]!.add(slot.childNodeId);
     }
-    for (final list in children.values) {
-      list.sort();
+    // Siblings keep creation order (then id, so equal times stay stable).
+    for (final list in raw.values) {
+      list.sort((a, b) {
+        final byTime = nodes[a]!.createdAt.compareTo(nodes[b]!.createdAt);
+        return byTime != 0 ? byTime : a.compareTo(b);
+      });
     }
+    final centralId = graph.map.centralNodeId;
     final roots = nodes.keys.where((id) => !parent.containsKey(id)).toList()
-      ..sort((a, b) {
-        if (a == graph.map.centralNodeId) return -1;
-        if (b == graph.map.centralNodeId) return 1;
-        return a.compareTo(b);
-      });
-    // A corrupt cycle should still render every element rather than hide it.
-    if (roots.isEmpty && nodes.isNotEmpty) {
-      final ordered = nodes.keys.toList()..sort();
-      roots.add(ordered.first);
-    }
-    final result = <String, MapPoint>{};
+      ..sort();
+    final mainRoot = nodes.containsKey(centralId)
+        ? centralId
+        : (roots.isEmpty ? (nodes.keys.toList()..sort()).first : roots.first);
+    // A forest: each idea under one parent, so a corrupt cycle still renders
+    // every idea.
     final visited = <String>{};
-    int leafCount(String id, Set<String> path) {
-      if (!path.add(id)) return 1;
-      final descendants = children[id]!.where((child) => !path.contains(child));
-      final count = descendants.fold<int>(
-        0,
-        (sum, child) => sum + leafCount(child, {...path}),
-      );
-      return math.max(1, count);
+    final kids = <String, List<String>>{};
+    void claim(String id) {
+      final list = <String>[];
+      for (final child in raw[id]!) {
+        if (visited.add(child)) list.add(child);
+      }
+      kids[id] = list;
+      list.forEach(claim);
     }
 
-    var cursor = 0.0;
-    double placeLinear(String id, int depth) {
-      if (!visited.add(id)) return cursor;
-      final descendants = children[id]!.where(
-        (child) => !visited.contains(child),
-      );
-      final rows = <double>[];
-      for (final child in descendants) {
-        rows.add(placeLinear(child, depth + 1));
-      }
-      final row = rows.isEmpty ? cursor++ : (rows.first + rows.last) / 2;
-      result[id] = layout == MapLayout.horizontal
-          ? MapPoint((rtl ? -1 : 1) * depth * spacing, row * spacing)
-          : MapPoint(row * spacing, depth * spacing);
-      return row;
-    }
-
-    if (layout == MapLayout.horizontal || layout == MapLayout.vertical) {
-      for (final root in roots) {
-        placeLinear(root, 0);
-        cursor += 1;
-      }
-      for (final id in nodes.keys.toList()..sort()) {
-        if (!visited.contains(id)) placeLinear(id, 0);
-      }
-      final extent = math.max(0, cursor - 2) * spacing / 2;
-      return Map.unmodifiable({
-        for (final entry in result.entries)
-          entry.key: layout == MapLayout.horizontal
-              ? MapPoint(entry.value.x, entry.value.y - extent)
-              : MapPoint(entry.value.x - extent, entry.value.y),
-      });
-    }
-
-    if (layout == MapLayout.tree) {
-      var rootOffset = 0.0;
-      void branch(String id, int depth, int side, double row) {
-        if (!visited.add(id)) return;
-        result[id] = MapPoint(side * depth * spacing, row * spacing);
-        final descendants = children[id]!
-            .where((child) => !visited.contains(child))
-            .toList();
-        if (descendants.isEmpty) return;
-        var leafCursor =
-            row -
-            descendants.fold<int>(
-                  0,
-                  (sum, child) => sum + leafCount(child, {}),
-                ) /
-                2;
-        for (final child in descendants) {
-          final weight = leafCount(child, {}).toDouble();
-          final center = leafCursor + weight / 2;
-          branch(child, depth + 1, side, center);
-          leafCursor += weight;
-        }
-      }
-
-      for (final root in roots) {
-        if (!visited.add(root)) continue;
-        result[root] = MapPoint(0, rootOffset * spacing);
-        final descendants = children[root]!.toList();
-        final left = <String>[];
-        final right = <String>[];
-        for (var i = 0; i < descendants.length; i++) {
-          (i.isEven ? right : left).add(descendants[i]);
-        }
-        for (final (side, list) in [
-          (rtl ? -1 : 1, right),
-          (rtl ? 1 : -1, left),
-        ]) {
-          var row =
-              rootOffset -
-              list.fold<int>(0, (sum, child) => sum + leafCount(child, {})) / 2;
-          for (final child in list) {
-            final weight = leafCount(child, {}).toDouble();
-            branch(child, 1, side, row + weight / 2);
-            row += weight;
-          }
-        }
-        rootOffset += math.max(3, leafCount(root, {})) + 2;
-      }
-      for (final id in nodes.keys.toList()..sort()) {
-        if (!visited.contains(id)) branch(id, 0, 1, rootOffset++);
-      }
-      return Map.unmodifiable(result);
-    }
-
-    var centerX = 0.0;
-    void radial(
-      String id,
-      int depth,
-      double start,
-      double sweep,
-      double originX,
-    ) {
-      if (!visited.add(id)) return;
-      final angle = start + sweep / 2;
-      result[id] = depth == 0
-          ? MapPoint(originX, 0)
-          : MapPoint(
-              originX + math.cos(angle) * depth * spacing,
-              math.sin(angle) * depth * spacing,
-            );
-      final descendants = children[id]!
-          .where((child) => !visited.contains(child))
-          .toList();
-      final total = descendants.fold<int>(
-        0,
-        (sum, child) => sum + leafCount(child, {}),
-      );
-      var sector = start;
-      for (final child in descendants) {
-        final arc = sweep * leafCount(child, {}) / total;
-        radial(child, depth + 1, sector, arc, originX);
-        sector += arc;
+    visited.add(mainRoot);
+    claim(mainRoot);
+    final detached = <String>[];
+    for (final id in [...roots, ...(nodes.keys.toList()..sort())]) {
+      if (visited.add(id)) {
+        detached.add(id);
+        claim(id);
       }
     }
-
-    for (final root in roots) {
-      radial(root, 0, -math.pi, 2 * math.pi, centerX);
-      centerX += spacing * (2 * _maxDepth(root, children, {}) + 3);
-    }
-    for (final id in nodes.keys.toList()..sort()) {
-      if (!visited.contains(id)) {
-        radial(id, 0, -math.pi, 2 * math.pi, centerX);
-        centerX += 3 * spacing;
-      }
-    }
-    return Map.unmodifiable(result);
+    final levels = MapLevelLook.levelsOf(graph);
+    MapNodeBox boxOf(MindMapNode node) =>
+        MapNoteAttachments.reserved(sizeOf(node, levels[node.id] ?? 1), [
+          for (final id in notes.notesOf(node.id))
+            sizeOf(all[id]!, levels[id] ?? 1),
+        ]);
+    final f = MapLayoutForest(
+      kids: kids,
+      box: {for (final node in nodes.values) node.id: boxOf(node)},
+      k: spacing / MapLayoutCore.defaultSpacing,
+      mainRoot: mainRoot,
+      detached: detached,
+    );
+    final result = switch (layout) {
+      MapLayout.tree => MapTreeLayout.place(f),
+      MapLayout.horizontal => MapHorizontalLayout.place(f),
+      MapLayout.vertical => MapVerticalLayout.place(f),
+      _ => MapRadialLayout.place(f),
+    };
+    return Map.unmodifiable({
+      for (final entry in result.entries)
+        entry.key: MapPoint(
+          rtl ? -entry.value.x : entry.value.x,
+          entry.value.y,
+        ),
+    });
   }
 
-  static int _maxDepth(
-    String id,
-    Map<String, List<String>> children,
-    Set<String> path,
-  ) {
-    if (!path.add(id)) return 0;
-    var depth = 0;
-    for (final child in children[id] ?? const <String>[]) {
-      depth = math.max(depth, 1 + _maxDepth(child, children, {...path}));
-    }
-    return depth;
-  }
+  /// Whether the segment passes through the inside of a box.
+  static bool segmentCrossesBox(
+    double ax,
+    double ay,
+    double bx,
+    double by,
+    double left,
+    double top,
+    double right,
+    double bottom,
+  ) =>
+      MapLayoutCore.segmentCrossesBox(ax, ay, bx, by, left, top, right, bottom);
 }

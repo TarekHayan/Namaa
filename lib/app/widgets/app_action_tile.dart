@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 import 'app_ink_surface.dart';
 
@@ -24,7 +26,6 @@ class AppActionTile extends StatelessWidget {
     return AppInkSurface(
       color: colors.surfaceSecondary,
       borderColor: colors.border,
-      radius: 18,
       minHeight: 56,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       onTap: onTap,
@@ -35,14 +36,17 @@ class AppActionTile extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: AppTypography.fixed(
-                14,
-                FontWeight.w600,
+              style: AppTypography.role(
+                AppTextRole.labelStrong,
                 colors.textPrimary,
               ),
             ),
           ),
-          Icon(Icons.chevron_right, size: 18, color: colors.textPrimary),
+          Icon(
+            AppIcons.chevronForward,
+            size: AppSizes.iconMd,
+            color: colors.textPrimary,
+          ),
         ],
       ),
     );

@@ -2,33 +2,54 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_layout.dart';
+import '../theme/app_motion.dart';
+import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
+import 'app_sheet_route.dart';
 
 /// Opens a modal bottom sheet with the app's scrim and a transparent route
-/// background: the content draws its own [AppSheetPanel].
+/// background: the content draws its own [AppSheetPanel]. A form that asks
+/// before it closes passes `enableDrag: false` and handles the pull itself.
 Future<T?> showAppBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool useSafeArea = false,
-}) => showModalBottomSheet<T>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: useSafeArea,
-  backgroundColor: Colors.transparent,
-  barrierColor: AppColors.of(context).scrim,
-  builder: builder,
-);
+  bool enableDrag = true,
+}) {
+  final navigator = Navigator.of(context);
+  final localizations = MaterialLocalizations.of(context);
+  return navigator.push(
+    AppBottomSheetRoute<T>(
+      builder: builder,
+      capturedThemes: InheritedTheme.capture(
+        from: context,
+        to: navigator.context,
+      ),
+      scrimColor: AppColors.of(context).scrim,
+      reducedMotion: AppMotion.reduced(context),
+      barrierLabel: localizations.scrimLabel,
+      barrierOnTapHint: localizations.scrimOnTapHint(
+        localizations.bottomSheetLabel,
+      ),
+      useSafeArea: useSafeArea,
+      enableDrag: enableDrag,
+    ),
+  );
+}
 
 /// Opens a dialog with the app's scrim and a transparent route background:
 /// the content draws its own surface (an [AppCard] or [AppSheetPanel]).
 Future<T?> showAppDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
-  double maxWidth = 340,
-  double inset = 24,
+  double maxWidth = AppLayout.compactDialogMaxWidth,
+  double inset = AppSpacing.s6,
 }) => showDialog<T>(
   context: context,
   barrierColor: AppColors.of(context).scrim,
+  animationStyle: AppMotion.reduced(context)
+      ? AnimationStyle.noAnimation
+      : AnimationStyle(duration: AppMotion.dialog),
   builder: (dialogContext) => Dialog(
     backgroundColor: Colors.transparent,
     elevation: 0,
@@ -46,13 +67,14 @@ Future<T?> showAppDialog<T>({
 /// needs explicitly. Build its content with [AppFormSheet].
 Future<T?> showAppAdaptiveSheet<T>(
   BuildContext context,
-  WidgetBuilder builder,
-) => AppLayout.isWide(context)
+  WidgetBuilder builder, {
+  double dialogMaxWidth = AppLayout.dialogMaxWidth,
+}) => AppLayout.isWide(context)
     ? showAppDialog<T>(
         context: context,
         builder: builder,
-        maxWidth: 520,
-        inset: 40,
+        maxWidth: dialogMaxWidth,
+        inset: AppLayout.dialogInset,
       )
     : showAppBottomSheet<T>(
         context: context,
@@ -66,17 +88,18 @@ class AppSheetHandle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 40,
-    height: 4,
+    width: AppSizes.sheetHandleWidth,
+    height: AppSizes.sheetHandleHeight,
     decoration: BoxDecoration(
       color: AppColors.of(context).border,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: AppRadii.fullAll,
     ),
   );
 }
 
-/// The surface of a sheet: the page color, a hairline border, the soft glow
-/// and 28 px corners (top corners only unless [fullyRounded], as in a dialog).
+/// The surface of a sheet: the page color, a hairline border, elevation 1
+/// and `AppRadii.xl` corners (top corners only unless [fullyRounded], as in a
+/// dialog).
 class AppSheetPanel extends StatelessWidget {
   const AppSheetPanel({
     super.key,
@@ -96,9 +119,7 @@ class AppSheetPanel extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: fullyRounded
-            ? BorderRadius.circular(28)
-            : const BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: fullyRounded ? AppRadii.xlAll : AppRadii.sheetTop,
         border: Border.all(color: colors.border),
         boxShadow: colors.cardShadow,
       ),
@@ -147,11 +168,9 @@ class AppFormSheet extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
               child: Text(
                 title,
-                style: AppTypography.fixed(
-                  20,
-                  FontWeight.w700,
+                style: AppTypography.role(
+                  AppTextRole.heading,
                   colors.textPrimary,
-                  height: 1.45,
                 ),
               ),
             ),

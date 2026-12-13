@@ -37,7 +37,6 @@ final class _QiyamSupplicationsCardState extends State<QiyamSupplicationsCard> {
     final textSize = AppLayout.isWide(context) ? 24.0 : 22.0;
     return AppCard(
       key: const Key('qiyam_supplications_card'),
-      radius: 16,
       padding: const EdgeInsets.all(20),
       child: SelectionArea(
         child: Column(

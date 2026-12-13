@@ -8,6 +8,7 @@ import '../domain/map_connection.dart';
 import '../domain/map_graph_rules.dart';
 import '../domain/mind_map.dart';
 import '../domain/mind_map_node.dart';
+import 'map_auto_arrange.dart';
 import 'map_commands.dart';
 import 'map_repository.dart';
 
@@ -62,13 +63,14 @@ final class MapGraphCommands {
     double x = 0,
     double y = 0,
     String? parentId,
+    MapAutoArrange? arrange,
     String? expectedOwnerId,
   }) => _run(mapId, expectedOwnerId, (graph, now) {
     if (kind == MindMapNodeKind.central ||
         title.trim().isEmpty ||
         !x.isFinite ||
         !y.isFinite ||
-        (parentId != null && MapGraphRules(graph).node(parentId) == null)) {
+        (parentId != null && !_canTakeChild(graph, parentId))) {
       throw const _InvalidGraph();
     }
     final id = _nextId();
@@ -83,7 +85,9 @@ final class MapGraphCommands {
       y: y,
       priority: priority,
       status: status,
-      appearance: appearance ?? graph.map.settings.defaultNode,
+      // A new idea gets no chosen color (it draws its kind's default); the
+      // map-level color is stored but no longer used (owner, 2026-12-11).
+      appearance: appearance ?? _unchosen(graph.map.settings.defaultNode),
       revisionId: _nextId(),
       createdAt: now,
       updatedAt: now,
@@ -99,13 +103,25 @@ final class MapGraphCommands {
             revisionId: _nextId(),
             updatedAt: now,
           );
-    return GraphEdit(
-      ownerId: graph.map.ownerId,
-      mapId: mapId,
-      nodes: [GraphDelta(null, node)],
-      parentSlots: slot == null ? [] : [GraphDelta(null, slot)],
+    return autoArranged(
+      graph,
+      GraphEdit(
+        ownerId: graph.map.ownerId,
+        mapId: mapId,
+        nodes: [GraphDelta(null, node)],
+        parentSlots: slot == null ? [] : [GraphDelta(null, slot)],
+      ),
+      arrange: arrange,
+      nextId: _nextId,
+      now: now,
     );
   });
+
+  /// A note is a reminder: no idea goes under it.
+  bool _canTakeChild(MapGraph graph, String parentId) {
+    final parent = MapGraphRules(graph).node(parentId);
+    return parent != null && parent.kind != MindMapNodeKind.note;
+  }
 
   Future<AppResult<GraphEdit>> editNode({
     required String mapId,
@@ -125,7 +141,7 @@ final class MapGraphCommands {
         (title != null && title.trim().isEmpty) ||
         (x != null && !x.isFinite) ||
         (y != null && !y.isFinite) ||
-        (old.taskId != null && status == MindMapNodeStatus.completed)) {
+        (old.isLinked && status == MindMapNodeStatus.completed)) {
       throw const _InvalidGraph();
     }
     final updated = copyMapNode(
@@ -152,6 +168,7 @@ final class MapGraphCommands {
     required String mapId,
     required String nodeId,
     required bool confirmed,
+    MapAutoArrange? arrange,
     String? expectedOwnerId,
   }) => _run(mapId, expectedOwnerId, (graph, now) {
     final rules = MapGraphRules(graph);
@@ -160,7 +177,7 @@ final class MapGraphCommands {
       throw const _InvalidGraph();
     }
     final at = _after(now, old.updatedAt);
-    return GraphEdit(
+    final edit = GraphEdit(
       ownerId: old.ownerId,
       mapId: mapId,
       nodes: [
@@ -194,12 +211,20 @@ final class MapGraphCommands {
           ),
       ],
     );
+    return autoArranged(
+      graph,
+      edit,
+      arrange: arrange,
+      nextId: _nextId,
+      now: now,
+    );
   });
 
   Future<AppResult<GraphEdit>> setParent({
     required String mapId,
     required String childId,
     required String? parentId,
+    MapAutoArrange? arrange,
     String? expectedOwnerId,
   }) => _run(mapId, expectedOwnerId, (graph, now) {
     final rules = MapGraphRules(graph);
@@ -222,10 +247,16 @@ final class MapGraphCommands {
       updatedAt: at,
       deletedAt: parentId == null ? at : null,
     );
-    return GraphEdit(
-      ownerId: graph.map.ownerId,
-      mapId: mapId,
-      parentSlots: [GraphDelta(old, updated)],
+    return autoArranged(
+      graph,
+      GraphEdit(
+        ownerId: graph.map.ownerId,
+        mapId: mapId,
+        parentSlots: [GraphDelta(old, updated)],
+      ),
+      arrange: arrange,
+      nextId: _nextId,
+      now: now,
     );
   });
 
@@ -338,6 +369,15 @@ final class MapGraphCommands {
         occurredAt: _nowUtc().toUtc(),
       );
 
+  /// [appearance] without a chosen color: its other values stay.
+  static MapNodeAppearance _unchosen(MapNodeAppearance appearance) =>
+      MapNodeAppearance(
+        icon: appearance.icon,
+        shape: appearance.shape,
+        nodeSize: appearance.nodeSize,
+        textSize: appearance.textSize,
+      );
+
   static String _uuid() {
     final bytes = List<int>.generate(16, (_) => Random.secure().nextInt(256));
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
@@ -426,6 +466,7 @@ MindMapNode copyMapNode(
   DateTime? deletedAt,
   bool restore = false,
   Object? taskId = _unchangedTaskId,
+  Object? stepId = _unchangedTaskId,
 }) => MindMapNode(
   ownerId: old.ownerId,
   mapId: old.mapId,
@@ -440,6 +481,7 @@ MindMapNode copyMapNode(
   priority: priority ?? old.priority,
   appearance: appearance ?? old.appearance,
   taskId: identical(taskId, _unchangedTaskId) ? old.taskId : taskId as String?,
+  stepId: identical(stepId, _unchangedTaskId) ? old.stepId : stepId as String?,
   revisionId: revisionId,
   createdAt: old.createdAt,
   updatedAt: updatedAt,

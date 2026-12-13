@@ -7,13 +7,15 @@ import 'package:get_it/get_it.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:namma_project/app/app.dart';
 import 'package:namma_project/app/composition/configure_dependencies.dart';
+import 'package:namma_project/app/frame/app_frame.dart';
+import 'package:namma_project/app/frame/app_frame_destinations.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
+import 'package:namma_project/app/routing/app_router.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/core/platform/secure_credential_vault.dart';
+import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
 import 'package:namma_project/features/today/presentation/today_dashboard_view.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_bottom_navigation.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_sidebar.dart';
 
 /// T067: the Adhkar and Qiyam routes on the real debug-preview graph (real
 /// encrypted store, real catalog, no network), in Arabic and English, by
@@ -63,6 +65,8 @@ void main() {
             temp.path,
             'foundation_encrypted.db',
           ].join(Platform.pathSeparator),
+          focusNotificationsClientOverride:
+              const NoopFocusNotificationsClient(),
         );
         // The app restores this language when it starts.
         await GetIt.instance<LocaleCubit>().selectLanguage(
@@ -123,6 +127,20 @@ void main() {
       /// Opens [target] the way the variant's user does: a tap, or Tab until
       /// the target has the focus and Enter.
       Future<void> activate(Finder target) async {
+        // The desktop side bar builds its items lazily; on a shorter window
+        // (a simulator's safe area) a lower world can be outside the list,
+        // so scroll it into the list first.
+        final sideBar = find.byKey(kFrameSideBarKey);
+        if (target.evaluate().isEmpty && sideBar.evaluate().isNotEmpty) {
+          await tester.scrollUntilVisible(
+            target,
+            120,
+            scrollable: find
+                .descendant(of: sideBar, matching: find.byType(Scrollable))
+                .first,
+            duration: const Duration(milliseconds: 40),
+          );
+        }
         await pumpUntil(target);
         await Scrollable.ensureVisible(
           tester.element(target.first),
@@ -224,9 +242,11 @@ void main() {
       );
       final adhkarHub = hub(copy.dashboardComingSoonAdhkarTitle);
       final qiyamHub = hub(copy.dashboardComingSoonQiyamTitle);
+      final serenity = AppFrameDestinations.worlds[2];
+      // The «سكينة» overview: its side-bar entry when wide, else its slot.
       final track = variant.wide
-          ? find.byKey(kTodaySidebarTrackKey)
-          : find.byKey(kTodayBottomTrackKey);
+          ? find.byKey(serenity.tabs.first.sideBarKey)
+          : find.byKey(serenity.slotKey);
 
       // 1. Home shows the live Adhkar value (the Morning list).
       final homeBefore = await settledHomeTile(copy.adhkarTabMorning, ratio);
@@ -312,7 +332,15 @@ void main() {
       // the real routes.
       Future<void> openTrack() async {
         await activate(track);
-        await pumpUntil(find.byKey(const Key('prayer_track_3')));
+        // A world reopens on the tab the user left (Qiyam, after step 5), so
+        // on a phone the Overview tab is opened from the tab strip.
+        final overviewTab = find.byKey(serenity.tabs.first.key);
+        if (!variant.wide &&
+            find.byKey(const Key('prayer_track_2')).evaluate().isEmpty &&
+            overviewTab.evaluate().isNotEmpty) {
+          await activate(overviewTab);
+        }
+        await pumpUntil(find.byKey(const Key('prayer_track_2')));
         expectNoBackArrow();
       }
 
@@ -321,21 +349,21 @@ void main() {
           .dashboardTrackAdhkarSubtitle(pageAfter, '@@')
           .split('@@')
           .first;
-      final adhkarSubtitle = find.byKey(const Key('prayer_track_subtitle_3'));
+      final adhkarSubtitle = find.byKey(const Key('prayer_track_subtitle_2'));
       await pumpUntil(adhkarSubtitle);
       expect(
         tester.widget<Text>(adhkarSubtitle).data,
         startsWith(expectedAdhkarPrefix),
         reason: 'the Track hub equals the Adhkar page',
       );
-      final qiyamSubtitle = find.byKey(const Key('prayer_track_subtitle_4'));
+      final qiyamSubtitle = find.byKey(const Key('prayer_track_subtitle_3'));
       await pumpUntil(qiyamSubtitle);
       expect(
         tester.widget<Text>(qiyamSubtitle).data,
         copy.dashboardTrackQiyamRecorded,
       );
-      // Quran and Focus stay coming soon.
-      for (final index in [1, 2]) {
+      // Quran stays coming soon.
+      for (final index in [1]) {
         expect(
           find.descendant(
             of: find.byKey(Key('prayer_track_$index')),
@@ -345,13 +373,13 @@ void main() {
         );
       }
 
-      await activate(find.byKey(const Key('prayer_track_3')));
+      await activate(find.byKey(const Key('prayer_track_2')));
       await pumpUntil(find.byKey(const Key('adhkar_progress_card')));
       expect(adhkarPageRatio(), pageAfter);
       await deviceBackToHome(find.byKey(const Key('adhkar_header')));
 
       await openTrack();
-      await activate(find.byKey(const Key('prayer_track_4')));
+      await activate(find.byKey(const Key('prayer_track_3')));
       await pumpUntil(find.byKey(const Key('qiyam_header')));
       // The saved answer is still there.
       await pumpUntil(find.byKey(const Key('qiyam_answer_switch')));
@@ -369,7 +397,7 @@ void main() {
           120,
           scrollable: find
               .descendant(
-                of: find.byKey(kTodaySidebarKey),
+                of: find.byKey(kFrameSideBarKey),
                 matching: find.byType(Scrollable),
               )
               .first,
@@ -378,12 +406,14 @@ void main() {
       }
 
       if (variant.wide) {
-        await revealInSidebar(kTodaySidebarAdhkarKey);
-        await activate(find.byKey(kTodaySidebarAdhkarKey));
+        final adhkar = serenity.tabFor(kAdhkarRoute)!.sideBarKey;
+        final qiyam = serenity.tabFor(kQiyamRoute)!.sideBarKey;
+        await revealInSidebar(adhkar);
+        await activate(find.byKey(adhkar));
         await pumpUntil(find.byKey(const Key('adhkar_progress_card')));
         await deviceBackToHome(find.byKey(const Key('adhkar_header')));
-        await revealInSidebar(kTodaySidebarQiyamKey);
-        await activate(find.byKey(kTodaySidebarQiyamKey));
+        await revealInSidebar(qiyam);
+        await activate(find.byKey(qiyam));
         await pumpUntil(find.byKey(const Key('qiyam_header')));
         await deviceBackToHome(find.byKey(const Key('qiyam_header')));
       }

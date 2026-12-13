@@ -62,12 +62,12 @@ class _PrayerTrackHubState extends State<PrayerTrackHub> {
     super.dispose();
   }
 
-  /// The tile's action: Prayer (0) and, once wired, Adhkar (3) and Qiyam (4)
+  /// The tile's action: Prayer (0) and, once wired, Adhkar (2) and Qiyam (3)
   /// open their screens; the rest stay "coming soon".
   VoidCallback? _open(int index) => switch (index) {
     0 => widget.onPrayer,
-    3 => widget.onAdhkar,
-    4 => widget.onQiyam,
+    2 => widget.onAdhkar,
+    3 => widget.onQiyam,
     _ => null,
   };
 
@@ -75,13 +75,13 @@ class _PrayerTrackHubState extends State<PrayerTrackHub> {
   String? _subtitle(int index, FoundationLocalizations copy, String locale) {
     final live = _live;
     if (live == null) return null;
-    if (index == 3 && todayAdhkarReadable(live)) {
+    if (index == 2 && todayAdhkarReadable(live)) {
       return copy.dashboardTrackAdhkarSubtitle(
         todayRatio(live.morningCompleted, live.morningTotal),
         todayRatio(live.eveningCompleted, live.eveningTotal),
       );
     }
-    if (index == 4 && todayQiyamReadable(live)) {
+    if (index == 3 && todayQiyamReadable(live)) {
       if (live.tonight == TodayQiyamTonight.yes ||
           live.tonight == TodayQiyamTonight.no) {
         return copy.dashboardTrackQiyamRecorded;
@@ -98,7 +98,6 @@ class _PrayerTrackHubState extends State<PrayerTrackHub> {
     final locale = Localizations.localeOf(context).toString();
     final entries = [
       (copy.dashboardComingSoonPrayerTitle, Icons.schedule_rounded),
-      (copy.dashboardComingSoonFocusTitle, Icons.timer_outlined),
       (copy.dashboardComingSoonQuranTitle, Icons.menu_book_outlined),
       (copy.dashboardComingSoonAdhkarTitle, Icons.self_improvement_outlined),
       (copy.dashboardComingSoonQiyamTitle, Icons.nights_stay_outlined),

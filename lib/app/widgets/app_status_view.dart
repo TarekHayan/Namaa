@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_typography.dart';
 import 'app_button.dart';
 
@@ -38,9 +39,7 @@ class AppStatusView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.dark
-        : AppColors.light;
+    final colors = AppColors.of(context);
     final statusColor = switch (kind) {
       AppStatusKind.loading => colors.primary,
       AppStatusKind.error => colors.error,
@@ -64,8 +63,8 @@ class AppStatusView extends StatelessWidget {
                 else
                   Icon(
                     kind == AppStatusKind.error
-                        ? Icons.error_outline_rounded
-                        : Icons.check_circle_outline_rounded,
+                        ? AppIcons.alert
+                        : AppIcons.check,
                     size: 44,
                     color: statusColor,
                   ),

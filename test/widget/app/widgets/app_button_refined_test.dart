@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 
 import '../../../support/shared_widget_harness.dart';
-
-AppColors _colors(Brightness brightness) =>
-    brightness == Brightness.dark ? AppColors.dark : AppColors.light;
 
 /// The `FilledButton` an `AppButton` builds.
 Finder _inner(String key) => find.descendant(
@@ -66,15 +64,14 @@ Widget _refined(
 
 void main() {
   group('AppButton refined look', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
-      testWidgets('primary: accent fill, glow, disabled state ($name)', (
+    for (final (name, direction) in kSharedMatrix) {
+      testWidgets('primary: accent fill and disabled state ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           Column(children: [_refined('on'), _refined('off', enabled: false)]),
-          brightness: brightness,
           direction: direction,
         );
         expect(_background(tester, 'on'), colors.accentStrong);
@@ -83,40 +80,12 @@ void main() {
         expect(_background(tester, 'off'), colors.surfaceSecondary);
         expect(_foreground(tester, 'off'), colors.textSecondary);
         expect(_shape(tester, 'off').side.color, colors.border);
-        final glow = find.descendant(
-          of: find.byKey(const Key('on')),
-          matching: find.byWidgetPredicate(
-            (w) =>
-                w is DecoratedBox &&
-                w.decoration is BoxDecoration &&
-                (w.decoration as BoxDecoration).boxShadow != null,
-          ),
-        );
-        expect(glow, findsOneWidget);
-        expect(
-          (tester.widget<DecoratedBox>(glow).decoration as BoxDecoration)
-              .boxShadow,
-          colors.buttonShadow,
-        );
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('off')),
-            matching: find.byWidgetPredicate(
-              (w) =>
-                  w is DecoratedBox &&
-                  w.decoration is BoxDecoration &&
-                  (w.decoration as BoxDecoration).boxShadow != null,
-            ),
-          ),
-          findsNothing,
-          reason: 'a disabled primary has no glow',
-        );
       });
 
       testWidgets('secondary, outline and danger variants ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           Column(
@@ -140,7 +109,6 @@ void main() {
               ),
             ],
           ),
-          brightness: brightness,
           direction: direction,
         );
         expect(_background(tester, 'secondary'), colors.surfaceSecondary);
@@ -178,21 +146,30 @@ void main() {
           ],
         ),
       );
-      expect(tester.getSize(find.byKey(const Key('small'))).height, 48);
-      expect(tester.getSize(find.byKey(const Key('medium'))).height, 52);
-      expect(tester.getSize(find.byKey(const Key('large'))).height, 58);
+      expect(
+        tester.getSize(find.byKey(const Key('small'))).height,
+        AppSizes.buttonSmall,
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('medium'))).height,
+        AppSizes.buttonMedium,
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('large'))).height,
+        AppSizes.buttonLarge,
+      );
       expect(tester.getSize(find.byKey(const Key('custom'))).height, 56);
       expect(
         (_shape(tester, 'small') as RoundedRectangleBorder).borderRadius,
-        BorderRadius.circular(14),
+        AppRadii.mdAll,
       );
       expect(
         (_shape(tester, 'medium') as RoundedRectangleBorder).borderRadius,
-        BorderRadius.circular(16),
+        AppRadii.mdAll,
       );
       expect(
         (_shape(tester, 'large') as RoundedRectangleBorder).borderRadius,
-        BorderRadius.circular(20),
+        AppRadii.mdAll,
       );
       expect(
         (_shape(tester, 'custom') as RoundedRectangleBorder).borderRadius,
@@ -373,7 +350,7 @@ void main() {
         matching: find.byIcon(Icons.arrow_forward),
       );
       expect(arrow, findsOneWidget);
-      expect(tester.widget<Icon>(arrow).size, 22);
+      expect(tester.widget<Icon>(arrow).size, AppSizes.icon);
       expect(
         tester.getTopLeft(arrow).dx,
         greaterThan(
@@ -415,6 +392,34 @@ void main() {
       final text = tester.widget<Text>(find.byType(Text).last);
       expect(text.maxLines, isNull);
     });
+
+    testWidgets(
+      'iconColor overrides icon tint independently of foreground color',
+      (tester) async {
+        final colors = AppColors.home;
+        await pumpShared(
+          tester,
+          AppButton(
+            key: const Key('tinted'),
+            label: 'Sound',
+            icon: Icons.volume_up,
+            variant: AppButtonVariant.text,
+            look: AppButtonLook.refined,
+            color: colors.textPrimary,
+            iconColor: colors.accentText,
+            onPressed: () {},
+          ),
+        );
+        expect(_foreground(tester, 'tinted'), colors.textPrimary);
+        final icon = tester.widget<Icon>(
+          find.descendant(
+            of: find.byKey(const Key('tinted')),
+            matching: find.byType(Icon),
+          ),
+        );
+        expect(icon.color, colors.accentText);
+      },
+    );
   });
 
   group('AppButton classic look is unchanged', () {
@@ -424,7 +429,6 @@ void main() {
       await pumpShared(
         tester,
         const AppButton(key: Key('classic'), label: 'Save', onPressed: null),
-        brightness: Brightness.dark,
       );
       // The classic look does not use the refined tokens or sizes: a 44 px
       // button in a 48 px tap target, not the refined 52 px.

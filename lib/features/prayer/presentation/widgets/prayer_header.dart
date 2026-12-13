@@ -25,9 +25,7 @@ class PrayerHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final copy = FoundationLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    final colors = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.dark
-        : AppColors.light;
+    final colors = AppColors.of(context);
     final wide = MediaQuery.sizeOf(context).width >= 640;
     final muted = text.bodySmall?.copyWith(color: colors.textMuted);
     final done = completedCount;

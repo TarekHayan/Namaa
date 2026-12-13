@@ -6,9 +6,6 @@ import 'package:namma_project/app/widgets/app_conflicts.dart';
 
 import '../../../support/shared_widget_harness.dart';
 
-AppColors _colors(Brightness brightness) =>
-    brightness == Brightness.dark ? AppColors.dark : AppColors.light;
-
 Widget _page({VoidCallback? onBack, int entries = 2}) => AppConflictsPage(
   pageKey: const Key('page'),
   backKey: const Key('back'),
@@ -40,15 +37,14 @@ Widget _page({VoidCallback? onBack, int entries = 2}) => AppConflictsPage(
 );
 
 void main() {
-  for (final (name, brightness, direction) in kSharedMatrix) {
+  for (final (name, direction) in kSharedMatrix) {
     testWidgets('the page shows the title, both versions and the footer, '
         'and offers only the back link ($name)', (tester) async {
-      final colors = _colors(brightness);
+      final colors = AppColors.home;
       var backs = 0;
       await pumpShared(
         tester,
         _page(onBack: () => backs++),
-        brightness: brightness,
         direction: direction,
       );
       expect(find.text('Sync differences'), findsOneWidget);

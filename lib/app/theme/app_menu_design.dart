@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_shape.dart';
 
 /// Shared surface and spacing for choice lists across the app.
 abstract final class AppMenuDesign {
-  static const BorderRadius radius = BorderRadius.all(Radius.circular(18));
+  static const BorderRadius radius = AppRadii.lgAll;
   static const double maxHeight = 320;
 
   /// The overflow ("more") menu opened by `AppMenuButton`.
@@ -17,7 +18,7 @@ abstract final class AppMenuDesign {
   static PopupMenuThemeData popupTheme(AppColors colors) => PopupMenuThemeData(
     color: colors.surface,
     surfaceTintColor: Colors.transparent,
-    shadowColor: Colors.black.withValues(alpha: 0.28),
+    shadowColor: colors.raisedShadow.first.color,
     elevation: 12,
     shape: RoundedRectangleBorder(
       borderRadius: radius,

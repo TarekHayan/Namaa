@@ -61,9 +61,14 @@ void main() {
         path.dispose();
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
+        tester.view.resetViewInsets();
       });
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 800);
+      // The platform reports the keyboard in real device pixels (about 3x on
+      // an iPhone), which is far taller than this 390x800 logical window. Keep
+      // it out so the sheet is not squeezed to nothing by an impossible inset.
+      tester.view.viewInsets = FakeViewPadding.zero;
       Widget app(Locale locale) => MaterialApp.router(
         locale: locale,
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
@@ -73,31 +78,70 @@ void main() {
       await tester.pumpWidget(app(const Locale('ar')));
       router.go(kHabitsRoute);
       await tester.pumpAndSettle();
+      // A slow simulator can settle before the first route frame lands.
+      for (var i = 0; i < 100; i++) {
+        if (find.byKey(kHabitsMobileLayoutKey).evaluate().isNotEmpty) break;
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(find.byKey(kHabitsMobileLayoutKey), findsOneWidget);
-      expect(find.text('العادات'), findsOneWidget);
+      // No app bar of its own: the button and the first-use state.
+      expect(find.byType(AppBar), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(kHabitAddButtonKey),
+          matching: find.text('عادة جديدة'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('لا توجد عادات بعد'), findsOneWidget);
       expect(
         Directionality.of(tester.element(find.byKey(kHabitsMobileLayoutKey))),
         TextDirection.rtl,
       );
+      // On a device the sheet can still be moving (route and keyboard inset)
+      // when the first settle ends, so a tap waits until its target can be hit.
+      Future<void> tapWhenHittable(Key key) async {
+        final target = find.byKey(key).hitTestable();
+        for (var i = 0; i < 100 && target.evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await tester.tap(target);
+      }
+
       await tester.tap(find.byKey(kHabitAddButtonKey));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(kHabitNameFieldKey));
+      await tapWhenHittable(kHabitNameFieldKey);
       expect(
         tester
-            .widget<EditableText>(find.byType(EditableText))
+            .widget<EditableText>(
+              find.descendant(
+                of: find.byKey(kHabitNameFieldKey),
+                matching: find.byType(EditableText),
+              ),
+            )
             .focusNode
             .hasFocus,
         isTrue,
       );
       await tester.enterText(find.byKey(kHabitNameFieldKey), 'قراءة');
-      await tester.tap(find.text('إلغاء'));
       await tester.pumpAndSettle();
+      await tapWhenHittable(kHabitCancelButtonKey);
+      await tester.pumpAndSettle();
+      expect(find.byKey(kHabitSheetKey), findsNothing);
 
       tester.view.physicalSize = const Size(1000, 800);
       await tester.pumpWidget(app(const Locale('en')));
       await tester.pumpAndSettle();
       expect(find.byKey(kHabitsDesktopLayoutKey), findsOneWidget);
-      expect(find.text('Habits'), findsOneWidget);
+      expect(find.byType(AppBar), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(kHabitAddButtonKey),
+          matching: find.text('New habit'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('No habits yet'), findsOneWidget);
     },
   );
 }

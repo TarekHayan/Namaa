@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_shape.dart';
 
-/// An icon button on a bordered surface: a rounded square by default, a circle
-/// with [circle]. It dims when [onTap] is null. [label] is the accessibility
-/// label, so callers pass translated text.
+/// An icon button (or text-face button via [face]) on a bordered surface: a
+/// rounded square by default, a circle with [circle]. It dims when [onTap] is
+/// null. [label] is the accessibility label, so callers pass translated text.
 class AppSurfaceIconButton extends StatelessWidget {
   const AppSurfaceIconButton({
     super.key,
-    required this.icon,
+    this.icon,
+    this.face,
     required this.label,
     required this.onTap,
     this.size = 48,
@@ -16,9 +18,11 @@ class AppSurfaceIconButton extends StatelessWidget {
     this.circle = false,
     this.raised = false,
     this.disabledOpacity = 0.4,
-  });
+    this.borderColor,
+  }) : assert((icon != null) != (face != null), 'Provide either icon or face');
 
-  final IconData icon;
+  final IconData? icon;
+  final Widget? face;
   final String label;
   final VoidCallback? onTap;
 
@@ -27,24 +31,22 @@ class AppSurfaceIconButton extends StatelessWidget {
   final double iconSize;
   final bool circle;
 
-  /// The page-surface fill with the soft glow, instead of the secondary
+  /// The page-surface fill with elevation 1, instead of the secondary
   /// surface fill (a floating control beside a column).
   final bool raised;
   final double disabledOpacity;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final side = BorderSide(color: colors.border);
+    final side = BorderSide(color: borderColor ?? colors.border);
     final ShapeBorder shape = circle
         ? CircleBorder(side: side)
-        : RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: side,
-          );
+        : RoundedRectangleBorder(borderRadius: AppRadii.lgAll, side: side);
     final ShapeBorder ripple = circle
         ? const CircleBorder()
-        : RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+        : RoundedRectangleBorder(borderRadius: AppRadii.lgAll);
     final Widget button = Material(
       color: raised ? colors.surface : colors.surfaceSecondary,
       shape: shape,
@@ -54,23 +56,26 @@ class AppSurfaceIconButton extends StatelessWidget {
         child: SizedBox(
           width: size,
           height: size,
-          child: Icon(icon, size: iconSize, color: colors.textPrimary),
+          child: Center(
+            child:
+                face ?? Icon(icon, size: iconSize, color: colors.textPrimary),
+          ),
         ),
       ),
     );
-    return Opacity(
-      opacity: onTap == null ? disabledOpacity : 1,
-      child: Semantics(
-        button: true,
-        enabled: onTap != null,
-        label: label,
-        excludeSemantics: true,
-        onTap: onTap,
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Opacity(
+        opacity: onTap == null ? disabledOpacity : 1,
         child: raised
             ? Container(
                 decoration: BoxDecoration(
                   shape: circle ? BoxShape.circle : BoxShape.rectangle,
-                  borderRadius: circle ? null : BorderRadius.circular(16),
+                  borderRadius: circle ? null : AppRadii.lgAll,
                   boxShadow: colors.cardShadow,
                 ),
                 child: button,

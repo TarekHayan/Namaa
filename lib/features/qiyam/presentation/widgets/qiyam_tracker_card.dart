@@ -132,7 +132,6 @@ final class QiyamTrackerCard extends StatelessWidget {
     }
     return AppCard(
       key: const Key('qiyam_tracker_card'),
-      radius: 16,
       padding: const EdgeInsets.all(20),
       child: body,
     );
@@ -228,7 +227,6 @@ final class _PointsMoment extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: colors.accentStrong,
-                boxShadow: colors.buttonShadow,
               ),
               child: Icon(
                 Icons.check_rounded,

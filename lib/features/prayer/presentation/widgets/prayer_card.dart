@@ -36,8 +36,7 @@ class PrayerCard extends StatelessWidget {
     final copy = FoundationLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final locale = Localizations.localeOf(context).languageCode;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final colors = dark ? AppColors.dark : AppColors.light;
+    final colors = AppColors.of(context);
     final stateColor = switch (status) {
       PrayerStatus.completedOnTime => colors.success,
       PrayerStatus.completedLate => colors.warning,
@@ -77,16 +76,12 @@ class PrayerCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               decoration: BoxDecoration(
-                color: dark
-                    ? Colors.white.withValues(alpha: 0.10)
-                    : Colors.white.withValues(alpha: 0.60),
+                color: colors.border,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
                 copy.prayerResidentRakahs(residentObligatoryRakahs(name)),
-                style: text.labelSmall?.copyWith(
-                  color: dark ? muted : colors.textSecondary,
-                ),
+                style: text.labelSmall?.copyWith(color: muted),
               ),
             ),
           ],

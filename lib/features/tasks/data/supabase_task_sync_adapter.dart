@@ -37,6 +37,9 @@ abstract interface class SupabaseTaskGateway {
 
   Future<TaskRemotePage> fetchTaskPage({required int pageSize, String? cursor});
 
+  /// The one remote row with [id], or null when the server has none.
+  Future<Map<String, dynamic>?> fetchTaskById(String id);
+
   Future<TaskAwardRemotePage> fetchTaskAwardPage({
     required int pageSize,
     String? cursor,
@@ -92,7 +95,7 @@ final class SupabaseTaskGatewayImpl implements SupabaseTaskGateway {
     if (cursor != null) {
       query = query.gt('id', cursor);
     }
-    final response = await query.order('id').limit(pageSize);
+    final response = await query.order('id', ascending: true).limit(pageSize);
     final rows = <Map<String, dynamic>>[
       for (final row in response) Map<String, dynamic>.from(row as Map),
     ];
@@ -100,6 +103,13 @@ final class SupabaseTaskGatewayImpl implements SupabaseTaskGateway {
       rows: rows,
       nextCursor: rows.length == pageSize ? rows.last['id'] as String? : null,
     );
+  }
+
+  @override
+  Future<Map<String, dynamic>?> fetchTaskById(String id) async {
+    final response = await _client.from('tasks').select().eq('id', id).limit(1);
+    if (response.isEmpty) return null;
+    return Map<String, dynamic>.from(response.first as Map);
   }
 
   @override
@@ -114,7 +124,9 @@ final class SupabaseTaskGatewayImpl implements SupabaseTaskGateway {
     if (cursor != null) {
       query = query.gt('source_id', cursor);
     }
-    final response = await query.order('source_id').limit(pageSize);
+    final response = await query
+        .order('source_id', ascending: true)
+        .limit(pageSize);
     final rows = <Map<String, dynamic>>[
       for (final row in response) Map<String, dynamic>.from(row as Map),
     ];
@@ -210,31 +222,22 @@ final class SupabaseTaskSyncAdapter implements CloudSyncPort {
       );
     }
     try {
-      String? cursor;
-      do {
-        final page = await _gateway.fetchTaskPage(
-          pageSize: kDefaultTaskRemotePageSize,
-          cursor: cursor,
-        );
-        for (final row in page.rows) {
-          if (row['id'] == entityId) {
-            final updatedAt = _timestamp(row['updated_at']);
-            if (updatedAt == null) {
-              throw const FormatException('Remote Task version is missing');
-            }
-            return AppResult<RemoteVersion?>.success(
-              RemoteVersion(
-                entityType: entityType,
-                entityId: entityId,
-                versionTimestamp: updatedAt,
-                payload: jsonEncode(row['payload']),
-              ),
-            );
-          }
-        }
-        cursor = page.nextCursor;
-      } while (cursor != null);
-      return AppResult<RemoteVersion?>.success(null);
+      final row = await _gateway.fetchTaskById(entityId);
+      if (row == null) {
+        return AppResult<RemoteVersion?>.success(null);
+      }
+      final updatedAt = _timestamp(row['updated_at']);
+      if (updatedAt == null) {
+        throw const FormatException('Remote Task version is missing');
+      }
+      return AppResult<RemoteVersion?>.success(
+        RemoteVersion(
+          entityType: entityType,
+          entityId: entityId,
+          versionTimestamp: updatedAt,
+          payload: jsonEncode(row['payload']),
+        ),
+      );
     } catch (error) {
       return AppResult<RemoteVersion?>.failure(_cloudFailure(error));
     }

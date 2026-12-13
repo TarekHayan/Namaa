@@ -5,8 +5,36 @@ import 'app_colors.dart';
 
 const String kProjectFontFamily = 'ThmanyahSans';
 
-/// A small set of semantic text roles shared by feature screens.
-enum AppTextRole { display, headline, title, body, caption, label }
+/// The approved type scale (Claude Design tokens board). Every new screen and
+/// shared widget picks one of these by name instead of a literal size.
+enum AppTextRole {
+  /// 32 / 40, bold: a world's name on its welcome, large numbers.
+  display,
+
+  /// 24 / 32, bold: page titles.
+  title,
+
+  /// 20 / 28, bold: section and sheet headings.
+  heading,
+
+  /// 16 / 24, regular: body text.
+  body,
+
+  /// 16 / 24, bold: list item titles, emphasized body.
+  bodyStrong,
+
+  /// 14 / 20, medium: labels, meta lines, secondary text.
+  label,
+
+  /// 14 / 20, bold: chips, buttons, tab labels.
+  labelStrong,
+
+  /// 12 / 16, medium: captions and the bottom-bar labels.
+  caption,
+
+  /// 12 / 16, bold: tags, badges and group labels.
+  captionStrong,
+}
 
 abstract final class AppTypography {
   /// Width adjusts the layout hierarchy; the user's text scale still applies
@@ -73,17 +101,68 @@ abstract final class AppTypography {
     return fallback;
   }
 
-  static TextStyle style(BuildContext context, AppTextRole role) {
-    final text = Theme.of(context).textTheme;
-    return switch (role) {
-      AppTextRole.display => text.displaySmall!,
-      AppTextRole.headline => text.headlineSmall!,
-      AppTextRole.title => text.titleMedium!,
-      AppTextRole.body => text.bodyMedium!,
-      AppTextRole.caption => text.bodySmall!,
-      AppTextRole.label => text.labelMedium!,
-    };
-  }
+  /// The style of [role] in [color]. The font family comes from the theme and
+  /// the user's text scale still applies through the ambient `MediaQuery`.
+  static TextStyle role(AppTextRole role, Color color) =>
+      _roles[role]!.copyWith(color: color);
+
+  /// The base font size of [role].
+  static double fontSizeOf(AppTextRole role) => _roles[role]!.fontSize!;
+
+  /// Tight line height for compact segmented controls.
+  static const double compactLineHeight = 1.3;
+
+  /// The style of [role] in the theme's primary text color.
+  static TextStyle style(BuildContext context, AppTextRole role) =>
+      AppTypography.role(role, AppColors.of(context).textPrimary);
+
+  static const Map<AppTextRole, TextStyle> _roles = {
+    AppTextRole.display: TextStyle(
+      fontSize: 32,
+      height: 40 / 32,
+      fontWeight: FontWeight.w700,
+    ),
+    AppTextRole.title: TextStyle(
+      fontSize: 24,
+      height: 32 / 24,
+      fontWeight: FontWeight.w700,
+    ),
+    AppTextRole.heading: TextStyle(
+      fontSize: 20,
+      height: 28 / 20,
+      fontWeight: FontWeight.w700,
+    ),
+    AppTextRole.body: TextStyle(
+      fontSize: 16,
+      height: 24 / 16,
+      fontWeight: FontWeight.w400,
+    ),
+    AppTextRole.bodyStrong: TextStyle(
+      fontSize: 16,
+      height: 24 / 16,
+      fontWeight: FontWeight.w700,
+    ),
+    AppTextRole.label: TextStyle(
+      fontSize: 14,
+      height: 20 / 14,
+      fontWeight: FontWeight.w500,
+    ),
+    AppTextRole.labelStrong: TextStyle(
+      fontSize: 14,
+      height: 20 / 14,
+      fontWeight: FontWeight.w700,
+    ),
+    AppTextRole.caption: TextStyle(
+      fontSize: 12,
+      height: 16 / 12,
+      fontWeight: FontWeight.w500,
+    ),
+    AppTextRole.captionStrong: TextStyle(
+      fontSize: 12,
+      height: 16 / 12,
+      fontWeight: FontWeight.w700,
+    ),
+  };
 }
 
 class AppText extends StatelessWidget {

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +6,6 @@ import 'package:namma_project/app/composition/prayer_preview_adapters.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/l10n/today_localization_adapter.dart';
 import 'package:namma_project/app/routing/app_router.dart';
-import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/core/data/local/prayer_report_unit_of_work.dart';
@@ -30,8 +27,6 @@ import 'package:namma_project/features/today/domain/today_calendar.dart';
 import 'package:namma_project/features/today/domain/today_scope.dart';
 import 'package:namma_project/features/today/presentation/today_dashboard_view.dart';
 import 'package:namma_project/features/today/presentation/today_state.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_shell.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_sidebar.dart';
 import 'package:namma_project/features/xp/data/drift_award_ledger.dart';
 
 import '../test/support/foundation_test_support.dart';
@@ -138,9 +133,7 @@ void main() {
               onRefresh: () {},
               onTasks: () {},
               onHabits: () {},
-              onMindMaps: () {},
-              onPrayer: () =>
-                  unawaited(appRouter.router.push<void>(kPrayerRoute)),
+              onPrayer: () => appRouter.go(kPrayerRoute),
               onPreferences: () {},
               onRetryTasks: () {},
               onRetryHabits: () {},
@@ -149,28 +142,18 @@ void main() {
               onSetHabitCompleted: (_, _) {},
             ),
             prayerSession: const PrayerPreviewSession(),
-            prayerBuilder: (routeContext, routeOwner) => TodayNavigationShell(
-              colors: AppColors.light,
-              section: TodayNavigationSection.prayer,
-              onHome: () => appRouter.go(kTodayRoute),
-              onTasks: () {},
-              onHabits: () {},
-              onMindMaps: () {},
-              onPrayer: () {},
-              onPreferences: () {},
-              child: Scaffold(
-                appBar: AppBar(
-                  leading: BackButton(
-                    key: const Key('integration_prayer_back'),
-                    onPressed: () => appRouter.router.pop(),
-                  ),
+            prayerBuilder: (routeContext, routeOwner) => Scaffold(
+              appBar: AppBar(
+                leading: BackButton(
+                  key: const Key('integration_prayer_back'),
+                  onPressed: () => appRouter.go(kTodayRoute),
                 ),
-                body: PrayerScreen(
-                  ownerId: routeOwner,
-                  cubit: cubit!,
-                  commands: PrayerPreferencesCommands(prefs),
-                  location: _Location(),
-                ),
+              ),
+              body: PrayerScreen(
+                ownerId: routeOwner,
+                cubit: cubit!,
+                commands: PrayerPreferencesCommands(prefs),
+                location: _Location(),
               ),
             ),
           );

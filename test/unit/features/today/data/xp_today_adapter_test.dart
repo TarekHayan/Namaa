@@ -1,11 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:namma_project/core/data/local/foundation_database.dart'
+    show FoundationDatabase;
 import 'package:namma_project/features/today/data/xp_today_adapter.dart';
 import 'package:namma_project/features/xp/application/award_ledger.dart';
+import 'package:namma_project/features/xp/data/drift_award_ledger.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 import 'package:namma_project/features/xp/domain/xp_award.dart';
 
+import '../../../../support/foundation_test_support.dart';
 import '../../../../support/today_fixtures.dart';
 
 class _Ledger implements SharedAwardLedgerPort {
@@ -112,5 +116,40 @@ void main() {
     final awards = await result;
     expect(awards.map((award) => award.amount), [20, 10]);
     await ledger.updates.close();
+  });
+
+  // 010 T011. Today and the side bar both add up this one stream, so the real
+  // ledger is used here: a stored row with an unknown source would break it.
+  test('stored Focus awards count once, and an award of 0 adds none', () async {
+    final temp = TemporaryDatabasePath();
+    final database = await FoundationDatabase.openEncrypted(
+      path: temp.allocate(),
+      key: List<int>.generate(32, (index) => index + 110),
+    );
+    try {
+      final ledger = DriftAwardLedger(database);
+      XpAward award(String source, String sourceId, int amount) => XpAward(
+        accountId: 'owner',
+        source: source,
+        sourceId: sourceId,
+        amount: amount,
+        awardedAt: DateTime.utc(2026, 11, 24, 10, 25),
+      );
+      for (final value in [
+        award('task_done', 'task', 20),
+        award(kFocusDoneAwardSource, 'session-1', 15),
+        award(kFocusDoneAwardSource, 'session-1', 15),
+        award(kFocusDoneAwardSource, 'session-2', 0),
+      ]) {
+        expect((await ledger.insertSharedOnce(value)).valueOrNull, isNotNull);
+      }
+      final awards = await XpTodayAdapter(ledger).watchAwards('owner').first;
+      expect(awards.map((value) => value.uniqueKey).toSet(), hasLength(3));
+      expect(awards, hasLength(3));
+      expect(awards.fold<int>(0, (total, value) => total + value.amount), 35);
+    } finally {
+      await database.close();
+      temp.dispose();
+    }
   });
 }

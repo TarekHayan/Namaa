@@ -1,12 +1,21 @@
+import 'dart:io' show Platform;
+
 import 'package:device_preview/device_preview.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, kReleaseMode;
 import 'package:flutter/material.dart';
+import 'package:window_manager/window_manager.dart';
 
 import 'app/app.dart';
 import 'app/composition/configure_dependencies.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // The Focus full-screen timer takes the app window itself full screen, which
+  // needs the window manager on desktop only.
+  if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+    await windowManager.ensureInitialized();
+  }
 
   // Debug launches open a local trial without an account or cloud.
   // Release builds always use the real session boundary.

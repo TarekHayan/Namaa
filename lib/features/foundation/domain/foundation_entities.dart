@@ -20,23 +20,20 @@ export 'package:namma_project/core/domain/values/foundation_sync_state.dart'
 
 /// Foundation-owned preference keys.
 enum FoundationPreferenceKey {
-  locale,
-  appearance;
+  locale;
 
   /// Values accepted for this key; anything else must fall back to a
   /// supported value (data-model: Application Preference).
   Set<String> get allowedValues => switch (this) {
     FoundationPreferenceKey.locale => const {'ar', 'en'},
-    FoundationPreferenceKey.appearance => const {'light', 'dark', 'system'},
   };
 
   /// The safe fallback value used when a stored value is missing or invalid.
   ///
   /// The locale fallback is provisional until the locale use case (US2)
-  /// approves the product default; the appearance fallback is `system`.
+  /// approves the product default.
   String get fallbackValue => switch (this) {
     FoundationPreferenceKey.locale => 'en',
-    FoundationPreferenceKey.appearance => 'system',
   };
 
   bool isValidValue(String value) => allowedValues.contains(value);
@@ -74,7 +71,7 @@ void _requireUtc(DateTime instant, String name) {
 // Application Preference
 // ---------------------------------------------------------------------------
 
-/// A persisted Foundation application preference (locale, appearance).
+/// A persisted Foundation application preference (the locale).
 ///
 /// Values are non-secret settings; secrets never live in preferences.
 class ApplicationPreference {

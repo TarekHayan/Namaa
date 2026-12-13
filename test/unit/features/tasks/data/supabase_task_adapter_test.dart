@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
@@ -229,7 +230,58 @@ void main() {
     );
   });
 
+  group('remote version lookup', () {
+    test('asks the gateway for the one id, never paging', () async {
+      final task = _task();
+      final gateway = _FakeTaskGateway()..rowById = _remoteRow(task);
+      final adapter = SupabaseTaskSyncAdapter(gateway: gateway);
+
+      final result = await adapter.obtainRemoteVersion(
+        entityType: 'task',
+        entityId: task.id,
+      );
+
+      expect(gateway.requestedIds, <String>[task.id]);
+      expect(gateway.requestedCursors, isEmpty);
+      expect(result.valueOrNull?.versionTimestamp, task.updatedAt);
+    });
+
+    test('an id the server does not have is a null version', () async {
+      final gateway = _FakeTaskGateway();
+      final adapter = SupabaseTaskSyncAdapter(gateway: gateway);
+
+      final result = await adapter.obtainRemoteVersion(
+        entityType: 'task',
+        entityId: kTasksTestTaskId,
+      );
+
+      expect(result.failureOrNull, isNull);
+      expect(result.valueOrNull, isNull);
+    });
+  });
+
   group('account-scoped paginated Task reader', () {
+    test('skips an undecodable row and keeps the rest', () async {
+      final good = _task();
+      final bad = <String, dynamic>{
+        'id': 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        'owner': kTasksTestAccountA,
+        'payload': <String, dynamic>{'title': 42},
+        'updated_at': 'not-a-date',
+        'deleted_at': null,
+      };
+      final gateway = _FakeTaskGateway()
+        ..pages['<first>'] = TaskRemotePage(
+          rows: <Map<String, dynamic>>[bad, _remoteRow(good)],
+        );
+      final reader = SupabaseTaskReader(gateway: gateway, codec: codec);
+
+      final result = await reader.readAllTasks(kTasksTestAccountA);
+
+      expect(result.failureOrNull, isNull);
+      expect(result.valueOrNull!.map((task) => task.id), <String>[good.id]);
+    });
+
     test(
       'fetches every page, including tombstones, before completing',
       () async {
@@ -280,6 +332,114 @@ void main() {
       },
     );
   });
+
+  group(
+    'real gateway keyset paging (regression: order() defaults to desc)',
+    () {
+      late _FakePostgrestServer server;
+      late SupabaseClient client;
+      late SupabaseTaskGatewayImpl gateway;
+
+      setUp(() async {
+        server = await _FakePostgrestServer.start(
+          List<String>.generate(
+            250,
+            (i) => 'id-${i.toString().padLeft(3, '0')}',
+          ),
+        );
+        client = SupabaseClient(server.url, 'test-anon-key');
+        gateway = SupabaseTaskGatewayImpl(client);
+      });
+
+      tearDown(() async {
+        await client.dispose();
+        await server.close();
+      });
+
+      test(
+        'fetchTaskPage orders by id ascending, with and without cursor',
+        () async {
+          await gateway.fetchTaskPage(pageSize: 100);
+          await gateway.fetchTaskPage(pageSize: 100, cursor: 'id-099');
+
+          expect(server.requests, hasLength(2));
+          expect(
+            server.requests[0].queryParameters['order'],
+            startsWith('id.asc'),
+          );
+          expect(server.requests[0].queryParameters.containsKey('id'), isFalse);
+          expect(
+            server.requests[1].queryParameters['order'],
+            startsWith('id.asc'),
+          );
+          expect(server.requests[1].queryParameters['id'], 'gt.id-099');
+        },
+      );
+
+      test(
+        'fetchTaskById filters on the id column and returns that row',
+        () async {
+          final row = await gateway.fetchTaskById('id-007');
+          final missing = await gateway.fetchTaskById('absent');
+
+          expect(row?['id'], 'id-007');
+          expect(missing, isNull);
+          expect(server.requests.first.queryParameters['id'], 'eq.id-007');
+        },
+      );
+
+      test('fetchTaskAwardPage orders by source_id ascending', () async {
+        await gateway.fetchTaskAwardPage(pageSize: 100);
+        await gateway.fetchTaskAwardPage(pageSize: 100, cursor: 'id-099');
+
+        expect(server.requests, hasLength(2));
+        expect(
+          server.requests[0].queryParameters['order'],
+          startsWith('source_id.asc'),
+        );
+        expect(
+          server.requests[1].queryParameters['order'],
+          startsWith('source_id.asc'),
+        );
+        expect(server.requests[1].queryParameters['source_id'], 'gt.id-099');
+      });
+
+      test(
+        'paging 250 rows with pageSize 100 returns each id exactly once',
+        () async {
+          final seen = <String>[];
+          String? cursor;
+          do {
+            final page = await gateway.fetchTaskPage(
+              pageSize: 100,
+              cursor: cursor,
+            );
+            seen.addAll(page.rows.map((row) => row['id'] as String));
+            cursor = page.nextCursor;
+          } while (cursor != null);
+
+          expect(seen, hasLength(250));
+          expect(seen.toSet(), hasLength(250));
+        },
+      );
+
+      test('paging awards returns each source_id exactly once', () async {
+        final seen = <String>[];
+        String? cursor;
+        do {
+          final page = await gateway.fetchTaskAwardPage(
+            pageSize: 100,
+            cursor: cursor,
+          );
+          seen.addAll(page.rows.map((row) => row['source_id'] as String));
+          cursor = page.nextCursor;
+        } while (cursor != null);
+
+        expect(seen, hasLength(250));
+        expect(seen.toSet(), hasLength(250));
+      });
+    },
+  );
 
   group('account-scoped paginated Task award reader', () {
     test(
@@ -432,6 +592,15 @@ final class _FakeTaskGateway implements SupabaseTaskGateway {
     return applyResponse;
   }
 
+  final List<String> requestedIds = <String>[];
+  Map<String, dynamic>? rowById;
+
+  @override
+  Future<Map<String, dynamic>?> fetchTaskById(String id) async {
+    requestedIds.add(id);
+    return rowById;
+  }
+
   @override
   Future<TaskRemotePage> fetchTaskPage({
     required int pageSize,
@@ -449,5 +618,69 @@ final class _FakeTaskGateway implements SupabaseTaskGateway {
     requestedAwardCursors.add(cursor);
     return awardPages[cursor ?? '<first>'] ??
         const TaskAwardRemotePage(rows: []);
+  }
+}
+
+/// Minimal PostgREST stand-in on loopback: honours `<col>=gt.<v>`,
+/// `order=<col>.asc|desc` and `limit` over a fixed sorted id list.
+final class _FakePostgrestServer {
+  _FakePostgrestServer._(this._server, this._ids) {
+    _server.listen(_handle);
+  }
+
+  static Future<_FakePostgrestServer> start(List<String> ids) async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    return _FakePostgrestServer._(server, ids);
+  }
+
+  final HttpServer _server;
+  final List<String> _ids;
+  final List<Uri> requests = <Uri>[];
+
+  String get url => 'http://127.0.0.1:${_server.port}';
+
+  Future<void> close() => _server.close(force: true);
+
+  Future<void> _handle(HttpRequest request) async {
+    final uri = request.uri;
+    requests.add(uri);
+    final query = uri.queryParameters;
+    final isAwards = uri.path.endsWith('/xp_awards');
+    final column = isAwards ? 'source_id' : 'id';
+    final order = query['order'] ?? '$column.asc';
+    var ids = List<String>.of(_ids);
+    final eq = query[column];
+    if (eq != null && eq.startsWith('eq.')) {
+      ids = ids.where((id) => id == eq.substring(3)).toList();
+    }
+    final gt = query[column];
+    if (gt != null && gt.startsWith('gt.')) {
+      final bound = gt.substring(3);
+      ids = ids.where((id) => id.compareTo(bound) > 0).toList();
+    }
+    if (order.contains('.desc')) {
+      ids = ids.reversed.toList();
+    }
+    final limit = int.tryParse(query['limit'] ?? '');
+    if (limit != null && ids.length > limit) {
+      ids = ids.sublist(0, limit);
+    }
+    final rows = <Map<String, dynamic>>[
+      for (final id in ids)
+        isAwards
+            ? <String, dynamic>{
+                'owner': kTasksTestAccountA,
+                'source': 'task_done',
+                'source_id': id,
+                'amount': 20,
+                'awarded_at': '2026-10-08T10:00:00Z',
+              }
+            : <String, dynamic>{'id': id},
+    ];
+    request.response
+      ..statusCode = 200
+      ..headers.contentType = ContentType.json
+      ..write(jsonEncode(rows));
+    await request.response.close();
   }
 }

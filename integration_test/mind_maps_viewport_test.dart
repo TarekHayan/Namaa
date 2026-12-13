@@ -8,6 +8,7 @@ import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/features/mind_maps/application/map_commands.dart';
+import 'package:namma_project/features/mind_maps/application/map_editor_history.dart';
 import 'package:namma_project/features/mind_maps/application/map_graph_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_repository.dart';
 import 'package:namma_project/features/mind_maps/application/map_settings_commands.dart';
@@ -16,7 +17,9 @@ import 'package:namma_project/features/mind_maps/data/map_payload_codec.dart';
 import 'package:namma_project/features/mind_maps/domain/map_connection.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
-import 'package:namma_project/features/mind_maps/presentation/map_canvas.dart';
+import 'package:namma_project/features/mind_maps/presentation/map_editor_cubit.dart';
+import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
+import 'package:namma_project/features/mind_maps/presentation/map_editor_state.dart';
 
 import '../test/support/foundation_test_support.dart';
 import '../test/support/mind_maps_test_support.dart';
@@ -142,37 +145,45 @@ void main() {
       ownerId: kMindMapsTestAccountA,
       mapId: map.id,
     )).valueOrNull!;
-    String? selected;
-    Widget view() => MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: FoundationLocalizations.localizationsDelegates,
-      supportedLocales: FoundationLocalizations.supportedLocales,
-      home: Scaffold(
-        body: Builder(
-          builder: (context) => MapCanvas(
-            graph: graph,
-            selectedId: selected ?? map.centralNodeId,
-            onSelect: (id) => selected = id,
-            onMove: (id, x, y) async =>
-                (await MapGraphCommands(
-                      repository: repo(),
-                      session: session,
-                      nextId: ids.nextOperationId,
-                      nowUtc: clock.nextVersion,
-                    ).editNode(mapId: map.id, nodeId: id, x: x, y: y))
-                    .failureOrNull ==
-                null,
-            strings: resolveMindMapsStrings(context),
-          ),
+    late MapEditorCubit cubit;
+    Widget view() {
+      cubit = MapEditorCubit(
+        repository: repo(),
+        commands: MapGraphCommands(
+          repository: repo(),
+          session: session,
+          nextId: ids.nextOperationId,
+          nowUtc: clock.nextVersion,
         ),
-      ),
-    );
+        history: MapEditorHistory(
+          repository: repo(),
+          session: session,
+          ownerId: kMindMapsTestAccountA,
+          mapId: map.id,
+          nextId: ids.nextOperationId,
+          nowUtc: clock.nextVersion,
+        ),
+        session: session,
+        ownerId: kMindMapsTestAccountA,
+        mapId: map.id,
+      );
+      return MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: FoundationLocalizations.localizationsDelegates,
+        supportedLocales: FoundationLocalizations.supportedLocales,
+        home: MapEditorScreen(
+          cubit: cubit,
+          stringsResolver: resolveMindMapsStrings,
+        ),
+      );
+    }
 
     for (final size in [const Size(390, 844), const Size(1200, 800)]) {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       await tester.pumpWidget(view());
-      await tester.pump();
+      // The editor loads the map from the database first.
+      await tester.pumpAndSettle();
       Future<void> check(
         String actionName,
         Future<void> Function() action,
@@ -189,7 +200,10 @@ void main() {
         expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
       }
 
-      await check('zoom', () => tester.tap(find.byKey(kMindMapZoomInKey)));
+      // A phone has only «احتواء الخريطة»; zoom buttons are for wide screens.
+      if (size.width >= 720) {
+        await check('zoom', () => tester.tap(find.byKey(kMindMapZoomInKey)));
+      }
       await check('fit', () => tester.tap(find.byKey(kMindMapFitKey)));
       await check(
         'select',
@@ -197,7 +211,7 @@ void main() {
           find.byKey(ValueKey('mind-map-canvas-node-${map.centralNodeId}')),
         ),
       );
-      expect(selected, map.centralNodeId);
+      expect((cubit.state as MapEditorReady).selectedId, map.centralNodeId);
       await check('pan', () async {
         final viewer = tester.widget<InteractiveViewer>(
           find.byType(InteractiveViewer),
@@ -224,7 +238,9 @@ void main() {
           mapId: map.id,
         )).valueOrNull!;
         await tester.pumpWidget(view());
+        await tester.pumpAndSettle();
       });
+      await waitForCanvas(tester);
       expect(find.byKey(kMindMapCanvasKey), findsOneWidget);
       expect(find.text('Edited offline'), findsWidgets);
     }
@@ -244,13 +260,22 @@ void main() {
       restored.nodes.singleWhere((n) => n.id == nodeIds[1]).title,
       'Edited offline',
     );
-    graph = restored;
     await tester.pumpWidget(view());
-    await tester.pump();
+    await tester.pumpAndSettle();
+    await waitForCanvas(tester);
     expect(find.byKey(kMindMapCanvasKey), findsOneWidget);
     expect(find.text('Edited offline'), findsWidgets);
     await session.dispose();
     await db.close();
     temp.dispose();
   });
+}
+
+/// A slow emulator can settle before the reopened editor's first frame lands
+/// (the graph loads asynchronously); poll up to 10 s before asserting.
+Future<void> waitForCanvas(WidgetTester tester) async {
+  for (var i = 0; i < 100; i++) {
+    if (find.byKey(kMindMapCanvasKey).evaluate().isNotEmpty) return;
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }

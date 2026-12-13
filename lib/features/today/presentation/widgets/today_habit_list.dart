@@ -54,9 +54,7 @@ class _TodayHabitListState extends State<TodayHabitList> {
   );
 
   Widget _habitTile(BuildContext context, TodayHabitReference habit) {
-    final colors = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.dark
-        : AppColors.light;
+    final colors = AppColors.of(context);
     final compact =
         MediaQuery.sizeOf(context).width < 400 ||
         MediaQuery.textScalerOf(context).scale(1) > 1.3;

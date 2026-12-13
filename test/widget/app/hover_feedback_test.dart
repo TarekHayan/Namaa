@@ -6,7 +6,7 @@ import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_hover_surface.dart';
 
 void main() {
-  for (final theme in [AppTheme.light, AppTheme.dark]) {
+  for (final theme in [AppTheme.namaa]) {
     testWidgets('buttons highlight and cards glow on mouse hover', (
       tester,
     ) async {

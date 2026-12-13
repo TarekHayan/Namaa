@@ -82,22 +82,24 @@ inspect the application direction and localized foundation text.
 ### User Story 3 - Receive a Consistent Foundation on Any Supported Target (Priority: P3)
 
 As a Namaa user, I can launch the same product foundation on a supported mobile or desktop target
-and use the selected light, dark, or system appearance, so platform adaptation does not change
-the product's data or business semantics.
+and use the app's one active theme, so platform adaptation does not change the product's data or
+business semantics.
 
 **Why this priority**: Namaa is one product across mobile and desktop, while presentation may
 adapt to the platform.
 
 **Independent Test**: Launch the foundation on one supported mobile target and one supported
-desktop target, select each supported theme mode, and confirm that startup, navigation, and
-localized root presentation work on both.
+desktop target and confirm that startup, navigation, and localized root presentation work on both
+with the one active theme.
 
 **Acceptance Scenarios**:
 
 1. **Given** a supported mobile or desktop target, **When** the application launches, **Then** it
    reaches its registered root route without a platform-specific business-rule variant.
-2. **Given** each available appearance mode, **When** it is selected, **Then** the root interface
-   uses light, dark, or the device system appearance respectively.
+2. **Given** the application launches, **When** the root interface appears, **Then** it uses the one
+   active theme with fixed colors (the default «نماء») whatever the device's light or dark
+   appearance is, and a previously stored appearance value is ignored. *(Changed by owner decision
+   on 2026-11-21; it replaced the light, dark, and system appearance selection.)*
 
 ### Edge Cases
 
@@ -105,8 +107,9 @@ localized root presentation work on both.
   persisted state, exposes a recoverable failure state, and does not block offline use.
 - A pending local change is retried after restart or reconnection: the synchronization foundation
   does not create a second logical side effect.
-- A requested locale or appearance preference cannot be restored: the application falls back to a
-  supported locale and system appearance without failing to launch.
+- A requested locale preference cannot be restored: the application falls back to a supported
+  locale without failing to launch. A stored appearance value from an earlier version is ignored
+  and never prevents launch.
 - A feature route is not registered or cannot be resolved: navigation reports a handled failure
   rather than exposing an unhandled error.
 - A future platform requires an adapter that is unavailable: the foundation keeps business logic
@@ -146,8 +149,10 @@ localized root presentation work on both.
   product feature screens in this scope.
 - **FR-013**: The foundation MUST support Arabic and English user-facing resources and apply RTL
   directionality correctly whenever Arabic is active.
-- **FR-014**: The foundation MUST support light, dark, and system appearance modes without
-  defining individual product screens.
+- **FR-014**: The foundation MUST show one active theme with fixed colors, the default «نماء», and
+  MUST NOT follow the device's light or dark appearance. A second theme (a season or a special
+  day) MUST be addable as one more theme object, without changing any screen. *(Changed by owner
+  decision on 2026-11-21; it replaced "support light, dark, and system appearance modes".)*
 - **FR-015**: The foundation MUST support the same account-data and business-rule semantics on all
   supported mobile and desktop targets, while permitting adapters for target-specific capabilities.
 - **FR-016**: The foundation MUST represent failures at appropriate boundaries so that UI can show
@@ -189,8 +194,8 @@ localized root presentation work on both.
 - **AC-006**: Automated tests verify dependency resolution for the application root and for a
   representative contract with a test implementation.
 - **AC-007**: Automated tests verify registered-route navigation and handled unknown-route failure.
-- **AC-008**: Widget tests verify Arabic and English resources, RTL in Arabic, and light, dark,
-  and system appearance selection.
+- **AC-008**: Widget tests verify Arabic and English resources, RTL in Arabic, and the one fixed
+  theme (a stored appearance value does not change it).
 - **AC-009**: The foundation test suite includes unit, widget, and integration test entry points
   and passes its defined checks without any product-domain implementation.
 - **AC-010**: A migration test upgrades a persisted foundation record without data loss; an
@@ -214,8 +219,7 @@ localized root presentation work on both.
   synchronization and supports safe retry.
 - **Synchronization Result**: The boundary outcome of a remote attempt, including success,
   recoverable failure, or a conflict record with its active version.
-- **Application Preference**: A locally restorable foundation setting such as language or
-  appearance mode.
+- **Application Preference**: A locally restorable foundation setting such as language.
 - **Failure State**: A user-presentable, recoverable outcome translated from a boundary failure
   without leaking infrastructure details.
 
@@ -232,8 +236,8 @@ localized root presentation work on both.
 - **SC-004**: In 10 consecutive offline-to-online retry tests, each pending change produces no
   more than one logical remote effect; every injected version conflict selects the newest
   timestamp and retains the other version as a visible conflict record.
-- **SC-005**: 100% of locale and appearance test cases render Arabic RTL, English LTR, and all
-  three approved appearance modes at the application root.
+- **SC-005**: 100% of locale test cases render Arabic RTL and English LTR at the application root,
+  both on the one fixed theme.
 - **SC-006**: The foundation's unit, widget, and integration test suites pass before a later
   product-domain specification proceeds to implementation planning.
 - **SC-007**: 100% of defined migration test cases either preserve the migrated local data or

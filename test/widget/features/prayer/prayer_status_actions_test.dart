@@ -74,8 +74,8 @@ void main() {
     tester,
   ) async {
     for (final entry in [
-      (PrayerStatus.completedLate, AppColors.light.warning),
-      (PrayerStatus.missed, AppColors.light.error),
+      (PrayerStatus.completedLate, AppColors.home.warning),
+      (PrayerStatus.missed, AppColors.home.error),
     ]) {
       await tester.pumpWidget(
         _app(

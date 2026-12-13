@@ -124,28 +124,27 @@ void main() {
       );
       await tester.pumpAndSettle();
       final list = find.byType(Scrollable).last;
-      final readingCard = find.byKey(ValueKey('habit-${reading.id}'));
-      final walkingCard = find.byKey(ValueKey('habit-${walking.id}'));
-      await tester.scrollUntilVisible(readingCard, 200, scrollable: list);
+      final readingRow = find.byKey(ValueKey('habit-${reading.id}'));
+      final walkingRow = find.byKey(ValueKey('habit-${walking.id}'));
+      await tester.scrollUntilVisible(readingRow, 200, scrollable: list);
       expect(
         find.descendant(
-          of: readingCard,
-          matching: find.text('Current streak (days): 2'),
+          of: readingRow,
+          matching: find.text('Mon, Wed · 2-day streak'),
         ),
         findsOneWidget,
       );
-      await tester.scrollUntilVisible(walkingCard, 200, scrollable: list);
+      await tester.scrollUntilVisible(walkingRow, 200, scrollable: list);
+      // A streak of zero is not shown on the row.
       expect(
-        find.descendant(
-          of: walkingCard,
-          matching: find.text('Current streak (days): 0'),
-        ),
+        find.descendant(of: walkingRow, matching: find.text('Every day')),
         findsOneWidget,
       );
-      expect(find.text('Today is still in progress'), findsOneWidget);
-      await tester.scrollUntilVisible(readingCard, -200, scrollable: list);
-      await tester.tap(find.byKey(ValueKey('habit-history-${reading.id}')));
+      await tester.scrollUntilVisible(readingRow, -200, scrollable: list);
+      await tester.tap(readingRow);
       await tester.pumpAndSettle();
+      // The history strip keeps the completed days after a restart.
+      expect(find.text('2-day streak'), findsOneWidget);
       expect(
         find.byKey(ValueKey('habit-history-date-${reading.id}-2026-10-12')),
         findsOneWidget,

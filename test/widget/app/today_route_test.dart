@@ -12,10 +12,8 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/foundation/application/foundation_use_cases.dart';
 import 'package:namma_project/features/foundation/application/locale_preferences.dart';
-import 'package:namma_project/features/foundation/application/theme_preferences.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
-import 'package:namma_project/features/foundation/presentation/state/theme_cubit.dart';
 import 'package:namma_project/features/today/application/today_calendar_port.dart';
 import 'package:namma_project/features/today/application/today_habits_port.dart';
 import 'package:namma_project/features/today/application/today_tasks_port.dart';
@@ -183,7 +181,7 @@ void main() {
   });
   tearDown(() => GetIt.instance.reset());
 
-  Future<(FoundationCubit, LocaleCubit, ThemeCubit)> controls(
+  Future<(FoundationCubit, LocaleCubit)> controls(
     CloudSessionPort session,
   ) async {
     final preferences = _Preferences();
@@ -193,30 +191,19 @@ void main() {
         restore: RestoreLocalePreferenceUseCase(localStore: preferences),
         save: SaveLocalePreferenceUseCase(localStore: preferences),
       ),
-      ThemeCubit(
-        restore: RestoreThemePreferenceUseCase(localStore: preferences),
-        save: SaveThemePreferenceUseCase(localStore: preferences),
-      ),
     );
   }
 
   testWidgets(
     'preview ready root opens Today and preferences without sign-in',
     (tester) async {
-      final (foundation, locale, theme) = await controls(
-        const TasksPreviewSession(),
-      );
+      final (foundation, locale) = await controls(const TasksPreviewSession());
       addTearDown(() async {
         await foundation.close();
         await locale.close();
-        await theme.close();
       });
       await tester.pumpWidget(
-        FoundationApp(
-          cubitOverride: foundation,
-          localeCubitOverride: locale,
-          themeCubitOverride: theme,
-        ),
+        FoundationApp(cubitOverride: foundation, localeCubitOverride: locale),
       );
       await tester.pump();
       await tester.pump();
@@ -235,18 +222,13 @@ void main() {
   testWidgets(
     'Foundation startup and failure shell never expose Today owner data',
     (tester) async {
-      final (foundation, locale, theme) = await controls(_FailingSession());
+      final (foundation, locale) = await controls(_FailingSession());
       addTearDown(() async {
         await foundation.close();
         await locale.close();
-        await theme.close();
       });
       await tester.pumpWidget(
-        FoundationApp(
-          cubitOverride: foundation,
-          localeCubitOverride: locale,
-          themeCubitOverride: theme,
-        ),
+        FoundationApp(cubitOverride: foundation, localeCubitOverride: locale),
       );
       expect(find.byKey(kFoundationRootStartupKey), findsOneWidget);
       await tester.pump();
@@ -289,18 +271,13 @@ void main() {
         return cubit;
       });
 
-      final (foundation, locale, theme) = await controls(session);
+      final (foundation, locale) = await controls(session);
       addTearDown(() async {
         await foundation.close();
         await locale.close();
-        await theme.close();
       });
       await tester.pumpWidget(
-        FoundationApp(
-          cubitOverride: foundation,
-          localeCubitOverride: locale,
-          themeCubitOverride: theme,
-        ),
+        FoundationApp(cubitOverride: foundation, localeCubitOverride: locale),
       );
       await tester.pump();
       await tester.pump();
@@ -366,18 +343,13 @@ void main() {
     GetIt.instance.registerSingleton<TodayScopeResolver>(
       TodayScopeResolver.account(session),
     );
-    final (foundation, locale, theme) = await controls(session);
+    final (foundation, locale) = await controls(session);
     addTearDown(() async {
       await foundation.close();
       await locale.close();
-      await theme.close();
     });
     await tester.pumpWidget(
-      FoundationApp(
-        cubitOverride: foundation,
-        localeCubitOverride: locale,
-        themeCubitOverride: theme,
-      ),
+      FoundationApp(cubitOverride: foundation, localeCubitOverride: locale),
     );
     await tester.pump();
     expect(find.byKey(kTodayScreenKey), findsNothing);

@@ -28,12 +28,8 @@ abstract interface class TodayStrings {
   String get retry;
   String get preferences;
   String get language;
-  String get appearance;
   String get english;
   String get arabic;
-  String get system;
-  String get light;
-  String get dark;
   String get newTask;
   String get newHabit;
   String get completeTask;

@@ -16,10 +16,8 @@ import 'package:namma_project/core/platform/platform_capability_reporter.dart';
 import 'package:namma_project/core/platform/secure_credential_vault.dart';
 import 'package:namma_project/features/foundation/application/foundation_use_cases.dart';
 import 'package:namma_project/features/foundation/application/locale_preferences.dart';
-import 'package:namma_project/features/foundation/application/theme_preferences.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
-import 'package:namma_project/features/foundation/presentation/state/theme_cubit.dart';
 
 /// Target-capability coverage for T053.
 ///
@@ -118,98 +116,84 @@ void main() {
     },
   );
 
-  testWidgets(
-    'launches the registered root and applies every appearance mode',
-    (tester) async {
-      final directory = await Directory.systemTemp.createTemp(
-        'namaa_platform_app_',
-      );
-      addTearDown(() => directory.delete(recursive: true));
-      final database = await FoundationDatabase.openEncrypted(
-        path: '${directory.path}${Platform.pathSeparator}foundation.db',
-        key: List<int>.filled(32, 9),
-      );
-      addTearDown(database.close);
-      final store = DriftLocalStore(database);
+  testWidgets('launches the registered root on the one fixed theme', (
+    tester,
+  ) async {
+    final directory = await Directory.systemTemp.createTemp(
+      'namaa_platform_app_',
+    );
+    addTearDown(() => directory.delete(recursive: true));
+    final database = await FoundationDatabase.openEncrypted(
+      path: '${directory.path}${Platform.pathSeparator}foundation.db',
+      key: List<int>.filled(32, 9),
+    );
+    addTearDown(database.close);
+    final store = DriftLocalStore(database);
 
-      final client = createSupabaseClient(
-        SupabaseEnvironmentConfig.localStack(
-          publishableKey: 'sb_publishable_platform_app_probe',
-        ),
-      );
-      addTearDown(client.dispose);
-      final session = SupabaseSessionAdapter(
-        gateway: SupabaseAuthGatewayImpl(client),
-      );
-      final foundationCubit = FoundationCubit(
-        BootstrapUseCase(cloudSession: session),
-      );
-      final localeCubit = LocaleCubit(
-        restore: RestoreLocalePreferenceUseCase(localStore: store),
-        save: SaveLocalePreferenceUseCase(localStore: store),
-      );
-      final themeCubit = ThemeCubit(
-        restore: RestoreThemePreferenceUseCase(localStore: store),
-        save: SaveThemePreferenceUseCase(localStore: store),
-      );
-      addTearDown(foundationCubit.close);
-      addTearDown(localeCubit.close);
-      addTearDown(themeCubit.close);
+    final client = createSupabaseClient(
+      SupabaseEnvironmentConfig.localStack(
+        publishableKey: 'sb_publishable_platform_app_probe',
+      ),
+    );
+    addTearDown(client.dispose);
+    final session = SupabaseSessionAdapter(
+      gateway: SupabaseAuthGatewayImpl(client),
+    );
+    final foundationCubit = FoundationCubit(
+      BootstrapUseCase(cloudSession: session),
+    );
+    final localeCubit = LocaleCubit(
+      restore: RestoreLocalePreferenceUseCase(localStore: store),
+      save: SaveLocalePreferenceUseCase(localStore: store),
+    );
+    addTearDown(foundationCubit.close);
+    addTearDown(localeCubit.close);
 
-      await tester.pumpWidget(
-        FoundationApp(
-          cubitOverride: foundationCubit,
-          localeCubitOverride: localeCubit,
-          themeCubitOverride: themeCubit,
-        ),
-      );
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      FoundationApp(
+        cubitOverride: foundationCubit,
+        localeCubitOverride: localeCubit,
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.byKey(kFoundationRootReadyKey), findsOneWidget);
-      MaterialApp app() => tester.widget<MaterialApp>(find.byType(MaterialApp));
-      expect(app().themeMode, ThemeMode.system);
+    expect(find.byKey(kFoundationRootReadyKey), findsOneWidget);
+    MaterialApp app() => tester.widget<MaterialApp>(find.byType(MaterialApp));
+    // One theme with fixed colors: Material follows the theme's base, never
+    // the device's appearance, and there is no dark theme to switch to.
+    expect(app().themeMode, ThemeMode.system);
+    expect(app().darkTheme, isNull);
+    expect(app().theme!.brightness, Brightness.dark);
 
-      for (final selection in <(String, ThemeMode)>[
-        ('light', ThemeMode.light),
-        ('dark', ThemeMode.dark),
-        ('system', ThemeMode.system),
-      ]) {
-        await themeCubit.selectAppearance(selection.$1);
-        await tester.pumpAndSettle();
-        expect(app().themeMode, selection.$2);
-      }
+    await localeCubit.selectLanguage('ar');
+    await tester.pumpAndSettle();
+    expect(app().locale, const Locale('ar'));
+    expect(
+      Directionality.of(tester.element(find.byKey(kFoundationRootReadyKey))),
+      TextDirection.rtl,
+    );
 
-      await localeCubit.selectLanguage('ar');
-      await tester.pumpAndSettle();
-      expect(app().locale, const Locale('ar'));
-      expect(
-        Directionality.of(tester.element(find.byKey(kFoundationRootReadyKey))),
-        TextDirection.rtl,
-      );
+    await localeCubit.selectLanguage('en');
+    await tester.pumpAndSettle();
+    expect(app().locale, const Locale('en'));
+    expect(
+      Directionality.of(tester.element(find.byKey(kFoundationRootReadyKey))),
+      TextDirection.ltr,
+    );
 
-      await localeCubit.selectLanguage('en');
-      await tester.pumpAndSettle();
-      expect(app().locale, const Locale('en'));
-      expect(
-        Directionality.of(tester.element(find.byKey(kFoundationRootReadyKey))),
-        TextDirection.ltr,
-      );
-
-      final appRouter = FoundationAppRouter(
-        rootBuilder: (_) => const Scaffold(body: Text('foundation root')),
-      );
-      addTearDown(appRouter.dispose);
-      await tester.pumpWidget(
-        MaterialApp.router(
-          routerConfig: appRouter.router,
-          supportedLocales: FoundationLocalizations.supportedLocales,
-          localizationsDelegates:
-              FoundationLocalizations.localizationsDelegates,
-        ),
-      );
-      appRouter.go('/unregistered-feature');
-      await tester.pumpAndSettle();
-      expect(find.byKey(kFoundationUnknownRouteKey), findsOneWidget);
-    },
-  );
+    final appRouter = FoundationAppRouter(
+      rootBuilder: (_) => const Scaffold(body: Text('foundation root')),
+    );
+    addTearDown(appRouter.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: appRouter.router,
+        supportedLocales: FoundationLocalizations.supportedLocales,
+        localizationsDelegates: FoundationLocalizations.localizationsDelegates,
+      ),
+    );
+    appRouter.go('/unregistered-feature');
+    await tester.pumpAndSettle();
+    expect(find.byKey(kFoundationUnknownRouteKey), findsOneWidget);
+  });
 }

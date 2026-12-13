@@ -380,4 +380,47 @@ void main() {
       isFalse,
     );
   });
+
+  test(
+    'an orphan remote day is recorded and the rest still reconciles',
+    () async {
+      final habit = syncedHabit();
+      final orphan = HabitDay.completed(
+        accountId: habit.accountId,
+        habitId: 'missing-parent',
+        localDate: '2026-10-12',
+        completedAt: at,
+        earnedAgainstRevisionId: 'r-missing',
+        recordedUtcOffsetMinutes: 120,
+      );
+      final good = HabitDay.completed(
+        accountId: habit.accountId,
+        habitId: habit.id,
+        localDate: '2026-10-12',
+        completedAt: at,
+        earnedAgainstRevisionId: kHabitsTestRevisionId,
+        recordedUtcOffsetMinutes: 120,
+      );
+
+      final result = await reconciler.reconcile(
+        accountId: habit.accountId,
+        remote: HabitRemoteSnapshot(habits: [habit], days: [orphan, good]),
+      );
+
+      expect(result.failureOrNull, isNull);
+      expect(result.valueOrNull!.conflictsRecorded, 1);
+      expect(
+        await database.rawScalar('SELECT count(*) FROM conflict_records'),
+        1,
+      );
+      expect(
+        (await repository.readDay(
+          accountId: habit.accountId,
+          habitId: habit.id,
+          localDate: '2026-10-12',
+        )).valueOrNull?.isCompleted,
+        isTrue,
+      );
+    },
+  );
 }

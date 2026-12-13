@@ -715,90 +715,84 @@ void main() {
 
   group('layout matrix', () {
     for (final locale in const [Locale('ar'), Locale('en')]) {
-      for (final brightness in Brightness.values) {
-        adhkarTestWidgets(
-          '${locale.languageCode} ${brightness.name}: reading, done, sheet, '
+      adhkarTestWidgets('${locale.languageCode} : reading, done, sheet, '
           'reset, locked, setup and complete at 320 px and 200% text, and '
-          'wide, without overflow',
-          (tester) async {
-            for (final size in const [Size(320, 640), Size(1280, 800)]) {
-              final scale = size.width < 400 ? 2.0 : 1.0;
-              Future<AdhkarHarness> open({
-                AdhkarClockState? clock,
-                Map<String, int>? counts,
-              }) async {
-                final harness = AdhkarHarness(clock: clock, counts: counts);
-                await harness.pump(
-                  tester,
-                  locale: locale,
-                  brightness: brightness,
-                  size: size,
-                  textScale: scale,
-                  onOpenPrayerSetup: () {},
-                );
-                // At 200% on a narrow screen the title block alone fills the
-                // screen: scroll down to the main button first.
-                await tester.scrollUntilVisible(
-                  key('adhkar_main_button'),
-                  300,
-                  scrollable: find.byType(Scrollable).first,
-                );
-                await tester.ensureVisible(key('adhkar_main_button'));
-                await tester.pumpAndSettle();
-                await tester.tap(key('adhkar_main_button'));
-                await tester.pumpAndSettle();
-                return harness;
-              }
+          'wide, without overflow', (tester) async {
+        for (final size in const [Size(320, 640), Size(1280, 800)]) {
+          final scale = size.width < 400 ? 2.0 : 1.0;
+          Future<AdhkarHarness> open({
+            AdhkarClockState? clock,
+            Map<String, int>? counts,
+          }) async {
+            final harness = AdhkarHarness(clock: clock, counts: counts);
+            await harness.pump(
+              tester,
+              locale: locale,
+              size: size,
+              textScale: scale,
+              onOpenPrayerSetup: () {},
+            );
+            // At 200% on a narrow screen the title block alone fills the
+            // screen: scroll down to the main button first.
+            await tester.scrollUntilVisible(
+              key('adhkar_main_button'),
+              300,
+              scrollable: find.byType(Scrollable).first,
+            );
+            await tester.ensureVisible(key('adhkar_main_button'));
+            await tester.pumpAndSettle();
+            await tester.tap(key('adhkar_main_button'));
+            await tester.pumpAndSettle();
+            return harness;
+          }
 
-              void noOverflow(String state) => expect(
-                tester.takeException(),
-                isNull,
-                reason:
-                    '${locale.languageCode} ${brightness.name} $size '
-                    '$state',
-              );
+          void noOverflow(String state) => expect(
+            tester.takeException(),
+            isNull,
+            reason:
+                '${locale.languageCode}  $size '
+                '$state',
+          );
 
-              // Reading, with the virtue open, then the done bar.
-              await open(counts: {'m1': 1, 'm2': 2});
-              noOverflow('reading');
-              await tester.tap(key('adhkar_virtue_toggle_m2'));
-              await tester.pumpAndSettle();
-              noOverflow('virtue open');
-              await count(tester);
-              noOverflow('done bar');
-              await finishHoldAndSlide(tester);
-              noOverflow('after the slide');
+          // Reading, with the virtue open, then the done bar.
+          await open(counts: {'m1': 1, 'm2': 2});
+          noOverflow('reading');
+          await tester.tap(key('adhkar_virtue_toggle_m2'));
+          await tester.pumpAndSettle();
+          noOverflow('virtue open');
+          await count(tester);
+          noOverflow('done bar');
+          await finishHoldAndSlide(tester);
+          noOverflow('after the slide');
 
-              // The list sheet and the reset dialog.
-              await tester.tap(key('adhkar_reader_list'));
-              await tester.pumpAndSettle();
-              noOverflow('list sheet');
-              await tester.ensureVisible(key('adhkar_reader_sheet_row_m1'));
-              await tester.pumpAndSettle();
-              await tester.tap(key('adhkar_reader_sheet_row_m1'));
-              await tester.pumpAndSettle();
-              await tester.tap(key('adhkar_reader_reset'));
-              await tester.pumpAndSettle();
-              noOverflow('reset dialog');
-              await tester.tap(key('adhkar_reset_cancel'));
-              await tester.pumpAndSettle();
+          // The list sheet and the reset dialog.
+          await tester.tap(key('adhkar_reader_list'));
+          await tester.pumpAndSettle();
+          noOverflow('list sheet');
+          await tester.ensureVisible(key('adhkar_reader_sheet_row_m1'));
+          await tester.pumpAndSettle();
+          await tester.tap(key('adhkar_reader_sheet_row_m1'));
+          await tester.pumpAndSettle();
+          await tester.tap(key('adhkar_reader_reset'));
+          await tester.pumpAndSettle();
+          noOverflow('reset dialog');
+          await tester.tap(key('adhkar_reset_cancel'));
+          await tester.pumpAndSettle();
 
-              // Locked by time and by missing times.
-              await open(clock: morningClock(morningCountable: false));
-              noOverflow('locked by time');
-              await open(clock: unavailableClock, counts: {});
-              noOverflow('locked by missing times');
+          // Locked by time and by missing times.
+          await open(clock: morningClock(morningCountable: false));
+          noOverflow('locked by time');
+          await open(clock: unavailableClock, counts: {});
+          noOverflow('locked by missing times');
 
-              // The completion state.
-              await open(counts: {'m1': 1, 'm2': 3, 'm3': 2});
-              await count(tester);
-              await finishHoldAndSlide(tester);
-              expect(key('adhkar_reader_complete'), findsOneWidget);
-              noOverflow('complete');
-            }
-          },
-        );
-      }
+          // The completion state.
+          await open(counts: {'m1': 1, 'm2': 3, 'm3': 2});
+          await count(tester);
+          await finishHoldAndSlide(tester);
+          expect(key('adhkar_reader_complete'), findsOneWidget);
+          noOverflow('complete');
+        }
+      });
     }
   });
 }

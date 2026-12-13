@@ -93,6 +93,23 @@ void main() {
     },
   );
 
+  test('keyset cursors round-trip and reject filter injection', () {
+    expect(
+      habitDayCursorOf({'habit_id': 'h-1', 'local_date': '2026-10-12'}),
+      'h-1|2026-10-12',
+    );
+    final parsed = parseHabitDayCursor('h-1|2026-10-12');
+    expect(parsed.habitId, 'h-1');
+    expect(parsed.localDate, '2026-10-12');
+    expect(parseHabitCursor('h-1'), 'h-1');
+    expect(() => parseHabitCursor('5,id.gt.0'), throwsFormatException);
+    expect(
+      () => parseHabitDayCursor('h-1),owner.neq.x|2026-10-12'),
+      throwsFormatException,
+    );
+    expect(() => parseHabitDayCursor('3'), throwsFormatException);
+  });
+
   test('reader completes final pages, tombstones and day identity', () async {
     final gateway = _Gateway(account: habit.accountId);
     final tombstone = Habit.create(

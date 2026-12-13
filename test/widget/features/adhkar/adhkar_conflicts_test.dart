@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
+import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/core/domain/values/version_source.dart';
 import 'package:namma_project/features/adhkar/application/adhkar_catalog_port.dart';
@@ -171,7 +172,6 @@ void main() {
     WidgetTester tester,
     AdhkarConflictsSource conflicts, {
     Locale locale = const Locale('en'),
-    Brightness brightness = Brightness.light,
     Size size = const Size(400, 1400),
     double textScale = 1.0,
     VoidCallback? onBack,
@@ -189,7 +189,7 @@ void main() {
         locale: locale,
         supportedLocales: FoundationLocalizations.supportedLocales,
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
-        theme: ThemeData(brightness: brightness, useMaterial3: true),
+        theme: AppTheme.namaa,
         home: AdhkarConflictsPage(source: conflicts, onBack: onBack ?? () {}),
       ),
     );
@@ -666,55 +666,52 @@ void main() {
 
   group('layout matrix', () {
     for (final locale in const [Locale('ar'), Locale('en')]) {
-      for (final brightness in Brightness.values) {
-        testWidgets('${locale.languageCode} ${brightness.name}: every kind of '
-            'entry at 320 px and 200% text, and wide, without overflow', (
+      testWidgets('${locale.languageCode} : every kind of '
+          'entry at 320 px and 200% text, and wide, without overflow', (
+        tester,
+      ) async {
+        await openStore(tester);
+        await seed(
           tester,
-        ) async {
-          await openStore(tester);
-          await seed(
+          owner: 'owner',
+          conflictId: 'c-1',
+          day: '2026-11-10',
+          itemId: 'm1',
+          activeCount: 2,
+          retainedCount: 1,
+        );
+        await seedMine(
+          tester,
+          owner: 'owner',
+          conflictId: 'c-group',
+          entityType: 'my_adhkar_group',
+          active: groupVersion('اسم مجموعة طويل جدا يلتف على أكثر من سطر'),
+          retained: groupVersion('x', deletedAt: '2026-11-16T09:00:00.000Z'),
+        );
+        await seedMine(
+          tester,
+          owner: 'owner',
+          conflictId: 'c-item',
+          entityType: 'my_adhkar_item',
+          active: entryVersion('نص طويل ${'يتكرر ' * 80} with Latin words'),
+          retained: entryVersion('x', deletedAt: '2026-11-16T09:00:00.000Z'),
+        );
+        for (final size in const [Size(320, 4000), Size(1200, 800)]) {
+          await pumpPage(
             tester,
-            owner: 'owner',
-            conflictId: 'c-1',
-            day: '2026-11-10',
-            itemId: 'm1',
-            activeCount: 2,
-            retainedCount: 1,
+            source(locale: locale.languageCode),
+            locale: locale,
+            size: size,
+            textScale: size.width < 400 ? 2.0 : 1.0,
           );
-          await seedMine(
-            tester,
-            owner: 'owner',
-            conflictId: 'c-group',
-            entityType: 'my_adhkar_group',
-            active: groupVersion('اسم مجموعة طويل جدا يلتف على أكثر من سطر'),
-            retained: groupVersion('x', deletedAt: '2026-11-16T09:00:00.000Z'),
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: '${locale.languageCode}  $size',
           );
-          await seedMine(
-            tester,
-            owner: 'owner',
-            conflictId: 'c-item',
-            entityType: 'my_adhkar_item',
-            active: entryVersion('نص طويل ${'يتكرر ' * 80} with Latin words'),
-            retained: entryVersion('x', deletedAt: '2026-11-16T09:00:00.000Z'),
-          );
-          for (final size in const [Size(320, 4000), Size(1200, 800)]) {
-            await pumpPage(
-              tester,
-              source(locale: locale.languageCode),
-              locale: locale,
-              brightness: brightness,
-              size: size,
-              textScale: size.width < 400 ? 2.0 : 1.0,
-            );
-            expect(
-              tester.takeException(),
-              isNull,
-              reason: '${locale.languageCode} ${brightness.name} $size',
-            );
-          }
-          await closeStore(tester);
-        });
-      }
+        }
+        await closeStore(tester);
+      });
     }
   });
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 import 'app_button.dart';
 import 'app_card.dart';
@@ -36,7 +38,7 @@ class AppInlineNote extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 3),
           child: Icon(
-            Icons.error_outline,
+            AppIcons.alert,
             size: 18,
             color: error ? colors.errorText : colors.warning,
           ),
@@ -45,11 +47,9 @@ class AppInlineNote extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: AppTypography.fixed(
-              14,
-              error ? FontWeight.w600 : FontWeight.w400,
+            style: AppTypography.role(
+              error ? AppTextRole.labelStrong : AppTextRole.label,
               error ? colors.errorText : colors.textPrimary,
-              height: 1.6,
             ),
           ),
         ),
@@ -128,11 +128,9 @@ class AppBanner extends StatelessWidget {
                 child: Text(
                   message,
                   key: messageKey,
-                  style: AppTypography.fixed(
-                    compact ? 15 : 16,
-                    FontWeight.w600,
+                  style: AppTypography.role(
+                    compact ? AppTextRole.labelStrong : AppTextRole.bodyStrong,
                     colors.textPrimary,
-                    height: compact ? 1.5 : 1.6,
                   ),
                 ),
               ),
@@ -154,6 +152,43 @@ class AppBanner extends StatelessWidget {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// «جارٍ المزامنة…»: the small note shown once a sync has lasted a while,
+/// beside a list's heading. It is a live region, so a screen reader hears it.
+/// Callers pass the translated text and, for tests, a key.
+class AppSyncingNote extends StatelessWidget {
+  const AppSyncingNote({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Semantics(
+      liveRegion: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            AppIcons.sync,
+            size: AppSizes.iconSm,
+            color: colors.textSecondary,
+          ),
+          const SizedBox(width: AppSpacing.s1),
+          Flexible(
+            child: Text(
+              text,
+              style: AppTypography.role(
+                AppTextRole.caption,
+                colors.textSecondary,
+              ),
+            ),
+          ),
         ],
       ),
     );

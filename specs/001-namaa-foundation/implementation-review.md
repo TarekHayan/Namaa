@@ -51,7 +51,7 @@ URL, secret key, or service-role credential was used.
 | FR-011 | VERIFIED | Supabase adapters remain in data infrastructure; boundary tests use replaceable doubles. |
 | FR-012 | VERIFIED | Registered root router, route ownership structure, and unknown-route handling are tested. |
 | FR-013 | VERIFIED | Arabic/English resources and Arabic RTL root-direction tests pass. |
-| FR-014 | VERIFIED | Light, dark, and system theme selection is tested at the application root. |
+| FR-014 | VERIFIED | Changed 2026-11-21 by owner decision: one active theme with fixed colors (default «نماء»); the root theme and a stored appearance value being ignored are tested at the application root. |
 | FR-015 | VERIFIED | Shared behavior and platform adapters passed on Android, iOS, Windows, macOS, and Linux. |
 | FR-016 | VERIFIED | `AppResult`/failure boundaries expose recoverable states without leaking infrastructure types to Domain. |
 | FR-017 | VERIFIED | Unit, widget, integration, architecture, persistence, offline/reconnect, localization, routing, theme, and platform test entry points operate. |

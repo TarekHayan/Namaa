@@ -10,7 +10,7 @@ import '../dashboard_preview_data.dart';
 import '../today_dashboard_view.dart';
 import '../today_state.dart';
 import '../today_strings.dart';
-import 'today_navigation_shell.dart';
+import 'today_preview_scope.dart';
 
 /// Prototype-aligned Smart Daily Timeline featuring a continuous vertical rail,
 /// status-indicated nodes, real task integration, and sample spiritual/focus events.
@@ -39,7 +39,6 @@ class TodayTimelineSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final copy = FoundationLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Build timeline items: Real tasks + Sample timeline checkpoints
     final items = _buildTimelineItems(copy);
@@ -187,9 +186,7 @@ class TodayTimelineSection extends StatelessWidget {
                   bottom: 14,
                   child: Container(
                     width: 2,
-                    color: colors.primary.withValues(
-                      alpha: isDark ? 0.2 : 0.15,
-                    ),
+                    color: colors.primary.withValues(alpha: 0.2),
                   ),
                 ),
 
@@ -273,19 +270,6 @@ class TodayTimelineSection extends StatelessWidget {
         );
       }
     }
-
-    // 4. Focus Block (Sample, current)
-    list.add(
-      _TimelineItemModel(
-        title: copy.dashboardFocusPomodoroTitle,
-        time: '10:00',
-        detail: '${DashboardPreviewData.standard.focusMinutes.value ?? 50} min',
-        status: _TimelineStatus.current,
-        sortMinute: 10 * 60,
-        isSample: true,
-        feature: DashboardPreviewFeature.focus,
-      ),
-    );
 
     // 5. Real untimed tasks (if any)
     if (agenda != null) {
@@ -422,12 +406,7 @@ class TodayTimelineSection extends StatelessWidget {
                 if (!item.isSample) {
                   onOpenTasks();
                 } else if (item.feature != null) {
-                  TodayNavigationShell.openPreview(
-                    context,
-                    title: item.title,
-                    feature: item.feature!,
-                    colors: colors,
-                  );
+                  TodayPreviewScope.open(context, item.feature!);
                 }
               },
               borderRadius: BorderRadius.circular(16),

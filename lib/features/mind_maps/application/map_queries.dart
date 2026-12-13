@@ -77,7 +77,7 @@ abstract final class MapQueries {
     MindMapNode node,
     Map<String, MapLinkedTask> tasks,
   ) {
-    final taskId = node.taskId;
+    final taskId = node.linkRef;
     if (taskId == null) return node.status;
     final task = tasks[taskId];
     if (task == null || !task.available) return null;
@@ -96,7 +96,11 @@ abstract final class MapQueries {
     MapGraph graph, {
     Map<String, MapLinkedTask> tasks = const {},
   }) {
-    final liveNodes = MapGraphView(graph).nodes;
+    // A note is a reminder, not work: it has no status and does not count.
+    final liveNodes = [
+      for (final node in MapGraphView(graph).nodes)
+        if (node.kind != MindMapNodeKind.note) node,
+    ];
     final completed = liveNodes
         .where(
           (node) => visibleStatus(node, tasks) == MindMapNodeStatus.completed,

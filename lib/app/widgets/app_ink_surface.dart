@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_shape.dart';
 
 /// A tappable rounded surface with an ink ripple: the base of tiles, rows and
 /// chips. The fill and border come from the theme tokens unless a caller
@@ -13,7 +14,7 @@ class AppInkSurface extends StatelessWidget {
     required this.onTap,
     this.color,
     this.borderColor,
-    this.radius = 16,
+    this.radius = AppRadii.lg,
     this.stadium = false,
     this.minHeight,
     this.padding,

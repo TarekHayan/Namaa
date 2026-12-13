@@ -12,11 +12,12 @@ void main() {
     MindMapNodeStatus status, {
     String? taskId,
     DateTime? deletedAt,
+    MindMapNodeKind kind = MindMapNodeKind.branch,
   }) => MindMapNode(
     ownerId: 'o',
     mapId: 'm',
     id: id,
-    kind: id == 'center' ? MindMapNodeKind.central : MindMapNodeKind.note,
+    kind: id == 'center' ? MindMapNodeKind.central : kind,
     title: id,
     x: 0,
     y: 0,
@@ -75,4 +76,29 @@ void main() {
       expect(MapQueries.graph(graph).sideLinks, isEmpty);
     },
   );
+
+  test('a note does not count in the summary', () {
+    final graph = MapGraph(
+      map: MindMap(
+        ownerId: 'o',
+        id: 'm',
+        title: 'M',
+        centralNodeId: 'center',
+        revisionId: 'v',
+        createdAt: at,
+        updatedAt: at,
+      ),
+      nodes: [
+        node('center', MindMapNodeStatus.completed),
+        node('a', MindMapNodeStatus.notStarted),
+        node('n', MindMapNodeStatus.completed, kind: MindMapNodeKind.note),
+      ],
+      parentSlots: const [],
+      sideLinks: const [],
+    );
+    final summary = MapQueries.summary(graph);
+    expect(summary.nodeCount, 2);
+    expect(summary.completedCount, 1);
+    expect(summary.progressPercent, 50);
+  });
 }

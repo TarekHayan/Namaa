@@ -4,18 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_theme.dart';
 
-import '../domain/today_adhkar_qiyam_reference.dart';
 import '../domain/today_agenda.dart';
 import '../domain/today_section.dart';
 import 'dashboard_presentation.dart';
+import 'dashboard_preview_data.dart';
 import 'today_state.dart';
 import 'today_strings.dart';
 import 'widgets/today_counters_card.dart';
 import 'widgets/today_dashboard_header.dart';
 import 'widgets/today_finance_card.dart';
-import 'widgets/today_navigation_shell.dart';
-import 'widgets/today_navigation_sidebar.dart';
 import 'widgets/today_prayer_card.dart';
+import 'widgets/today_preview_scope.dart';
 import 'widgets/today_priority_section.dart';
 import 'widgets/today_progress_hero.dart';
 import 'widgets/today_quick_hubs.dart';
@@ -56,7 +55,6 @@ class TodayDashboardView extends StatelessWidget {
     required this.onRefresh,
     required this.onTasks,
     required this.onHabits,
-    required this.onMindMaps,
     this.onPrayer,
     this.onAdhkar,
     this.onQiyam,
@@ -66,7 +64,7 @@ class TodayDashboardView extends StatelessWidget {
     required this.onRetryXp,
     this.onRetryPrayer,
     this.onRetryAdhkarQiyam,
-    this.watchAdhkarQiyam,
+    this.onOpenPreview,
     required this.onSetTaskCompleted,
     required this.onSetHabitCompleted,
     this.onNewTask,
@@ -80,7 +78,6 @@ class TodayDashboardView extends StatelessWidget {
   final VoidCallback onRefresh;
   final VoidCallback onTasks;
   final VoidCallback onHabits;
-  final VoidCallback onMindMaps;
   final VoidCallback? onPrayer;
   final VoidCallback? onAdhkar;
   final VoidCallback? onQiyam;
@@ -91,9 +88,8 @@ class TodayDashboardView extends StatelessWidget {
   final VoidCallback? onRetryPrayer;
   final VoidCallback? onRetryAdhkarQiyam;
 
-  /// Starts the live Adhkar/Qiyam values for the Track hub (its own
-  /// subscription, independent of [state]).
-  final Stream<TodayAdhkarQiyamReference> Function()? watchAdhkarQiyam;
+  /// Opens the page of a sample card's section.
+  final ValueChanged<DashboardPreviewFeature>? onOpenPreview;
   final void Function(String, bool) onSetTaskCompleted;
   final void Function(String, bool) onSetHabitCompleted;
   final VoidCallback? onNewTask;
@@ -104,22 +100,14 @@ class TodayDashboardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final baseTheme = Theme.of(context);
-    final colors = baseTheme.brightness == Brightness.dark
-        ? AppColors.dark
-        : AppColors.light;
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: colors.primary,
-          brightness: baseTheme.brightness,
-        ).copyWith(
-          primary: colors.primary,
-          onPrimary: baseTheme.brightness == Brightness.dark
-              ? colors.background
-              : Colors.white,
-          surface: colors.surface,
-          onSurface: colors.textPrimary,
-          error: colors.error,
-        );
+    final colors = AppColors.of(context);
+    final scheme = baseTheme.colorScheme.copyWith(
+      primary: colors.primary,
+      onPrimary: colors.onAccentStrong,
+      surface: colors.surface,
+      onSurface: colors.textPrimary,
+      error: colors.error,
+    );
 
     final presentation = DashboardPresentation.fromState(state);
     final taskItems = state.tasks.value?.items ?? const [];
@@ -155,9 +143,8 @@ class TodayDashboardView extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, viewport) {
-          final showSidebar = viewport.maxWidth >= kTodaySidebarBreakpoint;
-          final mainWidth =
-              viewport.maxWidth - (showSidebar ? kTodaySidebarWidth : 0);
+          // The app frame already took the navigation's width.
+          final mainWidth = viewport.maxWidth;
           final dateRowHeight = TodayDashboardHeader.dateRowHeightFor(
             mainWidth,
             MediaQuery.textScalerOf(context).scale(1.0),
@@ -170,20 +157,11 @@ class TodayDashboardView extends StatelessWidget {
               ? 8.0
               : 16.0;
 
-          return TodayNavigationShell(
-            colors: colors,
-            section: TodayNavigationSection.home,
-            onTasks: onTasks,
-            onHabits: onHabits,
-            onMindMaps: onMindMaps,
-            onPrayer: onPrayer,
-            onAdhkar: onAdhkar,
-            onQiyam: onQiyam,
-            onPreferences: onPreferences,
-            xpAmount: state.xp.value?.amount,
-            watchAdhkarQiyam: watchAdhkarQiyam,
+          return TodayPreviewScope(
+            onOpen: onOpenPreview ?? (_) {},
             child: Scaffold(
               key: kTodayScreenKey,
+              backgroundColor: colors.clear,
               extendBodyBehindAppBar: true,
               appBar: TodayDashboardHeader(
                 state: state,

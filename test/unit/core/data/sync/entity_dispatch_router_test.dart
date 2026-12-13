@@ -10,6 +10,7 @@ void main() {
   late _RecordingCloudSync habitAdapter;
   late _RecordingCloudSync habitDayAdapter;
   late _RecordingCloudSync mapAdapter;
+  late _RecordingCloudSync focusAdapter;
   late EntityDispatchRouter router;
 
   setUp(() {
@@ -18,12 +19,14 @@ void main() {
     habitAdapter = _RecordingCloudSync('habit-ack');
     habitDayAdapter = _RecordingCloudSync('day-ack');
     mapAdapter = _RecordingCloudSync('map-ack');
+    focusAdapter = _RecordingCloudSync('focus-ack');
     router = EntityDispatchRouter(
       foundationAdapter: foundationAdapter,
       taskAdapter: taskAdapter,
       habitAdapter: habitAdapter,
       habitDayAdapter: habitDayAdapter,
       mapAdapter: mapAdapter,
+      focusAdapter: focusAdapter,
     );
   });
 
@@ -127,6 +130,45 @@ void main() {
       expect(result.failureOrNull!.recoverable, isTrue);
       expect(foundationAdapter.dispatched, isEmpty);
       expect(taskAdapter.dispatched, isEmpty);
+    },
+  );
+
+  test('focus_session routes to focusAdapter when registered', () async {
+    final change = _change(entityType: kFocusSessionEntityType);
+    final dispatch = await router.dispatchChange(change);
+
+    expect(focusAdapter.dispatched, hasLength(1));
+    expect(focusAdapter.dispatched.single.operationId, change.operationId);
+    expect(taskAdapter.dispatched, isEmpty);
+    expect(
+      (dispatch.valueOrNull as DispatchAcknowledged).acknowledgementId,
+      'focus-ack',
+    );
+
+    final lookup = await router.obtainRemoteVersion(
+      entityType: kFocusSessionEntityType,
+      entityId: 'session-1',
+    );
+    expect(lookup.failureOrNull, isNull);
+    expect(focusAdapter.lookups, [('focus_session', 'session-1')]);
+  });
+
+  test(
+    'focus_session fails recoverably when focusAdapter is not registered',
+    () async {
+      final unrouted = EntityDispatchRouter(
+        foundationAdapter: foundationAdapter,
+        taskAdapter: taskAdapter,
+      );
+      final dispatch = await unrouted.dispatchChange(
+        _change(entityType: kFocusSessionEntityType),
+      );
+      expect(dispatch.failureOrNull?.recoverable, isTrue);
+      final lookup = await unrouted.obtainRemoteVersion(
+        entityType: kFocusSessionEntityType,
+        entityId: 'session-1',
+      );
+      expect(lookup.failureOrNull?.recoverable, isTrue);
     },
   );
 }

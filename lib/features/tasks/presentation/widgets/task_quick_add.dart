@@ -1,0 +1,194 @@
+import 'package:flutter/material.dart';
+import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_shape.dart';
+import 'package:namma_project/app/theme/app_typography.dart';
+import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
+
+const Key kTaskQuickAddFieldKey = Key('task_quick_add_field');
+const Key kTaskQuickAddButtonKey = Key('task_quick_add_button');
+const Key kTaskAddButtonKey = Key('task_add_button');
+
+/// The field pinned under the world tabs: Enter or the add button saves a
+/// task with only the typed title and the defaults and keeps the focus here
+/// for the next one; an empty field does nothing. The details button opens
+/// the task sheet with the typed title.
+class TaskQuickAdd extends StatefulWidget {
+  const TaskQuickAdd({
+    super.key,
+    required this.l10n,
+    required this.onAdd,
+    required this.onOpenDetails,
+  });
+
+  final TasksStrings l10n;
+
+  /// Saves a task with this (trimmed, not empty) title; resolves to whether
+  /// it was saved. The field clears only when it was.
+  final Future<bool> Function(String title) onAdd;
+
+  /// Opens the sheet with this title ("" when the field is empty).
+  final ValueChanged<String> onOpenDetails;
+
+  @override
+  State<TaskQuickAdd> createState() => _TaskQuickAddState();
+}
+
+class _TaskQuickAddState extends State<TaskQuickAdd> {
+  final TextEditingController _controller = TextEditingController();
+  final FocusNode _focus = FocusNode();
+  bool _focused = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() => _focused = _focus.hasFocus));
+    _controller.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final title = _controller.text.trim();
+    if (title.isEmpty || _busy) {
+      _focus.requestFocus();
+      return;
+    }
+    _busy = true;
+    final saved = await widget.onAdd(title);
+    _busy = false;
+    if (!mounted) return;
+    if (saved) _controller.clear();
+    _focus.requestFocus();
+  }
+
+  void _openDetails() {
+    final title = _controller.text.trim();
+    _controller.clear();
+    widget.onOpenDetails(title);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final l10n = widget.l10n;
+    final hasText = _controller.text.trim().isNotEmpty;
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            constraints: const BoxConstraints(minHeight: AppSizes.field),
+            padding: const EdgeInsetsDirectional.only(
+              start: AppSpacing.s4,
+              end: AppSpacing.s1,
+            ),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: AppRadii.mdAll,
+              border: Border.all(
+                color: _focused ? colors.primary : colors.border,
+                width: _focused ? AppSizes.outline : 1,
+              ),
+              boxShadow: _focused
+                  ? [BoxShadow(color: colors.accentSoft, spreadRadius: 4)]
+                  : null,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: kTaskQuickAddFieldKey,
+                    controller: _controller,
+                    focusNode: _focus,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _submit(),
+                    style: AppTypography.role(
+                      AppTextRole.body,
+                      colors.textPrimary,
+                    ),
+                    decoration: InputDecoration(
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                      hintText: l10n.tasksQuickAdd,
+                      hintStyle: AppTypography.role(
+                        AppTextRole.body,
+                        colors.textMuted,
+                      ),
+                    ),
+                  ),
+                ),
+                Semantics(
+                  button: true,
+                  label: l10n.tasksQuickAddButton,
+                  excludeSemantics: true,
+                  onTap: _submit,
+                  child: Material(
+                    color: hasText ? colors.primary : colors.surfaceSecondary,
+                    borderRadius: AppRadii.mdAll,
+                    child: InkWell(
+                      key: kTaskQuickAddButtonKey,
+                      borderRadius: AppRadii.mdAll,
+                      onTap: _submit,
+                      child: SizedBox(
+                        width: AppSizes.fieldButton,
+                        height: AppSizes.fieldButton,
+                        child: Icon(
+                          AppIcons.add,
+                          size: AppSizes.iconMd,
+                          color: hasText
+                              ? colors.onAccentStrong
+                              : colors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.s2),
+        Semantics(
+          button: true,
+          label: l10n.tasksQuickAddDetails,
+          excludeSemantics: true,
+          onTap: _openDetails,
+          child: Material(
+            color: colors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: AppRadii.mdAll,
+              side: BorderSide(color: colors.border),
+            ),
+            child: InkWell(
+              key: kTaskAddButtonKey,
+              customBorder: RoundedRectangleBorder(
+                borderRadius: AppRadii.mdAll,
+              ),
+              onTap: _openDetails,
+              child: Tooltip(
+                message: l10n.tasksQuickAddDetails,
+                child: SizedBox(
+                  width: AppSizes.field,
+                  height: AppSizes.field,
+                  child: Icon(
+                    AppIcons.text,
+                    size: AppSizes.iconMd,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -5,15 +5,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_shape.dart';
+import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_choice_chip.dart';
 import 'package:namma_project/app/widgets/app_switch_tile.dart';
 import 'package:namma_project/app/widgets/app_time_field.dart';
 
 import '../../../support/shared_widget_harness.dart';
 import '../../../support/time_dial_support.dart';
-
-AppColors _colors(Brightness brightness) =>
-    brightness == Brightness.dark ? AppColors.dark : AppColors.light;
 
 BoxDecoration _surface(WidgetTester tester, Finder owner) {
   final material = tester.widget<Material>(
@@ -28,11 +28,11 @@ BoxDecoration _surface(WidgetTester tester, Finder owner) {
 
 void main() {
   group('AppChoiceChip', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('the selected choice takes the accent tokens ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         var picked = 0;
         await pumpShared(
           tester,
@@ -49,7 +49,6 @@ void main() {
                 ),
             ],
           ),
-          brightness: brightness,
           direction: direction,
         );
         final selected = _surface(tester, find.byKey(const Key('chip_4')));
@@ -99,14 +98,167 @@ void main() {
       await tester.tap(find.byKey(const Key('chip')), warnIfMissed: false);
       expect(tester.takeException(), isNull);
     });
+
+    for (final (name, direction) in kSharedMatrix) {
+      testWidgets(
+        'showCheckmark, disabled color, radioGroup, and textDirection ($name)',
+        (tester) async {
+          final colors = AppColors.home;
+          final semantics = tester.ensureSemantics();
+          try {
+            await pumpShared(
+              tester,
+              Wrap(
+                spacing: 8,
+                children: [
+                  AppChoiceChip(
+                    key: const Key('checked'),
+                    label: '25/5',
+                    selected: true,
+                    showCheckmark: true,
+                    radioGroup: true,
+                    textDirection: TextDirection.ltr,
+                    onSelected: () {},
+                  ),
+                  const AppChoiceChip(
+                    key: Key('disabled'),
+                    label: 'Custom',
+                    selected: false,
+                    showCheckmark: true,
+                    radioGroup: true,
+                    onSelected: null,
+                  ),
+                ],
+              ),
+              direction: direction,
+            );
+            expect(
+              find.descendant(
+                of: find.byKey(const Key('checked')),
+                matching: find.byIcon(AppIcons.check),
+              ),
+              findsOneWidget,
+            );
+            expect(
+              find.descendant(
+                of: find.byKey(const Key('disabled')),
+                matching: find.byIcon(AppIcons.check),
+              ),
+              findsNothing,
+            );
+            expect(
+              tester.widget<Text>(find.text('25/5')).textDirection,
+              TextDirection.ltr,
+            );
+            expect(
+              tester.widget<Text>(find.text('Custom')).style!.color,
+              colors.textMuted,
+            );
+            final checkedSem = tester.getSemantics(
+              find.byKey(const Key('checked')),
+            );
+            expect(
+              checkedSem.flagsCollection.isInMutuallyExclusiveGroup,
+              isTrue,
+            );
+            final disabledSem = tester.getSemantics(
+              find.byKey(const Key('disabled')),
+            );
+            expect(disabledSem.flagsCollection.isEnabled, ui.Tristate.isFalse);
+            expect(
+              disabledSem.flagsCollection.isInMutuallyExclusiveGroup,
+              isTrue,
+            );
+          } finally {
+            semantics.dispose();
+          }
+        },
+      );
+    }
+
+    for (final (name, direction) in kSharedMatrix) {
+      testWidgets(
+        'compact and outlined options match Focus preset tokens ($name)',
+        (tester) async {
+          final colors = AppColors.home;
+          await pumpShared(
+            tester,
+            Wrap(
+              spacing: AppSpacing.s2,
+              children: [
+                AppChoiceChip(
+                  key: const Key('selected'),
+                  label: '25/5',
+                  selected: true,
+                  compact: true,
+                  outlined: true,
+                  showCheckmark: true,
+                  onSelected: () {},
+                ),
+                AppChoiceChip(
+                  key: const Key('idle'),
+                  label: '50/10',
+                  selected: false,
+                  compact: true,
+                  outlined: true,
+                  showCheckmark: true,
+                  onSelected: () {},
+                ),
+              ],
+            ),
+            direction: direction,
+          );
+          final selected = _surface(tester, find.byKey(const Key('selected')));
+          final idle = _surface(tester, find.byKey(const Key('idle')));
+          expect(selected.color, colors.accentSoft);
+          expect((selected.border! as Border).top.color, colors.primary);
+          expect(idle.color, Colors.transparent);
+          expect((idle.border! as Border).top.color, colors.borderStrong);
+
+          final selectedText = tester.widget<Text>(find.text('25/5'));
+          final idleText = tester.widget<Text>(find.text('50/10'));
+          expect(
+            selectedText.style!.fontSize,
+            AppTypography.fontSizeOf(AppTextRole.label),
+          );
+          expect(selectedText.style!.fontWeight, FontWeight.w700);
+          expect(selectedText.style!.color, colors.accentText);
+          expect(
+            idleText.style!.fontSize,
+            AppTypography.fontSizeOf(AppTextRole.label),
+          );
+          expect(idleText.style!.fontWeight, FontWeight.w600);
+          expect(idleText.style!.color, colors.textPrimary);
+
+          final check = tester.widget<Icon>(
+            find.descendant(
+              of: find.byKey(const Key('selected')),
+              matching: find.byIcon(AppIcons.check),
+            ),
+          );
+          expect(check.size, AppSizes.iconSm);
+          expect(check.color, colors.accentText);
+
+          final gap = tester.widget<SizedBox>(
+            find.descendant(
+              of: find.byKey(const Key('selected')),
+              matching: find.byWidgetPredicate(
+                (w) => w is SizedBox && w.width == AppSizes.chipIconGap,
+              ),
+            ),
+          );
+          expect(gap.width, AppSizes.chipIconGap);
+        },
+      );
+    }
   });
 
   group('AppSwitchTile', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('toggles and takes its colors from tokens ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         var value = true;
         await pumpShared(
           tester,
@@ -118,7 +270,6 @@ void main() {
               switchKey: const Key('switch'),
             ),
           ),
-          brightness: brightness,
           direction: direction,
         );
         final theme = Theme.of(tester.element(find.byKey(const Key('switch'))));
@@ -165,6 +316,59 @@ void main() {
       );
       handle.dispose();
     });
+
+    for (final (name, direction) in kSharedMatrix) {
+      testWidgets(
+        'optional subtitle has min height 56, caption secondary style, and merged semantics ($name)',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          final colors = AppColors.home;
+          await pumpShared(
+            tester,
+            AppSwitchTile(
+              key: const Key('tile'),
+              switchKey: const Key('switch'),
+              label: 'Show the timer over pages',
+              subtitle: 'A small timer stays in the page corner.',
+              value: false,
+              onChanged: (_) {},
+            ),
+            direction: direction,
+            textScale: 2.0,
+          );
+          expect(tester.takeException(), isNull);
+          expect(
+            tester.getSize(find.byKey(const Key('tile'))).height,
+            greaterThanOrEqualTo(56),
+          );
+
+          final titleText = tester.widget<Text>(
+            find.text('Show the timer over pages'),
+          );
+          expect(titleText.style?.color, colors.textPrimary);
+          expect(titleText.style?.fontSize, 16);
+          expect(titleText.style?.fontWeight, FontWeight.w600);
+
+          final subtitleText = tester.widget<Text>(
+            find.text('A small timer stays in the page corner.'),
+          );
+          final expectedCaption = AppTypography.role(
+            AppTextRole.caption,
+            colors.textSecondary,
+          );
+          expect(subtitleText.style?.color, colors.textSecondary);
+          expect(subtitleText.style?.fontSize, expectedCaption.fontSize);
+
+          final semantics = tester.getSemantics(find.byKey(const Key('tile')));
+          expect(semantics.label, contains('Show the timer over pages'));
+          expect(
+            semantics.label,
+            contains('A small timer stays in the page corner.'),
+          );
+          handle.dispose();
+        },
+      );
+    }
   });
 
   group('AppTimeWindow', () {
@@ -232,24 +436,23 @@ void main() {
       onPicked: picks.add,
     );
 
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('shows the time left to right with a clock icon ($name)', (
         tester,
       ) async {
         await pumpShared(
           tester,
           SizedBox(width: 200, child: field(<TimeOfDay>[])),
-          brightness: brightness,
           direction: direction,
         );
         expect(find.text('13:05'), findsOneWidget);
-        expect(find.byIcon(Icons.schedule_rounded), findsOneWidget);
+        expect(find.byIcon(AppIcons.time), findsOneWidget);
         // It is not a text input: nothing to type into.
         expect(find.byType(TextField), findsNothing);
         expect(find.byType(EditableText), findsNothing);
         // The clock sits on the right whatever the page direction.
         expect(
-          tester.getCenter(find.byIcon(Icons.schedule_rounded)).dx,
+          tester.getCenter(find.byIcon(AppIcons.time)).dx,
           greaterThan(tester.getCenter(find.text('13:05')).dx),
         );
       });

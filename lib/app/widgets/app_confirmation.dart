@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 import 'app_button.dart';
 import 'app_card.dart';
@@ -44,8 +45,10 @@ class AppButtonPair extends StatelessWidget {
 }
 
 /// Opens a confirmation dialog with a destructive confirm button and a
-/// cancel button; resolves to true when the person confirms. Callers pass the
-/// translated texts; the keys go on the panel and the two buttons.
+/// cancel button; resolves to true when the person confirms. With
+/// [destructive] false the confirm button is the plain primary one (a question
+/// whose «yes» is not a loss). Callers pass the translated texts; the keys go
+/// on the panel and the two buttons.
 Future<bool?> showAppConfirmDialog({
   required BuildContext context,
   required String title,
@@ -55,13 +58,14 @@ Future<bool?> showAppConfirmDialog({
   Key? panelKey,
   Key? cancelKey,
   Key? confirmKey,
+  bool destructive = true,
 }) => showAppDialog<bool>(
   context: context,
   builder: (dialogContext) {
     final colors = AppColors.of(dialogContext);
     return AppCard(
       key: panelKey,
-      radius: 28,
+      radius: AppRadii.xl,
       padding: const EdgeInsets.all(24),
       elevated: true,
       child: SingleChildScrollView(
@@ -71,22 +75,15 @@ Future<bool?> showAppConfirmDialog({
           children: [
             Text(
               title,
-              style: AppTypography.fixed(
-                20,
-                FontWeight.w700,
+              style: AppTypography.role(
+                AppTextRole.heading,
                 colors.textPrimary,
-                height: 1.4,
               ),
             ),
             const SizedBox(height: 12),
             Text(
               body,
-              style: AppTypography.fixed(
-                16,
-                FontWeight.w400,
-                colors.textSecondary,
-                height: 1.7,
-              ),
+              style: AppTypography.role(AppTextRole.body, colors.textSecondary),
             ),
             const SizedBox(height: 20),
             AppButtonPair(
@@ -96,7 +93,9 @@ Future<bool?> showAppConfirmDialog({
                 label: confirmLabel,
                 onPressed: () => Navigator.of(dialogContext).pop(true),
                 look: AppButtonLook.refined,
-                variant: AppButtonVariant.danger,
+                variant: destructive
+                    ? AppButtonVariant.danger
+                    : AppButtonVariant.primary,
                 tuning: const AppButtonTuning(
                   padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                   fontWeight: FontWeight.w700,
@@ -132,7 +131,7 @@ class AppInlineConfirmation extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
-    required this.body,
+    this.body,
     required this.confirmLabel,
     required this.cancelLabel,
     required this.onConfirm,
@@ -144,7 +143,10 @@ class AppInlineConfirmation extends StatelessWidget {
 
   final String title;
   final String? subtitle;
-  final String body;
+
+  /// The explanation under the title; none when the title and the subtitle
+  /// say it all.
+  final String? body;
   final String confirmLabel;
   final String cancelLabel;
   final VoidCallback onConfirm;
@@ -158,14 +160,16 @@ class AppInlineConfirmation extends StatelessWidget {
     final colors = AppColors.of(context);
     return AppCard(
       tone: AppCardTone.error,
-      radius: 22,
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             title,
-            style: AppTypography.fixed(17, FontWeight.w700, colors.textPrimary),
+            style: AppTypography.role(
+              AppTextRole.bodyStrong,
+              colors.textPrimary,
+            ),
           ),
           if (subtitle != null)
             Align(
@@ -176,23 +180,19 @@ class AppInlineConfirmation extends StatelessWidget {
                   subtitle!,
                   Directionality.of(context),
                 ),
-                style: AppTypography.fixed(
-                  14,
-                  FontWeight.w600,
+                style: AppTypography.role(
+                  AppTextRole.labelStrong,
                   colors.textSecondary,
                 ),
               ),
             ),
-          const SizedBox(height: 10),
-          Text(
-            body,
-            style: AppTypography.fixed(
-              14,
-              FontWeight.w400,
-              colors.textPrimary,
-              height: 1.7,
+          if (body != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              body!,
+              style: AppTypography.role(AppTextRole.label, colors.textPrimary),
             ),
-          ),
+          ],
           const SizedBox(height: 14),
           AppButtonPair(
             primary: AppButton(

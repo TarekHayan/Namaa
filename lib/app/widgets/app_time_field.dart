@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 import 'app_notice.dart';
 
@@ -167,7 +169,7 @@ class _AppTimeFieldState extends State<AppTimeField> {
         ? widget.placeholder
         : AppTimeField.format(context, value);
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: AppRadii.lgAll,
       borderSide: BorderSide(color: color, width: width),
     );
     final outline = invalid ? colors.error : colors.border;
@@ -185,7 +187,7 @@ class _AppTimeFieldState extends State<AppTimeField> {
       child: InkWell(
         key: widget.fieldKey,
         focusNode: _focus,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadii.lgAll,
         onTap: widget.enabled ? _pick : null,
         child: Directionality(
           textDirection: TextDirection.ltr,
@@ -207,16 +209,15 @@ class _AppTimeFieldState extends State<AppTimeField> {
                 1.5,
               ),
               suffixIcon: Icon(
-                Icons.schedule_rounded,
+                AppIcons.time,
                 size: 20,
                 color: colors.textSecondary,
               ),
             ),
             child: Text(
               shown,
-              style: AppTypography.fixed(
-                16,
-                FontWeight.w400,
+              style: AppTypography.role(
+                AppTextRole.body,
                 value == null ? colors.textSecondary : colors.textPrimary,
               ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
             ),

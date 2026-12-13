@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 
 /// The color family of an [AppPill].
@@ -28,20 +29,20 @@ class AppPill extends StatelessWidget {
     super.key,
     required this.label,
     this.tone = AppPillTone.accent,
-    this.fontSize = 15,
+    this.textRole = AppTextRole.labelStrong,
     this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
     this.minHeight,
     this.hairline = false,
     this.icon,
     this.iconColor,
-    this.radius = 999,
+    this.radius = AppRadii.full,
     this.maxLines,
     this.labelKey,
   });
 
   final String label;
   final AppPillTone tone;
-  final double fontSize;
+  final AppTextRole textRole;
   final EdgeInsetsGeometry padding;
   final double? minHeight;
 
@@ -97,7 +98,7 @@ class AppPill extends StatelessWidget {
         colors.warning,
       ),
     };
-    final style = AppTypography.fixed(fontSize, FontWeight.w700, text);
+    final style = AppTypography.role(textRole, text);
     final Widget content = icon == null
         ? Text(label, key: labelKey, maxLines: maxLines, style: style)
         : Row(

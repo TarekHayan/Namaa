@@ -315,7 +315,6 @@ final class QiyamHarness {
     WidgetTester tester,
     QiyamCubit cubit, {
     Locale locale = const Locale('ar'),
-    Brightness brightness = Brightness.light,
     Size size = const Size(390, 900),
     double textScale = 1.0,
     Stream<List<QiyamConflictEvidence>>? conflicts,
@@ -335,7 +334,7 @@ final class QiyamHarness {
         locale: locale,
         supportedLocales: FoundationLocalizations.supportedLocales,
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
-        theme: brightness == Brightness.dark ? AppTheme.dark : AppTheme.light,
+        theme: AppTheme.namaa,
         home: BlocProvider.value(
           value: cubit,
           child: QiyamScreen(

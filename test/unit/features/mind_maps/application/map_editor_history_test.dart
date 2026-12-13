@@ -139,8 +139,10 @@ void main() {
         )).failureOrNull,
         isNull,
       );
-      expect((await history.undo()).failureOrNull, isNotNull);
-      expect(history.canUndo, true);
+      final failed = await history.undo();
+      expect(failed.failureOrNull?.messageKey, 'mind_maps.error.stale');
+      // The stale entry is dropped so it cannot block later undos.
+      expect(history.canUndo, false);
       expect(
         (await repo.readGraph(
           ownerId: kMindMapsTestAccountA,
@@ -150,4 +152,28 @@ void main() {
       );
     },
   );
+
+  test('a stale undo entry is dropped so earlier entries still undo', () async {
+    final first = (await commands.addNode(
+      mapId: mapId,
+      kind: MindMapNodeKind.note,
+      title: 'First',
+    )).valueOrNull!;
+    history.record(first);
+    final second = (await commands.addNode(
+      mapId: mapId,
+      kind: MindMapNodeKind.note,
+      title: 'Second',
+    )).valueOrNull!;
+    history.record(second);
+    await commands.editNode(
+      mapId: mapId,
+      nodeId: second.nodes.single.after.id,
+      title: 'External',
+    );
+    expect((await history.undo()).failureOrNull, isNotNull);
+    expect(history.canUndo, true);
+    expect((await history.undo()).failureOrNull, isNull);
+    expect(history.canUndo, false);
+  });
 }

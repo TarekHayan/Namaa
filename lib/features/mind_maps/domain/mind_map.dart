@@ -17,7 +17,12 @@ enum MapNodeShape {
   ellipse,
   diamond,
   hexagon,
+  // Added in Phase 7d; appended so persisted names stay valid.
+  square,
 }
+
+/// How a map draws its parent lines (a map-wide choice).
+enum MapLineStyle { curved, straight, elbow }
 
 enum MapSize { small, medium, large }
 
@@ -38,16 +43,29 @@ String requireMapTitle(String value, String field) {
 /// A color is a saved ARGB value; visual redesign may change defaults later.
 final class MapNodeAppearance {
   const MapNodeAppearance({
-    this.argb = 0xff10b981,
+    this.argb = notChosenArgb,
     this.icon = 'idea',
-    this.shape = MapNodeShape.roundedRectangle,
+    this.shape,
     this.nodeSize = MapSize.medium,
     this.textSize = MapSize.medium,
   });
 
+  /// The saved color that stands for "no color chosen": the idea draws the
+  /// default color of its kind. A color the person picks is saved as its own
+  /// value and always wins.
+  static const int notChosenArgb = 0xff10b981;
+
   final int argb;
+
+  /// Kept as saved so sync and old data stay as they are; the canvas and the
+  /// sheets no longer show an idea icon.
   final String icon;
-  final MapNodeShape shape;
+
+  /// Whether the person picked a color for this idea.
+  bool get colorChosen => argb != notChosenArgb;
+
+  /// Null means the node follows the shape and size of its level.
+  final MapNodeShape? shape;
   final MapSize nodeSize;
   final MapSize textSize;
 
@@ -88,6 +106,8 @@ final class MindMapSettings {
     this.defaultNode = const MapNodeAppearance(),
     this.defaultConnection = const MapConnectionAppearance(),
     this.spacing = 120,
+    this.lineStyle = MapLineStyle.curved,
+    this.autoArrange = true,
   });
 
   final MapLayout layout;
@@ -96,6 +116,11 @@ final class MindMapSettings {
   final MapNodeAppearance defaultNode;
   final MapConnectionAppearance defaultConnection;
   final double spacing;
+  final MapLineStyle lineStyle;
+
+  /// Whether adding or deleting an idea (or changing its parent) arranges the
+  /// map again in its current layout. A map with no saved value has it on.
+  final bool autoArrange;
 
   void validate() {
     if (backgroundArgb < 0 || backgroundArgb > 0xffffffff) {

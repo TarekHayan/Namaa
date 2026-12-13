@@ -5,11 +5,16 @@ import 'package:integration_test/integration_test.dart';
 import 'package:namma_project/app/app.dart';
 import 'package:namma_project/app/composition/configure_dependencies.dart';
 import 'package:namma_project/app/composition/habits_preview_adapters.dart';
+import 'package:namma_project/app/frame/app_frame.dart';
+import 'package:namma_project/app/frame/app_frame_destinations.dart';
+import 'package:namma_project/app/routing/app_router.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
+import 'package:namma_project/core/application/ports/intro_store_port.dart';
 import 'package:namma_project/core/data/local/drift_local_store.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/core/platform/secure_credential_vault.dart';
+import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
 import 'package:namma_project/features/habits/application/habit_commands.dart';
 import 'package:namma_project/features/habits/application/habit_remote_reader.dart';
 import 'package:namma_project/features/habits/data/drift_habit_repository.dart';
@@ -20,11 +25,10 @@ import 'package:namma_project/features/habits/domain/habit_day.dart';
 import 'package:namma_project/features/habits/presentation/habits_screen.dart';
 import 'package:namma_project/features/habits/presentation/habits_state.dart';
 import 'package:namma_project/features/today/presentation/today_screen.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_bottom_navigation.dart';
-import 'package:namma_project/features/today/presentation/widgets/today_navigation_sidebar.dart';
 
 import '../test/support/foundation_test_support.dart';
 import '../test/support/habits_test_support.dart';
+import '../test/support/intro_test_support.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -316,15 +320,29 @@ void main() {
     tester,
   ) async {
     Future<void> openHabitsFromToday() async {
-      if (find.byKey(kTodaySidebarKey).evaluate().isNotEmpty) {
-        await tester.tap(find.byKey(kTodaySidebarHabitsKey));
+      final achieve = AppFrameDestinations.worlds[1];
+      final habits = achieve.tabFor(kHabitsRoute)!;
+      if (find.byKey(kFrameSideBarKey).evaluate().isNotEmpty) {
+        await tester.ensureVisible(find.byKey(habits.sideBarKey));
+        await tester.tap(find.byKey(habits.sideBarKey));
       } else {
-        await tester.tap(find.byKey(kTodayBottomMoreKey));
+        await tester.tap(find.byKey(achieve.slotKey));
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(kTodayBottomHabitsKey));
+        await tester.ensureVisible(find.byKey(habits.key));
+        await tester.tap(find.byKey(habits.key));
       }
       await tester.pumpAndSettle();
       expect(find.byType(HabitsScreen), findsOneWidget);
+    }
+
+    String previewHabitId() {
+      final cubit = tester
+          .widget<HabitsScreen>(find.byType(HabitsScreen))
+          .cubit;
+      return (cubit.state as HabitsReady).today
+          .firstWhere((value) => value.habit.name == 'Preview reading')
+          .habit
+          .id;
     }
 
     Future<void> waitForPreviewHabit({required bool completed}) async {
@@ -360,6 +378,7 @@ void main() {
       environment: FoundationEnvironment.tasksPreview,
       secureStoreOverride: vault,
       databasePathOverride: file,
+      focusNotificationsClientOverride: const NoopFocusNotificationsClient(),
     );
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
@@ -368,6 +387,8 @@ void main() {
     });
 
     await configure();
+    // This test is not about the intros; they stay dismissed on this device.
+    await dismissAllIntros(GetIt.instance<IntroStorePort>());
     await tester.pumpWidget(const FoundationApp());
     await tester.pumpAndSettle();
     expect(find.byKey(kTodayScreenKey), findsOneWidget);
@@ -376,22 +397,23 @@ void main() {
     await tester.tap(find.byKey(kHabitAddButtonKey));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(kHabitNameFieldKey), 'Preview reading');
-    for (var weekday = 1; weekday <= 7; weekday++) {
-      final chip = find.byKey(Key('habit-weekday-$weekday'));
-      await tester.ensureVisible(chip);
-      await tester.tap(chip);
-    }
+    // A new habit repeats every day by default.
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(kHabitSaveButtonKey));
     await waitForPreviewHabit(completed: false);
     expect(find.text('Preview reading'), findsOneWidget);
-    final completeAction = find.byIcon(Icons.check_circle_outline);
+    final completeAction = find.byKey(
+      ValueKey('habit-complete-${previewHabitId()}'),
+    );
     await tester.ensureVisible(completeAction);
     await tester.pumpAndSettle();
     await tester.tap(completeAction);
     await waitForPreviewHabit(completed: true);
-    expect(find.byIcon(Icons.undo), findsOneWidget);
+    expect(
+      find.byKey(ValueKey('habit-undo-${previewHabitId()}')),
+      findsOneWidget,
+    );
 
     await tester.pumpWidget(const SizedBox.shrink());
     await GetIt.instance.reset();
@@ -401,12 +423,16 @@ void main() {
     await openHabitsFromToday();
     await waitForPreviewHabit(completed: true);
     expect(find.text('Preview reading'), findsOneWidget);
-    expect(find.byIcon(Icons.undo), findsOneWidget);
-    await tester.ensureVisible(find.byIcon(Icons.undo));
+    final undoAction = find.byKey(ValueKey('habit-undo-${previewHabitId()}'));
+    expect(undoAction, findsOneWidget);
+    await tester.ensureVisible(undoAction);
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.undo));
+    await tester.tap(undoAction);
     await waitForPreviewHabit(completed: false);
-    expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+    expect(
+      find.byKey(ValueKey('habit-complete-${previewHabitId()}')),
+      findsOneWidget,
+    );
   });
 }
 

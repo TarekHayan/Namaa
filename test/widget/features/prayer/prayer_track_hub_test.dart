@@ -16,10 +16,10 @@ void main() {
         home: Scaffold(body: PrayerTrackHub(onPrayer: () => opened++)),
       ),
     );
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 4; i++) {
       expect(find.byKey(Key('prayer_track_$i')), findsOneWidget);
     }
-    expect(find.text('Coming soon'), findsNWidgets(4));
+    expect(find.text('Coming soon'), findsNWidgets(3));
     await tester.tap(find.byKey(const Key('prayer_track_0')));
     expect(opened, 1);
     await tester.tap(find.byKey(const Key('prayer_track_1')));

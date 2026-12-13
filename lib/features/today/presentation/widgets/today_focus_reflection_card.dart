@@ -3,14 +3,15 @@ library;
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_pill.dart';
 
 import '../../domain/today_adhkar_qiyam_reference.dart';
 import '../../domain/today_section.dart';
 import '../today_adhkar_qiyam_display.dart';
 
-/// The focus session and daily spiritual routine card. The Pomodoro block and
-/// the reflection quote are samples and keep their own provenance label; the
+/// The daily spiritual routine card. The reflection quote is a sample and
+/// keeps its own provenance label; the
 /// Adhkar and Qiyam rows are live values from the independent Adhkar/Qiyam
 /// source (the same numbers the screens show) and open the real screens.
 class TodayFocusReflectionCard extends StatelessWidget {
@@ -47,7 +48,7 @@ class TodayFocusReflectionCard extends StatelessWidget {
   Widget _sampleBadge(BuildContext context, FoundationLocalizations copy) =>
       AppPill(
         label: copy.dashboardSampleBadge,
-        fontSize: 10,
+        textRole: AppTextRole.caption,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       );
 
@@ -121,23 +122,12 @@ class TodayFocusReflectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final copy = FoundationLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border.all(color: colors.border),
         borderRadius: BorderRadius.circular(22),
-        boxShadow: !isDark
-            ? [
-                BoxShadow(
-                  color: colors.textPrimary.withValues(alpha: 0.035),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
-                ),
-              ]
-            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -169,116 +159,6 @@ class TodayFocusReflectionCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          // Pomodoro Block
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final isCompact = constraints.maxWidth < 320;
-              final timerCircle = Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: colors.accentSoft,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  '25',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: colors.primary,
-                  ),
-                ),
-              );
-
-              final textInfo = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    copy.dashboardFocusPomodoroTitle,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${copy.dashboardFocusPomodoroDuration} · ${copy.dashboardFocusCompletedToday}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              );
-
-              final startButton = FilledButton.icon(
-                onPressed: () => _showNotice(context, copy),
-                style: FilledButton.styleFrom(
-                  backgroundColor: colors.primary,
-                  foregroundColor: isDark ? colors.background : Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  minimumSize: const Size(0, 48),
-                  tapTargetSize: MaterialTapTargetSize.padded,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                icon: const Icon(Icons.play_arrow_rounded, size: 16),
-                label: Text(
-                  copy.dashboardFocusStart,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              );
-
-              return Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: colors.surfaceSecondary,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: _sampleBadge(context, copy),
-                    ),
-                    const SizedBox(height: 6),
-                    isCompact
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                children: [
-                                  timerCircle,
-                                  const SizedBox(width: 10),
-                                  Expanded(child: textInfo),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              startButton,
-                            ],
-                          )
-                        : Row(
-                            children: [
-                              timerCircle,
-                              const SizedBox(width: 12),
-                              Expanded(child: textInfo),
-                              const SizedBox(width: 8),
-                              startButton,
-                            ],
-                          ),
-                  ],
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 14),
           // Daily Adhkar Section
           Text(
             copy.dashboardAdhkarTitle,

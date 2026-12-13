@@ -10,6 +10,7 @@ import 'package:namma_project/features/tasks/application/task_review_queries.dar
 import 'package:namma_project/features/tasks/application/task_sync_service.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/domain/task_rules.dart';
+import 'package:namma_project/features/tasks/presentation/task_defaults.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
 import 'package:namma_project/features/xp/application/award_ledger.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
@@ -96,8 +97,46 @@ final class TasksCubit extends Cubit<TasksState> {
   Future<AppResult<Task>> createTask(CreateTaskInput input) =>
       _saveAndSync(_commands.createTask(input, expectedAccountId: _accountId));
 
+  /// Saves a task with only a title and the defaults ([TaskDefaults]), on the
+  /// day the lists were last projected for.
+  Future<AppResult<Task>> quickAddTask(String title) {
+    final current = state;
+    return createTask(
+      CreateTaskInput(
+        title: title,
+        scheduledDate: current is TasksReady ? current.today : null,
+        category: TaskDefaults.category,
+        quadrant: TaskDefaults.quadrant,
+      ),
+    );
+  }
+
   Future<AppResult<Task>> editTask(EditTaskInput input) =>
       _saveAndSync(_commands.editTask(input, expectedAccountId: _accountId));
+
+  /// Saves a new task and its whole checklist as one write.
+  Future<AppResult<Task>> createTaskWithChecklist(
+    CreateTaskInput input,
+    List<ChecklistStepInput> steps,
+  ) => _saveAndSync(
+    _commands.createTaskWithChecklist(
+      input,
+      steps,
+      expectedAccountId: _accountId,
+    ),
+  );
+
+  /// Saves the field edits and the checklist diff of a task as one write.
+  Future<AppResult<Task>> editTaskWithChecklist(
+    EditTaskInput input,
+    List<ChecklistStepInput> steps,
+  ) => _saveAndSync(
+    _commands.editTaskWithChecklist(
+      input,
+      steps,
+      expectedAccountId: _accountId,
+    ),
+  );
 
   Future<AppResult<Task>> moveTask({
     required String taskId,
@@ -191,6 +230,13 @@ final class TasksCubit extends Cubit<TasksState> {
     }
   }
 
+  /// Projects the lists again for the current day and instant, for example
+  /// after a completion was refused because the day had changed.
+  void refresh() {
+    final current = state;
+    if (current is TasksReady) _emitProjection(current);
+  }
+
   void _scheduleDayChange() {
     _dayChangeTimer?.cancel();
     if (_isPaused) {
@@ -203,6 +249,8 @@ final class TasksCubit extends Cubit<TasksState> {
     final nowUtc = _nowUtc();
     final current = state;
     if (current is TasksReady) {
+      // One pass for the nearest open deadline still ahead of now.
+      DateTime? nearest;
       for (final task in current.allTasks) {
         final deadline = task.targetDeadline?.toUtc();
         if (task.isCompleted ||
@@ -211,9 +259,12 @@ final class TasksCubit extends Cubit<TasksState> {
             !deadline.isAfter(nowUtc)) {
           continue;
         }
+        if (nearest == null || deadline.isBefore(nearest)) nearest = deadline;
+      }
+      if (nearest != null) {
         // The overdue query uses strict 'before', so reproject just after it.
         final untilOverdue =
-            deadline.difference(nowUtc) + const Duration(milliseconds: 1);
+            nearest.difference(nowUtc) + const Duration(milliseconds: 1);
         if (untilOverdue < delay) delay = untilOverdue;
       }
     }
@@ -291,30 +342,6 @@ final class TasksCubit extends Cubit<TasksState> {
     _emitProjection(current.copyWith(selectedCategory: category));
   }
 
-  void showList() {
-    final current = state;
-    if (current is TasksReady) {
-      emit(current.copyWith(viewMode: TasksViewMode.list));
-    }
-  }
-
-  void showMatrix() {
-    final current = state;
-    if (current is TasksReady) {
-      emit(current.copyWith(viewMode: TasksViewMode.matrix));
-    }
-  }
-
-  void reportSynchronization({
-    required TasksSyncStatus status,
-    List<TaskConflictView> conflicts = const <TaskConflictView>[],
-  }) {
-    final current = state;
-    if (current is TasksReady) {
-      emit(current.copyWith(syncStatus: status, conflicts: conflicts));
-    }
-  }
-
   void _onTasks(List<Task> tasks) {
     final current = state;
     final ready = current is TasksReady
@@ -324,7 +351,8 @@ final class TasksCubit extends Cubit<TasksState> {
             visibleTasks: const <Task>[],
             matrix: const <EisenhowerQuadrant, List<Task>>{},
             filter: TaskListFilter.today,
-            viewMode: TasksViewMode.list,
+            today: _day(_localDate()),
+            nowUtc: _nowUtc(),
             syncStatus: _syncStatus(_syncService?.snapshot),
             conflicts: _latestConflicts,
             taskCompletionAwards: _latestAwards,
@@ -334,34 +362,35 @@ final class TasksCubit extends Cubit<TasksState> {
   }
 
   void _emitProjection(TasksReady base) {
-    Iterable<Task> visible = switch (base.filter) {
-      TaskListFilter.today => TaskRules.today(base.allTasks, _localDate()),
-      TaskListFilter.urgent => TaskRules.urgent(base.allTasks),
-      TaskListFilter.all => TaskRules.all(base.allTasks),
-      TaskListFilter.completed => TaskReviewQueries.completedHistory(
-        base.allTasks,
-      ),
-      TaskListFilter.overdue => TaskReviewQueries.overdue(
-        base.allTasks,
-        localDate: _localDate(),
-        nowUtc: _nowUtc(),
-      ),
-    };
+    final today = _day(_localDate());
+    final nowUtc = _nowUtc();
     final category = base.selectedCategory;
-    if (category != null) {
-      visible = visible.where((task) => task.category == category);
-    }
+    final scoped = category == null
+        ? base.allTasks
+        : base.allTasks.where((task) => task.category == category);
+    final scheduledToday = TaskRules.scheduledOn(scoped, today);
+    final visible = switch (base.filter) {
+      TaskListFilter.today => scheduledToday,
+      TaskListFilter.all => TaskRules.all(scoped),
+      TaskListFilter.completed => TaskReviewQueries.completedHistory(scoped),
+    };
     emit(
       base.copyWith(
-        visibleTasks: List<Task>.unmodifiable(visible),
-        matrix: TaskRules.matrix(
-          category == null
-              ? base.allTasks
-              : base.allTasks.where((task) => task.category == category),
-        ),
+        visibleTasks: visible,
+        matrix: TaskRules.matrix(scoped),
+        today: today,
+        nowUtc: nowUtc,
+        earlierCount: TaskRules.openBefore(scoped, today).length,
+        scheduledTodayCount: scheduledToday.length,
+        completedTodayCount: scheduledToday
+            .where((task) => task.isCompleted)
+            .length,
       ),
     );
   }
+
+  static DateTime _day(DateTime value) =>
+      DateTime(value.year, value.month, value.day);
 
   void _onSyncSnapshot(TaskSyncSnapshot snapshot) {
     final current = state;

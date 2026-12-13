@@ -3,21 +3,13 @@ import 'package:flutter/foundation.dart';
 import 'dashboard_display_value.dart';
 
 /// Unfinished Dashboard destinations represented by presentation-only samples.
-enum DashboardPreviewFeature {
-  prayer,
-  quran,
-  focus,
-  qiyam,
-  adhkar,
-  finance,
-  counters,
-}
+enum DashboardPreviewFeature { prayer, quran, qiyam, adhkar, finance, counters }
 
 enum DashboardPrayerName { fajr, dhuhr, asr, maghrib, isha }
 
 enum DashboardPreviewLocation { riyadh }
 
-enum DashboardMetricUnit { count, ratio, percent, minutes, rakats }
+enum DashboardMetricUnit { count, ratio, percent, rakats }
 
 enum DashboardQuranPortion { alKahf }
 
@@ -123,7 +115,6 @@ final class DashboardPreviewData {
     required this.prayer,
     required this.quran,
     required this.finance,
-    required this.focusMinutes,
     required this.qiyamRakats,
     required this.adhkarCompleted,
     required this.counters,
@@ -161,12 +152,6 @@ final class DashboardPreviewData {
         ),
       ),
       DashboardPreviewMetric(
-        feature: DashboardPreviewFeature.focus,
-        value: DashboardDisplayValue.sample(
-          DashboardMetricAmount(amount: 50, unit: DashboardMetricUnit.minutes),
-        ),
-      ),
-      DashboardPreviewMetric(
         feature: DashboardPreviewFeature.qiyam,
         value: DashboardDisplayValue.sample(
           DashboardMetricAmount(amount: 2, unit: DashboardMetricUnit.rakats),
@@ -199,7 +184,6 @@ final class DashboardPreviewData {
       saved: DashboardDisplayValue.sample(8200),
       budgetProgress: DashboardDisplayValue.sample(0.52),
     ),
-    focusMinutes: DashboardDisplayValue.sample(50),
     qiyamRakats: DashboardDisplayValue.sample(2),
     adhkarCompleted: DashboardDisplayValue.sample(19),
     counters: [
@@ -229,7 +213,6 @@ final class DashboardPreviewData {
   final DashboardPrayerPreview prayer;
   final DashboardQuranPreview quran;
   final DashboardFinancePreview finance;
-  final DashboardDisplayValue<int> focusMinutes;
   final DashboardDisplayValue<int> qiyamRakats;
   final DashboardDisplayValue<int> adhkarCompleted;
   final List<DashboardCounterPreview> counters;

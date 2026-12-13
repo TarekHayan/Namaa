@@ -22,7 +22,7 @@ final class MapEditorUnavailable extends MapEditorState {
 final class MapEditorReady extends MapEditorState {
   MapEditorReady({
     required this.graph,
-    required this.selectedId,
+    this.selectedId,
     required this.canUndo,
     required this.canRedo,
     required this.busy,
@@ -34,7 +34,9 @@ final class MapEditorReady extends MapEditorState {
 
   final MapGraph graph;
   final MapSummary summary;
-  final String selectedId;
+
+  /// The selected idea, or null when nothing is selected.
+  final String? selectedId;
   final bool canUndo;
   final bool canRedo;
   final bool busy;

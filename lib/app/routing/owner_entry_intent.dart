@@ -12,9 +12,17 @@ final class OwnerEntryIntentScope extends InheritedWidget {
     super.key,
     required this.intent,
     required super.child,
+    this.mapRequest,
   });
 
   final OwnerEntryIntent? intent;
+
+  /// The pending request to open the latest map, when there is one.
+  final OpenLatestMapRequest? mapRequest;
+
+  static OpenLatestMapRequest? mapRequestOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<OwnerEntryIntentScope>()
+      ?.mapRequest;
 
   static OwnerEntryIntent? maybeOf(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<OwnerEntryIntentScope>()
@@ -22,5 +30,5 @@ final class OwnerEntryIntentScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(OwnerEntryIntentScope oldWidget) =>
-      intent != oldWidget.intent;
+      intent != oldWidget.intent || mapRequest != oldWidget.mapRequest;
 }

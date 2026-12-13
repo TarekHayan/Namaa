@@ -38,6 +38,7 @@ import 'package:namma_project/features/qiyam/data/uuid_qiyam_identity.dart';
 import 'package:namma_project/features/xp/data/drift_award_ledger.dart';
 import 'package:namma_project/features/xp/domain/xp_award.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 import '../test/support/foundation_test_support.dart';
 import '../test/support/test_environment.dart';
@@ -56,6 +57,67 @@ import '../test/support/test_environment.dart';
 /// section 8), so every fixture is run-tagged and every count, conflict and
 /// award assertion addresses only the records this run created, never an
 /// owner-wide total. Hosted runs never touch production.
+
+/// Soft-deletes live My Adhkar groups of the signed-in [client] through the
+/// same server RPC the app uses and returns how many were deleted.
+///
+/// The server rejects a new group once an owner has 100 live groups
+/// (`limit_reached`), and every hosted run leaves groups on the shared staging
+/// accounts, so the test sweeps old ones first. Groups are stamped on a script
+/// clock that starts two hours in the past, so "stale" means last updated
+/// before [staleBefore] (a cutoff well older than that, so a run on another
+/// platform that is in progress is never touched). With [nameSuffix] only
+/// groups whose name ends with it (this run's tag) are deleted.
+/// One pass, keyset-paged in ascending order, no retries; a failure other
+/// than a per-row conflict is thrown.
+Future<int> softDeleteMyAdhkarGroups(
+  SupabaseClient client, {
+  required String runTag,
+  DateTime? staleBefore,
+  String? nameSuffix,
+}) async {
+  var deleted = 0;
+  String? lastId;
+  while (true) {
+    var query = client
+        .from('my_adhkar_groups')
+        .select('group_id,name,created_at,updated_at')
+        .filter('deleted_at', 'is', null);
+    if (staleBefore != null) {
+      query = query.lt('updated_at', staleBefore.toUtc().toIso8601String());
+    }
+    if (nameSuffix != null) query = query.like('name', '%$nameSuffix');
+    if (lastId != null) query = query.gt('group_id', lastId);
+    final rows = await query.order('group_id', ascending: true).limit(1000);
+    if (rows.isEmpty) break;
+    for (final row in rows) {
+      final id = row['group_id'] as String;
+      lastId = id;
+      try {
+        await client.rpc<dynamic>(
+          'apply_my_adhkar_group_change_v1',
+          params: <String, Object?>{
+            'p_group_id': id,
+            'p_name': row['name'],
+            'p_created_at': row['created_at'],
+            'p_deleted': true,
+            'p_updated_at': DateTime.now().toUtc().toIso8601String(),
+            'p_base_updated_at': row['updated_at'],
+            'p_operation_id': 'cleanup-$runTag-${const Uuid().v4()}',
+          },
+        );
+        deleted++;
+      } on PostgrestException catch (e) {
+        // Someone else changed the row meanwhile: skip it.
+        if (e.code == '40001' || e.code == '40P01') continue;
+        rethrow;
+      }
+    }
+    if (rows.length < 1000) break;
+  }
+  return deleted;
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -942,6 +1004,41 @@ void main() {
     // run tag, and every assertion addresses the entities this run created
     // by their IDs, so a shared account and repeated runs never collide.
     final runTag = Random.secure().nextInt(1 << 32).toRadixString(16);
+    // Sweep stale live groups of both owners (see softDeleteMyAdhkarGroups),
+    // then, on teardown even after a failure, delete this run's own groups.
+    final staleCutoff = DateTime.now().toUtc().subtract(
+      const Duration(hours: 6),
+    );
+    for (final entry in {'A': clients[0], 'B': clients[2]}.entries) {
+      try {
+        final count = await softDeleteMyAdhkarGroups(
+          entry.value,
+          runTag: runTag,
+          staleBefore: staleCutoff,
+        );
+        // ignore: avoid_print
+        print(
+          'my_adhkar cleanup: soft-deleted $count stale groups of owner '
+          '${entry.key}',
+        );
+      } on Object catch (e) {
+        fail('Stale My Adhkar group cleanup failed for owner ${entry.key}: $e');
+      }
+    }
+    addTearDown(() async {
+      for (final client in [clients[0], clients[2]]) {
+        try {
+          await softDeleteMyAdhkarGroups(
+            client,
+            runTag: runTag,
+            nameSuffix: ' $runTag',
+          );
+        } on Object catch (e) {
+          // ignore: avoid_print
+          print('my_adhkar teardown cleanup skipped: $e');
+        }
+      }
+    });
     // One global script clock: each command on either device is stamped one
     // minute after the previous one (all in the recent past, inside the
     // server's two-day future window), so "newer" is exactly script order.

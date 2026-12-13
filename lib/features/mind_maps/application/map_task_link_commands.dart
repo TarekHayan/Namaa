@@ -54,7 +54,9 @@ final class MapTaskLinkCommands {
       return AppResult.failure(_failure(AppFailureCategory.notFound));
     }
     final old = nodes.single;
-    if (old.taskId == taskId || (taskId != null && taskId.trim().isEmpty)) {
+    // Linking a Task (or clearing the link) also drops a link to a step.
+    if ((old.taskId == taskId && old.stepId == null) ||
+        (taskId != null && taskId.trim().isEmpty)) {
       return AppResult.failure(_failure(AppFailureCategory.validation));
     }
     if (taskId != null) {
@@ -78,6 +80,63 @@ final class MapTaskLinkCommands {
       revisionId: _nextId(),
       updatedAt: at,
       taskId: taskId,
+      stepId: null,
+    );
+    final edit = GraphEdit(
+      ownerId: ownerId,
+      mapId: mapId,
+      nodes: [GraphDelta(old, updated)],
+    );
+    final saved = await _repository.commit(
+      batchForGraphEdit(
+        edit,
+        queuedAt: at,
+        nextId: _nextId,
+        verifyOwner: current,
+      ),
+    );
+    return saved.failureOrNull == null
+        ? AppResult.success(edit)
+        : AppResult.failure(saved.failureOrNull!);
+  }
+
+  /// Links the idea to a Task step, or (with a null [stepId]) turns it back
+  /// into an ordinary idea.
+  Future<AppResult<GraphEdit>> setStepLink({
+    required String ownerId,
+    required String mapId,
+    required String nodeId,
+    required String? stepId,
+  }) async {
+    Future<bool> current() async =>
+        (await _session.obtainSyncContext()).valueOrNull?.accountId == ownerId;
+    if (!await current()) {
+      return AppResult.failure(_failure(AppFailureCategory.authorization));
+    }
+    final read = await _repository.readGraph(ownerId: ownerId, mapId: mapId);
+    if (read.failureOrNull case final failure?) {
+      return AppResult.failure(failure);
+    }
+    final nodes = (read.valueOrNull?.nodes ?? const []).where(
+      (node) => node.id == nodeId && !node.isDeleted,
+    );
+    if (nodes.isEmpty) {
+      return AppResult.failure(_failure(AppFailureCategory.notFound));
+    }
+    final old = nodes.single;
+    if (old.stepId == stepId || (stepId != null && stepId.trim().isEmpty)) {
+      return AppResult.failure(_failure(AppFailureCategory.validation));
+    }
+    final requestedAt = _nowUtc().toUtc();
+    final at = requestedAt.isAfter(old.updatedAt)
+        ? requestedAt
+        : old.updatedAt.add(const Duration(microseconds: 1));
+    final updated = copyMapNode(
+      old,
+      revisionId: _nextId(),
+      updatedAt: at,
+      taskId: null,
+      stepId: stepId,
     );
     final edit = GraphEdit(
       ownerId: ownerId,

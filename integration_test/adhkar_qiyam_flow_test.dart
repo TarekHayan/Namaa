@@ -248,7 +248,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('en'),
-        theme: AppTheme.light,
+        theme: AppTheme.namaa,
         supportedLocales: FoundationLocalizations.supportedLocales,
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
         home: BlocProvider.value(value: cubit!, child: const QiyamScreen()),
@@ -480,7 +480,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('en'),
-        theme: AppTheme.light,
+        theme: AppTheme.namaa,
         supportedLocales: FoundationLocalizations.supportedLocales,
         localizationsDelegates: FoundationLocalizations.localizationsDelegates,
         home: BlocProvider.value(value: cubit!, child: const AdhkarScreen()),

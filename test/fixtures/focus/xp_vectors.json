@@ -1,0 +1,11 @@
+{
+  "dailyCap": 120,
+  "amounts": [
+    {"minutes": 1, "xp": 5},
+    {"minutes": 2, "xp": 5},
+    {"minutes": 25, "xp": 15},
+    {"minutes": 50, "xp": 30},
+    {"minutes": 51, "xp": 31},
+    {"minutes": 180, "xp": 108}
+  ]
+}

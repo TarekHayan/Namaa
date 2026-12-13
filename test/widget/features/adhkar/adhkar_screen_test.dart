@@ -355,62 +355,58 @@ void main() {
       'finished': {'m1': 1, 'm2': 3, 'm3': 2, 'm4': 1},
     };
     for (final locale in const [Locale('ar'), Locale('en')]) {
-      for (final brightness in Brightness.values) {
-        adhkarTestWidgets(
-          '${locale.languageCode} ${brightness.name}: every page '
-          'state at 320 px and 200% text, and wide, without overflow',
-          (tester) async {
-            for (final size in const [Size(320, 640), Size(1100, 800)]) {
-              for (final clock in clocks.entries) {
-                for (final counts in dayStates.entries) {
-                  final harness = AdhkarHarness(
-                    clock: clock.value,
-                    counts: counts.value,
-                  );
-                  await harness.pump(
-                    tester,
-                    locale: locale,
-                    brightness: brightness,
-                    size: size,
-                    textScale: size.width < 400 ? 2.0 : 1.0,
-                    onOpenPrayerSetup: () {},
-                  );
-                  expect(
-                    tester.takeException(),
-                    isNull,
-                    reason:
-                        '${locale.languageCode} ${brightness.name} $size '
-                        '${clock.key} ${counts.key}',
-                  );
-                  // At 200% on a narrow screen the title block fills the
-                  // screen: scroll down so the whole page is laid out.
-                  final scrollable = find.byType(Scrollable).first;
-                  await tester.scrollUntilVisible(
-                    key('adhkar_main_button'),
-                    300,
-                    scrollable: scrollable,
-                  );
-                  await tester.ensureVisible(key('adhkar_main_button'));
-                  await tester.pumpAndSettle();
-                  expect(tester.takeException(), isNull, reason: 'page bottom');
-                  await tester.drag(scrollable, const Offset(0, 3000));
-                  await tester.pumpAndSettle();
-                  await tester.tap(key('adhkar_switch_evening'));
-                  await tester.pump();
-                  await tester.scrollUntilVisible(
-                    key('adhkar_main_button'),
-                    300,
-                    scrollable: scrollable,
-                  );
-                  await tester.ensureVisible(key('adhkar_main_button'));
-                  await tester.pumpAndSettle();
-                  expect(tester.takeException(), isNull, reason: 'evening tab');
-                }
-              }
+      adhkarTestWidgets('${locale.languageCode} : every page '
+          'state at 320 px and 200% text, and wide, without overflow', (
+        tester,
+      ) async {
+        for (final size in const [Size(320, 640), Size(1100, 800)]) {
+          for (final clock in clocks.entries) {
+            for (final counts in dayStates.entries) {
+              final harness = AdhkarHarness(
+                clock: clock.value,
+                counts: counts.value,
+              );
+              await harness.pump(
+                tester,
+                locale: locale,
+                size: size,
+                textScale: size.width < 400 ? 2.0 : 1.0,
+                onOpenPrayerSetup: () {},
+              );
+              expect(
+                tester.takeException(),
+                isNull,
+                reason:
+                    '${locale.languageCode}  $size '
+                    '${clock.key} ${counts.key}',
+              );
+              // At 200% on a narrow screen the title block fills the
+              // screen: scroll down so the whole page is laid out.
+              final scrollable = find.byType(Scrollable).first;
+              await tester.scrollUntilVisible(
+                key('adhkar_main_button'),
+                300,
+                scrollable: scrollable,
+              );
+              await tester.ensureVisible(key('adhkar_main_button'));
+              await tester.pumpAndSettle();
+              expect(tester.takeException(), isNull, reason: 'page bottom');
+              await tester.drag(scrollable, const Offset(0, 3000));
+              await tester.pumpAndSettle();
+              await tester.tap(key('adhkar_switch_evening'));
+              await tester.pump();
+              await tester.scrollUntilVisible(
+                key('adhkar_main_button'),
+                300,
+                scrollable: scrollable,
+              );
+              await tester.ensureVisible(key('adhkar_main_button'));
+              await tester.pumpAndSettle();
+              expect(tester.takeException(), isNull, reason: 'evening tab');
             }
-          },
-        );
-      }
+          }
+        }
+      });
     }
   });
 }

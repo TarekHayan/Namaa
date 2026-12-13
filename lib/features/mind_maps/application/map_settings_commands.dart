@@ -5,7 +5,9 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 
 import '../domain/map_layout.dart';
+import '../domain/map_node_sizing.dart';
 import '../domain/mind_map.dart';
+import 'map_auto_arrange.dart';
 import 'map_commands.dart';
 import 'map_graph_commands.dart';
 import 'map_repository.dart';
@@ -59,6 +61,91 @@ final class MapSettingsCommands {
     );
   });
 
+  /// Changes how the whole map draws its parent lines (FR-038).
+  Future<AppResult<GraphEdit>> setLineStyle({
+    required String mapId,
+    required MapLineStyle lineStyle,
+    String? expectedOwnerId,
+  }) => _run(mapId, expectedOwnerId, (graph, now) {
+    final old = graph.map;
+    final s = old.settings;
+    return GraphEdit(
+      ownerId: old.ownerId,
+      mapId: mapId,
+      maps: [
+        GraphDelta(
+          old,
+          copyMindMap(
+            old,
+            revisionId: _nextId(),
+            updatedAt: _after(now, old.updatedAt),
+            settings: MindMapSettings(
+              layout: s.layout,
+              backgroundArgb: s.backgroundArgb,
+              backgroundPattern: s.backgroundPattern,
+              defaultNode: s.defaultNode,
+              defaultConnection: s.defaultConnection,
+              spacing: s.spacing,
+              lineStyle: lineStyle,
+              autoArrange: s.autoArrange,
+            ),
+          ),
+        ),
+      ],
+    );
+  });
+
+  /// Turns the map's automatic arrangement on or off. Turning it on also
+  /// arranges the ideas in the current layout (when [arrange] is given), in
+  /// the same edit, so one undo reverts both. Turning it off only saves the
+  /// choice.
+  Future<AppResult<GraphEdit>> setAutoArrange({
+    required String mapId,
+    required bool autoArrange,
+    MapAutoArrange? arrange,
+    String? expectedOwnerId,
+  }) => _run(mapId, expectedOwnerId, (graph, now) {
+    final old = graph.map;
+    final s = old.settings;
+    final edit = GraphEdit(
+      ownerId: old.ownerId,
+      mapId: mapId,
+      maps: [
+        GraphDelta(
+          old,
+          copyMindMap(
+            old,
+            revisionId: _nextId(),
+            updatedAt: _after(now, old.updatedAt),
+            settings: MindMapSettings(
+              layout: s.layout,
+              backgroundArgb: s.backgroundArgb,
+              backgroundPattern: s.backgroundPattern,
+              defaultNode: s.defaultNode,
+              defaultConnection: s.defaultConnection,
+              spacing: s.spacing,
+              lineStyle: s.lineStyle,
+              autoArrange: autoArrange,
+            ),
+          ),
+        ),
+      ],
+    );
+    if (!autoArrange || arrange == null) return edit;
+    return autoArranged(
+      MapGraph(
+        map: edit.maps.single.after,
+        nodes: graph.nodes,
+        parentSlots: graph.parentSlots,
+        sideLinks: graph.sideLinks,
+      ),
+      edit,
+      arrange: arrange,
+      nextId: _nextId,
+      now: now,
+    );
+  });
+
   /// A layout change saves map settings and every changed node in one batch.
   Future<AppResult<GraphEdit>> applyLayout({
     required String mapId,
@@ -66,6 +153,7 @@ final class MapSettingsCommands {
     required bool rtl,
     double? spacing,
     MindMapSettings? settings,
+    MapNodeSizeOf? sizeOf,
     String? expectedOwnerId,
   }) => _run(mapId, expectedOwnerId, (graph, now) {
     final old = graph.map;
@@ -78,6 +166,8 @@ final class MapSettingsCommands {
           defaultNode: old.settings.defaultNode,
           defaultConnection: old.settings.defaultConnection,
           spacing: spacing ?? old.settings.spacing,
+          lineStyle: old.settings.lineStyle,
+          autoArrange: old.settings.autoArrange,
         );
     if (newSettings.layout != layout) throw const _InvalidSettings();
     newSettings.validate();
@@ -86,6 +176,7 @@ final class MapSettingsCommands {
       layout: layout,
       spacing: newSettings.spacing,
       rtl: rtl,
+      sizeOf: sizeOf ?? MapNodeSizing.estimate,
     );
     return GraphEdit(
       ownerId: old.ownerId,

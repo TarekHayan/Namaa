@@ -5,6 +5,7 @@ import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/mind_maps/application/map_commands.dart';
+import 'package:namma_project/features/mind_maps/application/map_from_task_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_queries.dart';
 import 'package:namma_project/features/mind_maps/application/map_reconciliation.dart';
 import 'package:namma_project/features/mind_maps/application/map_repository.dart';
@@ -22,6 +23,7 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
     this.tasks,
     this.syncService,
     this.conflictReader,
+    this.fromTask,
   }) : _repository = repository,
        _commands = commands,
        super(const MapLibraryInitial());
@@ -33,24 +35,29 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
   final MapTaskLinkPort? tasks;
   final MapSyncService? syncService;
   final MapConflictReaderPort? conflictReader;
+
+  /// Makes a map from a Task («خريطة جديدة» from a task).
+  final MapFromTaskCommands? fromTask;
   StreamSubscription<List<MapGraph>>? _subscription;
   StreamSubscription<List<MapLinkedTask>>? _taskSubscription;
   StreamSubscription<MapSyncSnapshot>? _syncSubscription;
+  final Map<String, StreamSubscription<List<MapConflictView>>>
+  _conflictSubscriptions = {};
+  final Map<String, List<MapConflictView>> _conflicts = {};
   Map<String, MapLinkedTask> _linkedTasks = {};
   String? _ownerId;
   String _search = '';
   List<MapGraph>? _graphs;
-  AppFailure? _lastFailure;
 
   Future<void> load(String ownerId) async {
     if (_ownerId == ownerId && _subscription != null) return;
     await _subscription?.cancel();
     await _taskSubscription?.cancel();
     await _syncSubscription?.cancel();
+    await _cancelConflicts();
     _ownerId = ownerId;
     _graphs = null;
     _search = '';
-    _lastFailure = null;
     _linkedTasks = {};
     emit(const MapLibraryLoading());
     if (syncService case final service?) {
@@ -62,7 +69,7 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
     if (tasks != null) {
       _taskSubscription = tasks!.watchAccessibleTasks(ownerId).listen((items) {
         if (isClosed || _ownerId != ownerId) return;
-        _linkedTasks = {for (final item in items) item.id: item};
+        _linkedTasks = indexMapLinkedTasks(items);
         _emitReady();
       });
     }
@@ -72,6 +79,7 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
           (graphs) {
             if (isClosed || _ownerId != ownerId) return;
             _graphs = graphs;
+            _watchConflicts(ownerId, graphs);
             _emitReady();
           },
           onError: (Object error, StackTrace stack) {
@@ -89,10 +97,6 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
     await load(owner);
   }
 
-  Future<void> retrySync() async {
-    await syncService?.synchronize();
-  }
-
   void search(String text) {
     _search = text;
     _emitReady();
@@ -106,6 +110,25 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
           expectedOwnerId: _ownerId,
         ),
       );
+
+  /// Creates a map from [taskId]: the Task is the central idea and its steps
+  /// are branches linked to them. [rtl] is the text direction it is arranged
+  /// for.
+  Future<AppResult<MindMap>> createFromTask(
+    String taskId, {
+    required bool rtl,
+  }) {
+    final commands = fromTask;
+    final owner = _ownerId;
+    if (commands == null || owner == null) {
+      return Future.value(
+        AppResult.failure(_failure('mind_maps.error.task_link')),
+      );
+    }
+    return _capture(
+      commands.createFromTask(ownerId: owner, taskId: taskId, rtl: rtl),
+    );
+  }
 
   Future<AppResult<MindMap>> rename(String mapId, String title) => _capture(
     _commands.renameMap(mapId: mapId, title: title, expectedOwnerId: _ownerId),
@@ -136,8 +159,6 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
     final owner = _ownerId;
     final result = await action;
     if (!isClosed && owner == _ownerId) {
-      _lastFailure = result.failureOrNull;
-      _emitReady();
       if (result.failureOrNull == null && syncService != null) {
         unawaited(syncService!.synchronize());
       }
@@ -145,9 +166,37 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
     return result;
   }
 
-  void clearFailure() {
-    _lastFailure = null;
-    _emitReady();
+  /// Conflicts are recorded per map, so each visible map is watched.
+  void _watchConflicts(String ownerId, List<MapGraph> graphs) {
+    final reader = conflictReader;
+    if (reader == null) return;
+    final ids = {
+      for (final graph in graphs)
+        if (!graph.map.isDeleted) graph.map.id,
+    };
+    for (final id in _conflictSubscriptions.keys.toList()) {
+      if (ids.contains(id)) continue;
+      unawaited(_conflictSubscriptions.remove(id)!.cancel());
+      _conflicts.remove(id);
+    }
+    for (final id in ids) {
+      if (_conflictSubscriptions.containsKey(id)) continue;
+      _conflictSubscriptions[id] = reader.watchConflicts(ownerId, id).listen((
+        items,
+      ) {
+        if (isClosed || _ownerId != ownerId) return;
+        _conflicts[id] = items;
+        _emitReady();
+      });
+    }
+  }
+
+  Future<void> _cancelConflicts() async {
+    for (final subscription in _conflictSubscriptions.values) {
+      await subscription.cancel();
+    }
+    _conflictSubscriptions.clear();
+    _conflicts.clear();
   }
 
   void _emitReady() {
@@ -169,8 +218,8 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
           tasks: _linkedTasks,
         ),
         searchText: _search,
-        lastFailure: _lastFailure,
         syncStatus: syncService?.snapshot.status ?? MapSyncStatus.idle,
+        conflicts: [for (final items in _conflicts.values) ...items],
       ),
     );
   }
@@ -186,6 +235,7 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
     await _subscription?.cancel();
     await _taskSubscription?.cancel();
     await _syncSubscription?.cancel();
+    await _cancelConflicts();
     await super.close();
   }
 }

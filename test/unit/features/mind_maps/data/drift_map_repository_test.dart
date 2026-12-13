@@ -243,6 +243,54 @@ void main() {
     },
   );
 
+  test('a step link is kept after a restart and by a duplicated map', () async {
+    final source = (await commands.createMap(title: 'Steps')).valueOrNull!;
+    final branch = MindMapNode(
+      ownerId: source.ownerId,
+      mapId: source.id,
+      id: ids.nextNodeId(),
+      kind: MindMapNodeKind.mainIdea,
+      title: 'Draft',
+      x: 10,
+      y: 20,
+      stepId: 'step-1',
+      revisionId: ids.nextOperationId(),
+      createdAt: clock.nextVersion(),
+      updatedAt: clock.nextVersion(),
+    );
+    expect(
+      (await repo.commit(
+        MapWriteBatch(
+          ownerId: source.ownerId,
+          queuedAt: clock.nextVersion(),
+          verifyOwner: () async => true,
+          nodes: [
+            MapChange(
+              value: branch,
+              operationId: ids.nextOperationId(),
+              kind: ChangeKind.create,
+            ),
+          ],
+        ),
+      )).failureOrNull,
+      isNull,
+    );
+    final copy = (await commands.duplicateMap(mapId: source.id)).valueOrNull!;
+    final path = db.resolvedPath;
+    await db.close();
+    db = await FoundationDatabase.openEncrypted(path: path, key: _key);
+    repo = DriftMapRepository(database: db, codec: const MapPayloadCodec());
+    for (final mapId in [source.id, copy.id]) {
+      final graph = (await repo.readGraph(
+        ownerId: source.ownerId,
+        mapId: mapId,
+      )).valueOrNull!;
+      final node = graph.nodes.singleWhere((n) => n.title == 'Draft');
+      expect(node.stepId, 'step-1');
+      expect(node.taskId, isNull);
+    }
+  });
+
   test(
     'blank name and switched session leave confirmed data unchanged',
     () async {

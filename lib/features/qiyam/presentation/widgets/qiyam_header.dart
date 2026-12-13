@@ -84,7 +84,6 @@ final class QiyamHeader extends StatelessWidget {
                     formatQiyamTime(lastThird, zoneId, locale),
                   ),
                   icon: Icons.dark_mode_outlined,
-                  fontSize: 14,
                   hairline: true,
                   minHeight: 32,
                   padding: const EdgeInsets.symmetric(
@@ -98,7 +97,6 @@ final class QiyamHeader extends StatelessWidget {
                   label: copy.lastThirdUnavailable,
                   tone: AppPillTone.warning,
                   icon: Icons.error_outline,
-                  fontSize: 14,
                   radius: 16,
                   minHeight: 32,
                   padding: const EdgeInsets.symmetric(
@@ -112,7 +110,6 @@ final class QiyamHeader extends StatelessWidget {
                   label: copy.streakFailed,
                   tone: AppPillTone.error,
                   icon: Icons.error_outline,
-                  fontSize: 14,
                   radius: 16,
                   minHeight: 32,
                   padding: const EdgeInsets.symmetric(
@@ -127,7 +124,6 @@ final class QiyamHeader extends StatelessWidget {
                   tone: AppPillTone.neutral,
                   icon: Icons.local_fire_department_outlined,
                   iconColor: colors.warning,
-                  fontSize: 14,
                   minHeight: 32,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,

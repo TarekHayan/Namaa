@@ -1,4 +1,5 @@
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
+import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 
 enum TaskCategory { work, study, personal, health, spiritual, finance, other }
 
@@ -26,6 +27,7 @@ final class Task {
     this.targetDeadline,
     this.targetDeadlineUtcOffsetMinutes,
     this.estimatedDurationMinutes,
+    this.focusPlan,
     this.completedAt,
     required this.completionChangedAt,
     this.deletedAt,
@@ -44,6 +46,7 @@ final class Task {
     TaskCategory category = TaskCategory.work,
     EisenhowerQuadrant quadrant = EisenhowerQuadrant.urgentImportant,
     int? estimatedDurationMinutes,
+    TaskFocusPlan? focusPlan,
     List<ChecklistItem> checklistItems = const <ChecklistItem>[],
     DateTime? completedAt,
     DateTime? completionChangedAt,
@@ -60,7 +63,8 @@ final class Task {
     targetDeadlineUtcOffsetMinutes: targetDeadlineUtcOffsetMinutes,
     category: category,
     quadrant: quadrant,
-    estimatedDurationMinutes: estimatedDurationMinutes ?? 30,
+    estimatedDurationMinutes: estimatedDurationMinutes,
+    focusPlan: focusPlan,
     checklistItems: checklistItems,
     completedAt: completedAt,
     completionChangedAt: completionChangedAt,
@@ -83,6 +87,7 @@ final class Task {
     TaskCategory category = TaskCategory.work,
     EisenhowerQuadrant quadrant = EisenhowerQuadrant.urgentImportant,
     int? estimatedDurationMinutes,
+    TaskFocusPlan? focusPlan,
     List<ChecklistItem> checklistItems = const <ChecklistItem>[],
     DateTime? completedAt,
     DateTime? completionChangedAt,
@@ -162,6 +167,7 @@ final class Task {
       category: category,
       quadrant: quadrant,
       estimatedDurationMinutes: estimatedDurationMinutes,
+      focusPlan: focusPlan,
       checklistItems: List<ChecklistItem>.unmodifiable(checklistItems),
       completedAt: normalizedCompletedAt,
       completionChangedAt: normalizedCompletionChangedAt,
@@ -184,6 +190,10 @@ final class Task {
   final TaskCategory category;
   final EisenhowerQuadrant quadrant;
   final int? estimatedDurationMinutes;
+
+  /// The task's own focus settings (010, 2026-12-13); null when it has none.
+  /// A plan needs an estimated duration; commands enforce that on new writes.
+  final TaskFocusPlan? focusPlan;
   final List<ChecklistItem> checklistItems;
   final DateTime? completedAt;
   final DateTime completionChangedAt;
@@ -204,6 +214,7 @@ final class Task {
     TaskCategory? category,
     EisenhowerQuadrant? quadrant,
     Object? estimatedDurationMinutes = _unchanged,
+    Object? focusPlan = _unchanged,
     List<ChecklistItem>? checklistItems,
     Object? completedAt = _unchanged,
     DateTime? completionChangedAt,
@@ -232,6 +243,9 @@ final class Task {
     estimatedDurationMinutes: identical(estimatedDurationMinutes, _unchanged)
         ? this.estimatedDurationMinutes
         : estimatedDurationMinutes as int?,
+    focusPlan: identical(focusPlan, _unchanged)
+        ? this.focusPlan
+        : focusPlan as TaskFocusPlan?,
     checklistItems: checklistItems ?? this.checklistItems,
     completedAt: identical(completedAt, _unchanged)
         ? this.completedAt
@@ -432,6 +446,7 @@ final class Task {
           category == other.category &&
           quadrant == other.quadrant &&
           estimatedDurationMinutes == other.estimatedDurationMinutes &&
+          focusPlan == other.focusPlan &&
           _listEquals(checklistItems, other.checklistItems) &&
           completedAt == other.completedAt &&
           completionChangedAt == other.completionChangedAt &&
@@ -452,6 +467,7 @@ final class Task {
     category,
     quadrant,
     estimatedDurationMinutes,
+    focusPlan,
     ...checklistItems,
     completedAt,
     completionChangedAt,

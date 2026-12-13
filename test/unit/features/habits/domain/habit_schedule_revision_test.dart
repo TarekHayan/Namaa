@@ -7,6 +7,36 @@ import '../../../../support/habits_test_support.dart';
 
 void main() {
   test(
+    'a later revision with an earlier local date does not rule newer days',
+    () {
+      final created = DateTime.utc(2026, 10, 12, 8);
+      final habit = Habit.create(
+        id: kHabitsTestHabitId,
+        accountId: kHabitsTestAccountA,
+        name: 'Read',
+        weekdays: {DateTime.monday},
+        revisionId: 'r1',
+        createdAt: created,
+        effectiveLocalDate: '2026-10-12',
+        utcOffsetMinutes: 120,
+      );
+      // Edited after travelling west: the local date is a day earlier.
+      final edited = habit.edit(
+        name: 'Read',
+        weekdays: {DateTime.sunday},
+        reminderMinuteOfDay: null,
+        revisionId: 'r2',
+        editedAt: created.add(const Duration(hours: 5)),
+        effectiveLocalDate: '2026-10-11',
+        utcOffsetMinutes: -300,
+      );
+      expect(edited.revisionOn('2026-10-12')?.revisionId, 'r1');
+      expect(edited.revisionOn('2026-10-11')?.revisionId, 'r2');
+      expect(edited.revisionOn('2026-10-10'), isNull);
+    },
+  );
+
+  test(
     'same-day revisions use the last schedule and preserve earned completion',
     () {
       final monday = DateTime.utc(2026, 10, 12, 8);

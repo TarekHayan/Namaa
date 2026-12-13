@@ -31,9 +31,7 @@ class PrayerStatusActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final copy = FoundationLocalizations.of(context);
-    final colors = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.dark
-        : AppColors.light;
+    final colors = AppColors.of(context);
     final saving = phase == PrayerActionPhase.saving;
     PrayerStatusButton button(
       PrayerStatus value,
@@ -154,9 +152,7 @@ class PrayerStatusButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final copy = FoundationLocalizations.of(context);
-    final colors = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.dark
-        : AppColors.light;
+    final colors = AppColors.of(context);
     // The selected state is named, not only coloured.
     final semanticLabel = selected ? copy.prayerStatusSelected(label) : label;
     final onAccent = accent.computeLuminance() > 0.22

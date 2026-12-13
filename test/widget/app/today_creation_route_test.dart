@@ -83,7 +83,7 @@ void main() {
           appBar: TodayDashboardHeader(
             state: _sampleTodayState(),
             strings: resolveTodayStrings(context),
-            colors: AppColors.light,
+            colors: AppColors.home,
             onPreferences: () {},
             onNewTask: () => unawaited(
               GoRouter.of(

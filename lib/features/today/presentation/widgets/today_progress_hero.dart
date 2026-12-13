@@ -50,7 +50,6 @@ class TodayProgressHero extends StatelessWidget {
     final pres = presentation ?? DashboardPresentation.fromState(state);
     final copy = FoundationLocalizations.of(context);
     final preview = pres.preview;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Overall progress sample percentage
     final progressPercent = ((preview.overallProgress.value ?? 0.68) * 100)
@@ -64,17 +63,9 @@ class TodayProgressHero extends StatelessWidget {
         gradient: LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
-          colors: isDark
-              ? [
-                  const Color(0x33064E3B),
-                  const Color(0xFF0D120F),
-                  colors.surface,
-                ]
-              : [const Color(0xFFECFDF5), colors.background, colors.surface],
+          colors: [colors.accentSoft, colors.background, colors.surface],
         ),
-        border: Border.all(
-          color: colors.primary.withValues(alpha: isDark ? 0.25 : 0.2),
-        ),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.25)),
         boxShadow: [
           BoxShadow(
             color: colors.cardGlow.withValues(alpha: 0.08),
@@ -146,7 +137,6 @@ class TodayProgressHero extends StatelessWidget {
         : (maxWidth < 320 || textScale >= 1.3 ? 2 : 3);
     final gap = 8.0;
     final width = (maxWidth - (columns - 1) * gap) / columns;
-    final preview = pres.preview;
     final prayer = state.prayer?.value;
     final prayerValue =
         prayer?.reportsAvailable == true && prayer?.completedCount != null
@@ -203,17 +193,7 @@ class TodayProgressHero extends StatelessWidget {
           semanticsLabel: '${adhkar.title}: ${adhkar.value}',
           onTap: onOpenAdhkar,
         ),
-        // 5. Focus (Sample)
-        _metricTile(
-          width: width,
-          title: copy.dashboardFocus,
-          value: '${preview.focusMinutes.value ?? 50}m',
-          isHighlight: false,
-          semanticsLabel:
-              '${copy.dashboardSampleValue}: ${copy.dashboardFocus} ${preview.focusMinutes.value ?? 50}m',
-          sampleLabel: copy.dashboardSampleBadge,
-        ),
-        // 6. Qiyam (live: tonight's answer, as the screen shows)
+        // 5. Qiyam (live: tonight's answer, as the screen shows)
         _metricTile(
           width: width,
           title: copy.dashboardAdhkarQiyam,

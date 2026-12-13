@@ -93,7 +93,7 @@ void main() {
       await tester.tap(find.byKey(kMapLibraryCreateKey));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(kMapLibraryTitleFieldKey), 'First map');
-      await tester.tap(find.text('Save'));
+      await tester.tap(find.byKey(kMapLibrarySaveKey));
       await waitFor(
         (ready) => ready.maps.any((item) => item.map.title == 'First map'),
       );
@@ -124,7 +124,7 @@ void main() {
         find.byKey(kMapLibraryDescriptionFieldKey),
         'Project ideas',
       );
-      await tester.tap(find.text('Save'));
+      await tester.tap(find.byKey(kMapLibrarySaveKey));
       await waitFor(
         (ready) => ready.maps.any((item) => item.map.title == 'Second map'),
       );

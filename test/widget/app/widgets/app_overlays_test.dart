@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_confirmation.dart';
+import 'package:namma_project/app/widgets/app_sheet_frame.dart';
+import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/app/widgets/app_sheets.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
 
 import '../../../support/shared_widget_harness.dart';
-
-AppColors _colors(Brightness brightness) =>
-    brightness == Brightness.dark ? AppColors.dark : AppColors.light;
 
 /// A page with one button that runs [open] under the page's own context.
 Widget _opener(Future<void> Function(BuildContext context) open) => Builder(
@@ -34,18 +35,17 @@ Widget _formSheet({String title = 'Create group', Widget? footer}) =>
 
 void main() {
   group('showAppAdaptiveSheet', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('a phone opens a bottom sheet with a drag handle ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         await pumpShared(
           tester,
           _opener(
             (context) =>
                 showAppAdaptiveSheet<void>(context, (_) => _formSheet()),
           ),
-          brightness: brightness,
           direction: direction,
         );
         await tester.tap(find.byKey(const Key('open')));
@@ -65,10 +65,7 @@ void main() {
         );
         final box = panel.decoration! as BoxDecoration;
         expect(box.color, colors.surface);
-        expect(
-          box.borderRadius,
-          const BorderRadius.vertical(top: Radius.circular(28)),
-        );
+        expect(box.borderRadius, AppRadii.sheetTop);
         expect(box.boxShadow, colors.cardShadow);
         final barrier = tester.widget<ModalBarrier>(
           find.byType(ModalBarrier).last,
@@ -84,7 +81,6 @@ void main() {
             (context) =>
                 showAppAdaptiveSheet<void>(context, (_) => _formSheet()),
           ),
-          brightness: brightness,
           direction: direction,
           size: const Size(1100, 800),
         );
@@ -107,7 +103,7 @@ void main() {
         );
         expect(
           (panel.decoration! as BoxDecoration).borderRadius,
-          BorderRadius.circular(28),
+          AppRadii.xlAll,
         );
       });
     }
@@ -155,7 +151,6 @@ void main() {
             ),
           ],
         ),
-        brightness: Brightness.dark,
       );
       await tester.tap(find.byKey(const Key('open')));
       await tester.pumpAndSettle();
@@ -164,7 +159,7 @@ void main() {
       final barrier = tester.widget<ModalBarrier>(
         find.byType(ModalBarrier).last,
       );
-      expect(barrier.color, AppColors.dark.scrim);
+      expect(barrier.color, AppColors.home.scrim);
     });
 
     testWidgets('a dialog is capped at its max width', (tester) async {
@@ -189,11 +184,11 @@ void main() {
   });
 
   group('showAppConfirmDialog', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('confirm resolves true, cancel resolves false ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         bool? result;
         await pumpShared(
           tester,
@@ -209,7 +204,6 @@ void main() {
               confirmKey: const Key('confirm'),
             );
           }),
-          brightness: brightness,
           direction: direction,
         );
         await tester.tap(find.byKey(const Key('open')));
@@ -316,11 +310,11 @@ void main() {
   });
 
   group('AppInlineConfirmation', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets('tinted card, texts and both actions ($name)', (
         tester,
       ) async {
-        final colors = _colors(brightness);
+        final colors = AppColors.home;
         var confirmed = 0;
         var cancelled = 0;
         await pumpShared(
@@ -337,7 +331,6 @@ void main() {
             confirmKey: const Key('confirm'),
             cancelKey: const Key('cancel'),
           ),
-          brightness: brightness,
           direction: direction,
         );
         final box =
@@ -365,6 +358,23 @@ void main() {
         expect(cancelled, 1);
       });
     }
+
+    testWidgets('the body is optional', (tester) async {
+      await pumpShared(
+        tester,
+        AppInlineConfirmation(
+          title: 'Delete this task?',
+          subtitle: 'Pay the bill',
+          confirmLabel: 'Delete',
+          cancelLabel: 'Cancel',
+          onConfirm: () {},
+          onCancel: () {},
+        ),
+      );
+      expect(find.text('Delete this task?'), findsOneWidget);
+      expect(find.text('Pay the bill'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+    });
 
     testWidgets('busy disables both actions; the subtitle follows its text', (
       tester,
@@ -400,11 +410,11 @@ void main() {
   });
 
   group('AppToast', () {
-    for (final (name, brightness, direction) in kSharedMatrix) {
+    for (final (name, direction) in kSharedMatrix) {
       testWidgets(
         'shows a pill, replaces the previous one, then goes ($name)',
         (tester) async {
-          final colors = _colors(brightness);
+          final colors = AppColors.home;
           await pumpShared(
             tester,
             Builder(
@@ -416,7 +426,6 @@ void main() {
                 child: const Text('go'),
               ),
             ),
-            brightness: brightness,
             direction: direction,
           );
           await tester.tap(find.byKey(const Key('toast')));
@@ -434,9 +443,9 @@ void main() {
           );
           final box = pill.decoration! as BoxDecoration;
           expect(box.color, colors.textPrimary);
-          expect(box.borderRadius, BorderRadius.circular(999));
+          expect(box.borderRadius, AppRadii.fullAll);
           expect(
-            tester.widget<Icon>(find.byIcon(Icons.check_rounded)).color,
+            tester.widget<Icon>(find.byIcon(AppIcons.check)).color,
             colors.background,
           );
           await tester.tap(find.byKey(const Key('toast')));
@@ -452,6 +461,49 @@ void main() {
       );
     }
 
+    for (final (name, direction) in kSharedMatrix) {
+      testWidgets('an action runs once, dismisses and stays for its '
+          'duration ($name)', (tester) async {
+        var undone = 0;
+        await pumpShared(
+          tester,
+          Builder(
+            builder: (context) => TextButton(
+              key: const Key('toast'),
+              onPressed: () => AppToast.of(context).show(
+                'Done',
+                key: const Key('toast_bar'),
+                icon: AppIcons.undo,
+                actionLabel: 'Undo',
+                actionKey: const Key('toast_action'),
+                duration: const Duration(seconds: 5),
+                onAction: () => undone++,
+              ),
+              child: const Text('go'),
+            ),
+          ),
+          direction: direction,
+        );
+        await tester.tap(find.byKey(const Key('toast')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byIcon(AppIcons.undo), findsOneWidget);
+        expect(find.byIcon(AppIcons.check), findsNothing);
+        expect(
+          tester.getSize(find.byKey(const Key('toast_action'))).height,
+          greaterThanOrEqualTo(48),
+        );
+        // Still there after the plain two seconds.
+        await tester.pump(const Duration(seconds: 3));
+        expect(find.byKey(const Key('toast_bar')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('toast_action')));
+        await tester.pumpAndSettle();
+        expect(undone, 1);
+        expect(find.byKey(const Key('toast_bar')), findsNothing);
+      });
+    }
+
     testWidgets('outside a Scaffold messenger it does nothing', (tester) async {
       late AppToast toast;
       await tester.pumpWidget(
@@ -465,5 +517,81 @@ void main() {
       toast.show('ignored');
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group('AppSheetFrame optional footer, bodyPadding, and sizeToContent', () {
+    testWidgets(
+      'omits footer when null and sizes to content when sizeToContent is true',
+      (tester) async {
+        var closed = 0;
+        await pumpShared(
+          tester,
+          SizedBox(
+            width: 400,
+            height: 700,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: AppSheetPanel(
+                key: const Key('content_panel'),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 600),
+                  child: AppSheetFrame(
+                    sheetKey: const Key('content_sheet'),
+                    closeKey: const Key('content_close'),
+                    title: 'Picker',
+                    closeLabel: 'Close',
+                    placement: AppSheetPlacement.bottomSheet,
+                    onRequestClose: () => closed++,
+                    canPop: true,
+                    sizeToContent: true,
+                    bodyPadding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                    body: const SizedBox(
+                      height: 120,
+                      child: Text('short list'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final panelSize = tester.getSize(
+          find.byKey(const Key('content_panel')),
+        );
+        expect(panelSize.height, lessThan(300));
+        expect(find.text('short list'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('content_close')));
+        expect(closed, 1);
+      },
+    );
+
+    testWidgets(
+      'default AppSheetFrame still fills available height and renders footer',
+      (tester) async {
+        await pumpShared(
+          tester,
+          SizedBox(
+            width: 400,
+            height: 500,
+            child: AppSheetPanel(
+              key: const Key('full_panel'),
+              child: AppSheetFrame(
+                title: 'Full',
+                closeLabel: 'Close',
+                placement: AppSheetPlacement.dialog,
+                onRequestClose: () {},
+                canPop: true,
+                body: const SizedBox(height: 80, child: Text('body')),
+                footer: const Text('footer'),
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.getSize(find.byKey(const Key('full_panel'))).height, 500);
+        expect(find.text('footer'), findsOneWidget);
+      },
+    );
   });
 }

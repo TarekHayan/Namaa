@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_motion.dart';
+import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 
 enum AppButtonVariant { primary, secondary, outline, text, danger }
@@ -11,13 +13,13 @@ enum AppButtonSize { small, medium, large }
 
 /// The visual family of an [AppButton].
 enum AppButtonLook {
-  /// The original look: the tokens' primary color, bold labels and the
-  /// animated hover glow. Existing screens use it.
+  /// The original look of the older screens. It goes away once the last of
+  /// them is redesigned.
   classic,
 
-  /// The approved 2026-11 design: a stronger accent fill with a soft glow,
-  /// quiet buttons on the secondary surface, rounded 14-20 px corners and
-  /// 48-58 px heights. Sizes map to small 48, medium 52 and large 58 px.
+  /// The approved design: the world's accent fill, quiet buttons on the
+  /// secondary surface, `AppRadii.md` corners and the `AppSizes` button
+  /// heights (small 48, medium 52, large 58 px).
   /// Labels always wrap. Adhkar uses it; other screens adopt it when they are
   /// redesigned.
   refined,
@@ -32,6 +34,7 @@ class AppButtonTuning {
     this.radius,
     this.minHeight,
     this.padding,
+    this.fontSize,
     this.fontWeight,
     this.labelHeight,
   });
@@ -44,6 +47,9 @@ class AppButtonTuning {
 
   /// The padding, instead of the size's horizontal 20-24 and vertical 6.
   final EdgeInsetsGeometry? padding;
+
+  /// The label font size, instead of the refined default.
+  final double? fontSize;
 
   /// The label weight, instead of the variant's.
   final FontWeight? fontWeight;
@@ -61,6 +67,7 @@ class AppButton extends StatelessWidget {
     this.variant = AppButtonVariant.primary,
     this.size = AppButtonSize.medium,
     this.icon,
+    this.iconColor,
     this.color,
     this.loading = false,
     this.expanded = false,
@@ -72,6 +79,7 @@ class AppButton extends StatelessWidget {
     this.trailingIcon,
     this.fill,
     this.tuning,
+    this.autofocus = false,
   });
 
   final String label;
@@ -79,6 +87,7 @@ class AppButton extends StatelessWidget {
   final AppButtonVariant variant;
   final AppButtonSize size;
   final IconData? icon;
+  final Color? iconColor;
   final Color? color;
   final bool loading;
   final bool expanded;
@@ -100,20 +109,22 @@ class AppButton extends StatelessWidget {
   /// Refined look: one-off adjustments of the size's metrics.
   final AppButtonTuning? tuning;
 
+  /// Refined look: the button takes keyboard focus when it first shows (the
+  /// primary action of a dialog).
+  final bool autofocus;
+
   @override
   Widget build(BuildContext context) {
     if (look == AppButtonLook.refined) return _buildRefined(context);
-    final colors = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.dark
-        : AppColors.light;
+    final colors = AppColors.of(context);
     final effectiveColor =
         color ??
         (variant == AppButtonVariant.danger ? colors.error : colors.primary);
-    final foreground = effectiveColor.computeLuminance() > 0.22
-        ? const Color(0xFF062016)
-        : Colors.white;
+    final foreground = variant == AppButtonVariant.danger
+        ? colors.onError
+        : colors.onAccentStrong;
     final buttonStyle = ButtonStyle(
-      animationDuration: const Duration(milliseconds: 180),
+      animationDuration: AppMotion.of(colors.world).duration,
       minimumSize: WidgetStatePropertyAll(Size(0, _height)),
       padding: WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: _horizontalPadding),
@@ -136,10 +147,9 @@ class AppButton extends StatelessWidget {
         return switch (variant) {
           AppButtonVariant.primary || AppButtonVariant.danger =>
             highlighted
-                ? Color.alphaBlend(
-                    Colors.white.withValues(alpha: 0.14),
-                    effectiveColor,
-                  )
+                ? (variant == AppButtonVariant.danger
+                      ? colors.errorText
+                      : colors.secondary)
                 : effectiveColor,
           AppButtonVariant.secondary =>
             highlighted
@@ -205,7 +215,7 @@ class AppButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: _iconSize),
+                  Icon(icon, size: _iconSize, color: iconColor),
                   const SizedBox(width: 8),
                 ],
                 Flexible(
@@ -255,14 +265,32 @@ class AppButton extends StatelessWidget {
   }
 
   /// The refined look: every variant is a filled button whose colors,
-  /// outline and glow come from the theme tokens.
+  /// and outline come from the theme tokens.
   Widget _buildRefined(BuildContext context) {
     assert(!loading, 'the refined look has no loading state');
     final colors = AppColors.of(context);
     final (height, corner, pad, iconSize, iconGap) = switch (size) {
-      AppButtonSize.small => (48.0, 14.0, 20.0, 20.0, 8.0),
-      AppButtonSize.medium => (52.0, 16.0, 20.0, 20.0, 8.0),
-      AppButtonSize.large => (58.0, 20.0, 24.0, 22.0, 10.0),
+      AppButtonSize.small => (
+        AppSizes.buttonSmall,
+        AppRadii.md,
+        AppSpacing.s5,
+        AppSizes.iconMd,
+        AppSpacing.s2,
+      ),
+      AppButtonSize.medium => (
+        AppSizes.buttonMedium,
+        AppRadii.md,
+        AppSpacing.s5,
+        AppSizes.iconMd,
+        AppSpacing.s2,
+      ),
+      AppButtonSize.large => (
+        AppSizes.buttonLarge,
+        AppRadii.md,
+        AppSpacing.s6,
+        AppSizes.icon,
+        AppSpacing.s3,
+      ),
     };
     final cornerRadius = tuning?.radius ?? corner;
     final enabled = onPressed != null;
@@ -290,7 +318,7 @@ class AppButton extends StatelessWidget {
         outline = color ?? colors.border;
       case AppButtonVariant.text:
         background = Colors.transparent;
-        foreground = colors.accentStrong;
+        foreground = color ?? colors.accentStrong;
         outline = null;
     }
     final font = DefaultTextStyle.of(context).style;
@@ -321,7 +349,7 @@ class AppButton extends StatelessWidget {
           // carry it through from the surrounding text style.
           fontFamily: font.fontFamily,
           fontFamilyFallback: font.fontFamilyFallback,
-          fontSize: 16,
+          fontSize: tuning?.fontSize ?? 16,
           fontWeight: weight,
           height: tuning?.labelHeight,
         ),
@@ -330,6 +358,7 @@ class AppButton extends StatelessWidget {
     final Widget button;
     if (trailingIcon != null) {
       button = FilledButton(
+        autofocus: autofocus,
         onPressed: onPressed,
         style: style,
         child: Row(
@@ -338,37 +367,29 @@ class AppButton extends StatelessWidget {
           children: [
             Flexible(child: Text(label, textAlign: TextAlign.center)),
             SizedBox(width: iconGap),
-            Icon(trailingIcon, size: iconSize),
+            Icon(trailingIcon, size: iconSize, color: iconColor),
           ],
         ),
       );
     } else if (icon != null) {
       button = FilledButton.icon(
+        autofocus: autofocus,
         onPressed: onPressed,
         style: style,
-        icon: Icon(icon, size: iconSize),
+        icon: Icon(icon, size: iconSize, color: iconColor),
         label: Text(label),
       );
     } else {
       button = FilledButton(
+        autofocus: autofocus,
         onPressed: onPressed,
         style: style,
         child: Text(label, textAlign: TextAlign.center),
       );
     }
-    final glowing = variant == AppButtonVariant.primary && enabled;
-    final Widget decorated = glowing
-        ? DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(cornerRadius),
-              boxShadow: colors.buttonShadow,
-            ),
-            child: button,
-          )
-        : button;
     final Widget sized = expanded
-        ? SizedBox(width: double.infinity, child: decorated)
-        : decorated;
+        ? SizedBox(width: double.infinity, child: button)
+        : button;
     // The button already exposes its own label; wrap it only to replace the
     // label or mark it selected, so assistive technology reads one node.
     if (semanticLabel == null && selected == null) return sized;

@@ -18,6 +18,23 @@
 - Q: Does completing every checklist item complete the parent Task and award XP automatically? → A: No. The Task remains incomplete until the user explicitly completes it; checklist progress alone awards no XP.
 - Q: Can the user explicitly complete a Task while some checklist items remain incomplete? → A: Yes. Checklist progress does not block explicit Task completion or its one-time XP award.
 
+### Session 2026-12-09
+
+- Q: Does a new task get a default estimated duration? → A: No. A task created without a duration has none (null), never 30 minutes; tasks saved earlier keep their stored value (owner, 2026-12-09).
+- Q: What does the list's urgent filter show, and where do overdue tasks appear? → A: The filter is «عاجل» / Urgent (FR-005) and shows only open tasks in the urgent quadrants; overdue work is shown in Today and among All tasks, not as a Tasks filter (owner, 2026-12-09).
+
+### Session 2026-12-13
+
+- Q: Does the estimated duration stay in minutes, and does the sheet say what it means in focus sessions? → A: It stays in minutes. When a duration is entered the sheet shows a small muted line under it, «≈ N جلسات تركيز» (N = the duration split by the user's current focus length, rounded up, with Arabic plural forms). The focus length is given to the Tasks screen by the app, so Tasks does not import Focus; with none given the line is hidden. See feature 010 FR-053 (owner, 2026-12-13).
+- Q: Can the deadline be before the task's start? → A: No. The deadline's calendar starts on the start day; on the start day the time must be after the start time (any time that day when the start has no time). A pick that breaks this is refused: the old value is kept and the line «الموعد النهائي لازم يكون بعد البداية» shows under the deadline fields. If the start is moved after the saved deadline, the deadline is cleared («بلا موعد») and «اتشال الموعد النهائي لأنه بقى قبل البداية، اختار موعد جديد» shows. A deadline equal to the start is not after it. A task with no start date has no limit. The rule is also enforced when a task is created or edited, so no other path can save a deadline before the start; tasks already stored are not changed and still load, and the rule applies on their next change of dates (owner, 2026-12-13).
+- Q: Can a task carry its own focus settings? → A: Yes, optionally: focus, short break and long break minutes plus «a long break after every N focus sessions» (2..8, default 4), kept with the task and synced in its payload. It needs an estimated duration, its focus length may not exceed it, lowering the duration below it lowers the focus length to the duration, and clearing the duration removes the plan. Focus reads it through its Tasks port; the rules live in the Tasks domain (owner, 2026-12-13; 010 FR-055).
+- Q: Does a task show what it has had in focus? → A: Yes. A list row shows «3 جلسات · 75 د» when the task has at least one completed focus session, and the sheet shows a read-only Focus line with the sessions, minutes and the last session. The numbers are given to the Tasks screen by the app, so Tasks does not import Focus. See feature 010 FR-062 (owner, 2026-12-13).
+
+### Session 2026-12-11
+
+- Q: Does the list keep the Urgent filter? → A: No. The Urgent filter is removed from the Tasks list (Today, All, Completed remain); urgency is shown in the Matrix tab only. This replaces the 2026-12-09 answer about the filter (owner, 2026-12-11).
+- Q: How is the deadline entered and how do steps show in the list? → A: The deadline is two fields in the task sheet, a date field (calendar) and a time field (clock), like the planned date and time; it is still one stored moment. A list row shows the task's steps under its title, each tickable in place; the matrix rows keep only the steps counter (owner, 2026-12-11).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Capture and organize finite work (Priority: P1)
@@ -30,7 +47,7 @@ As a user, I can create and edit a task, place it in an Eisenhower quadrant and 
 
 **Acceptance Scenarios**:
 
-1. **Given** an empty Tasks area, **When** the user enters a nonblank title and saves, **Then** one incomplete task appears immediately with today's date and the prototype's default category, quadrant, and estimated duration.
+1. **Given** an empty Tasks area, **When** the user enters a nonblank title and saves, **Then** one incomplete task appears immediately with today's date and the prototype's default category and quadrant, and no estimated duration.
 2. **Given** a task, **When** the user edits its title, description, date, time, deadline, category, quadrant, or estimated duration, **Then** all Tasks views show the updated values for the same task.
 3. **Given** tasks in several quadrants and categories, **When** the user switches between list and matrix or applies a supported filter, **Then** each task appears in the matching result without creating a copy.
 4. **Given** a task, **When** the user deletes it, **Then** it is absent from task views and a repeated delivery of the same deletion does not recreate it.
@@ -70,7 +87,7 @@ As a user, I can keep checklist items within a task and review today's, urgent, 
 1. **Given** a task, **When** the user adds, edits, marks, unmarks, or removes a checklist item, **Then** that task's checklist reflects the change and other tasks remain unchanged.
 2. **Given** every checklist item is marked complete, **When** the user has not explicitly completed the parent task, **Then** that task remains incomplete and no Task XP is awarded.
 3. **Given** tasks for today and other dates, **When** the user selects Today or All, **Then** the matching tasks are shown according to their dates and completion state.
-4. **Given** tasks in urgent quadrants, **When** the user selects Urgent, **Then** only tasks from those quadrants are shown.
+4. **Given** tasks in urgent quadrants, **When** the user opens the matrix, **Then** they are grouped under the urgent priorities there; the list has no Urgent filter (owner, 2026-12-11).
 5. **Given** completed tasks, **When** the user opens completed/history, **Then** the tasks and their completion dates can be reviewed.
 6. **Given** incomplete work whose scheduled date or target deadline has passed, **When** the user opens overdue, **Then** those tasks are shown; a task whose only elapsed value is its time on today's date is not shown as overdue.
 
@@ -89,9 +106,10 @@ As a user, I can keep checklist items within a task and review today's, urgent, 
 
 - **FR-001**: The Tasks area MUST let users create, edit, complete, reopen, and delete finite tasks. Task recurrence is outside this specification because the source leaves its behavior unverified.
 - **FR-002**: A task MUST have a nonblank title. Each task MUST have a date; supported optional or user-selected information MUST include description, time, deadline, category, Eisenhower quadrant, and estimated duration.
-- **FR-003**: For a task created without changing the prototype form defaults, the date MUST be today, category `work`, quadrant `urgent_important`, and estimated duration 30 minutes. Users MUST be able to change supported values.
+- **FR-003**: For a task created without changing the prototype form defaults, the date MUST be today, category `work`, quadrant `urgent_important`, and no estimated duration (null; owner decision, 2026-12-09). Users MUST be able to set one and to change other supported values.
 - **FR-004**: Supported categories MUST be work, study, personal, health, spiritual, finance, and other. Supported quadrants MUST be urgent/important, not urgent/important, urgent/not important, and not urgent/not important, matching the verified prototype model.
-- **FR-005**: The Tasks area MUST provide a list and four-quadrant matrix. The list MUST support the prototype's Today, Urgent, All, and Completed filters and category filtering. Moving a task between quadrants MUST update the same task in both views.
+- **FR-005a**: A deadline MUST be after the task's start (its date and, when set, its time). The sheet MUST NOT offer earlier days, MUST refuse an earlier time with a hint and keep the previous value, and MUST clear the deadline with a hint when the start is moved past it. Creating or editing a task with a deadline before its start MUST fail validation; stored tasks MUST still load (owner, 2026-12-13).
+- **FR-005**: The Tasks area MUST provide a list and four-quadrant matrix. The list MUST support the prototype's Today, All, and Completed filters and category filtering (the Urgent filter was removed on 2026-12-11; urgency is shown in the matrix). Moving a task between quadrants MUST update the same task in both views.
 - **FR-006**: Task completion MUST record a completion time; reopening MUST clear the current completion time. Completed work MUST remain reviewable through history as required by the plan.
 - **FR-007**: The configured completion XP for a task MUST be awarded on its first completion only. Reopening, recompleting, restarting, synchronization retries, and completing from a future Mind Map link MUST NOT award it again. Deleting a rewarded Task MUST NOT reverse its earned XP. The reward MUST have one authoritative record owned by the shared XP capability.
 - **FR-008**: A task MAY contain checklist items as approved in the plan. Each item MUST be a simple step with text and completion state, owned by one Task; it MUST NOT have an independent schedule, category, or XP. Users MUST be able to add, edit, mark, unmark, and remove items without changing another Task's checklist. Completing every checklist item MUST NOT complete the parent Task or award Task XP; only the user's explicit Task completion action does so. Incomplete checklist items MUST NOT block explicit Task completion or its one-time XP award.
@@ -125,7 +143,7 @@ As a user, I can keep checklist items within a task and review today's, urgent, 
 
 - Foundation 001 is closed: GitHub Actions run 37548647271, attempt 2, passed the five-target gate. The Tasks feature reuses its local persistence, protected storage, localization, account session, and synchronization contracts.
 - The approved project plan extends the prototype with task editing, checklist/subtasks, and history/overdue review. The prototype Task type does not contain checklist items and its visible Tasks view does not define a dedicated overdue/history policy; these extensions must not be treated as already verified prototype behavior.
-- The verified prototype creation forms use today's date, `work`, `urgent_important`, and 30 minutes as defaults. The task's XP value comes from the configured Task-completion reward; this specification does not invent a new amount.
+- The verified prototype creation forms use today's date, `work` and `urgent_important` as defaults, with no default duration (owner, 2026-12-09). The task's XP value comes from the configured Task-completion reward; this specification does not invent a new amount.
 - The prototype exposes task operations and one-time XP deduplication. The implementation must preserve that behavior through Namaa's approved shared XP authority; broader levels, achievements, and celebrations remain in Phase 7.
 - Habit creation, Mind Map editing, Today aggregation, notification delivery, and full account-management flows are separate specifications. This Task specification only establishes Task-owned data and the explicit contracts those later areas consume.
 

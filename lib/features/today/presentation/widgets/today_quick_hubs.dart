@@ -3,14 +3,15 @@ library;
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_world.dart';
 import 'package:namma_project/app/widgets/app_hover_surface.dart';
 
 import '../dashboard_preview_data.dart';
 import '../today_dashboard_view.dart';
-import 'today_navigation_shell.dart';
+import 'today_preview_scope.dart';
 
-/// Prototype-aligned Quick Action Hubs presenting exactly six hubs in order:
-/// 1. Prayer, 2. Focus, 3. Quran, 4. Adhkar, 5. Qiyam, 6. Counters.
+/// Quick Action Hubs presenting exactly five hubs in order:
+/// 1. Prayer, 2. Quran, 3. Adhkar, 4. Qiyam, 5. Counters.
 class TodayQuickHubs extends StatelessWidget {
   const TodayQuickHubs({
     super.key,
@@ -52,18 +53,13 @@ class TodayQuickHubs extends StatelessWidget {
       onOpenHub!(feature);
       return;
     }
-    TodayNavigationShell.openPreview(
-      context,
-      title: title,
-      feature: feature,
-      colors: colors,
-    );
+    TodayPreviewScope.open(context, feature);
   }
 
   @override
   Widget build(BuildContext context) {
     final copy = FoundationLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final serenity = AppColors.inWorld(context, AppWorld.serenity);
 
     final hubs = [
       (
@@ -75,44 +71,36 @@ class TodayQuickHubs extends StatelessWidget {
         iconColor: colors.primary,
       ),
       (
-        feature: DashboardPreviewFeature.focus,
-        title: copy.dashboardComingSoonFocusTitle,
-        comingSoonTitle: copy.dashboardComingSoonFocusTitle,
-        icon: Icons.play_arrow_rounded,
-        iconBg: isDark ? const Color(0x33B45309) : const Color(0xFFFEF3C7),
-        iconColor: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
-      ),
-      (
         feature: DashboardPreviewFeature.quran,
         title: copy.dashboardComingSoonQuranTitle,
         comingSoonTitle: copy.dashboardComingSoonQuranTitle,
         icon: Icons.menu_book_rounded,
-        iconBg: isDark ? const Color(0x330D9488) : const Color(0xFFCCFBF1),
-        iconColor: isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E),
+        iconBg: serenity.accentSoft,
+        iconColor: serenity.accentText,
       ),
       (
         feature: DashboardPreviewFeature.adhkar,
         title: copy.dashboardComingSoonAdhkarTitle,
         comingSoonTitle: copy.dashboardComingSoonAdhkarTitle,
         icon: Icons.wb_sunny_rounded,
-        iconBg: isDark ? const Color(0x33EAB308) : const Color(0xFFFEF9C3),
-        iconColor: isDark ? const Color(0xFFFACC15) : const Color(0xFFCA8A04),
+        iconBg: serenity.accentSoft,
+        iconColor: serenity.accentText,
       ),
       (
         feature: DashboardPreviewFeature.qiyam,
         title: copy.dashboardComingSoonQiyamTitle,
         comingSoonTitle: copy.dashboardComingSoonQiyamTitle,
         icon: Icons.nightlight_round,
-        iconBg: isDark ? const Color(0x334F46E5) : const Color(0xFFE0E7FF),
-        iconColor: isDark ? const Color(0xFF818CF8) : const Color(0xFF4338CA),
+        iconBg: serenity.accentSoft,
+        iconColor: serenity.accentText,
       ),
       (
         feature: DashboardPreviewFeature.counters,
         title: copy.dashboardComingSoonCountersTitle,
         comingSoonTitle: copy.dashboardComingSoonCountersTitle,
         icon: Icons.repeat_rounded,
-        iconBg: isDark ? const Color(0x339333EA) : const Color(0xFFF3E8FF),
-        iconColor: isDark ? const Color(0xFFC084FC) : const Color(0xFF7E22CE),
+        iconBg: serenity.accentSoft,
+        iconColor: serenity.accentText,
       ),
     ];
 

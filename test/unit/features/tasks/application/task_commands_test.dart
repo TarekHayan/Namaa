@@ -5,7 +5,9 @@ import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
+import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 
 import '../../../../support/tasks_test_support.dart';
 
@@ -28,6 +30,113 @@ void main() {
       localDate: clock.localDate,
       nextTaskId: ids.nextTaskId,
       nextOperationId: ids.nextOperationId,
+    );
+  });
+
+  group('task focus plan commands (010, 2026-12-13)', () {
+    final plan = TaskFocusPlan(
+      focusMinutes: 25,
+      shortBreakMinutes: 5,
+      longBreakMinutes: 15,
+    );
+
+    Future<Task> createWith({int? duration, TaskFocusPlan? focusPlan}) async {
+      final result = await commands.createTask(
+        CreateTaskInput(
+          title: 'Plan me',
+          estimatedDurationMinutes: duration,
+          focusPlan: focusPlan,
+        ),
+      );
+      return result.valueOrNull!;
+    }
+
+    test('create keeps a plan that fits the duration', () async {
+      final task = await createWith(duration: 120, focusPlan: plan);
+      expect(task.focusPlan, plan);
+      expect(repository.commits.single.task.focusPlan, plan);
+    });
+
+    test('create rejects a plan without a duration', () async {
+      final result = await commands.createTask(
+        CreateTaskInput(title: 'Plan me', focusPlan: plan),
+      );
+      expect(result.failureOrNull, isNotNull);
+      expect(repository.commits, isEmpty);
+    });
+
+    test('create rejects a focus length above the duration', () async {
+      final result = await commands.createTask(
+        CreateTaskInput(
+          title: 'Plan me',
+          estimatedDurationMinutes: 20,
+          focusPlan: plan,
+        ),
+      );
+      expect(result.failureOrNull, isNotNull);
+      expect(repository.commits, isEmpty);
+    });
+
+    test('create accepts focus length equal to the duration', () async {
+      final task = await createWith(duration: 25, focusPlan: plan);
+      expect(task.focusPlan, plan);
+    });
+
+    test('edit sets a plan against the new duration', () async {
+      final created = await createWith(duration: 30);
+      clock.advance(const Duration(minutes: 1));
+      final tooLong = await commands.editTask(
+        EditTaskInput(
+          taskId: created.id,
+          estimatedDurationMinutes: 20,
+          focusPlan: plan,
+        ),
+      );
+      expect(tooLong.failureOrNull, isNotNull);
+
+      clock.advance(const Duration(minutes: 1));
+      final ok = await commands.editTask(
+        EditTaskInput(taskId: created.id, focusPlan: plan),
+      );
+      expect(ok.valueOrNull?.focusPlan, plan);
+    });
+
+    test('lowering the duration clamps the focus length', () async {
+      final created = await createWith(duration: 120, focusPlan: plan);
+      clock.advance(const Duration(minutes: 1));
+      final edited = await commands.editTask(
+        EditTaskInput(taskId: created.id, estimatedDurationMinutes: 20),
+      );
+      expect(edited.valueOrNull?.focusPlan?.focusMinutes, 20);
+      expect(edited.valueOrNull?.focusPlan?.shortBreakMinutes, 5);
+      expect(edited.valueOrNull?.estimatedDurationMinutes, 20);
+    });
+
+    test('clearing the duration removes the plan', () async {
+      final created = await createWith(duration: 120, focusPlan: plan);
+      clock.advance(const Duration(minutes: 1));
+      final edited = await commands.editTask(
+        EditTaskInput(taskId: created.id, clearEstimatedDuration: true),
+      );
+      expect(edited.valueOrNull?.focusPlan, isNull);
+    });
+
+    test(
+      'an edit that leaves the duration keeps the plan; clear removes it',
+      () async {
+        final created = await createWith(duration: 120, focusPlan: plan);
+        clock.advance(const Duration(minutes: 1));
+        final renamed = await commands.editTask(
+          EditTaskInput(taskId: created.id, title: 'Renamed'),
+        );
+        expect(renamed.valueOrNull?.focusPlan, plan);
+        clock.advance(const Duration(minutes: 1));
+        final cleared = await commands.editTask(
+          EditTaskInput(taskId: created.id, clearFocusPlan: true),
+        );
+        expect(cleared.valueOrNull?.focusPlan, isNull);
+        expect(cleared.valueOrNull?.estimatedDurationMinutes, 120);
+      },
     );
   });
 
@@ -217,6 +326,239 @@ void main() {
 
         expect(result.failureOrNull?.messageKey, 'tasks.auth.sign_in_required');
         expect(repository.commits, isEmpty);
+      },
+    );
+  });
+
+  group('save with checklist (one local write)', () {
+    Task seeded() {
+      final task = _task(id: kTasksTestTaskId, accountId: kTasksTestAccountA)
+          .copyWith(
+            checklistItems: const <ChecklistItem>[
+              ChecklistItem(
+                id: 'keep',
+                text: 'Keep',
+                completed: false,
+                order: 0,
+              ),
+              ChecklistItem(
+                id: 'drop',
+                text: 'Drop',
+                completed: false,
+                order: 1,
+              ),
+              ChecklistItem(
+                id: 'edit',
+                text: 'Old',
+                completed: false,
+                order: 2,
+              ),
+            ],
+          );
+      repository.seed(task);
+      return task;
+    }
+
+    test('edit writes fields and the whole checklist diff once', () async {
+      seeded();
+      clock.advance(const Duration(minutes: 5));
+
+      final result = await commands.editTaskWithChecklist(
+        const EditTaskInput(taskId: kTasksTestTaskId, title: 'Renamed'),
+        const <ChecklistStepInput>[
+          ChecklistStepInput(id: 'keep', text: 'Keep', completed: true),
+          ChecklistStepInput(id: 'edit', text: 'New text'),
+          ChecklistStepInput(text: 'Added', completed: true),
+        ],
+      );
+
+      final saved = result.valueOrNull!;
+      expect(repository.commits, hasLength(1));
+      expect(repository.commits.single.kind, ChangeKind.update);
+      expect(saved.title, 'Renamed');
+      expect(saved.checklistItems.map((item) => item.id).first, 'keep');
+      expect(saved.checklistItems.any((item) => item.id == 'drop'), isFalse);
+      final byText = {for (final i in saved.checklistItems) i.text: i};
+      expect(byText['Keep']!.completed, isTrue);
+      expect(byText['New text']!.id, 'edit');
+      expect(byText['Added']!.completed, isTrue);
+      expect(byText['Added']!.order, 3);
+      expect(saved.updatedAt, clock.utcNow());
+    });
+
+    test('an unknown step id writes nothing', () async {
+      seeded();
+      clock.advance(const Duration(minutes: 5));
+
+      final result = await commands.editTaskWithChecklist(
+        const EditTaskInput(taskId: kTasksTestTaskId, title: 'Renamed'),
+        const <ChecklistStepInput>[
+          ChecklistStepInput(id: 'ghost', text: 'Nope'),
+        ],
+      );
+
+      expect(result.failureOrNull, isNotNull);
+      expect(repository.commits, isEmpty);
+    });
+
+    test('a blank step text writes nothing', () async {
+      seeded();
+
+      final result = await commands.editTaskWithChecklist(
+        const EditTaskInput(taskId: kTasksTestTaskId, title: 'Renamed'),
+        const <ChecklistStepInput>[ChecklistStepInput(text: '  ')],
+      );
+
+      expect(result.failureOrNull, isNotNull);
+      expect(repository.commits, isEmpty);
+    });
+
+    test('create writes the task and its steps as one create', () async {
+      final result = await commands.createTaskWithChecklist(
+        const CreateTaskInput(title: 'With steps'),
+        const <ChecklistStepInput>[
+          ChecklistStepInput(text: 'One'),
+          ChecklistStepInput(text: 'Two', completed: true),
+        ],
+      );
+
+      final saved = result.valueOrNull!;
+      expect(repository.commits, hasLength(1));
+      expect(repository.commits.single.kind, ChangeKind.create);
+      expect(saved.checklistItems.map((item) => item.text), <String>[
+        'One',
+        'Two',
+      ]);
+      expect(saved.checklistItems.map((item) => item.completed), <bool>[
+        false,
+        true,
+      ]);
+      expect(saved.estimatedDurationMinutes, isNull);
+    });
+  });
+
+  test('a kept time of day follows an edited date', () async {
+    repository.seed(
+      _task(
+        id: kTasksTestTaskId,
+        accountId: kTasksTestAccountA,
+      ).copyWith(scheduledTime: DateTime(2026, 10, 8, 9, 30)),
+    );
+    clock.advance(const Duration(minutes: 5));
+
+    final result = await commands.editTask(
+      EditTaskInput(
+        taskId: kTasksTestTaskId,
+        scheduledDate: DateTime(2026, 10, 12),
+      ),
+    );
+
+    expect(result.valueOrNull!.scheduledTime, DateTime(2026, 10, 12, 9, 30));
+  });
+
+  test('a cleared time stays cleared when the date changes', () async {
+    repository.seed(
+      _task(
+        id: kTasksTestTaskId,
+        accountId: kTasksTestAccountA,
+      ).copyWith(scheduledTime: DateTime(2026, 10, 8, 9, 30)),
+    );
+    clock.advance(const Duration(minutes: 5));
+
+    final result = await commands.editTask(
+      EditTaskInput(
+        taskId: kTasksTestTaskId,
+        scheduledDate: DateTime(2026, 10, 12),
+        clearScheduledTime: true,
+      ),
+    );
+
+    expect(result.valueOrNull!.scheduledTime, isNull);
+  });
+
+  group('the deadline must be after the start', () {
+    test(
+      'create rejects a deadline before the start and writes nothing',
+      () async {
+        final result = await commands.createTask(
+          CreateTaskInput(
+            title: 'Report',
+            scheduledDate: DateTime(2026, 10, 8),
+            scheduledTime: DateTime(2026, 10, 8, 10),
+            targetDeadline: DateTime(2026, 10, 8, 9),
+            targetDeadlineUtcOffsetMinutes: 0,
+          ),
+        );
+
+        expect(result.failureOrNull, isNotNull);
+        expect(
+          result.failureOrNull!.messageKey,
+          'tasks.validation.invalid_value',
+        );
+        expect(repository.commits, isEmpty);
+      },
+    );
+
+    test('create accepts a deadline after the start and any time when the '
+        'start has none', () async {
+      final after = await commands.createTask(
+        CreateTaskInput(
+          title: 'Report',
+          scheduledDate: DateTime(2026, 10, 8),
+          scheduledTime: DateTime(2026, 10, 8, 10),
+          targetDeadline: DateTime(2026, 10, 8, 10, 1),
+          targetDeadlineUtcOffsetMinutes: 0,
+        ),
+      );
+      final noTime = await commands.createTask(
+        CreateTaskInput(
+          title: 'Report 2',
+          scheduledDate: DateTime(2026, 10, 8),
+          targetDeadline: DateTime(2026, 10, 8, 0, 5),
+          targetDeadlineUtcOffsetMinutes: 0,
+        ),
+      );
+
+      expect(after.valueOrNull, isNotNull);
+      expect(noTime.valueOrNull, isNotNull);
+    });
+
+    test('edit rejects moving the start after the deadline', () async {
+      repository.seed(
+        _task(
+          id: kTasksTestTaskId,
+          accountId: kTasksTestAccountA,
+        ).copyWith(targetDeadline: DateTime(2026, 10, 9, 12).toUtc()),
+      );
+      clock.advance(const Duration(minutes: 5));
+
+      final result = await commands.editTask(
+        EditTaskInput(
+          taskId: kTasksTestTaskId,
+          scheduledDate: DateTime(2026, 10, 12),
+        ),
+      );
+
+      expect(result.failureOrNull, isNotNull);
+      expect(repository.commits, isEmpty);
+    });
+
+    test(
+      'an old task with a bad deadline still loads and takes other edits',
+      () async {
+        repository.seed(
+          _task(id: kTasksTestTaskId, accountId: kTasksTestAccountA).copyWith(
+            scheduledTime: DateTime(2026, 10, 8, 10),
+            targetDeadline: DateTime(2026, 10, 8, 9).toUtc(),
+          ),
+        );
+        clock.advance(const Duration(minutes: 5));
+
+        final result = await commands.editTask(
+          const EditTaskInput(taskId: kTasksTestTaskId, title: 'Renamed'),
+        );
+
+        expect(result.valueOrNull!.title, 'Renamed');
       },
     );
   });

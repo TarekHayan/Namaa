@@ -6,9 +6,7 @@ import 'package:namma_project/app/preferences/app_preferences_sheet.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/foundation/application/locale_preferences.dart';
-import 'package:namma_project/features/foundation/application/theme_preferences.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
-import 'package:namma_project/features/foundation/presentation/state/theme_cubit.dart';
 
 class _Store implements LocalStorePort {
   final saved = <String, String>{};
@@ -26,53 +24,61 @@ class _Store implements LocalStorePort {
 }
 
 void main() {
-  testWidgets(
-    'language and appearance choices use existing persisted preferences',
-    (tester) async {
-      final store = _Store();
-      final locale = LocaleCubit(
-        restore: RestoreLocalePreferenceUseCase(localStore: store),
-        save: SaveLocalePreferenceUseCase(localStore: store),
-      );
-      final theme = ThemeCubit(
-        restore: RestoreThemePreferenceUseCase(localStore: store),
-        save: SaveThemePreferenceUseCase(localStore: store),
-      );
-      addTearDown(() async {
-        await locale.close();
-        await theme.close();
-      });
-      await tester.pumpWidget(
-        MultiBlocProvider(
-          providers: [
-            BlocProvider<LocaleCubit>.value(value: locale),
-            BlocProvider<ThemeCubit>.value(value: theme),
-          ],
-          child: MaterialApp(
-            localizationsDelegates:
-                FoundationLocalizations.localizationsDelegates,
-            supportedLocales: FoundationLocalizations.supportedLocales,
-            home: Builder(
-              builder: (context) => Scaffold(
-                body: TextButton(
-                  onPressed: () => showAppPreferencesSheet(context),
-                  child: const Text('Open preferences'),
-                ),
+  Future<LocaleCubit> pumpSheet(WidgetTester tester, _Store store) async {
+    final locale = LocaleCubit(
+      restore: RestoreLocalePreferenceUseCase(localStore: store),
+      save: SaveLocalePreferenceUseCase(localStore: store),
+    );
+    addTearDown(locale.close);
+    await tester.pumpWidget(
+      BlocProvider<LocaleCubit>.value(
+        value: locale,
+        child: MaterialApp(
+          localizationsDelegates:
+              FoundationLocalizations.localizationsDelegates,
+          supportedLocales: FoundationLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => showAppPreferencesSheet(context),
+                child: const Text('Open preferences'),
               ),
             ),
           ),
         ),
-      );
-      await tester.tap(find.text('Open preferences'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('العربية'));
-      await tester.pumpAndSettle();
-      expect(locale.state.languageCode, 'ar');
-      await tester.tap(find.text('Dark'));
-      await tester.pumpAndSettle();
-      expect(theme.state.appearanceMode, 'dark');
-      expect(store.saved, containsPair('locale', 'ar'));
-      expect(store.saved, containsPair('appearance', 'dark'));
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('Open preferences'));
+    await tester.pumpAndSettle();
+    return locale;
+  }
+
+  testWidgets('the language choice uses the existing persisted preference', (
+    tester,
+  ) async {
+    final store = _Store();
+    final locale = await pumpSheet(tester, store);
+    await tester.tap(find.text('العربية'));
+    await tester.pumpAndSettle();
+    expect(locale.state.languageCode, 'ar');
+    expect(store.saved, containsPair('locale', 'ar'));
+  });
+
+  testWidgets('the sheet holds the language only: no appearance section', (
+    tester,
+  ) async {
+    final store = _Store();
+    await pumpSheet(tester, store);
+    expect(find.byKey(kPreferencesSheetKey), findsOneWidget);
+    expect(find.byKey(kPreferencesArabicKey), findsOneWidget);
+    expect(find.byKey(kPreferencesEnglishKey), findsOneWidget);
+    expect(find.text('Appearance'), findsNothing);
+    expect(find.text('System'), findsNothing);
+    expect(find.text('Light'), findsNothing);
+    expect(find.text('Dark'), findsNothing);
+    expect(find.byType(Switch), findsNothing);
+    // Only the two language choices are segments.
+    expect(find.byType(SegmentedButton<int>), findsNothing);
+    expect(store.saved, isEmpty);
+  });
 }

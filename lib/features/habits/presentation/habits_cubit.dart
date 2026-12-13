@@ -43,23 +43,31 @@ final class HabitsCubit extends Cubit<HabitsState> {
     status: HabitSyncStatus.idle,
   );
   String? _accountId;
-  AppFailure? _lastFailure;
 
-  Future<void> load(String accountId) async {
-    if (_accountId == accountId && _habitSubscription != null) return;
+  /// Set by a failed source and cleared by the next [load]: the failure stays
+  /// on screen instead of being replaced by a later emission of another source.
+  bool _failed = false;
+
+  /// Starts watching [accountId]'s habits. A second call for the account that
+  /// is already loaded does nothing unless [force] is set (the retry after a
+  /// failed load).
+  Future<void> load(String accountId, {bool force = false}) async {
+    if (!force && _accountId == accountId && _habitSubscription != null) {
+      return;
+    }
     await _habitSubscription?.cancel();
     await _daySubscription?.cancel();
     await _conflictSubscription?.cancel();
     await _syncSubscription?.cancel();
     _dayTimer?.cancel();
     _accountId = accountId;
+    _failed = false;
     _habits = null;
     _days = null;
     _conflicts = const [];
     _syncSnapshot =
         _syncService?.snapshot ??
         const HabitSyncSnapshot(status: HabitSyncStatus.idle);
-    _lastFailure = null;
     emit(const HabitsLoading());
     _habitSubscription = _repository.watchHabits(accountId).listen((rows) {
       _habits = rows;
@@ -78,7 +86,7 @@ final class HabitsCubit extends Cubit<HabitsState> {
     _syncSubscription = _syncService?.snapshots.listen((snapshot) {
       _syncSnapshot = snapshot;
       _emitProjection();
-    });
+    }, onError: _observedError);
     if (_syncService != null) {
       unawaited(_syncService.synchronizeOnHabitsEntry());
     }
@@ -86,87 +94,66 @@ final class HabitsCubit extends Cubit<HabitsState> {
   }
 
   Future<AppResult<Habit>> createHabit(CreateHabitInput input) =>
-      _capture(_commands.createHabit(input, expectedAccountId: _accountId));
+      _commands.createHabit(input, expectedAccountId: _accountId);
 
   Future<AppResult<Habit>> editHabit(EditHabitInput input) =>
-      _capture(_commands.editHabit(input, expectedAccountId: _accountId));
+      _commands.editHabit(input, expectedAccountId: _accountId);
 
   Future<AppResult<Habit>> deleteHabit(
     String habitId, {
     required bool confirmed,
-  }) => _capture(
-    _commands.deleteHabit(
-      habitId,
-      confirmed: confirmed,
-      expectedAccountId: _accountId,
-    ),
+  }) => _commands.deleteHabit(
+    habitId,
+    confirmed: confirmed,
+    expectedAccountId: _accountId,
   );
 
-  Future<AppResult<HabitDay>> completeToday(String habitId) => _capture(
-    _commands.completeHabitToday(habitId, expectedAccountId: _accountId),
-  );
+  Future<AppResult<HabitDay>> completeToday(String habitId) =>
+      _commands.completeHabitToday(habitId, expectedAccountId: _accountId);
 
   Future<AppResult<HabitDay>> adjustToday(String habitId, int delta) =>
-      _capture(
-        _commands.adjustHabitToday(
-          habitId,
-          delta: delta,
-          expectedAccountId: _accountId,
-        ),
+      _commands.adjustHabitToday(
+        habitId,
+        delta: delta,
+        expectedAccountId: _accountId,
       );
 
-  Future<AppResult<HabitDay>> undoToday(String habitId) => _capture(
-    _commands.undoHabitToday(habitId, expectedAccountId: _accountId),
-  );
-
-  Future<void> retrySync() async {
-    await _syncService?.synchronize();
-  }
-
-  Future<AppResult<T>> _capture<T>(Future<AppResult<T>> action) async {
-    final accountAtStart = _accountId;
-    final result = await action;
-    if (isClosed || _accountId != accountAtStart) return result;
-    _lastFailure = result.failureOrNull;
-    _emitProjection();
-    return result;
-  }
-
-  void clearFailure() {
-    _lastFailure = null;
-    _emitProjection();
-  }
+  Future<AppResult<HabitDay>> undoToday(String habitId) =>
+      _commands.undoHabitToday(habitId, expectedAccountId: _accountId);
 
   void _observedError(Object error, StackTrace stackTrace) {
     if (isClosed) return;
-    final failure = AppFailure.recoverable(
-      category: AppFailureCategory.persistence,
-      messageKey: 'habits.error.load',
-      occurredAt: DateTime.now().toUtc(),
+    _failed = true;
+    emit(
+      HabitsFailure(
+        AppFailure.recoverable(
+          category: AppFailureCategory.persistence,
+          messageKey: 'habits.error.load',
+          occurredAt: DateTime.now().toUtc(),
+        ),
+      ),
     );
-    if (state is HabitsReady) {
-      _lastFailure = failure;
-      _emitProjection();
-    } else {
-      emit(HabitsFailure(failure));
-    }
   }
 
   void _emitProjection() {
-    if (isClosed || _accountId == null || _habits == null || _days == null) {
+    if (isClosed ||
+        _failed ||
+        _accountId == null ||
+        _habits == null ||
+        _days == null) {
       return;
     }
     final localDate = _localCalendar().localDate;
     emit(
       HabitsReady(
         accountId: _accountId!,
+        localDate: localDate,
         today: HabitQueries.today(
           accountId: _accountId!,
           localDate: localDate,
           habits: _habits!,
           days: _days!,
         ),
-        lastFailure: _lastFailure,
         syncSnapshot: _syncSnapshot,
         conflicts: List.unmodifiable(_conflicts),
       ),

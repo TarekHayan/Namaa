@@ -57,9 +57,7 @@ class _TodayTaskListState extends State<TodayTaskList> {
   );
 
   Widget _taskTile(BuildContext context, TodayTaskReference task) {
-    final colors = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.dark
-        : AppColors.light;
+    final colors = AppColors.of(context);
     final compact =
         MediaQuery.sizeOf(context).width < 400 ||
         MediaQuery.textScalerOf(context).scale(1) > 1.3;
