@@ -265,6 +265,43 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   }
 
   @override
+  String get taskFocusSetupTitle => 'Focus setup';
+
+  @override
+  String get taskFocusSetupNeedDuration => 'Set the duration first';
+
+  @override
+  String get taskFocusSetupClamped =>
+      'Focus time was set to the task\'s duration';
+
+  @override
+  String get taskFocusSetupFocus => 'Focus time';
+
+  @override
+  String get taskFocusSetupShortBreak => 'Short break';
+
+  @override
+  String get taskFocusSetupLongBreak => 'Long break';
+
+  @override
+  String get taskFocusSetupEvery => 'Long break after every … sessions';
+
+  @override
+  String taskFocusSetupRangeError(int min, int max) {
+    return 'Enter a number from $min to $max';
+  }
+
+  @override
+  String taskFocusSetupMinus(String name) {
+    return 'Decrease · $name';
+  }
+
+  @override
+  String taskFocusSetupPlus(String name) {
+    return 'Increase · $name';
+  }
+
+  @override
   String get tasksEmpty => 'No tasks yet';
 
   @override
@@ -3391,6 +3428,71 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
     );
     return '$mode, $_temp0';
   }
+
+  @override
+  String get focusPlanTitle => 'Task focus setup';
+
+  @override
+  String get focusPlanLead =>
+      'Choose the session and break lengths for this task.';
+
+  @override
+  String get focusPlanEvery => 'Long break after every … sessions';
+
+  @override
+  String focusPlanFocusRangeError(int max) {
+    return 'Enter a number from 1 to $max';
+  }
+
+  @override
+  String get focusPlanEveryRangeError => 'Enter a number from 2 to 8';
+
+  @override
+  String get focusPlanEveryMinus =>
+      'Decrease the sessions before the long break';
+
+  @override
+  String get focusPlanEveryPlus =>
+      'Increase the sessions before the long break';
+
+  @override
+  String focusPlanEverySemantics(int count) {
+    return 'Long break after every $count sessions';
+  }
+
+  @override
+  String get focusPlanEdit => 'Edit setup';
+
+  @override
+  String get focusPlanSetup => 'Set up focus for this task';
+
+  @override
+  String focusPlanSummary(int focus, int short, int long, int every) {
+    return 'Focus $focus min · break $short min · long $long min every $every sessions';
+  }
+
+  @override
+  String get focusPlanSaveFailed => 'Could not save the focus setup';
+
+  @override
+  String get focusTaskDoneTitle => 'Is the task done?';
+
+  @override
+  String focusTaskDoneBody(String title) {
+    return 'You finished the focus time set for “$title”.';
+  }
+
+  @override
+  String get focusTaskDoneYes => 'Yes, it\'s done';
+
+  @override
+  String get focusTaskDoneNo => 'Not yet';
+
+  @override
+  String get focusTaskDoneCompleted => 'Task completed';
+
+  @override
+  String get focusTaskDoneFailed => 'Could not complete the task';
 
   @override
   String get focusFullscreenEnter => 'Full screen';

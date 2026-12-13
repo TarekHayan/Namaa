@@ -134,6 +134,22 @@ abstract interface class TasksStrings {
 
   /// «≈ N جلسات تركيز»: the estimate split into focus sessions.
   String taskDurationSessions(int count);
+
+  /// The «إعداد التركيز» section of the task sheet (010, 2026-12-13).
+  String get taskFocusSetupTitle;
+
+  /// Shown instead of the switch's effect while the task has no duration.
+  String get taskFocusSetupNeedDuration;
+
+  /// The focus length was lowered to the task's duration.
+  String get taskFocusSetupClamped;
+  String get taskFocusSetupFocus;
+  String get taskFocusSetupShortBreak;
+  String get taskFocusSetupLongBreak;
+  String get taskFocusSetupEvery;
+  String taskFocusSetupRangeError(int min, int max);
+  String taskFocusSetupMinus(String name);
+  String taskFocusSetupPlus(String name);
   String get taskChecklistTitle;
   String get taskChecklistAdd;
   String get taskChecklistRemove;

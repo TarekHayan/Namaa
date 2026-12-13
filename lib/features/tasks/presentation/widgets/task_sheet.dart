@@ -13,9 +13,12 @@ import 'package:namma_project/app/widgets/app_form_field.dart';
 import 'package:namma_project/app/widgets/app_number_stepper.dart';
 import 'package:namma_project/app/widgets/app_sheet_frame.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
+import 'package:namma_project/app/widgets/app_stepper_row.dart';
+import 'package:namma_project/app/widgets/app_switch_tile.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/tasks/domain/task_rules.dart';
 import 'package:namma_project/features/tasks/presentation/task_actions.dart';
 import 'package:namma_project/features/tasks/presentation/task_defaults.dart';
@@ -34,6 +37,13 @@ const Key kTaskDescriptionFieldKey = Key('task_description_field');
 const Key kTaskDurationFieldKey = Key('task_duration_field');
 const Key kTaskDurationValidationKey = Key('task_duration_validation');
 const Key kTaskDurationSessionsKey = Key('task_duration_sessions');
+const Key kTaskFocusSwitchKey = Key('task_focus_switch');
+const Key kTaskFocusNeedDurationKey = Key('task_focus_need_duration');
+const Key kTaskFocusClampedKey = Key('task_focus_clamped');
+const Key kTaskFocusFocusFieldKey = Key('task_focus_focus_field');
+const Key kTaskFocusShortFieldKey = Key('task_focus_short_field');
+const Key kTaskFocusLongFieldKey = Key('task_focus_long_field');
+const Key kTaskFocusEveryFieldKey = Key('task_focus_every_field');
 const Key kTaskDurationClearKey = Key('task_duration_clear');
 const Key kTaskDurationMinusKey = Key('task_duration_minus');
 const Key kTaskDurationPlusKey = Key('task_duration_plus');
@@ -88,6 +98,7 @@ class TaskSheet extends StatefulWidget {
     required this.placement,
     this.onTurnIntoMap,
     this.focusSessionsFor,
+    this.focusDefaults,
     required this.onClose,
     this.handle,
     this.session,
@@ -110,6 +121,11 @@ class TaskSheet extends StatefulWidget {
   /// the user's current Focus length. Tasks does not know Focus: the app
   /// supplies it. Null hides the «≈ N جلسات تركيز» line.
   final int Function(int estimatedMinutes)? focusSessionsFor;
+
+  /// The focus setup a task gets when its «إعداد التركيز» switch is turned on:
+  /// the user's current Focus lengths and the default long-break rhythm.
+  /// Tasks does not know Focus: the app supplies it. Null hides the section.
+  final TaskFocusPlan Function()? focusDefaults;
   final AppSheetPlacement placement;
 
   /// Closes the sheet's host: pops its route or hides its panel. Called with
@@ -136,6 +152,23 @@ class _TaskSheetState extends State<TaskSheet> {
   late final TextEditingController _duration;
   final FocusNode _titleFocus = FocusNode();
   final FocusNode _durationFocus = FocusNode();
+
+  /// «إعداد التركيز»: the switch and its four numbers (focus, short break,
+  /// long break, a long break after every N sessions).
+  late bool _focusOn;
+  late final List<TextEditingController> _focusValues;
+  final List<FocusNode> _focusNodes = [
+    FocusNode(),
+    FocusNode(),
+    FocusNode(),
+    FocusNode(),
+  ];
+
+  /// The focus length was lowered to the duration: a short note says so.
+  bool _focusClamped = false;
+
+  /// A save was tried, so empty focus numbers show their error.
+  bool _focusChecked = false;
   final List<DraftStep> _steps = [];
   final Set<DraftStep> _stepErrors = {};
   int _newSteps = 0;
@@ -188,6 +221,18 @@ class _TaskSheetState extends State<TaskSheet> {
     _duration = TextEditingController(
       text: task?.estimatedDurationMinutes?.toString() ?? '',
     );
+    final plan = task?.focusPlan;
+    _focusOn = plan != null;
+    final seed = plan ?? widget.focusDefaults?.call();
+    _focusValues = [
+      for (final value in [
+        seed?.focusMinutes,
+        seed?.shortBreakMinutes,
+        seed?.longBreakMinutes,
+        seed?.longBreakEvery,
+      ])
+        TextEditingController(text: value?.toString() ?? ''),
+    ];
     _scheduledDate = task?.scheduledDate ?? _initialDate;
     _scheduledTime = task?.scheduledTime;
     _deadline = task?.targetDeadline?.toLocal();
@@ -204,6 +249,10 @@ class _TaskSheetState extends State<TaskSheet> {
     for (final controller in [_title, _description, _duration]) {
       controller.addListener(_changed);
     }
+    for (final controller in _focusValues) {
+      controller.addListener(_changed);
+    }
+    _duration.addListener(_onDurationChanged);
     widget.handle?.attach(isDirty: _isDirty, requestClose: _requestClose);
     _sessionSubscription = widget.session?.observeSession().listen((snapshot) {
       if (snapshot.status != CloudSessionStatus.signedIn ||
@@ -227,6 +276,12 @@ class _TaskSheetState extends State<TaskSheet> {
     unawaited(_tasksSubscription?.cancel());
     for (final controller in [_title, _description, _duration]) {
       controller.dispose();
+    }
+    for (final controller in _focusValues) {
+      controller.dispose();
+    }
+    for (final node in _focusNodes) {
+      node.dispose();
     }
     _titleFocus.dispose();
     _durationFocus.dispose();
@@ -268,6 +323,96 @@ class _TaskSheetState extends State<TaskSheet> {
     if (mounted) setState(() {});
   }
 
+  /// The estimate as a positive whole number of minutes, or null.
+  int? get _durationMinutes {
+    final minutes = int.tryParse(_duration.text.trim());
+    return minutes != null && minutes > 0 ? minutes : null;
+  }
+
+  /// The focus setup follows the duration: no duration turns it off, and a
+  /// duration below the focus length lowers the focus length to it.
+  void _onDurationChanged() {
+    if (!_focusOn || !mounted) return;
+    final duration = _durationMinutes;
+    if (duration == null) {
+      setState(() {
+        _focusOn = false;
+        _focusClamped = false;
+      });
+      return;
+    }
+    final focus = int.tryParse(_focusValues[0].text);
+    if (focus != null && focus > duration) {
+      _focusValues[0].text = '$duration';
+      setState(() => _focusClamped = true);
+    }
+  }
+
+  void _toggleFocus(bool on) {
+    final duration = _durationMinutes;
+    if (on && duration == null) return;
+    setState(() {
+      _focusOn = on;
+      _focusClamped = false;
+      _focusChecked = false;
+      if (!on) return;
+      final defaults = widget.focusDefaults?.call();
+      if (defaults != null) {
+        final seeds = [
+          defaults.focusMinutes,
+          defaults.shortBreakMinutes,
+          defaults.longBreakMinutes,
+          defaults.longBreakEvery,
+        ];
+        for (var i = 0; i < _focusValues.length; i++) {
+          if (int.tryParse(_focusValues[i].text) == null) {
+            _focusValues[i].text = '${seeds[i]}';
+          }
+        }
+      }
+      final focus = int.tryParse(_focusValues[0].text);
+      if (duration != null && focus != null && focus > duration) {
+        _focusValues[0].text = '$duration';
+        _focusClamped = true;
+      }
+    });
+  }
+
+  /// The number in focus row [row] when it is inside that row's range.
+  int? _focusValue(int row) {
+    final value = int.tryParse(_focusValues[row].text);
+    if (value == null) return null;
+    final (low, high) = _focusRange(row);
+    return value >= low && value <= high ? value : null;
+  }
+
+  /// The allowed range of focus row [row]: the focus length may not pass the
+  /// duration.
+  (int, int) _focusRange(int row) {
+    if (row == 3) {
+      return (kTaskFocusLongBreakEveryMin, kTaskFocusLongBreakEveryMax);
+    }
+    final duration = _durationMinutes ?? kTaskFocusMaxMinutes;
+    final high = row == 0 && duration < kTaskFocusMaxMinutes
+        ? duration
+        : kTaskFocusMaxMinutes;
+    return (kTaskFocusMinMinutes, high);
+  }
+
+  /// The plan the four numbers make, or null when the switch is off or a
+  /// number is out of range.
+  TaskFocusPlan? _draftPlan() {
+    if (!_focusOn) return null;
+    final values = [for (var i = 0; i < 4; i++) _focusValue(i)];
+    if (values.any((value) => value == null)) return null;
+    return TaskFocusPlan(
+      focusMinutes: values[0]!,
+      shortBreakMinutes: values[1]!,
+      longBreakMinutes: values[2]!,
+      longBreakEvery: values[3]!,
+    );
+  }
+
   /// Whether the description, deadline, duration or steps have content, so
   /// «تفاصيل إضافية» opens by itself.
   bool _hasDetails() {
@@ -292,6 +437,8 @@ class _TaskSheetState extends State<TaskSheet> {
     if (_quadrant != (task?.quadrant ?? widget.initialQuadrant)) return true;
     final duration = task?.estimatedDurationMinutes?.toString() ?? '';
     if (_duration.text.trim() != duration) return true;
+    if (_focusOn != (task?.focusPlan != null)) return true;
+    if (_focusOn && _draftPlan() != task?.focusPlan) return true;
     if (_steps.any(
       (step) =>
           step.id == null ||
@@ -487,21 +634,29 @@ class _TaskSheetState extends State<TaskSheet> {
       for (final step in _steps)
         if (step.text.isEmpty) step,
     };
+    final plan = _draftPlan();
+    final planOk = !_focusOn || plan != null;
     setState(() {
       _titleError = title.isEmpty ? l10n.taskTitleRequired : null;
       _durationError = durationOk ? null : l10n.taskDurationInvalid;
       _stepErrors
         ..clear()
         ..addAll(badSteps);
-      if (!durationOk || badSteps.isNotEmpty) _showMore = true;
+      _focusChecked = true;
+      if (!durationOk || badSteps.isNotEmpty || !planOk) _showMore = true;
     });
-    if (title.isEmpty || !durationOk || badSteps.isNotEmpty) {
+    if (title.isEmpty || !durationOk || !planOk || badSteps.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         if (title.isEmpty) {
           _titleFocus.requestFocus();
         } else if (!durationOk) {
           _durationFocus.requestFocus();
+        } else if (!planOk) {
+          final row = [
+            for (var i = 0; i < 4; i++) i,
+          ].firstWhere((i) => _focusValue(i) == null);
+          _focusNodes[row].requestFocus();
         } else {
           badSteps.first.focus.requestFocus();
         }
@@ -517,6 +672,7 @@ class _TaskSheetState extends State<TaskSheet> {
       deadline: _deadline,
       deadlineChanged: _deadlineChanged,
       durationMinutes: duration,
+      focusPlan: plan,
       category: _category,
       quadrant: _quadrant,
       steps: List<DraftStep>.of(_steps),
@@ -1013,15 +1169,20 @@ class _TaskSheetState extends State<TaskSheet> {
               key: kTaskDurationValidationKey,
               child: AppFieldError(_durationError!),
             )
-          else if (widget.focusSessionsFor != null)
+          else if (widget.focusSessionsFor != null || _focusOn)
             ListenableBuilder(
-              listenable: _duration,
+              listenable: Listenable.merge([_duration, _focusValues[0]]),
               builder: (context, _) {
                 final minutes = int.tryParse(_duration.text.trim());
                 if (minutes == null || minutes < 1) {
                   return const SizedBox.shrink();
                 }
-                final sessions = widget.focusSessionsFor!(minutes);
+                // With a focus setup the estimate is split by its own focus
+                // length; otherwise by the user's current Focus length.
+                final planFocus = _focusOn ? _focusValue(0) : null;
+                final sessions = planFocus != null
+                    ? (minutes + planFocus - 1) ~/ planFocus
+                    : widget.focusSessionsFor?.call(minutes) ?? 0;
                 if (sessions < 1) return const SizedBox.shrink();
                 return KeyedSubtree(
                   key: kTaskDurationSessionsKey,
@@ -1029,6 +1190,7 @@ class _TaskSheetState extends State<TaskSheet> {
                 );
               },
             ),
+          if (widget.focusDefaults != null) ..._focusSetup(l10n),
           const SizedBox(height: AppSpacing.s4),
           TaskStepsEditor(
             l10n: l10n,
@@ -1048,6 +1210,71 @@ class _TaskSheetState extends State<TaskSheet> {
         ],
       ],
     );
+  }
+
+  /// «إعداد التركيز»: a switch (off while there is no duration) and, when it
+  /// is on, the four steppers laid out as Focus' custom-lengths sheet does.
+  List<Widget> _focusSetup(TasksStrings l10n) {
+    final hasDuration = _durationMinutes != null;
+    final names = [
+      l10n.taskFocusSetupFocus,
+      l10n.taskFocusSetupShortBreak,
+      l10n.taskFocusSetupLongBreak,
+      l10n.taskFocusSetupEvery,
+    ];
+    const keys = [
+      kTaskFocusFocusFieldKey,
+      kTaskFocusShortFieldKey,
+      kTaskFocusLongFieldKey,
+      kTaskFocusEveryFieldKey,
+    ];
+    return [
+      const SizedBox(height: AppSpacing.s2),
+      AppSwitchTile(
+        label: l10n.taskFocusSetupTitle,
+        subtitle: hasDuration ? null : l10n.taskFocusSetupNeedDuration,
+        value: _focusOn,
+        switchKey: kTaskFocusSwitchKey,
+        onChanged: hasDuration ? _toggleFocus : null,
+      ),
+      if (_focusOn) ...[
+        if (_focusClamped)
+          KeyedSubtree(
+            key: kTaskFocusClampedKey,
+            child: AppFieldHelp(l10n.taskFocusSetupClamped),
+          ),
+        for (var row = 0; row < 4; row++) ...[
+          const SizedBox(height: AppSpacing.s4),
+          Builder(
+            builder: (context) {
+              final (low, high) = _focusRange(row);
+              final text = _focusValues[row].text;
+              final invalid = _focusValue(row) == null;
+              final showError = invalid && (text.isNotEmpty || _focusChecked);
+              return AppStepperRow(
+                label: names[row],
+                fieldKey: keys[row],
+                controller: _focusValues[row],
+                focusNode: _focusNodes[row],
+                min: low,
+                max: high,
+                minusLabel: l10n.taskFocusSetupMinus(names[row]),
+                plusLabel: l10n.taskFocusSetupPlus(names[row]),
+                semanticLabel: names[row],
+                unit: row == 3 ? '' : l10n.taskDurationUnit,
+                error: showError,
+                errorText: l10n.taskFocusSetupRangeError(low, high),
+                onChanged: () {
+                  if (row == 0 && _focusClamped) {
+                    setState(() => _focusClamped = false);
+                  }
+                },
+              );
+            },
+          ),
+        ],
+      ],
+    ];
   }
 
   Future<void> _turnIntoMap(Task task) async {

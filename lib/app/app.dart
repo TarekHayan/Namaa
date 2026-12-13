@@ -75,6 +75,7 @@ import 'package:namma_project/features/qiyam/application/qiyam_sync_service.dart
 import 'package:namma_project/features/qiyam/domain/qiyam_conflict_evidence.dart';
 import 'package:namma_project/features/qiyam/presentation/qiyam_cubit.dart';
 import 'package:namma_project/features/qiyam/presentation/qiyam_screen.dart';
+import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
 import 'package:namma_project/features/today/application/today_adhkar_qiyam_port.dart';
@@ -927,6 +928,18 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
             ? getIt<FocusTimerService>().current.timer.lengths.focusMinutes
             : FocusPreset.defaultPreset.lengths!.focusMinutes,
       ),
+      // «إعداد التركيز»: a task starts with the user's current Focus lengths
+      // and a long break after every fourth session.
+      focusDefaults: () {
+        final lengths = getIt.isRegistered<FocusTimerService>()
+            ? getIt<FocusTimerService>().current.timer.lengths
+            : FocusPreset.defaultPreset.lengths!;
+        return TaskFocusPlan(
+          focusMinutes: lengths.focusMinutes,
+          shortBreakMinutes: lengths.shortBreakMinutes,
+          longBreakMinutes: lengths.longBreakMinutes,
+        );
+      },
       onTurnIntoMap: getIt.isRegistered<MapFromTaskCommands>()
           ? (taskId) async {
               final created = await getIt<MapFromTaskCommands>().createFromTask(

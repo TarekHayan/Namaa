@@ -243,6 +243,27 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String taskDurationSessions(int count) => _l10n.taskDurationSessions(count);
   @override
+  String get taskFocusSetupTitle => _l10n.taskFocusSetupTitle;
+  @override
+  String get taskFocusSetupNeedDuration => _l10n.taskFocusSetupNeedDuration;
+  @override
+  String get taskFocusSetupClamped => _l10n.taskFocusSetupClamped;
+  @override
+  String get taskFocusSetupFocus => _l10n.taskFocusSetupFocus;
+  @override
+  String get taskFocusSetupShortBreak => _l10n.taskFocusSetupShortBreak;
+  @override
+  String get taskFocusSetupLongBreak => _l10n.taskFocusSetupLongBreak;
+  @override
+  String get taskFocusSetupEvery => _l10n.taskFocusSetupEvery;
+  @override
+  String taskFocusSetupRangeError(int min, int max) =>
+      _l10n.taskFocusSetupRangeError(min, max);
+  @override
+  String taskFocusSetupMinus(String name) => _l10n.taskFocusSetupMinus(name);
+  @override
+  String taskFocusSetupPlus(String name) => _l10n.taskFocusSetupPlus(name);
+  @override
   String get taskDurationInvalid => _l10n.taskDurationInvalid;
   @override
   String get taskChecklistTitle => _l10n.taskChecklistTitle;

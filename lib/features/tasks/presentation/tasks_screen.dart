@@ -19,6 +19,7 @@ import 'package:namma_project/core/application/navigation/owner_entry_intent.dar
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/tasks/presentation/task_actions.dart';
 import 'package:namma_project/features/tasks/presentation/task_defaults.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
@@ -122,6 +123,7 @@ class TasksScreen extends StatefulWidget {
     this.view = TasksView.list,
     this.onTurnIntoMap,
     this.focusSessionsFor,
+    this.focusDefaults,
   });
 
   final TasksCubit cubit;
@@ -140,6 +142,10 @@ class TasksScreen extends StatefulWidget {
   /// estimate comes to. The app wires it to the user's Focus length. Null
   /// hides the line.
   final int Function(int estimatedMinutes)? focusSessionsFor;
+
+  /// The focus setup a task gets when its «إعداد التركيز» switch is turned
+  /// on. The app wires it to the user's Focus lengths. Null hides the section.
+  final TaskFocusPlan Function()? focusDefaults;
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
@@ -306,6 +312,7 @@ class _TasksScreenState extends State<TasksScreen>
     actions: this,
     onTurnIntoMap: widget.onTurnIntoMap == null ? null : _turnIntoMap,
     focusSessionsFor: widget.focusSessionsFor,
+    focusDefaults: widget.focusDefaults,
     placement: placement,
     onClose: close,
     handle: handle,

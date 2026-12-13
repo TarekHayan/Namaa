@@ -581,6 +581,66 @@ abstract class FoundationLocalizations {
   /// **'{count, plural, =1{≈ 1 focus session} other{≈ {count} focus sessions}}'**
   String taskDurationSessions(int count);
 
+  /// No description provided for @taskFocusSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus setup'**
+  String get taskFocusSetupTitle;
+
+  /// No description provided for @taskFocusSetupNeedDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the duration first'**
+  String get taskFocusSetupNeedDuration;
+
+  /// No description provided for @taskFocusSetupClamped.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus time was set to the task\'s duration'**
+  String get taskFocusSetupClamped;
+
+  /// No description provided for @taskFocusSetupFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus time'**
+  String get taskFocusSetupFocus;
+
+  /// No description provided for @taskFocusSetupShortBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Short break'**
+  String get taskFocusSetupShortBreak;
+
+  /// No description provided for @taskFocusSetupLongBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Long break'**
+  String get taskFocusSetupLongBreak;
+
+  /// No description provided for @taskFocusSetupEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Long break after every … sessions'**
+  String get taskFocusSetupEvery;
+
+  /// No description provided for @taskFocusSetupRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from {min} to {max}'**
+  String taskFocusSetupRangeError(int min, int max);
+
+  /// No description provided for @taskFocusSetupMinus.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease · {name}'**
+  String taskFocusSetupMinus(String name);
+
+  /// No description provided for @taskFocusSetupPlus.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase · {name}'**
+  String taskFocusSetupPlus(String name);
+
   /// No description provided for @tasksEmpty.
   ///
   /// In en, this message translates to:
@@ -5871,6 +5931,114 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'{mode}, {minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
   String focusCustomFieldSemantics(String mode, int minutes);
+
+  /// No description provided for @focusPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Task focus setup'**
+  String get focusPlanTitle;
+
+  /// No description provided for @focusPlanLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the session and break lengths for this task.'**
+  String get focusPlanLead;
+
+  /// No description provided for @focusPlanEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Long break after every … sessions'**
+  String get focusPlanEvery;
+
+  /// No description provided for @focusPlanFocusRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from 1 to {max}'**
+  String focusPlanFocusRangeError(int max);
+
+  /// No description provided for @focusPlanEveryRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from 2 to 8'**
+  String get focusPlanEveryRangeError;
+
+  /// No description provided for @focusPlanEveryMinus.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease the sessions before the long break'**
+  String get focusPlanEveryMinus;
+
+  /// No description provided for @focusPlanEveryPlus.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase the sessions before the long break'**
+  String get focusPlanEveryPlus;
+
+  /// No description provided for @focusPlanEverySemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Long break after every {count} sessions'**
+  String focusPlanEverySemantics(int count);
+
+  /// No description provided for @focusPlanEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit setup'**
+  String get focusPlanEdit;
+
+  /// No description provided for @focusPlanSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up focus for this task'**
+  String get focusPlanSetup;
+
+  /// No description provided for @focusPlanSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus {focus} min · break {short} min · long {long} min every {every} sessions'**
+  String focusPlanSummary(int focus, int short, int long, int every);
+
+  /// No description provided for @focusPlanSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the focus setup'**
+  String get focusPlanSaveFailed;
+
+  /// No description provided for @focusTaskDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the task done?'**
+  String get focusTaskDoneTitle;
+
+  /// No description provided for @focusTaskDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You finished the focus time set for “{title}”.'**
+  String focusTaskDoneBody(String title);
+
+  /// No description provided for @focusTaskDoneYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, it\'s done'**
+  String get focusTaskDoneYes;
+
+  /// No description provided for @focusTaskDoneNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get focusTaskDoneNo;
+
+  /// No description provided for @focusTaskDoneCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Task completed'**
+  String get focusTaskDoneCompleted;
+
+  /// No description provided for @focusTaskDoneFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete the task'**
+  String get focusTaskDoneFailed;
 
   /// No description provided for @focusFullscreenEnter.
   ///

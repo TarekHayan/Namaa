@@ -1,4 +1,4 @@
-import 'dart:ui' show SemanticsRole;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,13 +9,15 @@ import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_confirmation.dart';
-import 'package:namma_project/app/widgets/app_number_stepper.dart';
 import 'package:namma_project/app/widgets/app_sheet_frame.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/app/widgets/app_sheets.dart';
+import 'package:namma_project/app/widgets/app_stepper_row.dart';
 
+import '../../application/focus_tasks_port.dart';
 import '../../domain/focus_lengths.dart';
 import '../../domain/focus_mode.dart';
+import '../../domain/focus_task_plan.dart';
 import '../../domain/focus_timer.dart';
 import '../focus_cubit.dart';
 import '../focus_state.dart';
@@ -27,6 +29,16 @@ const Key kFocusCustomShortFieldKey = Key('focus_custom_short_field');
 const Key kFocusCustomLongFieldKey = Key('focus_custom_long_field');
 const Key kFocusCustomSaveKey = Key('focus_custom_save');
 const Key kFocusCustomCancelKey = Key('focus_custom_cancel');
+const Key kFocusPlanSheetKey = Key('focus_plan_sheet');
+const Key kFocusPlanFocusFieldKey = Key('focus_plan_focus_field');
+const Key kFocusPlanShortFieldKey = Key('focus_plan_short_field');
+const Key kFocusPlanLongFieldKey = Key('focus_plan_long_field');
+const Key kFocusPlanEveryFieldKey = Key('focus_plan_every_field');
+
+/// «استراحة طويلة بعد كل N جلسات» is chosen from 2 to 8 (the same range the
+/// task sheet offers).
+const int kFocusPlanEveryMin = 2;
+const int kFocusPlanEveryMax = 8;
 
 /// Opens the custom-lengths sheet (bottom sheet on phones, 480 px centered
 /// dialog from [AppLayout.wideBreakpoint]) filled with the timer's current
@@ -46,16 +58,41 @@ Future<void> showFocusCustomLengthsSheet(
   ),
 );
 
+/// Opens the same sheet pointed at [task]: its four focus-setup numbers
+/// (focus, short break, long break, a long break after every N sessions).
+/// «حفظ» saves them to the task through Tasks and closes; a refusal keeps the
+/// sheet open.
+Future<void> showFocusTaskPlanSheet(
+  BuildContext context, {
+  required FocusCubit cubit,
+  required FocusStrings strings,
+  required FocusTaskOption task,
+}) => showAppAdaptiveSheet<void>(
+  context,
+  dialogMaxWidth: AppLayout.pickerDialogWidth,
+  (sheetContext) => _FocusCustomLengthsSheet(
+    cubit: cubit,
+    strings: strings,
+    task: task,
+    onClose: () => Navigator.of(sheetContext).pop(),
+  ),
+);
+
 class _FocusCustomLengthsSheet extends StatefulWidget {
   const _FocusCustomLengthsSheet({
     required this.cubit,
     required this.strings,
     required this.onClose,
+    this.task,
   });
 
   final FocusCubit cubit;
   final FocusStrings strings;
   final VoidCallback onClose;
+
+  /// Non-null: the sheet edits this task's focus setup (four rows) instead of
+  /// the timer's custom lengths (three rows).
+  final FocusTaskOption? task;
 
   @override
   State<_FocusCustomLengthsSheet> createState() =>
@@ -68,33 +105,68 @@ class _FocusCustomLengthsSheetState extends State<_FocusCustomLengthsSheet> {
     FocusMode.shortBreak,
     FocusMode.longBreak,
   ];
-  static const _fieldKeys = [
+  static const _customKeys = [
     kFocusCustomFocusFieldKey,
     kFocusCustomShortFieldKey,
     kFocusCustomLongFieldKey,
   ];
+  static const _planKeys = [
+    kFocusPlanFocusFieldKey,
+    kFocusPlanShortFieldKey,
+    kFocusPlanLongFieldKey,
+    kFocusPlanEveryFieldKey,
+  ];
 
+  late final int _rows;
   late final List<TextEditingController> _controllers;
   late final List<FocusNode> _nodes;
+  late final List<bool> _blurred;
+  bool _saving = false;
 
-  /// Whether the row's field has lost focus once; an empty value only shows
-  /// its error after that, so clearing and retyping does not flash it.
-  final List<bool> _blurred = [false, false, false];
+  bool get _planMode => widget.task != null;
+
+  /// The longest focus session that may be set: the 180 minute limit, and for
+  /// a linked task its estimated duration (2026-12-13).
+  late final int _focusMax;
 
   @override
   void initState() {
     super.initState();
-    final lengths = widget.cubit.state.timer.lengths;
+    final state = widget.cubit.state;
+    final cap = _planMode
+        ? widget.task!.estimatedMinutes
+        : state.linkedDurationMinutes;
+    _focusMax = cap == null || cap < 1 || cap > kFocusMaxMinutes
+        ? kFocusMaxMinutes
+        : cap;
+    _rows = _planMode ? 4 : 3;
+    final lengths = state.timer.lengths;
+    final plan = widget.task?.focusPlan;
+    final values = _planMode
+        ? [
+            plan?.focusMinutes ?? lengths.focusMinutes,
+            plan?.shortBreakMinutes ?? lengths.shortBreakMinutes,
+            plan?.longBreakMinutes ?? lengths.longBreakMinutes,
+            plan?.longBreakEvery ?? 4,
+          ]
+        : [
+            lengths.focusMinutes,
+            lengths.shortBreakMinutes,
+            lengths.longBreakMinutes,
+          ];
+    if (values[0] > _focusMax) values[0] = _focusMax;
     _controllers = [
-      for (final mode in _modes)
-        TextEditingController(text: '${lengths.minutesFor(mode)}'),
+      for (final value in values) TextEditingController(text: '$value'),
     ];
     _nodes = [
-      for (var i = 0; i < _modes.length; i++)
+      for (var i = 0; i < _rows; i++)
         FocusNode()..addListener(() => _onFocusChange(i)),
     ];
+    _blurred = List<bool>.filled(_rows, false);
   }
 
+  /// Whether the row's field has lost focus once; an empty value only shows
+  /// its error after that, so clearing and retyping does not flash it.
   void _onFocusChange(int row) {
     if (!_nodes[row].hasFocus && !_blurred[row]) {
       setState(() => _blurred[row] = true);
@@ -116,30 +188,114 @@ class _FocusCustomLengthsSheetState extends State<_FocusCustomLengthsSheet> {
 
   int? _minutes(int row) => int.tryParse(_controllers[row].text);
 
-  bool _inRange(int? minutes) =>
-      minutes != null &&
-      minutes >= kFocusMinMinutes &&
-      minutes <= kFocusMaxMinutes;
+  (int, int) _range(int row) {
+    if (row == 3) {
+      return (kFocusPlanEveryMin, kFocusPlanEveryMax);
+    }
+    return (kFocusMinMinutes, row == 0 ? _focusMax : kFocusMaxMinutes);
+  }
+
+  bool _inRange(int row) {
+    final minutes = _minutes(row);
+    final (low, high) = _range(row);
+    return minutes != null && minutes >= low && minutes <= high;
+  }
 
   bool _showsError(int row) {
     if (_controllers[row].text.isEmpty) return _blurred[row];
-    return !_inRange(_minutes(row));
+    return !_inRange(row);
   }
 
-  bool get _allValid => [
-    for (var i = 0; i < _modes.length; i++) i,
-  ].every((row) => _inRange(_minutes(row)));
+  bool get _allValid => [for (var i = 0; i < _rows; i++) i].every(_inRange);
 
-  void _save() {
-    if (!_allValid) return;
-    widget.cubit.setCustomLengths(
-      FocusLengths(
+  String _rangeError(int row) {
+    if (row == 3) return widget.strings.planEveryRangeError;
+    if (row == 0 && _focusMax < kFocusMaxMinutes) {
+      return widget.strings.planFocusRangeError(_focusMax);
+    }
+    return widget.strings.customRangeError;
+  }
+
+  Future<void> _save() async {
+    if (!_allValid || _saving) return;
+    final task = widget.task;
+    if (task == null) {
+      unawaited(
+        widget.cubit.setCustomLengths(
+          FocusLengths(
+            focusMinutes: _minutes(0)!,
+            shortBreakMinutes: _minutes(1)!,
+            longBreakMinutes: _minutes(2)!,
+          ),
+        ),
+      );
+      widget.onClose();
+      return;
+    }
+    setState(() => _saving = true);
+    final saved = await widget.cubit.saveTaskPlan(
+      task.id,
+      FocusTaskPlan(
         focusMinutes: _minutes(0)!,
         shortBreakMinutes: _minutes(1)!,
         longBreakMinutes: _minutes(2)!,
+        longBreakEvery: _minutes(3)!,
       ),
     );
-    widget.onClose();
+    if (!mounted) return;
+    if (saved) {
+      widget.onClose();
+    } else {
+      setState(() => _saving = false);
+    }
+  }
+
+  Widget _row(int row) {
+    final strings = widget.strings;
+    final (low, high) = _range(row);
+    final minutes = _minutes(row);
+    final valid = _inRange(row);
+    if (row == 3) {
+      return AppStepperRow(
+        key: const ValueKey('focus_plan_row_3'),
+        label: strings.planEvery,
+        fieldKey: _planKeys[3],
+        controller: _controllers[3],
+        focusNode: _nodes[3],
+        min: low,
+        max: high,
+        minusLabel: strings.planEveryMinus,
+        plusLabel: strings.planEveryPlus,
+        semanticLabel: valid
+            ? strings.planEverySemantics(minutes!)
+            : strings.planEvery,
+        unit: '',
+        error: _showsError(row),
+        errorText: _rangeError(row),
+        onChanged: () => setState(() {}),
+      );
+    }
+    final mode = _modes[row];
+    final name = strings.modeName(mode);
+    return AppStepperRow(
+      key: ValueKey('focus_custom_row_$row'),
+      label: name,
+      fieldKey: _planMode ? _planKeys[row] : _customKeys[row],
+      controller: _controllers[row],
+      focusNode: _nodes[row],
+      autofocus: row == 0,
+      min: low,
+      max: high,
+      minusLabel: strings.customMinus(mode),
+      plusLabel: strings.customPlus(mode),
+      semanticLabel: valid
+          ? strings.customFieldSemantics(mode, minutes!)
+          : name,
+      unit: strings.customUnit,
+      error: _showsError(row),
+      errorText: _rangeError(row),
+      onChanged: () => setState(() {}),
+    );
   }
 
   @override
@@ -165,8 +321,8 @@ class _FocusCustomLengthsSheetState extends State<_FocusCustomLengthsSheet> {
           child: SizedBox(
             width: double.infinity,
             child: AppSheetFrame(
-              sheetKey: kFocusCustomSheetKey,
-              title: strings.customTitle,
+              sheetKey: _planMode ? kFocusPlanSheetKey : kFocusCustomSheetKey,
+              title: _planMode ? strings.planTitle : strings.customTitle,
               closeLabel: strings.close,
               placement: placement,
               onRequestClose: widget.onClose,
@@ -183,33 +339,23 @@ class _FocusCustomLengthsSheetState extends State<_FocusCustomLengthsSheet> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    strings.customLead,
+                    _planMode ? strings.planLead : strings.customLead,
                     style: AppTypography.role(
                       AppTextRole.label,
                       colors.textSecondary,
                     ),
                   ),
-                  for (var row = 0; row < _modes.length; row++) ...[
+                  for (var row = 0; row < _rows; row++) ...[
                     const SizedBox(height: AppSpacing.s4),
-                    _LengthRow(
-                      key: ValueKey('focus_custom_row_$row'),
-                      fieldKey: _fieldKeys[row],
-                      mode: _modes[row],
-                      strings: strings,
-                      controller: _controllers[row],
-                      focusNode: _nodes[row],
-                      autofocus: row == 0,
-                      minutes: _minutes(row),
-                      showError: _showsError(row),
-                      onChanged: () => setState(() {}),
-                    ),
+                    _row(row),
                   ],
-                  _StopNote(cubit: widget.cubit, strings: strings),
+                  if (!_planMode)
+                    _StopNote(cubit: widget.cubit, strings: strings),
                 ],
               ),
               footer: _Footer(
                 strings: strings,
-                canSave: _allValid,
+                canSave: _allValid && !_saving,
                 onSave: _save,
                 onCancel: widget.onClose,
               ),
@@ -217,97 +363,6 @@ class _FocusCustomLengthsSheetState extends State<_FocusCustomLengthsSheet> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _LengthRow extends StatelessWidget {
-  const _LengthRow({
-    super.key,
-    required this.fieldKey,
-    required this.mode,
-    required this.strings,
-    required this.controller,
-    required this.focusNode,
-    required this.autofocus,
-    required this.minutes,
-    required this.showError,
-    required this.onChanged,
-  });
-
-  final Key fieldKey;
-  final FocusMode mode;
-  final FocusStrings strings;
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final bool autofocus;
-  final int? minutes;
-  final bool showError;
-  final VoidCallback onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final name = strings.modeName(mode);
-    final valid =
-        minutes != null &&
-        minutes! >= kFocusMinMinutes &&
-        minutes! <= kFocusMaxMinutes;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          name,
-          style: AppTypography.role(AppTextRole.bodyStrong, colors.textPrimary),
-        ),
-        const SizedBox(height: AppSpacing.s2),
-        AppNumberStepper(
-          fieldKey: fieldKey,
-          controller: controller,
-          focusNode: focusNode,
-          autofocus: autofocus,
-          min: kFocusMinMinutes,
-          max: kFocusMaxMinutes,
-          minusLabel: strings.customMinus(mode),
-          plusLabel: strings.customPlus(mode),
-          semanticLabel: valid
-              ? strings.customFieldSemantics(mode, minutes!)
-              : name,
-          unit: strings.customUnit,
-          error: showError,
-          onChanged: onChanged,
-        ),
-        if (showError) ...[
-          const SizedBox(height: AppSpacing.s2),
-          Semantics(
-            role: SemanticsRole.alert,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.s1 / 2),
-                  child: Icon(
-                    AppIcons.alert,
-                    size: AppSizes.focusCustomNoteIcon,
-                    color: colors.errorText,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.s2),
-                Expanded(
-                  child: Text(
-                    strings.customRangeError,
-                    style: AppTypography.role(
-                      AppTextRole.labelStrong,
-                      colors.errorText,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ],
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
 
 /// One step in the sheet's draft. [id] is null until the step exists in the
@@ -55,6 +56,7 @@ final class TaskDraft {
     required this.deadline,
     required this.deadlineChanged,
     required this.durationMinutes,
+    this.focusPlan,
     required this.category,
     required this.quadrant,
     required this.steps,
@@ -70,6 +72,9 @@ final class TaskDraft {
   /// the device's now rather than the one the task stored.
   final bool deadlineChanged;
   final int? durationMinutes;
+
+  /// The task's own focus setup; null leaves it off.
+  final TaskFocusPlan? focusPlan;
   final TaskCategory category;
   final EisenhowerQuadrant quadrant;
   final List<DraftStep> steps;
@@ -130,6 +135,7 @@ Future<TaskSaveOutcome> saveTaskDraft({
         category: draft.category,
         quadrant: draft.quadrant,
         estimatedDurationMinutes: draft.durationMinutes,
+        focusPlan: draft.focusPlan,
       ),
       steps,
     );
@@ -154,6 +160,8 @@ Future<TaskSaveOutcome> saveTaskDraft({
         clearEstimatedDuration:
             draft.durationMinutes == null &&
             task.estimatedDurationMinutes != null,
+        focusPlan: draft.focusPlan,
+        clearFocusPlan: draft.focusPlan == null && task.focusPlan != null,
       ),
       steps,
     );

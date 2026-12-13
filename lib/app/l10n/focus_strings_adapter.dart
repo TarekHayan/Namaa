@@ -322,4 +322,59 @@ final class FocusStringsAdapter implements FocusStrings {
   @override
   String customFieldSemantics(FocusMode mode, int minutes) =>
       _l10n.focusCustomFieldSemantics(modeName(mode), minutes);
+
+  @override
+  String get planTitle => _l10n.focusPlanTitle;
+
+  @override
+  String get planLead => _l10n.focusPlanLead;
+
+  @override
+  String get planEvery => _l10n.focusPlanEvery;
+
+  @override
+  String planFocusRangeError(int max) => _l10n.focusPlanFocusRangeError(max);
+
+  @override
+  String get planEveryRangeError => _l10n.focusPlanEveryRangeError;
+
+  @override
+  String get planEveryMinus => _l10n.focusPlanEveryMinus;
+
+  @override
+  String get planEveryPlus => _l10n.focusPlanEveryPlus;
+
+  @override
+  String planEverySemantics(int count) => _l10n.focusPlanEverySemantics(count);
+
+  @override
+  String get planEdit => _l10n.focusPlanEdit;
+
+  @override
+  String get planSetup => _l10n.focusPlanSetup;
+
+  @override
+  String planSummary(int focus, int shortBreak, int longBreak, int every) =>
+      _l10n.focusPlanSummary(focus, shortBreak, longBreak, every);
+
+  @override
+  String get planSaveFailed => _l10n.focusPlanSaveFailed;
+
+  @override
+  String get taskDoneTitle => _l10n.focusTaskDoneTitle;
+
+  @override
+  String taskDoneBody(String title) => _l10n.focusTaskDoneBody(title);
+
+  @override
+  String get taskDoneYes => _l10n.focusTaskDoneYes;
+
+  @override
+  String get taskDoneNo => _l10n.focusTaskDoneNo;
+
+  @override
+  String get taskDoneCompleted => _l10n.focusTaskDoneCompleted;
+
+  @override
+  String get taskDoneFailed => _l10n.focusTaskDoneFailed;
 }

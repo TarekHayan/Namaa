@@ -90,6 +90,25 @@
       "count": {"type": "int"}
     }
   },
+  "taskFocusSetupTitle": "إعداد التركيز",
+  "taskFocusSetupNeedDuration": "حدّد المدة الأول",
+  "taskFocusSetupClamped": "اتظبط وقت التركيز على مدة المهمة",
+  "taskFocusSetupFocus": "وقت التركيز",
+  "taskFocusSetupShortBreak": "الاستراحة القصيرة",
+  "taskFocusSetupLongBreak": "الاستراحة الطويلة",
+  "taskFocusSetupEvery": "استراحة طويلة بعد كل … جلسات",
+  "taskFocusSetupRangeError": "أدخل رقمًا من {min} إلى {max}",
+  "@taskFocusSetupRangeError": {
+    "placeholders": {"min": {"type": "int"}, "max": {"type": "int"}}
+  },
+  "taskFocusSetupMinus": "إنقاص · {name}",
+  "@taskFocusSetupMinus": {
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "taskFocusSetupPlus": "زيادة · {name}",
+  "@taskFocusSetupPlus": {
+    "placeholders": {"name": {"type": "String"}}
+  },
   "tasksEmpty": "لا توجد مهام حتى الآن",
   "tasksFailure": "تعذّر تحميل المهام.",
   "tasksConflictNotice": "اختلفت نسختان من مهمة واحدة بين أجهزتك.",
@@ -1383,6 +1402,36 @@
   "@focusCustomFieldSemantics": {
     "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
   },
+  "focusPlanTitle": "إعداد التركيز للمهمة",
+  "focusPlanLead": "اختر مدد الجلسة والاستراحات لهذه المهمة.",
+  "focusPlanEvery": "استراحة طويلة بعد كل … جلسات",
+  "focusPlanFocusRangeError": "أدخل رقمًا من 1 إلى {max}",
+  "@focusPlanFocusRangeError": {
+    "placeholders": {"max": {"type": "int"}}
+  },
+  "focusPlanEveryRangeError": "أدخل رقمًا من 2 إلى 8",
+  "focusPlanEveryMinus": "إنقاص عدد الجلسات قبل الاستراحة الطويلة",
+  "focusPlanEveryPlus": "زيادة عدد الجلسات قبل الاستراحة الطويلة",
+  "focusPlanEverySemantics": "استراحة طويلة بعد كل {count} جلسات",
+  "@focusPlanEverySemantics": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "focusPlanEdit": "تعديل الإعداد",
+  "focusPlanSetup": "ظبّط إعداد التركيز للمهمة",
+  "focusPlanSummary": "تركيز {focus} د · استراحة {short} د · طويلة {long} د كل {every} جلسات",
+  "@focusPlanSummary": {
+    "placeholders": {"focus": {"type": "int"}, "short": {"type": "int"}, "long": {"type": "int"}, "every": {"type": "int"}}
+  },
+  "focusPlanSaveFailed": "تعذّر حفظ إعداد التركيز",
+  "focusTaskDoneTitle": "المهمة خلصت؟",
+  "focusTaskDoneBody": "خلّصت وقت التركيز المحدد لمهمة «{title}».",
+  "@focusTaskDoneBody": {
+    "placeholders": {"title": {"type": "String"}}
+  },
+  "focusTaskDoneYes": "أيوه، خلصت",
+  "focusTaskDoneNo": "لسه",
+  "focusTaskDoneCompleted": "تم إنجاز المهمة",
+  "focusTaskDoneFailed": "تعذّر إنجاز المهمة",
   "focusFullscreenEnter": "ملء الشاشة",
   "focusFullscreenExit": "خروج من ملء الشاشة",
   "focusFullscreenEscHint": "اضغط Esc للخروج",

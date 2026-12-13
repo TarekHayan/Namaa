@@ -264,6 +264,42 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   }
 
   @override
+  String get taskFocusSetupTitle => 'إعداد التركيز';
+
+  @override
+  String get taskFocusSetupNeedDuration => 'حدّد المدة الأول';
+
+  @override
+  String get taskFocusSetupClamped => 'اتظبط وقت التركيز على مدة المهمة';
+
+  @override
+  String get taskFocusSetupFocus => 'وقت التركيز';
+
+  @override
+  String get taskFocusSetupShortBreak => 'الاستراحة القصيرة';
+
+  @override
+  String get taskFocusSetupLongBreak => 'الاستراحة الطويلة';
+
+  @override
+  String get taskFocusSetupEvery => 'استراحة طويلة بعد كل … جلسات';
+
+  @override
+  String taskFocusSetupRangeError(int min, int max) {
+    return 'أدخل رقمًا من $min إلى $max';
+  }
+
+  @override
+  String taskFocusSetupMinus(String name) {
+    return 'إنقاص · $name';
+  }
+
+  @override
+  String taskFocusSetupPlus(String name) {
+    return 'زيادة · $name';
+  }
+
+  @override
   String get tasksEmpty => 'لا توجد مهام حتى الآن';
 
   @override
@@ -3431,6 +3467,68 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
     );
     return '$mode، $_temp0';
   }
+
+  @override
+  String get focusPlanTitle => 'إعداد التركيز للمهمة';
+
+  @override
+  String get focusPlanLead => 'اختر مدد الجلسة والاستراحات لهذه المهمة.';
+
+  @override
+  String get focusPlanEvery => 'استراحة طويلة بعد كل … جلسات';
+
+  @override
+  String focusPlanFocusRangeError(int max) {
+    return 'أدخل رقمًا من 1 إلى $max';
+  }
+
+  @override
+  String get focusPlanEveryRangeError => 'أدخل رقمًا من 2 إلى 8';
+
+  @override
+  String get focusPlanEveryMinus => 'إنقاص عدد الجلسات قبل الاستراحة الطويلة';
+
+  @override
+  String get focusPlanEveryPlus => 'زيادة عدد الجلسات قبل الاستراحة الطويلة';
+
+  @override
+  String focusPlanEverySemantics(int count) {
+    return 'استراحة طويلة بعد كل $count جلسات';
+  }
+
+  @override
+  String get focusPlanEdit => 'تعديل الإعداد';
+
+  @override
+  String get focusPlanSetup => 'ظبّط إعداد التركيز للمهمة';
+
+  @override
+  String focusPlanSummary(int focus, int short, int long, int every) {
+    return 'تركيز $focus د · استراحة $short د · طويلة $long د كل $every جلسات';
+  }
+
+  @override
+  String get focusPlanSaveFailed => 'تعذّر حفظ إعداد التركيز';
+
+  @override
+  String get focusTaskDoneTitle => 'المهمة خلصت؟';
+
+  @override
+  String focusTaskDoneBody(String title) {
+    return 'خلّصت وقت التركيز المحدد لمهمة «$title».';
+  }
+
+  @override
+  String get focusTaskDoneYes => 'أيوه، خلصت';
+
+  @override
+  String get focusTaskDoneNo => 'لسه';
+
+  @override
+  String get focusTaskDoneCompleted => 'تم إنجاز المهمة';
+
+  @override
+  String get focusTaskDoneFailed => 'تعذّر إنجاز المهمة';
 
   @override
   String get focusFullscreenEnter => 'ملء الشاشة';

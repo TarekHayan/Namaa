@@ -54,6 +54,16 @@ final class FocusState {
   FocusTaskProgress? progressFor(String taskId) {
     for (final task in openTasks) {
       if (task.id != taskId) continue;
+      if (task.focusPlan != null) {
+        // A planned task counts by its schedule: the last session is only
+        // the remainder, so whole sessions of the plan's length are not it.
+        final schedule = scheduleFor(taskId);
+        if (schedule == null) return null;
+        return FocusTaskProgress(
+          total: schedule.totalSessions,
+          completed: schedule.completedSessions,
+        );
+      }
       return FocusTaskProgress.of(
         estimatedMinutes: task.estimatedMinutes,
         // The task's own focus length wins over the timer's (2026-12-13).
@@ -81,6 +91,23 @@ final class FocusState {
       );
     }
     return null;
+  }
+
+  /// The open task [taskId], or null when it is not open.
+  FocusTaskOption? taskFor(String taskId) {
+    for (final task in openTasks) {
+      if (task.id == taskId) return task;
+    }
+    return null;
+  }
+
+  /// The estimate of the linked open task, in minutes: no focus length set
+  /// for a linked task may pass it. Null with no link or no estimate.
+  int? get linkedDurationMinutes {
+    final link = timer.taskLink;
+    if (link == null) return null;
+    final minutes = taskFor(link.taskId)?.estimatedMinutes;
+    return minutes == null || minutes < 1 ? null : minutes;
   }
 
   bool _controlsEnabled(DateTime now) =>
@@ -192,6 +219,11 @@ sealed class FocusNotice {
   const factory FocusNotice.completedCapped() = FocusCompletedCappedNotice;
   const factory FocusNotice.breakFinished() = FocusBreakFinishedNotice;
   const factory FocusNotice.saveFailed() = FocusSaveFailedNotice;
+  const factory FocusNotice.planSaveFailed() = FocusPlanSaveFailedNotice;
+  const factory FocusNotice.taskFinished({
+    required String taskId,
+    required String title,
+  }) = FocusTaskFinishedNotice;
   const factory FocusNotice.started({
     required FocusMode mode,
     required int minutes,
@@ -245,6 +277,35 @@ final class FocusSaveFailedNotice extends FocusNotice {
 
   @override
   int get hashCode => (FocusSaveFailedNotice).hashCode;
+}
+
+final class FocusPlanSaveFailedNotice extends FocusNotice {
+  const FocusPlanSaveFailedNotice();
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is FocusPlanSaveFailedNotice;
+
+  @override
+  int get hashCode => (FocusPlanSaveFailedNotice).hashCode;
+}
+
+/// The last focus session of a planned task ended: the page asks whether the
+/// task is done.
+final class FocusTaskFinishedNotice extends FocusNotice {
+  const FocusTaskFinishedNotice({required this.taskId, required this.title});
+  final String taskId;
+  final String title;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FocusTaskFinishedNotice &&
+          other.taskId == taskId &&
+          other.title == title;
+
+  @override
+  int get hashCode => Object.hash(FocusTaskFinishedNotice, taskId, title);
 }
 
 final class FocusStartedNotice extends FocusNotice {

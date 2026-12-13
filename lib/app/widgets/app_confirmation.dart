@@ -45,8 +45,10 @@ class AppButtonPair extends StatelessWidget {
 }
 
 /// Opens a confirmation dialog with a destructive confirm button and a
-/// cancel button; resolves to true when the person confirms. Callers pass the
-/// translated texts; the keys go on the panel and the two buttons.
+/// cancel button; resolves to true when the person confirms. With
+/// [destructive] false the confirm button is the plain primary one (a question
+/// whose «yes» is not a loss). Callers pass the translated texts; the keys go
+/// on the panel and the two buttons.
 Future<bool?> showAppConfirmDialog({
   required BuildContext context,
   required String title,
@@ -56,6 +58,7 @@ Future<bool?> showAppConfirmDialog({
   Key? panelKey,
   Key? cancelKey,
   Key? confirmKey,
+  bool destructive = true,
 }) => showAppDialog<bool>(
   context: context,
   builder: (dialogContext) {
@@ -90,7 +93,9 @@ Future<bool?> showAppConfirmDialog({
                 label: confirmLabel,
                 onPressed: () => Navigator.of(dialogContext).pop(true),
                 look: AppButtonLook.refined,
-                variant: AppButtonVariant.danger,
+                variant: destructive
+                    ? AppButtonVariant.danger
+                    : AppButtonVariant.primary,
                 tuning: const AppButtonTuning(
                   padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                   fontWeight: FontWeight.w700,

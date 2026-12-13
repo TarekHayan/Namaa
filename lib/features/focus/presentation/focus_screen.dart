@@ -10,6 +10,7 @@ import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
+import 'package:namma_project/app/widgets/app_confirmation.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
 import 'package:namma_project/app/widgets/app_full_screen.dart';
 import 'package:namma_project/app/widgets/app_icon_badge.dart';
@@ -29,6 +30,7 @@ import 'widgets/focus_presets.dart';
 import 'widgets/focus_stats.dart';
 import 'widgets/focus_task_field.dart';
 import 'widgets/focus_task_picker.dart';
+import 'widgets/focus_task_plan_line.dart';
 import 'widgets/focus_timer_card.dart';
 
 export 'widgets/focus_custom_lengths_sheet.dart'
@@ -38,7 +40,12 @@ export 'widgets/focus_custom_lengths_sheet.dart'
         kFocusCustomLongFieldKey,
         kFocusCustomSaveKey,
         kFocusCustomSheetKey,
-        kFocusCustomShortFieldKey;
+        kFocusCustomShortFieldKey,
+        kFocusPlanEveryFieldKey,
+        kFocusPlanFocusFieldKey,
+        kFocusPlanLongFieldKey,
+        kFocusPlanSheetKey,
+        kFocusPlanShortFieldKey;
 export 'widgets/focus_fullscreen_entry_button.dart'
     show kFocusFullscreenEntryKey;
 export 'widgets/focus_fullscreen_page.dart'
@@ -56,6 +63,13 @@ export 'widgets/focus_stats.dart' show kFocusStatsKey;
 export 'widgets/focus_task_field.dart' show kFocusTaskFieldKey;
 export 'widgets/focus_task_picker.dart'
     show kFocusNoTaskOptionKey, kFocusTaskPickerKey;
+export 'widgets/focus_task_plan_line.dart'
+    show
+        kFocusPlanEditKey,
+        kFocusPlanLineKey,
+        kFocusPlanSessionKey,
+        kFocusPlanSetupKey,
+        kFocusPlanSummaryKey;
 export 'widgets/focus_timer_card.dart'
     show
         kFocusChimeToggleKey,
@@ -76,6 +90,9 @@ const Key kFocusEmptyStateKey = Key('focus_empty_state');
 const Key kFocusEmptyStartKey = Key('focus_empty_start');
 const Key kFocusFloatingSwitchKey = Key('focus_floating_switch');
 const Key kFocusFloatingSwitchTileKey = Key('focus_floating_switch_tile');
+const Key kFocusTaskDonePanelKey = Key('focus_task_done_panel');
+const Key kFocusTaskDoneYesKey = Key('focus_task_done_yes');
+const Key kFocusTaskDoneNoKey = Key('focus_task_done_no');
 
 /// The «التركيز» tab of «إنجاز»: displays the timer card, session settings,
 /// all-time statistics, and completed-session history (or empty/loading/error
@@ -202,10 +219,47 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// «المهمة خلصت؟» after the last focus session of a planned task. «أيوه»
+  /// completes the task through Tasks; «لسه» keeps it open.
+  Future<void> _askTaskDone(
+    String taskId,
+    String title,
+    FocusStrings strings,
+  ) async {
+    final done = await showAppConfirmDialog(
+      context: context,
+      title: strings.taskDoneTitle,
+      body: strings.taskDoneBody(title),
+      cancelLabel: strings.taskDoneNo,
+      confirmLabel: strings.taskDoneYes,
+      destructive: false,
+      panelKey: kFocusTaskDonePanelKey,
+      confirmKey: kFocusTaskDoneYesKey,
+      cancelKey: kFocusTaskDoneNoKey,
+    );
+    if (done != true || !mounted) return;
+    final completed = await widget.cubit.completeTask(taskId);
+    if (!mounted) return;
+    AppToast.of(context).show(
+      completed ? strings.taskDoneCompleted : strings.taskDoneFailed,
+      icon: completed ? AppIcons.check : AppIcons.alert,
+    );
+  }
+
   void _onNotice(FocusNotice notice) {
-    if (!mounted || !TickerMode.valuesOf(context).enabled) return;
+    if (!mounted) return;
+    // The question is asked even over the full-screen timer.
+    if (notice case FocusTaskFinishedNotice(:final taskId, :final title)) {
+      unawaited(_askTaskDone(taskId, title, widget.stringsResolver(context)));
+      return;
+    }
+    if (!TickerMode.valuesOf(context).enabled) return;
     final strings = widget.stringsResolver(context);
     switch (notice) {
+      case FocusTaskFinishedNotice():
+        break;
+      case FocusPlanSaveFailedNotice():
+        AppToast.of(context).show(strings.planSaveFailed, icon: AppIcons.alert);
       case FocusCompletedNotice(:final xp):
         setState(() {
           _endMoment++;
@@ -362,6 +416,17 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
                   cubit: widget.cubit,
                   strings: strings,
                   onSelect: (task) => unawaited(widget.cubit.linkTask(task)),
+                ),
+              ),
+              FocusTaskPlanLine(
+                state: state,
+                strings: strings,
+                canEdit: widget.cubit.canEditTaskPlan,
+                onEdit: (task) => showFocusTaskPlanSheet(
+                  context,
+                  cubit: widget.cubit,
+                  strings: strings,
+                  task: task,
                 ),
               ),
               const SizedBox(height: AppSpacing.s3),

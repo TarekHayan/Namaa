@@ -100,4 +100,26 @@ abstract interface class FocusStrings {
   String customMinus(FocusMode mode);
   String customPlus(FocusMode mode);
   String customFieldSemantics(FocusMode mode, int minutes);
+
+  /// A task's own focus setup (010, 2026-12-13).
+  String get planTitle;
+  String get planLead;
+  String get planEvery;
+  String planFocusRangeError(int max);
+  String get planEveryRangeError;
+  String get planEveryMinus;
+  String get planEveryPlus;
+  String planEverySemantics(int count);
+  String get planEdit;
+  String get planSetup;
+  String planSummary(int focus, int shortBreak, int longBreak, int every);
+  String get planSaveFailed;
+
+  /// «المهمة خلصت؟» after the last focus session of a planned task.
+  String get taskDoneTitle;
+  String taskDoneBody(String title);
+  String get taskDoneYes;
+  String get taskDoneNo;
+  String get taskDoneCompleted;
+  String get taskDoneFailed;
 }

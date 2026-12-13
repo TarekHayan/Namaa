@@ -671,6 +671,12 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
   - **Done**: Schedule tests (120/25/4 gives 5 sessions with a last of 20, a long break after the 4th and none after the last; 60/60 gives one session and no break; 90 minutes with 50 focused gives 25 next and then 15) and an adapter test that the plan reaches Focus.
 - [x] T147 [US3] Focused minutes per task (owner, 2026-12-13): `watchTaskFocusedMinutes` on the sessions repository (read only, no schema change) and `FocusState.taskFocusedMinutes` with `scheduleFor`.
   - **Done**: A repository test sums completed session minutes per linked task and owner, live; breaks are never stored.
+- [x] T148 [US3] Task sheet: «إعداد التركيز» (owner, 2026-12-13): a switch under «المدة التقديرية», disabled with «حدّد المدة الأول» while there is no duration; on, four `AppNumberStepper` rows laid out as the Focus lengths sheet (the shared `AppStepperRow`): focus time (at most the duration), short break, long break, a long break after every 2..8 sessions, starting from the user's current Focus lengths passed by the app (`focusDefaults`) and 4. Lowering the duration below the focus time sets it to the duration with «اتظبط وقت التركيز على مدة المهمة»; clearing the duration turns the section off; the «≈ N جلسات تركيز» hint uses the plan's focus length; saved through `CreateTaskInput` and `EditTaskInput` (FR-056).
+  - **Done**: Widget tests (English and Arabic) cover the disabled switch and its note, the four defaults, the focus stepper maximum, the clamp and its note, clearing the duration, the hint, a saved plan on create and edit, turning it off, and no section without the app wiring.
+- [x] T149 [US3] Focus page: the linked task's setup (owner, 2026-12-13): a task with a plan lends the idle timer its lengths (focus = the next session, only the remainder for the last; the plan's breaks) and shows «جلسة X من N» with the plan summary and «تعديل الإعداد»; a task with a duration and no plan shows «ظبّط إعداد التركيز للمهمة»; both open the custom-lengths sheet UI pointed at the task (four steppers) and save through the new `FocusTaskActionsPort` (checked by the Tasks rules); a task without a duration works as before. The custom lengths of a linked task never pass its duration (FR-056).
+  - **Done**: Widget tests cover linking, the remainder, editing and setting a plan from Focus, the focus maximum in both sheets, a refused save, a task without a duration and the hidden buttons without the port; an adapter test covers the plan save (valid, over the duration, no duration, another account) and the completion.
+- [x] T150 [US3] After a planned session (owner, 2026-12-13): the next mode is prepared (short break, or long after every N-th session; the next focus session is sized to what is left) and waits for Start; after the last session no break is prepared, the user's own lengths come back and «المهمة خلصت؟» asks: «أيوه، خلصت» completes the task through the Tasks completion path, «لسه» keeps it open and Focus works with the global lengths (FR-056).
+  - **Done**: Widget tests cover short then long break, the sized last session, «أيوه», «لسه» and extra time after it without asking again; an integration scenario (Windows) runs a two-session planned task to its completion.
 - [ ] T127 The product owner checks the Mind Maps rework on Windows and on the iPhone: the four layouts on a real map (SC-007), the level looks identified at a glance (SC-008), the shape by kind (task and note told apart at a glance), the three line styles and their sync to a second device (SC-009), an existing map opening unchanged (SC-010), and the look against the approved boards.
   - **Depends**: T126.
   - **Done**: The owner's reported results are recorded in verification.md. Nothing is claimed without them; agents never mark this task.
@@ -801,7 +807,7 @@ After T030:
 - **Polish, verification and handoff:** 15 (T078–T092), of which T088 is the owner's and T089 needs the owner's approval.
 - **Custom lengths (Phase 7b):** 7 (T093–T099).
 - **Full-screen timer (Phase 7c):** 10 (T100–T109), of which T109 is the owner's.
-- **Session counter and task focus plan (owner, 2026-12-13):** 6 (T142–T147).
+- **Session counter and task focus plan (owner, 2026-12-13):** 9 (T142–T150).
 - **Mind Maps structure and look (Phase 7d):** 32 (T110–T141), of which the board approval in T110 and the check T127 are the owner's. T091 and T092 are reopened (2026-12-08) and rerun after T126.
 
-The total is 139 tasks.
+The total is 142 tasks.

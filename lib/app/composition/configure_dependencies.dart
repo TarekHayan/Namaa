@@ -108,6 +108,7 @@ import 'package:namma_project/features/focus/application/focus_identity_port.dar
 import 'package:namma_project/features/focus/application/focus_inbound_sync_port.dart';
 import 'package:namma_project/features/focus/application/focus_session_repository.dart';
 import 'package:namma_project/features/focus/application/focus_sync_service.dart';
+import 'package:namma_project/features/focus/application/focus_task_actions_port.dart';
 import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/application/focus_timer_state_port.dart';
@@ -121,6 +122,7 @@ import 'package:namma_project/features/focus/data/supabase_focus_reader.dart';
 import 'package:namma_project/features/focus/data/supabase_focus_sync_adapter.dart';
 import 'package:namma_project/features/focus/data/system_focus_clock.dart';
 import 'package:namma_project/features/focus/data/system_focus_display.dart';
+import 'package:namma_project/features/focus/data/tasks_focus_actions_adapter.dart';
 import 'package:namma_project/features/focus/data/tasks_focus_adapter.dart';
 import 'package:namma_project/features/focus/data/uuid_focus_identity.dart';
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
@@ -751,6 +753,19 @@ Future<void> configureDependencies({
       );
       return preview ? FocusPreviewTasks(tasksAdapter) : tasksAdapter;
     });
+    // The two writes Focus makes to a task (its focus setup, and completing
+    // it). The debug preview owner has no Tasks account behind it.
+    if (!preview) {
+      getIt.registerLazySingleton<FocusTaskActionsPort>(
+        () => TasksFocusActionsAdapter(
+          commands: getIt<TaskCommands>(),
+          completionService: getIt<TaskCompletionService>(),
+          syncService: getIt.isRegistered<TaskSyncService>()
+              ? getIt<TaskSyncService>()
+              : null,
+        ),
+      );
+    }
     getIt.registerLazySingleton<CompleteFocusSession>(
       () => CompleteFocusSession(
         clock: getIt<FocusClockPort>(),
@@ -823,6 +838,9 @@ Future<void> configureDependencies({
         tasks: getIt<FocusTasksPort>(),
         sessions: getIt<FocusSessionRepository>(),
         display: getIt<FocusDisplayPort>(),
+        taskActions: getIt.isRegistered<FocusTaskActionsPort>()
+            ? getIt<FocusTaskActionsPort>()
+            : null,
       ),
     );
     getIt.registerLazySingleton<TodayTasksPort>(

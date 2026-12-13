@@ -90,6 +90,25 @@
       "count": {"type": "int"}
     }
   },
+  "taskFocusSetupTitle": "Focus setup",
+  "taskFocusSetupNeedDuration": "Set the duration first",
+  "taskFocusSetupClamped": "Focus time was set to the task's duration",
+  "taskFocusSetupFocus": "Focus time",
+  "taskFocusSetupShortBreak": "Short break",
+  "taskFocusSetupLongBreak": "Long break",
+  "taskFocusSetupEvery": "Long break after every … sessions",
+  "taskFocusSetupRangeError": "Enter a number from {min} to {max}",
+  "@taskFocusSetupRangeError": {
+    "placeholders": {"min": {"type": "int"}, "max": {"type": "int"}}
+  },
+  "taskFocusSetupMinus": "Decrease · {name}",
+  "@taskFocusSetupMinus": {
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "taskFocusSetupPlus": "Increase · {name}",
+  "@taskFocusSetupPlus": {
+    "placeholders": {"name": {"type": "String"}}
+  },
   "tasksEmpty": "No tasks yet",
   "tasksFailure": "Could not load tasks.",
   "tasksConflictNotice": "Two versions of one task differ between your devices.",
@@ -1401,6 +1420,36 @@
   "@focusCustomFieldSemantics": {
     "placeholders": {"mode": {"type": "String"}, "minutes": {"type": "int"}}
   },
+  "focusPlanTitle": "Task focus setup",
+  "focusPlanLead": "Choose the session and break lengths for this task.",
+  "focusPlanEvery": "Long break after every … sessions",
+  "focusPlanFocusRangeError": "Enter a number from 1 to {max}",
+  "@focusPlanFocusRangeError": {
+    "placeholders": {"max": {"type": "int"}}
+  },
+  "focusPlanEveryRangeError": "Enter a number from 2 to 8",
+  "focusPlanEveryMinus": "Decrease the sessions before the long break",
+  "focusPlanEveryPlus": "Increase the sessions before the long break",
+  "focusPlanEverySemantics": "Long break after every {count} sessions",
+  "@focusPlanEverySemantics": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "focusPlanEdit": "Edit setup",
+  "focusPlanSetup": "Set up focus for this task",
+  "focusPlanSummary": "Focus {focus} min · break {short} min · long {long} min every {every} sessions",
+  "@focusPlanSummary": {
+    "placeholders": {"focus": {"type": "int"}, "short": {"type": "int"}, "long": {"type": "int"}, "every": {"type": "int"}}
+  },
+  "focusPlanSaveFailed": "Could not save the focus setup",
+  "focusTaskDoneTitle": "Is the task done?",
+  "focusTaskDoneBody": "You finished the focus time set for “{title}”.",
+  "@focusTaskDoneBody": {
+    "placeholders": {"title": {"type": "String"}}
+  },
+  "focusTaskDoneYes": "Yes, it's done",
+  "focusTaskDoneNo": "Not yet",
+  "focusTaskDoneCompleted": "Task completed",
+  "focusTaskDoneFailed": "Could not complete the task",
   "focusFullscreenEnter": "Full screen",
   "focusFullscreenExit": "Exit full screen",
   "focusFullscreenEscHint": "Press Esc to exit",

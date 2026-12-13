@@ -22,6 +22,7 @@ import 'package:namma_project/features/tasks/application/task_completion_unit_of
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
 import 'package:namma_project/features/xp/application/award_ledger.dart';
@@ -128,6 +129,7 @@ final class TasksWidgetHarness {
     CloudSessionPort? sessionOverride,
     Future<bool> Function(String taskId)? onTurnIntoMap,
     int Function(int minutes)? focusSessionsFor,
+    TaskFocusPlan Function()? focusDefaults,
     bool settle = true,
   }) async {
     tester.view.physicalSize = size;
@@ -154,6 +156,7 @@ final class TasksWidgetHarness {
             view: view,
             onTurnIntoMap: onTurnIntoMap,
             focusSessionsFor: focusSessionsFor,
+            focusDefaults: focusDefaults,
           ),
         ),
       ),
