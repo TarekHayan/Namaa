@@ -223,19 +223,23 @@ void main() {
     },
   );
 
-  test('a task without a plan changes nothing', () async {
-    h = PlanHarness();
-    h.tasks.latest = [planTask('t1', null)];
-    await h.signIn();
+  test(
+    'a task without a duration keeps the lengths and is asked after each session',
+    () async {
+      h = PlanHarness();
+      h.tasks.latest = [planTask('t1', null)];
+      await h.signIn();
 
-    await h.plans.linkTask(h.tasks.latest.first);
-    await h.finishRun();
+      await h.plans.linkTask(h.tasks.latest.first);
+      await h.finishRun();
 
-    expect(timer().mode, FocusMode.shortBreak);
-    expect(timer().lengths.focusMinutes, 25);
-    expect(h.plans.pendingDone, isNull);
-    expect(h.plans.userLengths, isNull);
-  });
+      expect(timer().mode, FocusMode.shortBreak);
+      expect(timer().lengths.focusMinutes, 25);
+      // FR-063: no duration, so «المهمة خلصت؟» is asked after every session.
+      expect(h.plans.pendingDone?.taskId, 't1');
+      expect(h.plans.userLengths, isNull);
+    },
+  );
 
   test('another owner never sees the stored question', () async {
     await setUp(focused: {'t1': 50});

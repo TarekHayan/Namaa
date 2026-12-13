@@ -112,6 +112,10 @@ class PlanSessions implements FocusSessionRepository {
   }
 
   @override
+  Stream<Map<String, FocusTaskStats>> watchTaskFocusStats(String accountId) =>
+      Stream<Map<String, FocusTaskStats>>.value(const {});
+
+  @override
   Stream<Map<String, int>> watchTaskSessionCounts(String accountId) =>
       Stream<Map<String, int>>.value(const {});
 

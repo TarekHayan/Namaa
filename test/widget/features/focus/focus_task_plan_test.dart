@@ -124,7 +124,6 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(kFocusPlanEditKey), findsOneWidget);
-      expect(find.byKey(kFocusPlanSetupKey), findsNothing);
     });
 
     testWidgets('the last session is only the remainder of the duration', (
@@ -256,15 +255,27 @@ void main() {
 
   group('a task with a duration and no focus setup', () {
     testWidgets(
-      '«ظبّط إعداد التركيز للمهمة» opens the sheet with the current lengths and saves the setup',
+      'linking it sets the setup up by itself from the user lengths, and «تعديل الإعداد» opens it',
       (tester) async {
         await setUp(tester, [planTask('t1', 60)]);
+        expect(h.actions.saved, isEmpty);
         await link(tester, 't1');
 
-        expect(find.byKey(kFocusPlanSummaryKey), findsNothing);
-        expect(find.byKey(kFocusPlanEditKey), findsNothing);
-        await tester.ensureVisible(find.byKey(kFocusPlanSetupKey));
-        await tester.tap(find.byKey(kFocusPlanSetupKey));
+        // Saved once, as if the setup were switched on: the user's lengths
+        // and a long break every 4 sessions.
+        expect(h.actions.saved, hasLength(1));
+        expect(h.actions.saved.single.$1, 't1');
+        final plan = h.actions.saved.single.$2;
+        expect(plan.focusMinutes, 25);
+        expect(plan.shortBreakMinutes, 5);
+        expect(plan.longBreakMinutes, 15);
+        expect(plan.longBreakEvery, 4);
+        expect(find.byKey(kFocusPlanSummaryKey), findsOneWidget);
+        expect(find.byKey(kFocusPlanEditKey), findsOneWidget);
+        expect(timer().lengths.focusMinutes, 25);
+
+        await tester.ensureVisible(find.byKey(kFocusPlanEditKey));
+        await tester.tap(find.byKey(kFocusPlanEditKey));
         await tester.pumpAndSettle();
 
         String valueOf(Key key) =>
@@ -279,26 +290,29 @@ void main() {
         await tester.tap(find.byKey(kFocusCustomSaveKey));
         await tester.pumpAndSettle();
 
-        expect(h.actions.saved.single.$2.focusMinutes, 20);
+        expect(h.actions.saved, hasLength(2));
+        expect(h.actions.saved.last.$2.focusMinutes, 20);
         expect(timer().lengths.focusMinutes, 20);
         expect(find.byKey(kFocusPlanSummaryKey), findsOneWidget);
-        expect(find.byKey(kFocusPlanEditKey), findsOneWidget);
       },
     );
 
-    testWidgets('the focus stepper cannot pass the task duration', (
+    testWidgets('the automatic focus length is clamped to the task duration', (
       tester,
     ) async {
       await setUp(tester, [planTask('t1', 20)]);
       await link(tester, 't1');
 
-      await tester.ensureVisible(find.byKey(kFocusPlanSetupKey));
-      await tester.tap(find.byKey(kFocusPlanSetupKey));
+      // The 25 minute default is lowered to the 20 minute duration.
+      expect(h.actions.saved.single.$2.focusMinutes, 20);
+      expect(timer().lengths.focusMinutes, 20);
+
+      await tester.ensureVisible(find.byKey(kFocusPlanEditKey));
+      await tester.tap(find.byKey(kFocusPlanEditKey));
       await tester.pumpAndSettle();
 
       String valueOf(Key key) =>
           tester.widget<TextField>(find.byKey(key)).controller!.text;
-      // The 25 minute default is lowered to the 20 minute duration.
       expect(valueOf(kFocusPlanFocusFieldKey), '20');
       await tester.enterText(find.byKey(kFocusPlanFocusFieldKey), '21');
       await tester.pump();
@@ -307,23 +321,39 @@ void main() {
       expect(save is AppButton && save.onPressed != null, isFalse);
     });
 
-    testWidgets('a refused save keeps the sheet open and says so', (
-      tester,
-    ) async {
-      await setUp(tester, [planTask('t1', 60)]);
-      h.actions.failSave = true;
-      await link(tester, 't1');
+    testWidgets(
+      'a refused automatic save is not retried: no setup shows and the timer keeps the user lengths',
+      (tester) async {
+        await setUp(tester, [planTask('t1', 60)]);
+        h.actions.failSave = true;
+        await link(tester, 't1');
 
-      await tester.ensureVisible(find.byKey(kFocusPlanSetupKey));
-      await tester.tap(find.byKey(kFocusPlanSetupKey));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(kFocusCustomSaveKey));
-      await tester.pump();
-      await tester.pump();
+        expect(h.actions.saved, isEmpty);
+        expect(timer().taskLink?.taskId, 't1');
+        expect(timer().lengths.focusMinutes, 25);
+        expect(find.byKey(kFocusPlanSummaryKey), findsNothing);
+        expect(find.byKey(kFocusPlanEditKey), findsNothing);
+      },
+    );
 
-      expect(find.byKey(kFocusPlanSheetKey), findsOneWidget);
-      expect(find.text('تعذّر حفظ إعداد التركيز'), findsOneWidget);
-    });
+    testWidgets(
+      'a refused save from the setup sheet keeps it open and says so',
+      (tester) async {
+        await setUp(tester, [planTask('t1', 60)]);
+        await link(tester, 't1');
+
+        await tester.ensureVisible(find.byKey(kFocusPlanEditKey));
+        await tester.tap(find.byKey(kFocusPlanEditKey));
+        await tester.pumpAndSettle();
+        h.actions.failSave = true;
+        await tester.tap(find.byKey(kFocusCustomSaveKey));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.byKey(kFocusPlanSheetKey), findsOneWidget);
+        expect(find.text('تعذّر حفظ إعداد التركيز'), findsOneWidget);
+      },
+    );
 
     testWidgets('the custom lengths of a linked task stop at its duration', (
       tester,
@@ -345,30 +375,35 @@ void main() {
   });
 
   group('a task without a duration', () {
-    testWidgets('works as before: global lengths, no counter, no setup', (
-      tester,
-    ) async {
-      await setUp(tester, [planTask('t1', null)]);
-      await link(tester, 't1');
+    testWidgets(
+      'global lengths, no counter, no setup, asked after each session',
+      (tester) async {
+        await setUp(tester, [planTask('t1', null)]);
+        await link(tester, 't1');
 
-      expect(find.byKey(kFocusPlanLineKey), findsNothing);
-      expect(find.byKey(kFocusPlanSetupKey), findsNothing);
-      expect(timer().lengths.focusMinutes, 25);
+        expect(find.byKey(kFocusPlanLineKey), findsNothing);
+        expect(h.actions.saved, isEmpty);
+        expect(timer().lengths.focusMinutes, 25);
 
-      await runSession(tester, 25);
-      expect(timer().mode, FocusMode.shortBreak);
-      expect(timer().lengths.focusMinutes, 25);
-      expect(find.byKey(kFocusTaskDonePanelKey), findsNothing);
-    });
+        await runSession(tester, 25);
+        expect(timer().mode, FocusMode.shortBreak);
+        expect(timer().lengths.focusMinutes, 25);
+        // No duration means no end to reach: «المهمة خلصت؟» is asked after
+        // every completed session (FR-063).
+        expect(find.byKey(kFocusTaskDonePanelKey), findsOneWidget);
+        expect(find.text('المهمة خلصت؟'), findsOneWidget);
+      },
+    );
 
-    testWidgets('without a way to write tasks the setup buttons are hidden', (
-      tester,
-    ) async {
-      await setUp(tester, [planTask('t1', 60)], withActions: false);
-      await link(tester, 't1');
+    testWidgets(
+      'without a way to write tasks no setup is made and the edit button is hidden',
+      (tester) async {
+        await setUp(tester, [planTask('t1', 60)], withActions: false);
+        await link(tester, 't1');
 
-      expect(find.byKey(kFocusPlanSetupKey), findsNothing);
-      expect(find.byKey(kFocusPlanEditKey), findsNothing);
-    });
+        expect(h.actions.saved, isEmpty);
+        expect(find.byKey(kFocusPlanEditKey), findsNothing);
+      },
+    );
   });
 }

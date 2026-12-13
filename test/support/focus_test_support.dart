@@ -48,6 +48,10 @@ final class EmptyFocusSessionRepository implements FocusSessionRepository {
       Stream<FocusTotals>.value(FocusTotals.zero);
 
   @override
+  Stream<Map<String, FocusTaskStats>> watchTaskFocusStats(String accountId) =>
+      Stream<Map<String, FocusTaskStats>>.value(const {});
+
+  @override
   Stream<Map<String, int>> watchTaskSessionCounts(String accountId) =>
       taskCounts ?? Stream<Map<String, int>>.value(const {});
 

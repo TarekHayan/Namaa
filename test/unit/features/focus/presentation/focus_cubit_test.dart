@@ -187,6 +187,10 @@ class _FakeSessionRepository implements FocusSessionRepository {
   void emitTaskCounts(Map<String, int> counts) => _countsController.add(counts);
 
   @override
+  Stream<Map<String, FocusTaskStats>> watchTaskFocusStats(String accountId) =>
+      Stream<Map<String, FocusTaskStats>>.value(const {});
+
+  @override
   Stream<Map<String, int>> watchTaskSessionCounts(String accountId) =>
       _countsController.stream;
 

@@ -97,7 +97,8 @@ MapGraph _map(
   return MapGraph(
     map: base.map,
     nodes: [
-      for (final n in base.nodes) raw(n.id, points[n.id]!.x, points[n.id]!.y),
+      for (final n in base.nodes)
+        raw(n.id, points[n.id]?.x ?? 0, points[n.id]?.y ?? 0),
     ],
     parentSlots: base.parentSlots,
     sideLinks: base.sideLinks,
@@ -348,43 +349,50 @@ void main() {
     int piecesOf(List<_Stroke> strokes, double dash) =>
         strokes.where((stroke) => (length(stroke) - dash).abs() < 0.2).length;
 
-    test('main ideas and branches are solid, a task dashed, a note dotted', () {
-      final solid = parentStrokes(_map(MapLayout.tree, MapLineStyle.straight));
-      expect(piecesOf(solid, AppMapSizes.dashedLine), 0);
-      expect(piecesOf(solid, AppMapSizes.dottedLine), 0);
-      final mainIdeas = parentStrokes(
-        _map(
-          MapLayout.tree,
-          MapLineStyle.straight,
-          kinds: {
-            'm1': MindMapNodeKind.mainIdea,
-            'm2': MindMapNodeKind.mainIdea,
-          },
-        ),
-      );
-      expect(mainIdeas.length, solid.length, reason: 'still one path each');
+    test(
+      'main ideas and branches are solid, a task dashed, a note has no line',
+      () {
+        final solid = parentStrokes(
+          _map(MapLayout.tree, MapLineStyle.straight),
+        );
+        expect(piecesOf(solid, AppMapSizes.dashedLine), 0);
+        expect(piecesOf(solid, AppMapSizes.dottedLine), 0);
+        final mainIdeas = parentStrokes(
+          _map(
+            MapLayout.tree,
+            MapLineStyle.straight,
+            kinds: {
+              'm1': MindMapNodeKind.mainIdea,
+              'm2': MindMapNodeKind.mainIdea,
+            },
+          ),
+        );
+        expect(mainIdeas.length, solid.length, reason: 'still one path each');
 
-      final task = parentStrokes(
-        _map(
-          MapLayout.tree,
-          MapLineStyle.straight,
-          kinds: {'m1_1': MindMapNodeKind.task},
-        ),
-      );
-      expect(task.length, greaterThan(solid.length), reason: 'dashes');
-      expect(piecesOf(task, AppMapSizes.dashedLine), greaterThan(0));
-      expect(piecesOf(task, AppMapSizes.dottedLine), 0);
+        final task = parentStrokes(
+          _map(
+            MapLayout.tree,
+            MapLineStyle.straight,
+            kinds: {'m1_1': MindMapNodeKind.task},
+          ),
+        );
+        expect(task.length, greaterThan(solid.length), reason: 'dashes');
+        expect(piecesOf(task, AppMapSizes.dashedLine), greaterThan(0));
+        expect(piecesOf(task, AppMapSizes.dottedLine), 0);
 
-      final note = parentStrokes(
-        _map(
-          MapLayout.tree,
-          MapLineStyle.straight,
-          kinds: {'m1_1': MindMapNodeKind.note},
-        ),
-      );
-      expect(piecesOf(note, AppMapSizes.dottedLine), greaterThan(0));
-      expect(piecesOf(note, AppMapSizes.dashedLine), 0);
-    });
+        // A note is a card beside its parent: no line leads to it at all.
+        final note = parentStrokes(
+          _map(
+            MapLayout.tree,
+            MapLineStyle.straight,
+            kinds: {'m1_1': MindMapNodeKind.note},
+          ),
+        );
+        expect(note.length, solid.length - 1, reason: 'its line is gone');
+        expect(piecesOf(note, AppMapSizes.dottedLine), 0);
+        expect(piecesOf(note, AppMapSizes.dashedLine), 0);
+      },
+    );
 
     test('the pattern and width saved on a link are ignored', () {
       const stored = MapConnectionAppearance(
