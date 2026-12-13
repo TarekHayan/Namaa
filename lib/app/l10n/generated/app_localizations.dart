@@ -6046,12 +6046,6 @@ abstract class FoundationLocalizations {
   /// **'Edit setup'**
   String get focusPlanEdit;
 
-  /// No description provided for @focusPlanSetup.
-  ///
-  /// In en, this message translates to:
-  /// **'Set up focus for this task'**
-  String get focusPlanSetup;
-
   /// No description provided for @focusPlanSummary.
   ///
   /// In en, this message translates to:

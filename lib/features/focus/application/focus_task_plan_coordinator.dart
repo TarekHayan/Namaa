@@ -95,7 +95,42 @@ final class FocusTaskPlanCoordinator {
   Future<void> linkTask(FocusTaskOption? task) async {
     await _service.linkTask(task);
     if (_disposed) return;
+    await _autoSetUpPlan(task);
+    if (_disposed) return;
     await _enqueue(_syncPlanLengths);
+  }
+
+  /// A task with an estimated duration and no focus setup, just linked, gets
+  /// a setup as if «إعداد التركيز» were switched on (010, 2026-12-13): the
+  /// user's own lengths (focus clamped to the duration) and a long break
+  /// every 4 sessions. Once per link; a failed save is not retried and the
+  /// timer keeps the user's lengths.
+  Future<void> _autoSetUpPlan(FocusTaskOption? task) async {
+    final actions = _actions;
+    final owner = _owner ?? _service.current.owner;
+    final estimate = task?.estimatedMinutes;
+    if (actions == null ||
+        owner == null ||
+        task == null ||
+        task.focusPlan != null ||
+        estimate == null ||
+        estimate < 1) {
+      return;
+    }
+    final lengths = _base?.lengths ?? _service.current.timer.lengths;
+    final plan = FocusTaskPlan(
+      focusMinutes: lengths.focusMinutes < estimate
+          ? lengths.focusMinutes
+          : estimate,
+      shortBreakMinutes: lengths.shortBreakMinutes,
+      longBreakMinutes: lengths.longBreakMinutes,
+      longBreakEvery: 4,
+    );
+    try {
+      await actions.saveFocusPlan(owner, task.id, plan);
+    } catch (_) {
+      // Keep working with the user's lengths.
+    }
   }
 
   /// Saves [plan] as the focus setup of [taskId] through Tasks. The lengths

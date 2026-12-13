@@ -3513,9 +3513,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get focusPlanEdit => 'Edit setup';
 
   @override
-  String get focusPlanSetup => 'Set up focus for this task';
-
-  @override
   String focusPlanSummary(int focus, int short, int long, int every) {
     return 'Focus $focus min · break $short min · long $long min every $every sessions';
   }

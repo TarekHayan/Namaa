@@ -111,7 +111,6 @@ abstract interface class FocusStrings {
   String get planEveryPlus;
   String planEverySemantics(int count);
   String get planEdit;
-  String get planSetup;
   String planSummary(int focus, int shortBreak, int longBreak, int every);
   String get planSaveFailed;
 

@@ -351,8 +351,6 @@ final class FocusStringsAdapter implements FocusStrings {
   String get planEdit => _l10n.focusPlanEdit;
 
   @override
-  String get planSetup => _l10n.focusPlanSetup;
-
   @override
   String planSummary(int focus, int shortBreak, int longBreak, int every) =>
       _l10n.focusPlanSummary(focus, shortBreak, longBreak, every);

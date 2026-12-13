@@ -3555,9 +3555,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get focusPlanEdit => 'تعديل الإعداد';
 
   @override
-  String get focusPlanSetup => 'ظبّط إعداد التركيز للمهمة';
-
-  @override
   String focusPlanSummary(int focus, int short, int long, int every) {
     return 'تركيز $focus د · استراحة $short د · طويلة $long د كل $every جلسات';
   }

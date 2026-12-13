@@ -1461,7 +1461,6 @@
     "placeholders": {"count": {"type": "int"}}
   },
   "focusPlanEdit": "Edit setup",
-  "focusPlanSetup": "Set up focus for this task",
   "focusPlanSummary": "Focus {focus} min · break {short} min · long {long} min every {every} sessions",
   "@focusPlanSummary": {
     "placeholders": {"focus": {"type": "int"}, "short": {"type": "int"}, "long": {"type": "int"}, "every": {"type": "int"}}

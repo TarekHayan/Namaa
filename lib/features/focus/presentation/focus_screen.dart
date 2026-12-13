@@ -67,7 +67,6 @@ export 'widgets/focus_task_plan_line.dart'
         kFocusPlanEditKey,
         kFocusPlanLineKey,
         kFocusPlanSessionKey,
-        kFocusPlanSetupKey,
         kFocusPlanSummaryKey;
 export 'widgets/focus_timer_card.dart'
     show

@@ -1443,7 +1443,6 @@
     "placeholders": {"count": {"type": "int"}}
   },
   "focusPlanEdit": "تعديل الإعداد",
-  "focusPlanSetup": "ظبّط إعداد التركيز للمهمة",
   "focusPlanSummary": "تركيز {focus} د · استراحة {short} د · طويلة {long} د كل {every} جلسات",
   "@focusPlanSummary": {
     "placeholders": {"focus": {"type": "int"}, "short": {"type": "int"}, "long": {"type": "int"}, "every": {"type": "int"}}

@@ -14,12 +14,11 @@ const Key kFocusPlanLineKey = Key('focus_plan_line');
 const Key kFocusPlanSessionKey = Key('focus_plan_session');
 const Key kFocusPlanSummaryKey = Key('focus_plan_summary');
 const Key kFocusPlanEditKey = Key('focus_plan_edit');
-const Key kFocusPlanSetupKey = Key('focus_plan_setup');
 
 /// Under the task field: what the linked task's focus setup is (which session
 /// comes next and the lengths) with a small «تعديل الإعداد»; for a task with
-/// a duration and no setup, a «ظبّط إعداد التركيز للمهمة» button. A task with
-/// no duration (or none linked) shows nothing.
+/// a duration the setup is made when it is linked (the coordinator), so there
+/// is no set-up button. A task with no duration (or none linked) shows nothing.
 class FocusTaskPlanLine extends StatelessWidget {
   const FocusTaskPlanLine({
     super.key,
@@ -82,11 +81,11 @@ class FocusTaskPlanLine extends StatelessWidget {
               ),
             ),
           ],
-          if (canEdit) ...[
+          if (canEdit && plan != null) ...[
             const SizedBox(height: AppSpacing.s2),
             AppButton(
-              key: plan == null ? kFocusPlanSetupKey : kFocusPlanEditKey,
-              label: plan == null ? strings.planSetup : strings.planEdit,
+              key: kFocusPlanEditKey,
+              label: strings.planEdit,
               icon: AppIcons.edit,
               look: AppButtonLook.refined,
               variant: AppButtonVariant.outline,
