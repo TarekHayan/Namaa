@@ -2213,6 +2213,12 @@ abstract class FoundationLocalizations {
   /// **'Cannot move under an idea it is linked to'**
   String get mindMapDropInvalidLinked;
 
+  /// No description provided for @mindMapDropInvalidNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Ideas cannot go under a note'**
+  String get mindMapDropInvalidNote;
+
   /// No description provided for @mindMapLinkHint.
   ///
   /// In en, this message translates to:

@@ -41,7 +41,13 @@ extension _MapCanvasKeyboard on _MapCanvasState {
         });
       } else {
         final next = MapKeyboardNav.nearest(
-          centers: {for (final n in _scene.nodes) n.id: MapPoint(n.x, n.y)},
+          centers: {
+            for (final n in _scene.nodes)
+              n.id: MapPoint(
+                _scene.center(n).dx - _scene.origin.dx,
+                _scene.center(n).dy - _scene.origin.dy,
+              ),
+          },
           from: selected,
           arrow: arrow,
         );

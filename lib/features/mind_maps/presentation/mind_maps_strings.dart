@@ -97,6 +97,7 @@ abstract interface class MindMapsStrings {
   String get dropInvalidBranch;
   String get dropInvalidCentral;
   String get dropInvalidLinked;
+  String get dropInvalidNote;
   String linkHint(String title);
   String taskCompleted(String title);
   String get statusNotStarted;

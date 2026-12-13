@@ -594,6 +594,7 @@
   "mindMapDropInvalidBranch": "لا يمكن النقل تحت أحد فروعها",
   "mindMapDropInvalidCentral": "لا يمكن نقل الفكرة المركزية تحت فكرة أخرى",
   "mindMapDropInvalidLinked": "لا يمكن النقل تحت فكرة مرتبطة بها برابط",
+  "mindMapDropInvalidNote": "لا يمكن نقل فكرة تحت ملاحظة",
   "mindMapLinkHint": "اختر العقدة اللي هتربطها بـ «{title}»",
   "@mindMapLinkHint": {
     "placeholders": {

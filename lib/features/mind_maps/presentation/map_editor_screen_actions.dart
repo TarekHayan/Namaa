@@ -4,7 +4,10 @@ part of 'map_editor_screen.dart';
 extension _MapEditorActions on _MapEditorScreenState {
   Future<void> _statusTap(MindMapNode node) async {
     final ready = _ready;
-    if (ready == null || ready.busy) return;
+    // A note is a reminder: it has no status.
+    if (ready == null || ready.busy || node.kind == MindMapNodeKind.note) {
+      return;
+    }
     final toast = AppToast.of(context);
     final strings = _s;
     if (node.isLinked) {

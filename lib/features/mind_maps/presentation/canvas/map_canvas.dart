@@ -226,6 +226,8 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  bool get _rtl => Directionality.of(context) == TextDirection.rtl;
+
   void _onFocus() {
     if (mounted) setState(() {});
   }
@@ -275,7 +277,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
         sizes[node.id] = text.measure(
           node,
           style,
-          hasMark: !style.central,
+          hasMark: !style.central && !style.square,
           hasLink: node.isLinked,
         );
       }
@@ -312,7 +314,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
     }
     final oldOrigin = _scene.origin;
     final colors = AppColors.of(context);
-    final next = MapScene(widget.graph, _sizesFor(colors));
+    final next = MapScene(widget.graph, _sizesFor(colors), rtl: _rtl);
     final shift = oldOrigin - next.origin;
     if (_positioned && shift != Offset.zero) _pan(shift * _scale);
     _scene = next;
@@ -410,12 +412,16 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
     final parent = parentTitle == null
         ? strings.nodeIndependent
         : strings.nodeParent(parentTitle);
+    final kind = strings.kindName(node.kind);
+    if (node.kind == MindMapNodeKind.note) {
+      // A reminder has no status to announce.
+      return [node.title, kind, parent].join(' - ');
+    }
     final linked = node.isLinked;
     final state = strings.statusName(
       status ?? MindMapNodeStatus.notStarted,
       linked: linked,
     );
-    final kind = strings.kindName(node.kind);
     if (!linked) {
       return strings.nodeAnnouncement(node.title, kind, state, parent);
     }
@@ -432,7 +438,11 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
   Widget _nodeWidget(MindMapNode node, AppColors colors, MapScene scene) {
     final level = scene.levelOf(node);
     final central = level == 0;
-    final status = MapQueries.visibleStatus(node, widget.linkedTasks);
+    final note = node.kind == MindMapNodeKind.note;
+    // A note is a reminder: its stored status is ignored.
+    final status = note
+        ? null
+        : MapQueries.visibleStatus(node, widget.linkedTasks);
     final task = node.linkRef == null ? null : widget.linkedTasks[node.linkRef];
     final link = node.linkRef == null
         ? MapNodeLink.none
@@ -453,6 +463,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
         MapDropVerdict.valid => strings.dropUnder(node.title),
         MapDropVerdict.invalidCentral => strings.dropInvalidCentral,
         MapDropVerdict.invalidLinked => strings.dropInvalidLinked,
+        MapDropVerdict.invalidNote => strings.dropInvalidNote,
         _ => strings.dropInvalidBranch,
       };
     }
@@ -472,13 +483,15 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
             opacity: visual.opacity,
             child: Transform.scale(scale: visual.scale, child: view),
           );
+    // A note follows its parent and is not dragged by itself.
+    final draggable = renaming == null && !scene.notes.isAttached(node.id);
     final detector = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _tap(node),
-      onPanStart: renaming != null ? null : (d) => _dragStart(node, d),
-      onPanUpdate: renaming != null ? null : (d) => _dragUpdate(node, d),
-      onPanEnd: renaming != null ? null : (_) => unawaited(_dragEnd(node)),
-      onPanCancel: () => setState(_clearDrag),
+      onPanStart: draggable ? (d) => _dragStart(node, d) : null,
+      onPanUpdate: draggable ? (d) => _dragUpdate(node, d) : null,
+      onPanEnd: draggable ? (_) => unawaited(_dragEnd(node)) : null,
+      onPanCancel: draggable ? () => setState(_clearDrag) : null,
       child: Center(
         child: animated(
           MapNodeView(
@@ -501,7 +514,9 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
             dragState: dragState,
             dropLabel: dropLabel,
             rename: renaming,
-            onStatusTap: central ? null : () => widget.onStatusTap(node),
+            onStatusTap: central || note
+                ? null
+                : () => widget.onStatusTap(node),
           ),
         ),
       ),
@@ -582,7 +597,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
     return LayoutBuilder(
       builder: (context, constraints) {
         _viewport = Size(constraints.maxWidth, constraints.maxHeight);
-        _scene = MapScene(widget.graph, _sizesFor(colors));
+        _scene = MapScene(widget.graph, _sizesFor(colors), rtl: _rtl);
         if (!_positioned &&
             constraints.maxWidth.isFinite &&
             constraints.maxHeight.isFinite) {
@@ -602,6 +617,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
                 {..._nodeSizes, ...motion.exitSizes},
                 positions: motion.positionsAt(_elapsed, widget.graph),
                 frame: _scene,
+                rtl: _rtl,
               );
         final pattern = widget.graph.map.settings.backgroundPattern;
         final selected = widget.selectedId;
@@ -614,7 +630,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
             if (node.id == selected) node,
         ];
         final placeholder = widget.placeholder;
-        final rtl = Directionality.of(context) == TextDirection.rtl;
+        final rtl = _rtl;
         final focused =
             _focus.hasFocus &&
             FocusManager.instance.highlightMode ==

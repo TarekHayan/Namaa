@@ -140,7 +140,7 @@ class MapNodeView extends StatelessWidget {
     final palette = MapNodePalette(colors, node, level);
     final round = style.stacked;
     final square = style.square;
-    final done = status == MindMapNodeStatus.completed;
+    final done = !square && status == MindMapNodeStatus.completed;
     final dropping =
         dragState == MapNodeDragState.dropValid ||
         dragState == MapNodeDragState.dropInvalid;
@@ -230,7 +230,8 @@ class MapNodeView extends StatelessWidget {
           )
         : null;
 
-    final mark = central || !showMark
+    // A note is a reminder: it has no status mark.
+    final mark = central || square || !showMark
         ? null
         : _StatusMark(
             status: status,

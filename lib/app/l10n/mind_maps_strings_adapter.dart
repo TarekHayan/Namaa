@@ -201,6 +201,8 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get dropInvalidLinked => _l10n.mindMapDropInvalidLinked;
   @override
+  String get dropInvalidNote => _l10n.mindMapDropInvalidNote;
+  @override
   String linkHint(String title) => _l10n.mindMapLinkHint(title);
   @override
   String taskCompleted(String title) => _l10n.mindMapTaskCompleted(title);

@@ -18,6 +18,9 @@ enum MapDropVerdict {
 
   /// The two ideas are already joined by a visual link.
   invalidLinked,
+
+  /// A note cannot have ideas under it.
+  invalidNote,
 }
 
 abstract final class MapDropRules {
@@ -39,6 +42,9 @@ abstract final class MapDropRules {
     }
     if (rules.parentSlot(draggedId)?.parentNodeId == targetId) {
       return MapDropVerdict.none;
+    }
+    if (rules.node(targetId)!.kind == MindMapNodeKind.note) {
+      return MapDropVerdict.invalidNote;
     }
     if (rules.canParent(draggedId, targetId)) return MapDropVerdict.valid;
     return rules.sideLink(draggedId, targetId) != null

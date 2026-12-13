@@ -558,27 +558,28 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
           ),
         ],
       ),
-      // Status.
-      _section(
-        _s.statusLabel,
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppSegmentedControl(
-              selectedIndex: visible.index,
-              onChanged: (index) => _pickStatus(index, task),
-              segments: [
-                for (final status in MindMapNodeStatus.values)
-                  AppSegment(
-                    key: ValueKey('mind_map_status_${status.name}'),
-                    label: _s.statusName(status, linked: linked),
-                  ),
-              ],
-            ),
-            if (linked) AppFieldHelp(_s.statusFollowsTask),
-          ],
+      // Status (a note is a reminder: it has none).
+      if (node.kind != MindMapNodeKind.note)
+        _section(
+          _s.statusLabel,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppSegmentedControl(
+                selectedIndex: visible.index,
+                onChanged: (index) => _pickStatus(index, task),
+                segments: [
+                  for (final status in MindMapNodeStatus.values)
+                    AppSegment(
+                      key: ValueKey('mind_map_status_${status.name}'),
+                      label: _s.statusName(status, linked: linked),
+                    ),
+                ],
+              ),
+              if (linked) AppFieldHelp(_s.statusFollowsTask),
+            ],
+          ),
         ),
-      ),
       // Linked task.
       _section(
         _s.linkedTask,

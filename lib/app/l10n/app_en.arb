@@ -594,6 +594,7 @@
   "mindMapDropInvalidBranch": "Cannot move under its own branch",
   "mindMapDropInvalidCentral": "The central idea cannot move under another idea",
   "mindMapDropInvalidLinked": "Cannot move under an idea it is linked to",
+  "mindMapDropInvalidNote": "Ideas cannot go under a note",
   "mindMapLinkHint": "Choose the idea to link with “{title}”",
   "@mindMapLinkHint": {
     "placeholders": {

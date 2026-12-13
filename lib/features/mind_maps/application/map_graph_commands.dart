@@ -70,7 +70,7 @@ final class MapGraphCommands {
         title.trim().isEmpty ||
         !x.isFinite ||
         !y.isFinite ||
-        (parentId != null && MapGraphRules(graph).node(parentId) == null)) {
+        (parentId != null && !_canTakeChild(graph, parentId))) {
       throw const _InvalidGraph();
     }
     final id = _nextId();
@@ -116,6 +116,12 @@ final class MapGraphCommands {
       now: now,
     );
   });
+
+  /// A note is a reminder: no idea goes under it.
+  bool _canTakeChild(MapGraph graph, String parentId) {
+    final parent = MapGraphRules(graph).node(parentId);
+    return parent != null && parent.kind != MindMapNodeKind.note;
+  }
 
   Future<AppResult<GraphEdit>> editNode({
     required String mapId,

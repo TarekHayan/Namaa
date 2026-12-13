@@ -29,11 +29,11 @@ final class MapEdgeMotion {
 }
 
 /// The style of the line that leads to an idea of [kind]: a main idea and a
-/// branch get a solid line, a task a dashed one and a note a dotted one
-/// (owner, 2026-12-11). The per-link style a link was saved with is ignored.
+/// branch get a solid line and a task a dashed one (owner, 2026-12-11). A note
+/// has no line: it is stuck beside its parent (owner, 2026-12-13). The
+/// per-link style a link was saved with is ignored.
 MapLinePattern mapLinePatternOfKind(MindMapNodeKind kind) => switch (kind) {
   MindMapNodeKind.task => MapLinePattern.dashed,
-  MindMapNodeKind.note => MapLinePattern.dotted,
   _ => MapLinePattern.solid,
 };
 
@@ -80,6 +80,8 @@ final class MapEdgePainter extends CustomPainter {
       final from = nodes[slot.parentNodeId];
       final to = nodes[slot.childNodeId];
       if (from == null || to == null) continue;
+      // A note is stuck beside its parent: no line.
+      if (scene.notes.isAttached(slot.childNodeId)) continue;
       final faded = slot.childNodeId == draggingId;
       final moving = motion[slot.childNodeId];
       _stroke(

@@ -22,6 +22,7 @@ class MapFloatingToolbar extends StatelessWidget {
     required this.strings,
     required this.anchor,
     required this.addLabel,
+    this.canAdd = true,
     required this.confirmingDelete,
     required this.onAdd,
     required this.onEdit,
@@ -35,6 +36,9 @@ class MapFloatingToolbar extends StatelessWidget {
   /// The selected idea's box on the viewport.
   final Rect anchor;
   final String addLabel;
+
+  /// False for a note: nothing is added under it.
+  final bool canAdd;
   final bool confirmingDelete;
   final VoidCallback onAdd;
   final VoidCallback onEdit;
@@ -70,13 +74,14 @@ class MapFloatingToolbar extends StatelessWidget {
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _ToolbarButton(
-                    key: kMindMapAddNodeKey,
-                    icon: AppIcons.add,
-                    label: addLabel,
-                    primary: true,
-                    onTap: onAdd,
-                  ),
+                  if (canAdd)
+                    _ToolbarButton(
+                      key: kMindMapAddNodeKey,
+                      icon: AppIcons.add,
+                      label: addLabel,
+                      primary: true,
+                      onTap: onAdd,
+                    ),
                   _ToolbarButton(
                     key: kMindMapEditKey,
                     icon: AppIcons.edit,

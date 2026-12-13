@@ -50,6 +50,7 @@ class MapSelectionBar extends StatelessWidget {
     super.key,
     required this.strings,
     required this.hasSelection,
+    this.canAdd = true,
     required this.addLabel,
     required this.confirmingDelete,
     required this.onAdd,
@@ -61,6 +62,9 @@ class MapSelectionBar extends StatelessWidget {
 
   final MindMapsStrings strings;
   final bool hasSelection;
+
+  /// False for a note: nothing is added under it.
+  final bool canAdd;
   final String addLabel;
   final bool confirmingDelete;
   final VoidCallback onAdd;
@@ -97,17 +101,18 @@ class MapSelectionBar extends StatelessWidget {
                   )
                 : Row(
                     children: [
-                      Expanded(
-                        flex: 16,
-                        child: AppButton(
-                          key: kMindMapAddNodeKey,
-                          label: addLabel,
-                          icon: AppIcons.add,
-                          look: AppButtonLook.refined,
-                          onPressed: onAdd,
-                          wrapLabel: true,
+                      if (canAdd)
+                        Expanded(
+                          flex: 16,
+                          child: AppButton(
+                            key: kMindMapAddNodeKey,
+                            label: addLabel,
+                            icon: AppIcons.add,
+                            look: AppButtonLook.refined,
+                            onPressed: onAdd,
+                            wrapLabel: true,
+                          ),
                         ),
-                      ),
                       if (hasSelection) ...[
                         Expanded(
                           flex: 10,

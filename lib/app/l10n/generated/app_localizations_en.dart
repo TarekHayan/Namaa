@@ -1258,6 +1258,9 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
       'Cannot move under an idea it is linked to';
 
   @override
+  String get mindMapDropInvalidNote => 'Ideas cannot go under a note';
+
+  @override
   String mindMapLinkHint(String title) {
     return 'Choose the idea to link with “$title”';
   }

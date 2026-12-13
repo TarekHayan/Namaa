@@ -44,6 +44,7 @@ final class MapGraphRules {
     if (child == null ||
         child.kind == MindMapNodeKind.central ||
         node(parentId) == null ||
+        node(parentId)!.kind == MindMapNodeKind.note ||
         childId == parentId) {
       return false;
     }

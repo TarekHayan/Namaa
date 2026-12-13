@@ -4,7 +4,8 @@ part of 'map_editor_screen.dart';
 extension _MapEditorQuickAdd on _MapEditorScreenState {
   void _startQuick(String parentId) {
     final parent = _node(parentId);
-    if (parent == null) return;
+    // A note is a reminder: nothing goes under it.
+    if (parent == null || parent.kind == MindMapNodeKind.note) return;
     _closeQuick(notify: false);
     _stopRename();
     final quick = MapQuickAdd(

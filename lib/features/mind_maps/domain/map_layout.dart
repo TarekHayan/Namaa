@@ -6,11 +6,16 @@ import 'layout/map_layout_vertical.dart';
 import 'map_graph.dart';
 import 'map_level_look.dart';
 import 'map_node_sizing.dart';
+import 'map_note_attachments.dart';
 import 'mind_map.dart';
+import 'mind_map_node.dart';
 
 export 'layout/map_layout_core.dart' show MapPoint;
 
 /// Deterministic parent-only placement. Side links are deliberately ignored.
+///
+/// A note stuck beside its parent ([MapNoteAttachments]) takes no slot: it is
+/// not placed here, and its parent's box grows to leave room for it.
 ///
 /// The gaps are the approved arrangement spacing (contracts/focus-ui.md,
 /// "Arrangement spacing rules"); they are written for the default map spacing
@@ -27,8 +32,13 @@ abstract final class MapLayoutEngine {
     if (!spacing.isFinite || spacing < 20 || spacing > 1000) {
       throw ArgumentError.value(spacing, 'spacing');
     }
-    final nodes = {
+    final notes = MapNoteAttachments.of(graph);
+    final all = {
       for (final node in graph.nodes.where((n) => !n.isDeleted)) node.id: node,
+    };
+    final nodes = {
+      for (final node in all.values)
+        if (!notes.isAttached(node.id)) node.id: node,
     };
     if (layout == MapLayout.freeform) {
       return Map.unmodifiable({
@@ -85,12 +95,14 @@ abstract final class MapLayoutEngine {
       }
     }
     final levels = MapLevelLook.levelsOf(graph);
+    MapNodeBox boxOf(MindMapNode node) =>
+        MapNoteAttachments.reserved(sizeOf(node, levels[node.id] ?? 1), [
+          for (final id in notes.notesOf(node.id))
+            sizeOf(all[id]!, levels[id] ?? 1),
+        ]);
     final f = MapLayoutForest(
       kids: kids,
-      box: {
-        for (final node in nodes.values)
-          node.id: sizeOf(node, levels[node.id] ?? 1),
-      },
+      box: {for (final node in nodes.values) node.id: boxOf(node)},
       k: spacing / MapLayoutCore.defaultSpacing,
       mainRoot: mainRoot,
       detached: detached,

@@ -371,6 +371,8 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     final addLabel = selected == null || central
         ? strings.addMainIdea
         : strings.addBranch;
+    // A note is a reminder: nothing is added under it.
+    final canAdd = _node(selected)?.kind != MindMapNodeKind.note;
     final summary = state.summary;
     final quick = _quick;
     final slot = quick == null ? null : _quickSlot();
@@ -454,7 +456,10 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
             highlightedNode: _highlightNode,
             rename: renaming,
             renamingId: _renamingId,
-            placeholder: quick == null || slot == null
+            placeholder:
+                quick == null ||
+                    slot == null ||
+                    quick.kind == MindMapNodeKind.note
                 ? null
                 : (parentId: quick.parentId, position: Offset(slot.x, slot.y)),
             onSelect: _select,
@@ -490,6 +495,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
           MapSelectionBar(
             strings: strings,
             hasSelection: selected != null,
+            canAdd: canAdd,
             addLabel: addLabel,
             confirmingDelete: _confirmDelete,
             onAdd: _addFromSelection,
@@ -586,6 +592,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     required String? linkTitle,
   }) {
     final selected = state.selectedId;
+    final canAdd = _node(selected)?.kind != MindMapNodeKind.note;
     final anchor = selected == null ? null : geometry.rectOf(selected);
     final quick = _quick;
     final onlyCentral =
@@ -628,6 +635,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
           MapFloatingToolbar(
             strings: strings,
             anchor: anchor,
+            canAdd: canAdd,
             addLabel: addLabel,
             confirmingDelete: _confirmDelete,
             onAdd: _addFromSelection,
@@ -636,7 +644,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
             onConfirmDelete: () => unawaited(_deleteSelected()),
             onCancelDelete: () => setState(() => _confirmDelete = false),
           ),
-          if (!_confirmDelete)
+          if (!_confirmDelete && canAdd)
             MapAddHandle(
               anchor: anchor,
               label: addLabel,

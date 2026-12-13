@@ -1261,6 +1261,9 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
       'لا يمكن النقل تحت فكرة مرتبطة بها برابط';
 
   @override
+  String get mindMapDropInvalidNote => 'لا يمكن نقل فكرة تحت ملاحظة';
+
+  @override
   String mindMapLinkHint(String title) {
     return 'اختر العقدة اللي هتربطها بـ «$title»';
   }
