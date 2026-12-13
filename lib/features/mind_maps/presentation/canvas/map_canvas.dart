@@ -444,7 +444,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
         ? null
         : MapQueries.visibleStatus(node, widget.linkedTasks);
     final task = node.linkRef == null ? null : widget.linkedTasks[node.linkRef];
-    final link = node.linkRef == null
+    final link = node.linkRef == null || note
         ? MapNodeLink.none
         : (task?.available ?? false)
         ? MapNodeLink.linked

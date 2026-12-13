@@ -9,11 +9,13 @@ import 'package:namma_project/app/widgets/app_check_mark.dart';
 import 'package:namma_project/app/widgets/app_complete_transition.dart';
 import 'package:namma_project/app/widgets/app_rising_points.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
+import 'package:namma_project/features/tasks/domain/checklist_tree.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_priority_mark.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_row_menu.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/task_step_tree.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
 /// One task in a list: the completion circle, the full title, up to two lines
@@ -462,7 +464,8 @@ class _Details extends StatelessWidget {
     final description = task.description;
     final steps = task.checklistItems;
     final deadline = TaskLabels.deadlineMeta(task, today: today, l10n: l10n);
-    final doneSteps = steps.where((step) => step.completed).length;
+    final stepCount = ChecklistTree(steps).stepCount;
+    final doneSteps = ChecklistTree(steps).doneStepCount;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -495,13 +498,13 @@ class _Details extends StatelessWidget {
         ],
         if (showSteps && steps.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.s1),
-          for (final step in steps)
-            _StepLine(
-              key: ValueKey<String>('task-step-${task.id}-${step.id}'),
-              step: step,
-              l10n: l10n,
-              onToggle: () => onToggleStep(step),
-            ),
+          TaskStepTree(
+            key: ValueKey<String>('task-steps-${task.id}'),
+            taskId: task.id,
+            items: steps,
+            l10n: l10n,
+            onToggleStep: onToggleStep,
+          ),
         ],
         const SizedBox(height: AppSpacing.s2),
         Wrap(
@@ -542,10 +545,10 @@ class _Details extends StatelessWidget {
               icon: AppIcons.category,
               text: TaskLabels.category(task.category, l10n),
             ),
-            if (steps.isNotEmpty)
+            if (stepCount > 0)
               _Meta(
                 icon: AppIcons.list,
-                text: '$doneSteps/${steps.length}',
+                text: '$doneSteps/$stepCount',
                 semantics: l10n.taskChecklistTitle,
               ),
             if (deadline != null)
@@ -553,53 +556,6 @@ class _Details extends StatelessWidget {
             if (showXp)
               _XpBadge(key: ValueKey<String>('task-xp-${task.id}'), l10n: l10n),
           ],
-        ),
-      ],
-    );
-  }
-}
-
-/// One step under a task's title: a small check and its text. Ticking it
-/// never opens the task; a done step shows ticked and dimmed.
-class _StepLine extends StatelessWidget {
-  const _StepLine({
-    super.key,
-    required this.step,
-    required this.l10n,
-    required this.onToggle,
-  });
-
-  final ChecklistItem step;
-  final TasksStrings l10n;
-  final VoidCallback onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final done = step.completed;
-    return Row(
-      children: [
-        AppCheckMark(
-          inkKey: ValueKey<String>('task-step-toggle-${step.id}'),
-          small: true,
-          done: done,
-          quiet: done,
-          label: '${l10n.taskStepCheck}, ${step.text}',
-          onTap: onToggle,
-        ),
-        const SizedBox(width: AppSpacing.s1),
-        Expanded(
-          child: Text(
-            step.text,
-            textDirection: AppTypography.directionFor(
-              step.text,
-              Directionality.of(context),
-            ),
-            style: AppTypography.role(
-              AppTextRole.label,
-              done ? colors.textMuted : colors.textPrimary,
-            ).copyWith(decoration: done ? TextDecoration.lineThrough : null),
-          ),
         ),
       ],
     );

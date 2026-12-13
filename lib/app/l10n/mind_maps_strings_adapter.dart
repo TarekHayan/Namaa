@@ -130,6 +130,12 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get moreOptions => _l10n.mindMapMoreOptions;
   @override
+  String get turnIntoTask => _l10n.mindMapTurnIntoTask;
+  @override
+  String get linkedToTask => _l10n.mindMapLinkedToTask;
+  @override
+  String get turnedIntoTask => _l10n.mindMapTurnedIntoTask;
+  @override
   String get autoArrange => _l10n.mindMapAutoArrange;
   @override
   String get layoutRadial => _l10n.mindMapLayoutRadial;

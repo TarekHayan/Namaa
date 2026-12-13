@@ -228,6 +228,14 @@
   "taskMoreDetailsHint": "الوصف، الموعد، المدة، الخطوات",
   "taskStepCheck": "تحديد الخطوة",
   "taskStepText": "نص الخطوة",
+  "taskGroupCount": "{count, plural, =0{لا مهام} one{مهمة واحدة} two{مهمتان} few{{count} مهام} many{{count} مهمة} other{{count} مهمة}}",
+  "@taskGroupCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "taskGroupDone": "اكتملت المجموعة",
+  "taskNoteLabel": "ملاحظة",
   "taskDeleteTask": "حذف المهمة",
   "taskTurnIntoMap": "تحويل لخريطة ذهنية",
   "taskTurnIntoMapFailed": "تعذر إنشاء الخريطة. حاول مرة أخرى.",
@@ -542,6 +550,9 @@
   },
   "mindMapAppearance": "مظهر الخريطة",
   "mindMapMoreOptions": "خيارات أخرى",
+  "mindMapTurnIntoTask": "حوّلها لمهمة",
+  "mindMapLinkedToTask": "مرتبطة بمهمة",
+  "mindMapTurnedIntoTask": "تم إنشاء مهمة من الخريطة",
   "mindMapAutoArrange": "ترتيب تلقائي",
   "mindMapLayoutRadial": "دائري",
   "mindMapLayoutTree": "شجري",

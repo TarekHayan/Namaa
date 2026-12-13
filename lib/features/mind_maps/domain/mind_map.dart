@@ -108,6 +108,7 @@ final class MindMapSettings {
     this.spacing = 120,
     this.lineStyle = MapLineStyle.curved,
     this.autoArrange = true,
+    this.stepsLinked = false,
   });
 
   final MapLayout layout;
@@ -121,6 +122,12 @@ final class MindMapSettings {
   /// Whether adding or deleting an idea (or changing its parent) arranges the
   /// map again in its current layout. A map with no saved value has it on.
   final bool autoArrange;
+
+  /// Whether the map and its Task share one tree of steps (010, 2026-12-13):
+  /// every idea under the central idea stands for a step of the Task, and
+  /// adding, renaming, ticking or deleting on either side shows on the other.
+  /// Set when a map is made from a Task or turned into one.
+  final bool stepsLinked;
 
   void validate() {
     if (backgroundArgb < 0 || backgroundArgb > 0xffffffff) {

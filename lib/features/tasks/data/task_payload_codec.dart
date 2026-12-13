@@ -30,6 +30,9 @@ final class TaskPayloadCodec {
           'text': item.text,
           'completed': item.completed,
           'order': item.order,
+          // Absent for a plain step without a parent (the older flat shape).
+          if (item.kind != ChecklistItemKind.step) 'kind': item.kind.name,
+          if (item.parentId != null) 'parentId': item.parentId,
         },
     ],
     'completedAt': task.completedAt?.toUtc().toIso8601String(),
@@ -124,7 +127,17 @@ final class TaskPayloadCodec {
       text: _string(value, 'text'),
       completed: completed,
       order: _integer(value, 'order'),
+      kind: _checklistKind(value['kind']),
+      parentId: _nullableString(value, 'parentId'),
     );
+  }
+
+  static ChecklistItemKind _checklistKind(Object? value) {
+    if (value == null) return ChecklistItemKind.step;
+    for (final kind in ChecklistItemKind.values) {
+      if (kind.name == value) return kind;
+    }
+    throw FormatException('Unknown checklist kind: $value');
   }
 
   static String _date(DateTime value) =>

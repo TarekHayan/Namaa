@@ -434,6 +434,10 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
               : null,
           onArrange: () => setState(() => _arrangeOpen = !_arrangeOpen),
           onAppearance: _openAppearance,
+          onTurnIntoTask: _cubit.canTurnIntoTask && !state.busy
+              ? () => unawaited(_turnIntoTask())
+              : null,
+          linkedToTask: _node(graph.map.centralNodeId)?.taskId != null,
         ),
         for (final banner in banners)
           Padding(

@@ -7,6 +7,8 @@ import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_completion_service.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/application/task_sync_service.dart';
+import 'package:namma_project/features/tasks/domain/checklist_item.dart';
+import 'package:namma_project/features/tasks/domain/checklist_tree.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 
 import '../application/map_task_link_port.dart';
@@ -198,6 +200,101 @@ final class TasksMapLinkAdapter implements MapTaskLinkPort {
     ),
   );
 
+  @override
+  Future<AppResult<String>> createTaskFromMap(
+    String expectedOwner,
+    String title,
+    List<MapStepDraft> steps,
+  ) async {
+    if (!await _current(expectedOwner)) {
+      return AppResult.failure(_accountFailure());
+    }
+    final result = await _commands.createTask(
+      CreateTaskInput(
+        title: title,
+        checklistItems: [
+          for (final (index, step) in steps.indexed)
+            ChecklistItem(
+              id: step.id,
+              text: step.text.trim(),
+              completed: false,
+              order: index,
+              kind: _kindOf(step.kind),
+              parentId: step.parentId,
+            ),
+        ],
+      ),
+      expectedAccountId: expectedOwner,
+    );
+    final task = result.valueOrNull;
+    if (task == null) return AppResult.failure(result.failureOrNull!);
+    if (!await _current(expectedOwner)) {
+      return AppResult.failure(_accountFailure());
+    }
+    if (_syncService != null) unawaited(_syncService.synchronize());
+    return AppResult.success(task.id);
+  }
+
+  @override
+  Future<AppResult<void>> addStep(
+    String expectedOwner,
+    String taskId,
+    MapStepDraft step,
+  ) => _changeStep(
+    expectedOwner,
+    () => _commands.addChecklistItem(
+      taskId: taskId,
+      text: step.text,
+      itemId: step.id,
+      kind: _kindOf(step.kind),
+      parentId: step.parentId,
+      expectedAccountId: expectedOwner,
+    ),
+  );
+
+  @override
+  Future<AppResult<void>> removeStep(
+    String expectedOwner,
+    String taskId,
+    String stepId,
+  ) => _changeStep(
+    expectedOwner,
+    () => _commands.removeChecklistItem(
+      taskId: taskId,
+      itemId: stepId,
+      expectedAccountId: expectedOwner,
+    ),
+  );
+
+  @override
+  Future<AppResult<void>> moveStep(
+    String expectedOwner,
+    String taskId,
+    String stepId,
+    String? parentId,
+  ) => _changeStep(
+    expectedOwner,
+    () => _commands.moveChecklistItem(
+      taskId: taskId,
+      itemId: stepId,
+      parentId: parentId,
+      expectedAccountId: expectedOwner,
+    ),
+  );
+
+  static ChecklistItemKind _kindOf(MapLinkedStepKind kind) => switch (kind) {
+    MapLinkedStepKind.step => ChecklistItemKind.step,
+    MapLinkedStepKind.group => ChecklistItemKind.group,
+    MapLinkedStepKind.note => ChecklistItemKind.note,
+  };
+
+  static MapLinkedStepKind _linkedKindOf(ChecklistItemKind kind) =>
+      switch (kind) {
+        ChecklistItemKind.step => MapLinkedStepKind.step,
+        ChecklistItemKind.group => MapLinkedStepKind.group,
+        ChecklistItemKind.note => MapLinkedStepKind.note,
+      };
+
   Future<AppResult<void>> _changeStep(
     String owner,
     Future<AppResult<Task>> Function() change,
@@ -213,8 +310,18 @@ final class TasksMapLinkAdapter implements MapTaskLinkPort {
   }
 
   static MapLinkedTask _project(Task task) {
-    final steps = [...task.checklistItems]
-      ..sort((a, b) => a.order.compareTo(b.order));
+    // Tree order: a parent comes before the entries under it, and a group's
+    // done state is derived from the steps under it.
+    final tree = ChecklistTree(task.checklistItems);
+    final steps = <ChecklistItem>[];
+    void walk(String? parentId) {
+      for (final item in tree.childrenOf(parentId)) {
+        steps.add(item);
+        walk(item.id);
+      }
+    }
+
+    walk(null);
     return MapLinkedTask.available(
       id: task.id,
       title: task.title,
@@ -225,7 +332,9 @@ final class TasksMapLinkAdapter implements MapTaskLinkPort {
           MapLinkedStep(
             id: step.id,
             text: step.text,
-            completed: step.completed,
+            completed: tree.isDone(step),
+            kind: _linkedKindOf(step.kind),
+            parentId: step.parentId,
           ),
       ],
     );

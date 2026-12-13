@@ -62,6 +62,9 @@ abstract interface class MindMapsStrings {
   String arrangeCurrent(String name);
   String get mapAppearance;
   String get moreOptions;
+  String get turnIntoTask;
+  String get linkedToTask;
+  String get turnedIntoTask;
   String get autoArrange;
   String get layoutRadial;
   String get layoutTree;

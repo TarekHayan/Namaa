@@ -360,9 +360,26 @@ final class TaskCommands {
     for (final step in steps) {
       final id = step.id?.trim();
       if (id == null) continue;
-      result.add(byId[id]!.editText(step.text).setCompleted(step.completed));
+      final edited = byId[id]!.editText(step.text);
+      // Only a step is ticked by hand; a group's done state is derived.
+      result.add(edited.isStep ? edited.setCompleted(step.completed) : edited);
     }
     result.sort((left, right) => left.order.compareTo(right.order));
+    // What hung under a removed group or step goes with it.
+    final kept = {for (final item in result) item.id};
+    var dropped = true;
+    while (dropped) {
+      dropped = false;
+      result.removeWhere((item) {
+        final parent = item.parentId;
+        final orphan = parent != null && !kept.contains(parent);
+        if (orphan) {
+          kept.remove(item.id);
+          dropped = true;
+        }
+        return orphan;
+      });
+    }
     return task.copyWith(
       checklistItems: <ChecklistItem>[...result, ...added],
       updatedAt: now,
@@ -387,10 +404,16 @@ final class TaskCommands {
     expectedAccountId: expectedAccountId,
   );
 
+  /// Adds a step to a task. A Mind Map linked to the task passes the new
+  /// idea's [itemId], its [kind] and the [parentId] it sits under, so the
+  /// step and the idea share one id.
   Future<AppResult<Task>> addChecklistItem({
     required String taskId,
     required String text,
     String? expectedAccountId,
+    String? itemId,
+    ChecklistItemKind kind = ChecklistItemKind.step,
+    String? parentId,
   }) {
     final validation = _validateChecklistText(text);
     if (validation != null) {
@@ -399,9 +422,11 @@ final class TaskCommands {
     return _changeExisting(
       taskId,
       (task, now) => task.addChecklistItem(
-        id: _nextChecklistItemId(),
+        id: itemId ?? _nextChecklistItemId(),
         text: text,
         updatedAt: now,
+        kind: kind,
+        parentId: parentId,
       ),
       expectedAccountId: expectedAccountId,
     );
@@ -433,6 +458,21 @@ final class TaskCommands {
     return task.setChecklistItemCompleted(
       itemId: itemId,
       completed: completed,
+      updatedAt: now,
+    );
+  }, expectedAccountId: expectedAccountId);
+
+  /// Moves a step, group or note under another group of the same task.
+  Future<AppResult<Task>> moveChecklistItem({
+    required String taskId,
+    required String itemId,
+    required String? parentId,
+    String? expectedAccountId,
+  }) => _changeExisting(taskId, (task, now) {
+    _requireChecklistItem(task, itemId);
+    return task.moveChecklistItem(
+      itemId: itemId,
+      parentId: parentId,
       updatedAt: now,
     );
   }, expectedAccountId: expectedAccountId);

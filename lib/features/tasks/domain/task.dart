@@ -1,4 +1,5 @@
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
+import 'package:namma_project/features/tasks/domain/checklist_tree.dart';
 import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 
 enum TaskCategory { work, study, personal, health, spiritual, finance, other }
@@ -303,6 +304,8 @@ final class Task {
     required String id,
     required String text,
     required DateTime updatedAt,
+    ChecklistItemKind kind = ChecklistItemKind.step,
+    String? parentId,
   }) {
     _requireUtc(updatedAt, 'updatedAt');
     _requireNewerVersion(updatedAt);
@@ -318,7 +321,13 @@ final class Task {
     return copyWith(
       checklistItems: <ChecklistItem>[
         ...checklistItems,
-        ChecklistItem.create(id: id, text: text, order: nextOrder),
+        ChecklistItem.create(
+          id: id,
+          text: text,
+          order: nextOrder,
+          kind: kind,
+          parentId: parentId,
+        ),
       ],
       updatedAt: updatedAt,
     );
@@ -339,6 +348,7 @@ final class Task {
   }
 
   /// Changes only a step's checked state; parent completion remains explicit.
+  /// A group or a note is not checkable: a group is done when its steps are.
   Task setChecklistItemCompleted({
     required String itemId,
     required bool completed,
@@ -347,12 +357,16 @@ final class Task {
     _requireUtc(updatedAt, 'updatedAt');
     _requireNewerVersion(updatedAt);
     final index = _checklistIndex(itemId);
+    if (!checklistItems[index].isStep) {
+      throw ArgumentError.value(itemId, 'itemId', 'is not a checkable step');
+    }
     final changed = List<ChecklistItem>.of(checklistItems);
     changed[index] = changed[index].setCompleted(completed);
     return copyWith(checklistItems: changed, updatedAt: updatedAt);
   }
 
-  /// Removes one owned step without renumbering the remaining stable order.
+  /// Removes one owned step (and everything under it, for a group) without
+  /// renumbering the remaining stable order.
   Task removeChecklistItem({
     required String itemId,
     required DateTime updatedAt,
@@ -360,7 +374,42 @@ final class Task {
     _requireUtc(updatedAt, 'updatedAt');
     _requireNewerVersion(updatedAt);
     final index = _checklistIndex(itemId);
-    final changed = List<ChecklistItem>.of(checklistItems)..removeAt(index);
+    final gone = <String>{
+      checklistItems[index].id,
+      for (final item in ChecklistTree(
+        checklistItems,
+      ).descendantsOf(checklistItems[index].id))
+        item.id,
+    };
+    final changed = [
+      for (final item in checklistItems)
+        if (!gone.contains(item.id)) item,
+    ];
+    return copyWith(checklistItems: changed, updatedAt: updatedAt);
+  }
+
+  /// Moves one owned item under another group (null: the top level of the
+  /// Task), last among its new siblings. The parent rules are checked when the
+  /// Task is rebuilt, so a move that breaks them throws.
+  Task moveChecklistItem({
+    required String itemId,
+    required String? parentId,
+    required DateTime updatedAt,
+  }) {
+    _requireUtc(updatedAt, 'updatedAt');
+    _requireNewerVersion(updatedAt);
+    final index = _checklistIndex(itemId);
+    final item = checklistItems[index];
+    if (item.parentId == parentId) {
+      throw ArgumentError.value(parentId, 'parentId', 'is already the parent');
+    }
+    final nextOrder =
+        checklistItems
+            .map((entry) => entry.order)
+            .reduce((left, right) => left > right ? left : right) +
+        1;
+    final changed = List<ChecklistItem>.of(checklistItems);
+    changed[index] = item.movedTo(parentId, nextOrder);
     return copyWith(checklistItems: changed, updatedAt: updatedAt);
   }
 
@@ -401,6 +450,7 @@ final class Task {
   static void _validateChecklist(List<ChecklistItem> items) {
     final ids = <String>{};
     final orders = <int>{};
+    final byId = {for (final item in items) item.id: item};
     for (final item in items) {
       _requireNonBlank(item.id, 'checklistItem.id');
       if (item.text.trim().isEmpty) {
@@ -426,6 +476,38 @@ final class Task {
           'checklistItem.order',
           'duplicate',
         );
+      }
+      final parentId = item.parentId;
+      if (parentId != null) {
+        final parent = byId[parentId];
+        // A group holds anything, a step holds only notes, a note holds
+        // nothing; and the chain up from an item must end at the top level.
+        final fits =
+            parent != null &&
+            parent.id != item.id &&
+            !parent.isNote &&
+            (parent.isGroup || item.isNote);
+        if (!fits) {
+          throw ArgumentError.value(
+            parentId,
+            'checklistItem.parentId',
+            'must be a group (or a step, for a note)',
+          );
+        }
+        var hops = 0;
+        for (
+          ChecklistItem? up = parent;
+          up != null;
+          up = up.parentId == null ? null : byId[up.parentId!]
+        ) {
+          if (++hops > items.length) {
+            throw ArgumentError.value(
+              parentId,
+              'checklistItem.parentId',
+              'cycle',
+            );
+          }
+        }
       }
     }
   }

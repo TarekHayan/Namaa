@@ -989,6 +989,24 @@ abstract class FoundationLocalizations {
   /// **'Step text'**
   String get taskStepText;
 
+  /// No description provided for @taskGroupCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No tasks} =1{1 task} other{{count} tasks}}'**
+  String taskGroupCount(int count);
+
+  /// No description provided for @taskGroupDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Group done'**
+  String get taskGroupDone;
+
+  /// No description provided for @taskNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get taskNoteLabel;
+
   /// No description provided for @taskDeleteTask.
   ///
   /// In en, this message translates to:
@@ -2002,6 +2020,24 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'More options'**
   String get mindMapMoreOptions;
+
+  /// No description provided for @mindMapTurnIntoTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn into a task'**
+  String get mindMapTurnIntoTask;
+
+  /// No description provided for @mindMapLinkedToTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to a task'**
+  String get mindMapLinkedToTask;
+
+  /// No description provided for @mindMapTurnedIntoTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task created from the map'**
+  String get mindMapTurnedIntoTask;
 
   /// No description provided for @mindMapAutoArrange.
   ///

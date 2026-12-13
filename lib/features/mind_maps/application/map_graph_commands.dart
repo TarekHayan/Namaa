@@ -63,6 +63,7 @@ final class MapGraphCommands {
     double x = 0,
     double y = 0,
     String? parentId,
+    String? stepId,
     MapAutoArrange? arrange,
     String? expectedOwnerId,
   }) => _run(mapId, expectedOwnerId, (graph, now) {
@@ -88,6 +89,8 @@ final class MapGraphCommands {
       // A new idea gets no chosen color (it draws its kind's default); the
       // map-level color is stored but no longer used (owner, 2026-12-11).
       appearance: appearance ?? _unchosen(graph.map.settings.defaultNode),
+      // The idea stands for a step of the map's Task (010, 2026-12-13).
+      stepId: stepId,
       revisionId: _nextId(),
       createdAt: now,
       updatedAt: now,
