@@ -25,7 +25,7 @@
 
 ## Phase 1: Setup
 
-- [x] T001 Cut `namaa/011-projects` (see Branch); point `.specify/feature.json` to `specs/011-projects`; create `verification.md` with the base SHA and the baseline run. Merge `develop` into it after PR #13 is merged.
+- [x] T001 Cut `namaa/011-projects` (see Branch); point `.specify/feature.json` to `specs/011-projects`; create `verification.md` with the base SHA and the baseline run.
 
 ## Phase 2: Foundation (nothing visible changes)
 
@@ -132,7 +132,7 @@
 - [ ] T059 Read and build a project of 500 items within 100 ms; record the number.
 - [ ] T060 Owner's trial on the iPhone and Windows (quickstart 1, 2, 14, look and motion). The owner reports it.
 - [ ] T061 After the owner's last edit: format, analyze, the full suite, pgTAP and the Windows device files, recorded in `verification.md`.
-- [ ] T062 With the owner's approval: push 0019 to staging, push the branch, open the PR to `develop`.
+- [ ] T062 With the owner's approval: push 0019 to staging, bring this branch into `namaa/ui-worlds-foundation` and push it, so PR #13 closes the whole «إنجاز» world with one CI run (owner, 2026-12-14).
 - [ ] T063 Update `AGENTS.md` (feature table, schema 15, migration 0019, CI lists) and `docs/design/app_components.md` before the last CI run.
 - [ ] T064 Record the green run and its SHA; merge only on the owner's word.
 
