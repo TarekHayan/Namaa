@@ -194,6 +194,8 @@
   },
   "taskNoTime": "No time",
   "taskNoDeadline": "No deadline",
+  "taskDeadlineBeforeStart": "The deadline must be after the start",
+  "taskDeadlineClearedBeforeStart": "The deadline was cleared because it was before the start. Pick a new one.",
   "taskMoreDetailsHint": "Description, deadline, duration, steps",
   "taskStepCheck": "Check step",
   "taskStepText": "Step text",

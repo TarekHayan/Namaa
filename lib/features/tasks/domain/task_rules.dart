@@ -47,6 +47,37 @@ abstract final class TaskRules {
     });
   }
 
+  /// The start moment of a task: its day plus the time of day when it has
+  /// one, else the start of the day.
+  static DateTime startOf(DateTime scheduledDate, DateTime? scheduledTime) =>
+      DateTime(
+        scheduledDate.year,
+        scheduledDate.month,
+        scheduledDate.day,
+        scheduledTime?.hour ?? 0,
+        scheduledTime?.minute ?? 0,
+      );
+
+  /// Whether [deadline] may follow a start of [scheduledDate] and
+  /// [scheduledTime] (2026-12-13): it must be after the start. When the start
+  /// has no time, any time on the start day is fine. No deadline is always
+  /// allowed. Applies to new writes only; stored tasks are not checked.
+  static bool isDeadlineAfterStart({
+    required DateTime scheduledDate,
+    required DateTime? scheduledTime,
+    required DateTime? deadline,
+  }) {
+    if (deadline == null) return true;
+    final local = deadline.toLocal();
+    if (scheduledTime == null) {
+      final day = DateTime(local.year, local.month, local.day);
+      return !day.isBefore(
+        DateTime(scheduledDate.year, scheduledDate.month, scheduledDate.day),
+      );
+    }
+    return local.isAfter(startOf(scheduledDate, scheduledTime));
+  }
+
   static bool _isOpen(Task task) => !task.isDeleted && !task.isCompleted;
 
   static bool _sameDate(DateTime left, DateTime right) =>

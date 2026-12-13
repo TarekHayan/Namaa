@@ -439,6 +439,13 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get taskNoDeadline => 'No deadline';
 
   @override
+  String get taskDeadlineBeforeStart => 'The deadline must be after the start';
+
+  @override
+  String get taskDeadlineClearedBeforeStart =>
+      'The deadline was cleared because it was before the start. Pick a new one.';
+
+  @override
   String get taskMoreDetailsHint => 'Description, deadline, duration, steps';
 
   @override

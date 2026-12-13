@@ -5,6 +5,7 @@ import 'package:namma_project/features/tasks/application/task_command_support.da
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/domain/task_rules.dart';
 
 export 'package:namma_project/features/tasks/application/task_command_support.dart'
     show IdProvider, InstantProvider, taskCommandFailure;
@@ -129,12 +130,18 @@ final class TaskCommands {
     }
     final now = _nowUtc();
     try {
+      final scheduledDate = input.scheduledDate ?? _localDate();
+      _requireDeadlineAfterStart(
+        scheduledDate,
+        input.scheduledTime,
+        input.targetDeadline,
+      );
       final task = Task.create(
         id: _nextTaskId(),
         accountId: context.accountId,
         title: input.title,
         description: input.description,
-        scheduledDate: input.scheduledDate ?? _localDate(),
+        scheduledDate: scheduledDate,
         scheduledTime: input.scheduledTime,
         targetDeadline: input.targetDeadline,
         targetDeadlineUtcOffsetMinutes: input.targetDeadlineUtcOffsetMinutes,
@@ -248,6 +255,19 @@ final class TaskCommands {
         scheduledTime.hour,
         scheduledTime.minute,
       );
+    }
+    final deadline = input.clearTargetDeadline
+        ? null
+        : input.targetDeadline ?? task.targetDeadline;
+    final effectiveDate = scheduledDate ?? task.scheduledDate;
+    final unchanged =
+        effectiveDate == task.scheduledDate &&
+        scheduledTime == task.scheduledTime &&
+        deadline == task.targetDeadline;
+    // A stored task with an older, impossible deadline still loads and can be
+    // edited in other ways; the rule applies when the dates change.
+    if (!unchanged) {
+      _requireDeadlineAfterStart(effectiveDate, scheduledTime, deadline);
     }
     return task.copyWith(
       title: input.title,
@@ -489,6 +509,24 @@ final class TaskCommands {
           occurredAt: _nowUtc(),
         )
       : null;
+
+  static void _requireDeadlineAfterStart(
+    DateTime scheduledDate,
+    DateTime? scheduledTime,
+    DateTime? deadline,
+  ) {
+    if (!TaskRules.isDeadlineAfterStart(
+      scheduledDate: scheduledDate,
+      scheduledTime: scheduledTime,
+      deadline: deadline,
+    )) {
+      throw ArgumentError.value(
+        deadline,
+        'targetDeadline',
+        'must be after the start',
+      );
+    }
+  }
 
   static void _requireChecklistItem(Task task, String itemId) {
     final normalizedId = itemId.trim();

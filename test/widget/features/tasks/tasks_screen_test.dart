@@ -946,6 +946,82 @@ void main() {
       expect(harness.repository.tasks.single.targetDeadline, isNull);
     });
 
+    taskTest('the deadline calendar starts on the start day', (tester) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'later', scheduledTime: DateTime(2026, 10, 8, 9)),
+      ]);
+      await harness.pump(tester);
+      await tester.tap(find.byKey(row('later')));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.byKey(kTaskMoreDetailsButtonKey));
+      await tapVisible(tester, find.byKey(kTaskDeadlineButtonKey));
+
+      final picker = tester.widget<CalendarDatePicker>(
+        find.byType(CalendarDatePicker),
+      );
+      expect(picker.firstDate, DateTime(2026, 10, 8));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DatePickerDialog),
+          matching: find.text('Cancel'),
+        ),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    taskTest('a deadline time before the start is refused with a hint', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        testTask(
+          id: 'timed',
+          scheduledTime: DateTime(2026, 10, 8, 15),
+          targetDeadline: DateTime(2026, 10, 8, 17),
+        ),
+      ]);
+      await harness.pump(tester);
+      await tester.tap(find.byKey(row('timed')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTaskDeadlineHintKey), findsNothing);
+
+      await tapVisible(tester, find.byKey(kTaskDeadlineTimeButtonKey));
+      await pickDialTime(tester, 14, 30);
+      expect(find.text('The deadline must be after the start'), findsOneWidget);
+      expect(find.text('17:00'), findsOneWidget);
+      expect(find.text('14:30'), findsNothing);
+
+      await tapVisible(tester, find.byKey(kTaskDeadlineTimeButtonKey));
+      await pickDialTime(tester, 16, 0);
+      expect(find.byKey(kTaskDeadlineHintKey), findsNothing);
+      expect(find.text('16:00'), findsOneWidget);
+    });
+
+    taskTest('moving the start after the deadline clears it with a hint', (
+      tester,
+    ) async {
+      harness.repository.replace(<Task>[
+        testTask(id: 'moved', targetDeadline: DateTime(2026, 10, 9, 12)),
+      ]);
+      await harness.pump(tester);
+      await tester.tap(find.byKey(row('moved')));
+      await tester.pumpAndSettle();
+      expect(find.text('No deadline'), findsNothing);
+
+      await tapVisible(tester, find.byKey(kTaskScheduledDateButtonKey));
+      await tester.tap(find.text('20'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No deadline'), findsOneWidget);
+      expect(
+        find.text(
+          'The deadline was cleared because it was before the start. '
+          'Pick a new one.',
+        ),
+        findsOneWidget,
+      );
+    });
+
     taskTest('creates a task with steps, saved together', (tester) async {
       await harness.pump(tester);
       await tester.tap(find.byKey(kTaskAddButtonKey));

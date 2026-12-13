@@ -434,6 +434,13 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get taskNoDeadline => 'بلا موعد';
 
   @override
+  String get taskDeadlineBeforeStart => 'الموعد النهائي لازم يكون بعد البداية';
+
+  @override
+  String get taskDeadlineClearedBeforeStart =>
+      'اتشال الموعد النهائي لأنه بقى قبل البداية، اختار موعد جديد';
+
+  @override
   String get taskMoreDetailsHint => 'الوصف، الموعد، المدة، الخطوات';
 
   @override

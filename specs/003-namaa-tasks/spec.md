@@ -23,6 +23,10 @@
 - Q: Does a new task get a default estimated duration? → A: No. A task created without a duration has none (null), never 30 minutes; tasks saved earlier keep their stored value (owner, 2026-12-09).
 - Q: What does the list's urgent filter show, and where do overdue tasks appear? → A: The filter is «عاجل» / Urgent (FR-005) and shows only open tasks in the urgent quadrants; overdue work is shown in Today and among All tasks, not as a Tasks filter (owner, 2026-12-09).
 
+### Session 2026-12-13
+
+- Q: Can the deadline be before the task's start? → A: No. The deadline's calendar starts on the start day; on the start day the time must be after the start time (any time that day when the start has no time). A pick that breaks this is refused: the old value is kept and the line «الموعد النهائي لازم يكون بعد البداية» shows under the deadline fields. If the start is moved after the saved deadline, the deadline is cleared («بلا موعد») and «اتشال الموعد النهائي لأنه بقى قبل البداية، اختار موعد جديد» shows. A deadline equal to the start is not after it. A task with no start date has no limit. The rule is also enforced when a task is created or edited, so no other path can save a deadline before the start; tasks already stored are not changed and still load, and the rule applies on their next change of dates (owner, 2026-12-13).
+
 ### Session 2026-12-11
 
 - Q: Does the list keep the Urgent filter? → A: No. The Urgent filter is removed from the Tasks list (Today, All, Completed remain); urgency is shown in the Matrix tab only. This replaces the 2026-12-09 answer about the filter (owner, 2026-12-11).
@@ -101,6 +105,7 @@ As a user, I can keep checklist items within a task and review today's, urgent, 
 - **FR-002**: A task MUST have a nonblank title. Each task MUST have a date; supported optional or user-selected information MUST include description, time, deadline, category, Eisenhower quadrant, and estimated duration.
 - **FR-003**: For a task created without changing the prototype form defaults, the date MUST be today, category `work`, quadrant `urgent_important`, and no estimated duration (null; owner decision, 2026-12-09). Users MUST be able to set one and to change other supported values.
 - **FR-004**: Supported categories MUST be work, study, personal, health, spiritual, finance, and other. Supported quadrants MUST be urgent/important, not urgent/important, urgent/not important, and not urgent/not important, matching the verified prototype model.
+- **FR-005a**: A deadline MUST be after the task's start (its date and, when set, its time). The sheet MUST NOT offer earlier days, MUST refuse an earlier time with a hint and keep the previous value, and MUST clear the deadline with a hint when the start is moved past it. Creating or editing a task with a deadline before its start MUST fail validation; stored tasks MUST still load (owner, 2026-12-13).
 - **FR-005**: The Tasks area MUST provide a list and four-quadrant matrix. The list MUST support the prototype's Today, All, and Completed filters and category filtering (the Urgent filter was removed on 2026-12-11; urgency is shown in the matrix). Moving a task between quadrants MUST update the same task in both views.
 - **FR-006**: Task completion MUST record a completion time; reopening MUST clear the current completion time. Completed work MUST remain reviewable through history as required by the plan.
 - **FR-007**: The configured completion XP for a task MUST be awarded on its first completion only. Reopening, recompleting, restarting, synchronization retries, and completing from a future Mind Map link MUST NOT award it again. Deleting a rewarded Task MUST NOT reverse its earned XP. The reward MUST have one authoritative record owned by the shared XP capability.

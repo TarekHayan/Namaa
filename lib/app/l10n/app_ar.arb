@@ -194,6 +194,8 @@
   },
   "taskNoTime": "بلا وقت",
   "taskNoDeadline": "بلا موعد",
+  "taskDeadlineBeforeStart": "الموعد النهائي لازم يكون بعد البداية",
+  "taskDeadlineClearedBeforeStart": "اتشال الموعد النهائي لأنه بقى قبل البداية، اختار موعد جديد",
   "taskMoreDetailsHint": "الوصف، الموعد، المدة، الخطوات",
   "taskStepCheck": "تحديد الخطوة",
   "taskStepText": "نص الخطوة",

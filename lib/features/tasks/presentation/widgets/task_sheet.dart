@@ -16,6 +16,7 @@ import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/domain/task_rules.dart';
 import 'package:namma_project/features/tasks/presentation/task_actions.dart';
 import 'package:namma_project/features/tasks/presentation/task_defaults.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
@@ -38,6 +39,7 @@ const Key kTaskTimeClearKey = Key('task_time_clear');
 const Key kTaskDeadlineButtonKey = Key('task_deadline_button');
 const Key kTaskDeadlineClearKey = Key('task_deadline_clear');
 const Key kTaskDeadlineTimeButtonKey = Key('task_deadline_time_button');
+const Key kTaskDeadlineHintKey = Key('task_deadline_hint');
 const Key kTaskMoreDetailsButtonKey = Key('task_more_details_button');
 const Key kTaskChecklistAddButtonKey = Key('task_checklist_add_button');
 const Key kTaskSaveButtonKey = Key('task_save_button');
@@ -108,6 +110,8 @@ class TaskSheet extends StatefulWidget {
   State<TaskSheet> createState() => _TaskSheetState();
 }
 
+enum _DeadlineHint { none, beforeStart, cleared }
+
 class _TaskSheetState extends State<TaskSheet> {
   late final TextEditingController _title;
   late final TextEditingController _description;
@@ -125,6 +129,10 @@ class _TaskSheetState extends State<TaskSheet> {
   DateTime? _scheduledTime;
   DateTime? _deadline;
   bool _deadlineChanged = false;
+
+  /// A short line under the deadline fields: a pick that was refused, or a
+  /// deadline cleared because the start moved after it.
+  _DeadlineHint _deadlineHint = _DeadlineHint.none;
   late TaskCategory _category;
   late EisenhowerQuadrant _quadrant;
 
@@ -315,6 +323,39 @@ class _TaskSheetState extends State<TaskSheet> {
           time.minute,
         );
       }
+      _reconcileDeadline();
+    });
+  }
+
+  /// A deadline must stay after the start: when the start moves past it, the
+  /// deadline is cleared and a hint says so. Call inside `setState`.
+  void _reconcileDeadline() {
+    final deadline = _deadline;
+    if (deadline == null) return;
+    if (!_deadlineAllowed(deadline)) {
+      _deadline = null;
+      _deadlineChanged = true;
+      _deadlineHint = _DeadlineHint.cleared;
+    }
+  }
+
+  bool _deadlineAllowed(DateTime deadline) => TaskRules.isDeadlineAfterStart(
+    scheduledDate: _scheduledDate,
+    scheduledTime: _scheduledTime,
+    deadline: deadline,
+  );
+
+  /// Takes [value] as the deadline when it is after the start; otherwise
+  /// keeps the old value and shows the hint.
+  void _setDeadline(DateTime value) {
+    setState(() {
+      if (_deadlineAllowed(value)) {
+        _deadline = value;
+        _deadlineChanged = true;
+        _deadlineHint = _DeadlineHint.none;
+      } else {
+        _deadlineHint = _DeadlineHint.beforeStart;
+      }
     });
   }
 
@@ -336,6 +377,7 @@ class _TaskSheetState extends State<TaskSheet> {
         selected.hour,
         selected.minute,
       );
+      _reconcileDeadline();
     });
   }
 
@@ -343,23 +385,31 @@ class _TaskSheetState extends State<TaskSheet> {
   /// keeps the time already chosen, or the end of that day.
   Future<void> _pickDeadlineDay() async {
     final current = _deadline;
+    // The first selectable day is the start day.
+    final first = DateTime(
+      _scheduledDate.year,
+      _scheduledDate.month,
+      _scheduledDate.day,
+    );
+    final initial = current == null || current.isBefore(first)
+        ? first
+        : current;
     final date = await showDatePicker(
       context: context,
-      initialDate: current ?? _scheduledDate,
-      firstDate: DateTime(2000),
+      initialDate: initial,
+      firstDate: first,
       lastDate: DateTime(2100),
     );
     if (date == null || !mounted) return;
-    setState(() {
-      _deadline = DateTime(
+    _setDeadline(
+      DateTime(
         date.year,
         date.month,
         date.day,
         current?.hour ?? 23,
         current?.minute ?? 59,
-      );
-      _deadlineChanged = true;
-    });
+      ),
+    );
   }
 
   /// Picking the time first puts the deadline on the scheduled day.
@@ -374,16 +424,9 @@ class _TaskSheetState extends State<TaskSheet> {
     );
     if (time == null || !mounted) return;
     final day = current ?? _scheduledDate;
-    setState(() {
-      _deadline = DateTime(
-        day.year,
-        day.month,
-        day.day,
-        time.hour,
-        time.minute,
-      );
-      _deadlineChanged = true;
-    });
+    _setDeadline(
+      DateTime(day.year, day.month, day.day, time.hour, time.minute),
+    );
   }
 
   void _addStep() {
@@ -651,7 +694,10 @@ class _TaskSheetState extends State<TaskSheet> {
             clearKey: kTaskTimeClearKey,
             onClear: time == null
                 ? null
-                : () => setState(() => _scheduledTime = null),
+                : () => setState(() {
+                    _scheduledTime = null;
+                    _reconcileDeadline();
+                  }),
           ),
         ],
       ),
@@ -873,6 +919,7 @@ class _TaskSheetState extends State<TaskSheet> {
                     : () => setState(() {
                         _deadline = null;
                         _deadlineChanged = true;
+                        _deadlineHint = _DeadlineHint.none;
                       }),
               ),
               AppValueRow(
@@ -887,6 +934,16 @@ class _TaskSheetState extends State<TaskSheet> {
               ),
             ],
           ),
+          if (_deadlineHint == _DeadlineHint.beforeStart)
+            KeyedSubtree(
+              key: kTaskDeadlineHintKey,
+              child: AppFieldError(l10n.taskDeadlineBeforeStart),
+            )
+          else if (_deadlineHint == _DeadlineHint.cleared)
+            KeyedSubtree(
+              key: kTaskDeadlineHintKey,
+              child: AppFieldHelp(l10n.taskDeadlineClearedBeforeStart),
+            ),
           const SizedBox(height: AppSpacing.s4),
           AppFieldLabel(l10n.taskDurationLabel),
           const SizedBox(height: AppSpacing.s2),

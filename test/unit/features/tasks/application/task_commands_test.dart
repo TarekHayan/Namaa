@@ -367,6 +367,93 @@ void main() {
 
     expect(result.valueOrNull!.scheduledTime, isNull);
   });
+
+  group('the deadline must be after the start', () {
+    test(
+      'create rejects a deadline before the start and writes nothing',
+      () async {
+        final result = await commands.createTask(
+          CreateTaskInput(
+            title: 'Report',
+            scheduledDate: DateTime(2026, 10, 8),
+            scheduledTime: DateTime(2026, 10, 8, 10),
+            targetDeadline: DateTime(2026, 10, 8, 9),
+            targetDeadlineUtcOffsetMinutes: 0,
+          ),
+        );
+
+        expect(result.failureOrNull, isNotNull);
+        expect(
+          result.failureOrNull!.messageKey,
+          'tasks.validation.invalid_value',
+        );
+        expect(repository.commits, isEmpty);
+      },
+    );
+
+    test('create accepts a deadline after the start and any time when the '
+        'start has none', () async {
+      final after = await commands.createTask(
+        CreateTaskInput(
+          title: 'Report',
+          scheduledDate: DateTime(2026, 10, 8),
+          scheduledTime: DateTime(2026, 10, 8, 10),
+          targetDeadline: DateTime(2026, 10, 8, 10, 1),
+          targetDeadlineUtcOffsetMinutes: 0,
+        ),
+      );
+      final noTime = await commands.createTask(
+        CreateTaskInput(
+          title: 'Report 2',
+          scheduledDate: DateTime(2026, 10, 8),
+          targetDeadline: DateTime(2026, 10, 8, 0, 5),
+          targetDeadlineUtcOffsetMinutes: 0,
+        ),
+      );
+
+      expect(after.valueOrNull, isNotNull);
+      expect(noTime.valueOrNull, isNotNull);
+    });
+
+    test('edit rejects moving the start after the deadline', () async {
+      repository.seed(
+        _task(
+          id: kTasksTestTaskId,
+          accountId: kTasksTestAccountA,
+        ).copyWith(targetDeadline: DateTime(2026, 10, 9, 12).toUtc()),
+      );
+      clock.advance(const Duration(minutes: 5));
+
+      final result = await commands.editTask(
+        EditTaskInput(
+          taskId: kTasksTestTaskId,
+          scheduledDate: DateTime(2026, 10, 12),
+        ),
+      );
+
+      expect(result.failureOrNull, isNotNull);
+      expect(repository.commits, isEmpty);
+    });
+
+    test(
+      'an old task with a bad deadline still loads and takes other edits',
+      () async {
+        repository.seed(
+          _task(id: kTasksTestTaskId, accountId: kTasksTestAccountA).copyWith(
+            scheduledTime: DateTime(2026, 10, 8, 10),
+            targetDeadline: DateTime(2026, 10, 8, 9).toUtc(),
+          ),
+        );
+        clock.advance(const Duration(minutes: 5));
+
+        final result = await commands.editTask(
+          const EditTaskInput(taskId: kTasksTestTaskId, title: 'Renamed'),
+        );
+
+        expect(result.valueOrNull!.title, 'Renamed');
+      },
+    );
+  });
 }
 
 Task _task({required String id, required String accountId}) => Task.create(

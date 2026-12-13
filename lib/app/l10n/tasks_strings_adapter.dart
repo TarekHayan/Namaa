@@ -212,6 +212,11 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get taskNoDeadline => _l10n.taskNoDeadline;
   @override
+  String get taskDeadlineBeforeStart => _l10n.taskDeadlineBeforeStart;
+  @override
+  String get taskDeadlineClearedBeforeStart =>
+      _l10n.taskDeadlineClearedBeforeStart;
+  @override
   String get taskClear => _l10n.taskClear;
   @override
   String get taskQuadrantLabel => _l10n.taskQuadrantLabel;

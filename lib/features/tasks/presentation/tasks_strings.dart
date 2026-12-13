@@ -116,6 +116,8 @@ abstract interface class TasksStrings {
   String taskTodayDay(String day);
   String get taskNoTime;
   String get taskNoDeadline;
+  String get taskDeadlineBeforeStart;
+  String get taskDeadlineClearedBeforeStart;
   String get taskClear;
   String get taskQuadrantLabel;
   String get taskCategoryLabel;

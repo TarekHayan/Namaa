@@ -869,6 +869,18 @@ abstract class FoundationLocalizations {
   /// **'No deadline'**
   String get taskNoDeadline;
 
+  /// No description provided for @taskDeadlineBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The deadline must be after the start'**
+  String get taskDeadlineBeforeStart;
+
+  /// No description provided for @taskDeadlineClearedBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The deadline was cleared because it was before the start. Pick a new one.'**
+  String get taskDeadlineClearedBeforeStart;
+
   /// No description provided for @taskMoreDetailsHint.
   ///
   /// In en, this message translates to:
