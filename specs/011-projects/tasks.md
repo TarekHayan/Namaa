@@ -1,6 +1,6 @@
 # Tasks: Projects («المشاريع») (011)
 
-**Branch**: `namaa/011-projects`, cut from `develop` after PR #13 is merged.
+**Branch**: `namaa/011-projects`, cut from `namaa/ui-worlds-foundation` at e5e536e while the CI of PR #13 runs (owner, 2026-12-14).
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/](contracts/), [quickstart.md](quickstart.md).
 
@@ -25,7 +25,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm PR #13 is merged; cut `namaa/011-projects` from `develop`; point `.specify/feature.json` to `specs/011-projects`; create `verification.md` with the base SHA and a green baseline run of the suite.
+- [x] T001 Cut `namaa/011-projects` (see Branch); point `.specify/feature.json` to `specs/011-projects`; create `verification.md` with the base SHA and the baseline run. Merge `develop` into it after PR #13 is merged.
 
 ## Phase 2: Foundation (nothing visible changes)
 

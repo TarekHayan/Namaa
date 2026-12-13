@@ -1,6 +1,6 @@
 # Implementation Plan: Projects («المشاريع»)
 
-**Branch**: `namaa/011-projects`, cut from `develop` after PR #13 is merged | **Date**: 2026-12-13 | **Spec**: [spec.md](spec.md)
+**Branch**: `namaa/011-projects`, cut from `namaa/ui-worlds-foundation` at e5e536e while the CI of PR #13 runs (owner, 2026-12-14); its PR opens after PR #13 is merged | **Date**: 2026-12-13 | **Spec**: [spec.md](spec.md)
 
 **Input**: the approved 011 specification and design; Constitution v2.0.1; the Tasks, Mind Maps, Today, Focus and XP code on `namaa/ui-worlds-foundation`.
 
