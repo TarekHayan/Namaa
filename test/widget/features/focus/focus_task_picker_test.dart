@@ -932,4 +932,119 @@ void main() {
       expect(inField, isTrue);
     });
   });
+
+  group('T142: «جلسة X من N» from the task estimate', () {
+    final estimated = FocusTaskOption(
+      id: 'est',
+      title: 'Write the report',
+      scheduledDate: DateTime(2026, 12),
+      doFirst: false,
+      estimatedMinutes: 50,
+    );
+    final plain = FocusTaskOption(
+      id: 'plain',
+      title: 'Call the bank',
+      scheduledDate: DateTime(2026, 12),
+      doFirst: false,
+    );
+
+    Future<void> pickTask(WidgetTester tester, String title) async {
+      await tester.ensureVisible(find.byKey(kFocusTaskFieldKey));
+      await tester.tap(find.byKey(kFocusTaskFieldKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the picker and the timer card follow the linked sessions', (
+      tester,
+    ) async {
+      final counts = StreamController<Map<String, int>>.broadcast();
+      final h = _FocusPickerHarness();
+      h.tasks.emit([estimated, plain]);
+      await h.signIn(tester);
+      final cubit = h.createCubit(
+        sessions: EmptyFocusSessionRepository(taskCounts: counts.stream),
+      );
+      addTearDown(() {
+        unawaited(cubit.close());
+        unawaited(counts.close());
+        unawaited(h.dispose());
+      });
+      await h.pumpScreen(tester, cubit, locale: const Locale('en'));
+      await tester.pump();
+
+      // 50 minutes at the default 25-minute focus length: two sessions.
+      await tester.ensureVisible(find.byKey(kFocusTaskFieldKey));
+      await tester.tap(find.byKey(kFocusTaskFieldKey));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Today · Session 1 of 2'), findsOneWidget);
+      // The task without an estimate has no counter.
+      expect(find.textContaining('Session'), findsOneWidget);
+      await tester.tap(find.text('Write the report'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byKey(kFocusStartPauseKey));
+      await tester.tap(find.byKey(kFocusStartPauseKey));
+      await tester.pump();
+      await tester.pump();
+      final progress = find.byKey(kFocusTaskProgressKey);
+      expect(tester.widget<Text>(progress).data, 'Session 1 of 2');
+
+      counts.add({'est': 1});
+      await tester.pump();
+      expect(tester.widget<Text>(progress).data, 'Session 2 of 2');
+
+      counts.add({'est': 2});
+      await tester.pump();
+      expect(tester.widget<Text>(progress).data, 'All 2 sessions done');
+
+      // The timer still works when every session is done.
+      expect(cubit.state.timer.status, FocusTimerStatus.running);
+      await cubit.pause();
+      await tester.pump();
+    });
+
+    testWidgets('Arabic wording, and no counter without an estimate', (
+      tester,
+    ) async {
+      final counts = StreamController<Map<String, int>>.broadcast();
+      final h = _FocusPickerHarness();
+      h.tasks.emit([estimated, plain]);
+      await h.signIn(tester);
+      final cubit = h.createCubit(
+        sessions: EmptyFocusSessionRepository(taskCounts: counts.stream),
+      );
+      addTearDown(() {
+        unawaited(cubit.close());
+        unawaited(counts.close());
+        unawaited(h.dispose());
+      });
+      await h.pumpScreen(tester, cubit);
+      await tester.pump();
+
+      await pickTask(tester, 'Write the report');
+      await tester.ensureVisible(find.byKey(kFocusStartPauseKey));
+      await tester.tap(find.byKey(kFocusStartPauseKey));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('جلسة 1 من 2'), findsOneWidget);
+      counts.add({'est': 2});
+      await tester.pump();
+      expect(find.text('اكتملت الجلسات 2 من 2'), findsOneWidget);
+
+      // Another task, no estimate: the counter goes away.
+      await tester.ensureVisible(find.byKey(kFocusResetKey));
+      await tester.tap(find.byKey(kFocusResetKey));
+      await tester.pump();
+      await pickTask(tester, 'Call the bank');
+      await tester.ensureVisible(find.byKey(kFocusStartPauseKey));
+      await tester.tap(find.byKey(kFocusStartPauseKey));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(kFocusTaskProgressKey), findsNothing);
+      await cubit.pause();
+      await tester.pump();
+    });
+  });
 }

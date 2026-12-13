@@ -551,6 +551,12 @@ abstract class FoundationLocalizations {
   /// **'Duration must be positive'**
   String get taskDurationInvalid;
 
+  /// No description provided for @taskDurationSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{≈ 1 focus session} other{≈ {count} focus sessions}}'**
+  String taskDurationSessions(int count);
+
   /// No description provided for @tasksEmpty.
   ///
   /// In en, this message translates to:
@@ -5625,6 +5631,18 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Choose a task'**
   String get focusTaskPickerTitle;
+
+  /// No description provided for @focusSessionOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Session {current} of {total}'**
+  String focusSessionOf(int current, int total);
+
+  /// No description provided for @focusSessionsAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{Session done} other{All {total} sessions done}}'**
+  String focusSessionsAllDone(int total);
 
   /// No description provided for @focusClose.
   ///

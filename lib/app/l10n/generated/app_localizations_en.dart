@@ -242,6 +242,17 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get taskDurationInvalid => 'Duration must be positive';
 
   @override
+  String taskDurationSessions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '≈ $count focus sessions',
+      one: '≈ 1 focus session',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get tasksEmpty => 'No tasks yet';
 
   @override
@@ -3214,6 +3225,22 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get focusTaskPickerTitle => 'Choose a task';
+
+  @override
+  String focusSessionOf(int current, int total) {
+    return 'Session $current of $total';
+  }
+
+  @override
+  String focusSessionsAllDone(int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'All $total sessions done',
+      one: 'Session done',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get focusClose => 'Close';

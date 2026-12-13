@@ -25,7 +25,10 @@ final class EmptyFocusTasksPort implements FocusTasksPort {
 /// Read-only [FocusSessionRepository] double returning empty history and zero
 /// totals.
 final class EmptyFocusSessionRepository implements FocusSessionRepository {
-  const EmptyFocusSessionRepository();
+  const EmptyFocusSessionRepository({this.taskCounts});
+
+  /// Live per-task session counts; none when null.
+  final Stream<Map<String, int>>? taskCounts;
 
   @override
   Stream<List<FocusHistoryEntry>> watchHistory(
@@ -43,6 +46,10 @@ final class EmptyFocusSessionRepository implements FocusSessionRepository {
   @override
   Stream<FocusTotals> watchTotals(String accountId) =>
       Stream<FocusTotals>.value(FocusTotals.zero);
+
+  @override
+  Stream<Map<String, int>> watchTaskSessionCounts(String accountId) =>
+      taskCounts ?? Stream<Map<String, int>>.value(const {});
 
   @override
   Stream<FocusDay> watchDay(String accountId, String localDate) =>

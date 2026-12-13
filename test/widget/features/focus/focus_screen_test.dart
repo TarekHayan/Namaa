@@ -169,6 +169,15 @@ class _FakeSessionRepository implements FocusSessionRepository {
   )?
   onHistoryPage;
 
+  final StreamController<Map<String, int>> _countsController =
+      StreamController<Map<String, int>>.broadcast();
+
+  void emitTaskCounts(Map<String, int> counts) => _countsController.add(counts);
+
+  @override
+  Stream<Map<String, int>> watchTaskSessionCounts(String accountId) =>
+      _countsController.stream;
+
   void emitHistory(List<FocusHistoryEntry> entries) =>
       _historyController.add(entries);
 

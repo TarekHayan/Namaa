@@ -8,6 +8,7 @@ final class FocusTaskOption {
     required this.scheduledDate,
     this.scheduledTime,
     required this.doFirst,
+    this.estimatedMinutes,
   });
 
   final String id;
@@ -22,6 +23,9 @@ final class FocusTaskOption {
   /// True only for tasks in the «افعل أولاً» (`urgentImportant`) quadrant.
   final bool doFirst;
 
+  /// The task's estimated duration in minutes, when it has one.
+  final int? estimatedMinutes;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -30,11 +34,18 @@ final class FocusTaskOption {
           other.title == title &&
           other.scheduledDate == scheduledDate &&
           other.scheduledTime == scheduledTime &&
-          other.doFirst == doFirst;
+          other.doFirst == doFirst &&
+          other.estimatedMinutes == estimatedMinutes;
 
   @override
-  int get hashCode =>
-      Object.hash(id, title, scheduledDate, scheduledTime, doFirst);
+  int get hashCode => Object.hash(
+    id,
+    title,
+    scheduledDate,
+    scheduledTime,
+    doFirst,
+    estimatedMinutes,
+  );
 }
 
 /// Read-only port through which Focus lists open tasks and refreshes a linked

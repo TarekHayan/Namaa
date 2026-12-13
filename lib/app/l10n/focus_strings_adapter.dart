@@ -130,6 +130,13 @@ final class FocusStringsAdapter implements FocusStrings {
   String get taskPickerTitle => _l10n.focusTaskPickerTitle;
 
   @override
+  String sessionOf(int current, int total) =>
+      _l10n.focusSessionOf(current, total);
+
+  @override
+  String sessionsAllDone(int total) => _l10n.focusSessionsAllDone(total);
+
+  @override
   String get close => _l10n.focusClose;
 
   @override

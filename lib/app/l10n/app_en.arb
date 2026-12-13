@@ -80,6 +80,12 @@
   "taskQuadrantLabel": "Priority",
   "taskTitleRequired": "Title is required",
   "taskDurationInvalid": "Duration must be positive",
+  "taskDurationSessions": "{count, plural, =1{≈ 1 focus session} other{≈ {count} focus sessions}}",
+  "@taskDurationSessions": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
   "tasksEmpty": "No tasks yet",
   "tasksFailure": "Could not load tasks.",
   "tasksConflictNotice": "Two versions of one task differ between your devices.",
@@ -1328,6 +1334,14 @@
   "focusNoOpenTasks": "No open tasks",
   "focusNoOpenTasksHint": "Add a task in Tasks and it will show up here to link to a focus session.",
   "focusTaskPickerTitle": "Choose a task",
+  "focusSessionOf": "Session {current} of {total}",
+  "@focusSessionOf": {
+    "placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "focusSessionsAllDone": "{total, plural, =1{Session done} other{All {total} sessions done}}",
+  "@focusSessionsAllDone": {
+    "placeholders": {"total": {"type": "int"}}
+  },
   "focusClose": "Close",
   "focusTaskToday": "Today",
   "focusTaskTomorrow": "Tomorrow",

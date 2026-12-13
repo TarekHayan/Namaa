@@ -238,6 +238,20 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get taskDurationInvalid => 'يجب أن تكون المدة إيجابية';
 
   @override
+  String taskDurationSessions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '≈ $count جلسة تركيز',
+      many: '≈ $count جلسة تركيز',
+      few: '≈ $count جلسات تركيز',
+      two: '≈ جلستا تركيز',
+      one: '≈ جلسة تركيز واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get tasksEmpty => 'لا توجد مهام حتى الآن';
 
   @override
@@ -3241,6 +3255,22 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get focusTaskPickerTitle => 'اختيار مهمة';
+
+  @override
+  String focusSessionOf(int current, int total) {
+    return 'جلسة $current من $total';
+  }
+
+  @override
+  String focusSessionsAllDone(int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'اكتملت الجلسات $total من $total',
+      one: 'اكتملت الجلسة',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get focusClose => 'إغلاق';

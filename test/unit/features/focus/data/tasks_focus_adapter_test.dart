@@ -213,6 +213,49 @@ void main() {
       },
     );
 
+    test(
+      'the task estimate reaches Focus as estimatedMinutes (T142)',
+      () async {
+        final controlled = _ControlledTasks(repository);
+        final controlledAdapter = TasksFocusAdapter(
+          repository: controlled,
+          session: session,
+        );
+        final emitted = <List<FocusTaskOption>>[];
+        final sub = controlledAdapter
+            .watchOpenTasks(ownerA)
+            .listen(emitted.add);
+        addTearDown(sub.cancel);
+        await pumpEventQueue();
+
+        final day = DateTime(2026, 12, 2);
+        final createdAt = DateTime.utc(2026, 12);
+        controlled.emit([
+          Task.create(
+            id: 'with',
+            accountId: ownerA,
+            title: 'With',
+            scheduledDate: day,
+            estimatedDurationMinutes: 50,
+            createdAt: createdAt,
+          ),
+          Task.create(
+            id: 'without',
+            accountId: ownerA,
+            title: 'Without',
+            scheduledDate: day,
+            createdAt: createdAt,
+          ),
+        ]);
+        await pumpEventQueue();
+
+        expect(emitted.single.map((o) => (o.id, o.estimatedMinutes)), [
+          ('with', 50),
+          ('without', null),
+        ]);
+      },
+    );
+
     test('only EisenhowerQuadrant.urgentImportant sets doFirst true', () async {
       final controlled = _ControlledTasks(repository);
       final controlledAdapter = TasksFocusAdapter(

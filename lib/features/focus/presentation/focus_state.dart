@@ -4,6 +4,7 @@ import '../application/focus_session_repository.dart';
 import '../application/focus_tasks_port.dart';
 import '../domain/focus_lengths.dart';
 import '../domain/focus_mode.dart';
+import '../domain/focus_task_sessions.dart';
 import '../domain/focus_timer.dart';
 
 /// UI load readiness for the Focus timer card and history/totals section.
@@ -20,6 +21,7 @@ final class FocusState {
     this.floatingTimer = false,
     this.saveFailed = false,
     this.openTasks = const [],
+    this.taskSessionCounts = const {},
     this.totals = FocusTotals.zero,
     this.history = const [],
     this.historyStatus = FocusLoadStatus.loading,
@@ -33,11 +35,28 @@ final class FocusState {
   final bool floatingTimer;
   final bool saveFailed;
   final List<FocusTaskOption> openTasks;
+
+  /// Completed focus sessions linked to each task, by task ID.
+  final Map<String, int> taskSessionCounts;
   final FocusTotals totals;
   final List<FocusHistoryEntry> history;
   final FocusLoadStatus historyStatus;
   final bool hasMoreHistory;
   final bool loadingMoreHistory;
+
+  /// «جلسة X من N» for the open task [taskId]: its estimate split by the
+  /// current focus length. Null when the task is not open or has no estimate.
+  FocusTaskProgress? progressFor(String taskId) {
+    for (final task in openTasks) {
+      if (task.id != taskId) continue;
+      return FocusTaskProgress.of(
+        estimatedMinutes: task.estimatedMinutes,
+        focusMinutes: timer.lengths.focusMinutes,
+        completedSessions: taskSessionCounts[taskId] ?? 0,
+      );
+    }
+    return null;
+  }
 
   bool _controlsEnabled(DateTime now) =>
       loadStatus == FocusLoadStatus.ready && !saveFailed && !timer.isDue(now);
@@ -80,6 +99,7 @@ final class FocusState {
     bool? floatingTimer,
     bool? saveFailed,
     List<FocusTaskOption>? openTasks,
+    Map<String, int>? taskSessionCounts,
     FocusTotals? totals,
     List<FocusHistoryEntry>? history,
     FocusLoadStatus? historyStatus,
@@ -92,6 +112,7 @@ final class FocusState {
     floatingTimer: floatingTimer ?? this.floatingTimer,
     saveFailed: saveFailed ?? this.saveFailed,
     openTasks: openTasks ?? this.openTasks,
+    taskSessionCounts: taskSessionCounts ?? this.taskSessionCounts,
     totals: totals ?? this.totals,
     history: history ?? this.history,
     historyStatus: historyStatus ?? this.historyStatus,
@@ -109,6 +130,7 @@ final class FocusState {
           other.floatingTimer == floatingTimer &&
           other.saveFailed == saveFailed &&
           listEquals(other.openTasks, openTasks) &&
+          mapEquals(other.taskSessionCounts, taskSessionCounts) &&
           other.totals == totals &&
           listEquals(other.history, history) &&
           other.historyStatus == historyStatus &&
@@ -123,6 +145,7 @@ final class FocusState {
     floatingTimer,
     saveFailed,
     Object.hashAll(openTasks),
+    Object.hashAll(taskSessionCounts.entries.map((e) => (e.key, e.value))),
     totals,
     Object.hashAll(history),
     historyStatus,

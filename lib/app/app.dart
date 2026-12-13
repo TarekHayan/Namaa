@@ -49,6 +49,8 @@ import 'package:namma_project/features/focus/application/focus_clock_port.dart';
 import 'package:namma_project/features/focus/application/focus_sync_service.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
+import 'package:namma_project/features/focus/domain/focus_lengths.dart';
+import 'package:namma_project/features/focus/domain/focus_task_sessions.dart';
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/focus/presentation/focus_floating_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
@@ -917,6 +919,14 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
           : TasksView.list,
       // «تحويل لخريطة ذهنية»: Tasks does not know Mind Maps, so the app makes
       // the map and opens it in the Mind Maps tab.
+      // «≈ N جلسات تركيز»: Tasks does not know Focus, so the app splits the
+      // estimate by the user's current focus length.
+      focusSessionsFor: (minutes) => focusSessionsNeeded(
+        estimatedMinutes: minutes,
+        focusMinutes: getIt.isRegistered<FocusTimerService>()
+            ? getIt<FocusTimerService>().current.timer.lengths.focusMinutes
+            : FocusPreset.defaultPreset.lengths!.focusMinutes,
+      ),
       onTurnIntoMap: getIt.isRegistered<MapFromTaskCommands>()
           ? (taskId) async {
               final created = await getIt<MapFromTaskCommands>().createFromTask(

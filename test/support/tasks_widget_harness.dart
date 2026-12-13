@@ -127,6 +127,7 @@ final class TasksWidgetHarness {
     TasksView view = TasksView.list,
     CloudSessionPort? sessionOverride,
     Future<bool> Function(String taskId)? onTurnIntoMap,
+    int Function(int minutes)? focusSessionsFor,
     bool settle = true,
   }) async {
     tester.view.physicalSize = size;
@@ -152,6 +153,7 @@ final class TasksWidgetHarness {
             entryIntent: entryIntent,
             view: view,
             onTurnIntoMap: onTurnIntoMap,
+            focusSessionsFor: focusSessionsFor,
           ),
         ),
       ),

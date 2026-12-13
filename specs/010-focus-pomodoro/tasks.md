@@ -659,6 +659,10 @@ description: "Task list for 010 Focus (Pomodoro) in «إنجاز»"
   - **Done**: A unit test shows the central idea linked to the task and one linked branch per step in step order, arranged, with a failure and an empty-steps case; widget tests cover the menu action, the task sheet action, the choice sheet with its task picker and opening the editor.
 - [x] T141 [US6] Steps and branches stay in sync (owner, 2026-12-11): the editor reads steps through the Tasks port, completing or renaming either side changes the other, a deleted step turns its idea into an ordinary one and a deleted idea leaves the step (FR-052).
   - **Done**: Cubit tests cover step tick to branch completed and back, branch completion ticking the step, both rename directions, step deleted, branch deleted and nothing unlinked while the Task is unknown; an integration test converts a task with steps, ticks a step in the map and sees it ticked in Tasks (Windows).
+- [x] T142 [US3] Session counter on Focus (owner, 2026-12-13): `focusSessionsNeeded` and `FocusTaskProgress`, the estimate in `FocusTaskOption`, `watchTaskSessionCounts` on the sessions repository, «جلسة X من N» in the task picker and on the timer card, «اكتملت الجلسات N من N» when all are done (FR-053, FR-054).
+  - **Done**: Unit tests cover N with rounding up, X, the done state and no estimate; a repository test counts linked sessions per task and owner; a widget test shows the counter in the picker and on the timer card in English and Arabic and advances it when linked sessions are completed.
+- [x] T143 [US3] Session hint in the task sheet (owner, 2026-12-13): «≈ N جلسات تركيز» under the estimated duration with Arabic plural forms, the focus length passed by the app to the Tasks screen (FR-053).
+  - **Done**: A widget test shows the line live while typing, in English and in the Arabic forms for 1, 2, 3, 10 and 11, and hides it without a duration or without the app wiring.
 - [ ] T127 The product owner checks the Mind Maps rework on Windows and on the iPhone: the four layouts on a real map (SC-007), the level looks identified at a glance (SC-008), the shape by kind (task and note told apart at a glance), the three line styles and their sync to a second device (SC-009), an existing map opening unchanged (SC-010), and the look against the approved boards.
   - **Depends**: T126.
   - **Done**: The owner's reported results are recorded in verification.md. Nothing is claimed without them; agents never mark this task.
@@ -789,6 +793,7 @@ After T030:
 - **Polish, verification and handoff:** 15 (T078–T092), of which T088 is the owner's and T089 needs the owner's approval.
 - **Custom lengths (Phase 7b):** 7 (T093–T099).
 - **Full-screen timer (Phase 7c):** 10 (T100–T109), of which T109 is the owner's.
+- **Session counter (owner, 2026-12-13):** 2 (T142–T143).
 - **Mind Maps structure and look (Phase 7d):** 32 (T110–T141), of which the board approval in T110 and the check T127 are the owner's. T091 and T092 are reopened (2026-12-08) and rerun after T126.
 
-The total is 137 tasks.
+The total is 139 tasks.

@@ -121,6 +121,7 @@ class TasksScreen extends StatefulWidget {
     this.entryIntent,
     this.view = TasksView.list,
     this.onTurnIntoMap,
+    this.focusSessionsFor,
   });
 
   final TasksCubit cubit;
@@ -134,6 +135,11 @@ class TasksScreen extends StatefulWidget {
   /// opens it; resolves to whether it worked. The app wires it to Mind Maps,
   /// so this feature does not know them. Null hides the action.
   final Future<bool> Function(String taskId)? onTurnIntoMap;
+
+  /// «≈ N جلسات تركيز» under the estimated duration: the focus sessions an
+  /// estimate comes to. The app wires it to the user's Focus length. Null
+  /// hides the line.
+  final int Function(int estimatedMinutes)? focusSessionsFor;
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
@@ -299,6 +305,7 @@ class _TasksScreenState extends State<TasksScreen>
     session: widget.session,
     actions: this,
     onTurnIntoMap: widget.onTurnIntoMap == null ? null : _turnIntoMap,
+    focusSessionsFor: widget.focusSessionsFor,
     placement: placement,
     onClose: close,
     handle: handle,

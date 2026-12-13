@@ -33,6 +33,7 @@ const Key kTaskTitleValidationKey = Key('task_title_validation');
 const Key kTaskDescriptionFieldKey = Key('task_description_field');
 const Key kTaskDurationFieldKey = Key('task_duration_field');
 const Key kTaskDurationValidationKey = Key('task_duration_validation');
+const Key kTaskDurationSessionsKey = Key('task_duration_sessions');
 const Key kTaskScheduledDateButtonKey = Key('task_scheduled_date_button');
 const Key kTaskScheduledTimeButtonKey = Key('task_scheduled_time_button');
 const Key kTaskTimeClearKey = Key('task_time_clear');
@@ -76,6 +77,7 @@ class TaskSheet extends StatefulWidget {
     required this.actions,
     required this.placement,
     this.onTurnIntoMap,
+    this.focusSessionsFor,
     required this.onClose,
     this.handle,
     this.session,
@@ -93,6 +95,11 @@ class TaskSheet extends StatefulWidget {
   /// Makes a mind map from the task and opens it; resolves to whether it
   /// worked. Null hides «تحويل لخريطة ذهنية».
   final Future<bool> Function(Task task)? onTurnIntoMap;
+
+  /// How many focus sessions an estimate of the given minutes comes to, by
+  /// the user's current Focus length. Tasks does not know Focus: the app
+  /// supplies it. Null hides the «≈ N جلسات تركيز» line.
+  final int Function(int estimatedMinutes)? focusSessionsFor;
   final AppSheetPlacement placement;
 
   /// Closes the sheet's host: pops its route or hides its panel. Called with
@@ -993,6 +1000,22 @@ class _TaskSheetState extends State<TaskSheet> {
             KeyedSubtree(
               key: kTaskDurationValidationKey,
               child: AppFieldError(_durationError!),
+            )
+          else if (widget.focusSessionsFor != null)
+            ListenableBuilder(
+              listenable: _duration,
+              builder: (context, _) {
+                final minutes = int.tryParse(_duration.text.trim());
+                if (minutes == null || minutes < 1) {
+                  return const SizedBox.shrink();
+                }
+                final sessions = widget.focusSessionsFor!(minutes);
+                if (sessions < 1) return const SizedBox.shrink();
+                return KeyedSubtree(
+                  key: kTaskDurationSessionsKey,
+                  child: AppFieldHelp(l10n.taskDurationSessions(sessions)),
+                );
+              },
             ),
           const SizedBox(height: AppSpacing.s4),
           TaskStepsEditor(

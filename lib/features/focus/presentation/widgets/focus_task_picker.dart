@@ -122,6 +122,7 @@ class _FocusTaskPickerSheet extends StatelessWidget {
                                     task,
                                     today,
                                     strings,
+                                    progress: state.progressFor(task.id),
                                   ),
                                   selected: selectedTaskId == task.id,
                                   onTap: () => _choose(task),

@@ -119,6 +119,10 @@ abstract interface class FocusSessionRepository {
   /// [localDate] (`YYYY-MM-DD`).
   Stream<FocusDay> watchDay(String accountId, String localDate);
 
+  /// Watches how many completed focus sessions are linked to each task of
+  /// [accountId], by task ID. Tasks with none are absent.
+  Stream<Map<String, int>> watchTaskSessionCounts(String accountId);
+
   Future<AppResult<FocusHistoryEntry?>> read(
     String accountId,
     String sessionId,

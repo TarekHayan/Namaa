@@ -14,6 +14,10 @@
 
 ## Clarifications
 
+### Session 2026-12-13
+
+- Q: Does a task's estimate stay in minutes, and how does it meet Focus sessions? → A: The estimate stays in minutes. It is split into focus sessions: N = ceil(minutes / the user's current focus length). The task sheet shows «≈ N جلسات تركيز» under the duration, and Focus shows «جلسة X من N» next to the task in the picker and on the timer card, where X = the completed focus sessions linked to that task + 1; when all are done it shows «اكتملت الجلسات N من N» and the timer still works. A task with no estimate shows no counter. Sessions, XP and sync are unchanged; no schema or server change (owner, 2026-12-13; FR-053, FR-054).
+
 ### Session 2026-12-11
 
 - Q: How does a note look next to a task? → A: (Replaced later the same day, see the note question below.) A note is a sticky note: a smaller square-ish card with one folded corner and no dashed border. A task stays a rounded rectangle with its status circle (owner, 2026-12-11; FR-035).
@@ -334,6 +338,8 @@ As a user, I open my map's settings and choose whether the lines between nodes a
 - **FR-050**: A task MUST offer «تحويل لخريطة ذهنية» in its row's «⋮» menu and in its sheet. It MUST create one new map in a single local write: named after the task; the central idea the task title, linked to the task; one branch (main idea) per checklist step, in step order, titled with the step text and linked to that step; arranged in the map's layout (auto-arrange on); then open the map in the Mind Maps editor. A failure MUST show a message and create nothing. Tasks MUST NOT import Mind Maps: the app wires the action (owner, 2026-12-11).
 - **FR-051**: «خريطة جديدة» MUST first ask «من الصفر» (today's flow) or «من مهمة موجودة» (a searchable list of the user's open tasks, then FR-050's result). A build with no Tasks port goes straight to the map sheet (owner, 2026-12-11).
 - **FR-052**: An idea MAY be linked to one Task step (`stepId`, stored in a nullable local column from schema v13 and in the node's sync payload, where a missing key means none; the server stores the node payload unchanged, so no server change). The idea's status and title follow the step: ticking the step completes the idea; completing or reopening the idea ticks or unticks the step (the Task itself is not completed); renaming the step renames the idea and renaming the idea renames the step; a step deleted from its Task turns the idea into an ordinary idea (only while the map's own Task is known, so an unsynced Task never unlinks anything); deleting the idea leaves the step. Linking an idea to a Task, or unlinking it, drops a step link (owner, 2026-12-11).
+- **FR-053**: A task's estimated duration (minutes) MUST be split into focus sessions of the user's current focus length, rounded up (N = ceil(estimate / focus length)). The Focus length comes from the Focus timer's current lengths (the default when none is saved) and reaches Tasks only through a callback the app passes to the Tasks screen; Tasks MUST NOT import Focus (owner, 2026-12-13).
+- **FR-054**: When a linked task has an estimate, the Focus task picker and the timer card MUST show «جلسة X من N» (X = completed focus sessions linked to the task + 1), and «اكتملت الجلسات N من N» when all N are done; the timer MUST keep working. Every completed focus session linked to the task counts, read from the sessions already stored. A task with no estimate MUST show no counter. Session running, XP and sync MUST NOT change (owner, 2026-12-13).
 
 ### Key Entities
 

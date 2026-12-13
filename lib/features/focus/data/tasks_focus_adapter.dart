@@ -119,5 +119,6 @@ final class TasksFocusAdapter implements FocusTasksPort {
     scheduledDate: task.scheduledDate,
     scheduledTime: task.scheduledTime,
     doFirst: task.quadrant == EisenhowerQuadrant.urgentImportant,
+    estimatedMinutes: task.estimatedDurationMinutes,
   );
 }

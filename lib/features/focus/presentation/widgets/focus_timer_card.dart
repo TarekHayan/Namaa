@@ -15,6 +15,7 @@ import '../../domain/focus_mode.dart';
 import '../../domain/focus_timer.dart';
 import '../focus_state.dart';
 import '../focus_strings.dart';
+import '../focus_task_meta.dart';
 import 'focus_controls.dart';
 import 'focus_countdown_text.dart';
 import 'focus_end_moment.dart';
@@ -38,6 +39,7 @@ export 'focus_mode_selector.dart'
         kFocusModeShortBreakKey;
 
 const Key kFocusCountdownKey = Key('focus_countdown');
+const Key kFocusTaskProgressKey = Key('focus_task_progress');
 
 /// Ring diameter and stroke width for a window and card inner width.
 ({double diameter, double strokeWidth}) focusRingGeometry(
@@ -315,6 +317,23 @@ class FocusTimerCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (formatFocusTaskProgress(
+                        state.progressFor(timer.taskLink!.taskId),
+                        strings,
+                      )
+                      case final sessions?) ...[
+                    const SizedBox(height: AppSpacing.s1),
+                    Text(
+                      sessions,
+                      key: kFocusTaskProgressKey,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.role(
+                        AppTextRole.caption,
+                        colors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ],
                 const SizedBox(height: AppSpacing.s4),
                 FocusControls(

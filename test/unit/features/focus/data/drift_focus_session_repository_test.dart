@@ -418,6 +418,38 @@ void main() {
     );
 
     test(
+      'watchTaskSessionCounts counts completed sessions per linked task, per owner, live (T142)',
+      () async {
+        final emissions = <Map<String, int>>[];
+        final sub = repository
+            .watchTaskSessionCounts('owner-a')
+            .listen(emissions.add);
+        addTearDown(sub.cancel);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(emissions.last, isEmpty);
+
+        final base = DateTime.utc(2026, 12, 1, 9);
+        var n = 0;
+        Future<void> add(String owner, String? taskId) => insertSessionRow(
+          accountId: owner,
+          sessionId: 's-${n++}',
+          durationMinutes: 25,
+          completedAtUtc: base.add(Duration(minutes: 30 * n)),
+          taskId: taskId,
+          taskTitle: taskId == null ? null : 'Task $taskId',
+        );
+        await add('owner-a', 'task-1');
+        await add('owner-a', 'task-1');
+        await add('owner-a', 'task-2');
+        await add('owner-a', null);
+        await add('owner-b', 'task-1');
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(emissions.last, {'task-1': 2, 'task-2': 1});
+      },
+    );
+
+    test(
       'watchTotals aggregates count, minutes, and focus_done XP per owner and updates live',
       () async {
         final emissions = <FocusTotals>[];

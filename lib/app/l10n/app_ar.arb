@@ -80,6 +80,12 @@
   "taskQuadrantLabel": "الأولوية",
   "taskTitleRequired": "العنوان مطلوب",
   "taskDurationInvalid": "يجب أن تكون المدة إيجابية",
+  "taskDurationSessions": "{count, plural, one{≈ جلسة تركيز واحدة} two{≈ جلستا تركيز} few{≈ {count} جلسات تركيز} many{≈ {count} جلسة تركيز} other{≈ {count} جلسة تركيز}}",
+  "@taskDurationSessions": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
   "tasksEmpty": "لا توجد مهام حتى الآن",
   "tasksFailure": "تعذّر تحميل المهام.",
   "tasksConflictNotice": "اختلفت نسختان من مهمة واحدة بين أجهزتك.",
@@ -1310,6 +1316,14 @@
   "focusNoOpenTasks": "لا مهام مفتوحة",
   "focusNoOpenTasksHint": "أضف مهمة من «المهام» وستظهر هنا لتربطها بجلسة التركيز.",
   "focusTaskPickerTitle": "اختيار مهمة",
+  "focusSessionOf": "جلسة {current} من {total}",
+  "@focusSessionOf": {
+    "placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "focusSessionsAllDone": "{total, plural, =1{اكتملت الجلسة} other{اكتملت الجلسات {total} من {total}}}",
+  "@focusSessionsAllDone": {
+    "placeholders": {"total": {"type": "int"}}
+  },
   "focusClose": "إغلاق",
   "focusTaskToday": "اليوم",
   "focusTaskTomorrow": "غدًا",

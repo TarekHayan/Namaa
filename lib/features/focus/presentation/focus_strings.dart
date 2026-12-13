@@ -36,6 +36,12 @@ abstract interface class FocusStrings {
   String get noOpenTasks;
   String get noOpenTasksHint;
   String get taskPickerTitle;
+
+  /// «جلسة X من N»: the next session of a task's estimate.
+  String sessionOf(int current, int total);
+
+  /// «اكتملت الجلسات N من N»: every session of the estimate is done.
+  String sessionsAllDone(int total);
   String get close;
   String get taskToday;
   String get taskTomorrow;

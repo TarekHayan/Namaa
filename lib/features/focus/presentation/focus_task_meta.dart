@@ -1,4 +1,5 @@
 import '../application/focus_tasks_port.dart';
+import '../domain/focus_task_sessions.dart';
 import 'focus_strings.dart';
 
 /// Builds the picker's secondary metadata line for [task] relative to [today].
@@ -7,11 +8,14 @@ import 'focus_strings.dart';
 /// uses [FocusStrings.taskToday]; tomorrow uses [FocusStrings.taskTomorrow];
 /// any other day uses [FocusStrings.formatTaskDay]. Tasks in «افعل أولاً» append
 /// `' · ${strings.taskDoFirst}'`.
+///
+/// A task with an estimate ends with its [progress]: «جلسة X من N».
 String formatFocusTaskMeta(
   FocusTaskOption task,
   DateTime today,
-  FocusStrings strings,
-) {
+  FocusStrings strings, {
+  FocusTaskProgress? progress,
+}) {
   final todayDate = DateTime(today.year, today.month, today.day);
   final scheduledDate = DateTime(
     task.scheduledDate.year,
@@ -32,5 +36,19 @@ String formatFocusTaskMeta(
     when = strings.formatTaskDay(task.scheduledDate);
   }
 
-  return task.doFirst ? '$when · ${strings.taskDoFirst}' : when;
+  final base = task.doFirst ? '$when · ${strings.taskDoFirst}' : when;
+  final sessions = formatFocusTaskProgress(progress, strings);
+  return sessions == null ? base : '$base · $sessions';
+}
+
+/// «جلسة X من N», or «اكتملت الجلسات N من N» when every session is done; null
+/// for a task with no estimate.
+String? formatFocusTaskProgress(
+  FocusTaskProgress? progress,
+  FocusStrings strings,
+) {
+  if (progress == null) return null;
+  return progress.allDone
+      ? strings.sessionsAllDone(progress.total)
+      : strings.sessionOf(progress.current, progress.total);
 }
