@@ -838,8 +838,10 @@ Future<void> configureDependencies({
     );
     // What a task's focus setup does to the timer lives for the whole app, so
     // it works while the Focus page is closed.
-    getIt.registerSingleton<FocusTaskPlanCoordinator>(
-      FocusTaskPlanCoordinator(
+    // Lazy: it reads the Tasks writes, which are registered further down;
+    // the app frame's done host creates it on the first frame.
+    getIt.registerLazySingleton<FocusTaskPlanCoordinator>(
+      () => FocusTaskPlanCoordinator(
         service: getIt<FocusTimerService>(),
         tasks: getIt<FocusTasksPort>(),
         sessions: getIt<FocusSessionRepository>(),
