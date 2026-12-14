@@ -65,7 +65,6 @@ import 'package:namma_project/features/focus/presentation/widgets/focus_task_don
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_screen.dart';
-import 'package:namma_project/features/mind_maps/presentation/widgets/map_new_sheet.dart';
 import 'package:namma_project/features/prayer/application/prayer_preferences_commands.dart';
 import 'package:namma_project/features/prayer/domain/prayer_city.dart';
 import 'package:namma_project/features/tasks/application/task_commands.dart';
@@ -966,12 +965,6 @@ void main() {
       await h.tapAndWait(
         tester,
         find.byKey(kMapLibraryCreateKey),
-        find.byKey(kMapNewFromScratchKey),
-        'New map chooser',
-      );
-      await h.tapAndWait(
-        tester,
-        find.byKey(kMapNewFromScratchKey),
         find.byKey(kMapLibraryTitleFieldKey),
         'New map sheet',
       );
