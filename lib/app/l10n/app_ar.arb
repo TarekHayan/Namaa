@@ -615,6 +615,14 @@
       "percent": {"type": "int"}
     }
   },
+  "mindMapCentralProgress": "{done} من {total}",
+  "@mindMapCentralProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "mindMapCentralNoTasks": "لا مهام بعد",
   "mindMapZoomIn": "تكبير",
   "mindMapZoomOut": "تصغير",
   "mindMapFit": "احتواء الخريطة",
@@ -654,6 +662,7 @@
   "mindMapDropInvalidCentral": "لا يمكن نقل الفكرة المركزية تحت فكرة أخرى",
   "mindMapDropInvalidLinked": "لا يمكن النقل تحت فكرة مرتبطة بها برابط",
   "mindMapDropInvalidNote": "لا يمكن نقل فكرة تحت ملاحظة",
+  "mindMapDropInvalidNoteLimit": "هذه الفكرة لديها ملاحظة بالفعل",
   "mindMapDropInvalidProject": "لا يمكن وضع فكرة تحت مهمة أو ملاحظة في خريطة مشروع",
   "mindMapStatusFollowsBranchTasks": "تُحسب من المهام التي تحتها.",
   "mindMapLinkedStrip": "مرتبطة بمشروع",

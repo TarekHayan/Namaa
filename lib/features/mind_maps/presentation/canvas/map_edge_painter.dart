@@ -7,6 +7,7 @@ import 'package:namma_project/app/theme/app_map_tokens.dart';
 import '../../application/map_repository.dart';
 import '../../domain/mind_map.dart';
 import '../../domain/mind_map_node.dart';
+import 'map_color_family.dart';
 import 'map_edge_routes.dart';
 import 'map_scene.dart';
 
@@ -28,18 +29,13 @@ final class MapEdgeMotion {
   final double opacity;
 }
 
-/// The style of the line that leads to an idea of [kind]: a main idea and a
-/// branch get a solid line and a task a dashed one (owner, 2026-12-11). A note
-/// has no line: it is stuck beside its parent (owner, 2026-12-13). The
-/// per-link style a link was saved with is ignored.
-MapLinePattern mapLinePatternOfKind(MindMapNodeKind kind) => switch (kind) {
-  MindMapNodeKind.task => MapLinePattern.dashed,
-  _ => MapLinePattern.solid,
-};
+/// Parent lines in v2 are solid (except notes, which have no line).
+MapLinePattern mapLinePatternOfKind(MindMapNodeKind kind) =>
+    MapLinePattern.solid;
 
-/// Paints the lines of the map: from each parent to its children in the map's
-/// line style (curved, straight or elbow, routed by [MapEdgeRouter]), and the
-/// dashed visual links.
+/// Paints the lines of the map: from each parent to its children in the child's
+/// family colour at 78% with level-based width (5 / 3.2 / 2 px), and the
+/// dashed side links (5/6, 1.6 px, quiet grey 45%).
 final class MapEdgePainter extends CustomPainter {
   MapEdgePainter({
     required this.graph,
@@ -69,6 +65,7 @@ final class MapEdgePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final nodes = {for (final node in scene.nodes) node.id: node};
     final settings = graph.map.settings;
+    final family = MapColorFamily(graph, colors);
     final router = MapEdgeRouter(
       graph: graph,
       scene: scene,
@@ -84,14 +81,17 @@ final class MapEdgePainter extends CustomPainter {
       if (scene.notes.isAttached(slot.childNodeId)) continue;
       final faded = slot.childNodeId == draggingId;
       final moving = motion[slot.childNodeId];
+      final level = scene.levelOf(to);
       _stroke(
         canvas,
         router.parentLine(from, to).path,
-        color: AppMapColors.resolve(slot.appearance.argb, colors),
-        width: AppMapSizes.lineWidth,
-        pattern: mapLinePatternOfKind(to.kind),
+        color: family.of(to),
+        width: AppMapSizes.lineWidthForLevel(level),
+        pattern: MapLinePattern.solid,
         opacity:
-            (faded ? AppMapSizes.lineMutedOpacity : AppMapSizes.lineOpacity) *
+            (faded
+                ? AppMapSizes.lineMutedOpacity
+                : AppMapSizes.parentLineOpacity) *
             (moving?.opacity ?? 1),
         draw: moving?.draw ?? 1,
       );
@@ -104,7 +104,7 @@ final class MapEdgePainter extends CustomPainter {
       _stroke(
         canvas,
         router.sideLine(from, to),
-        color: highlighted ? colors.primary : colors.textMuted,
+        color: highlighted ? colors.primary : colors.textSecondary,
         width: highlighted
             ? AppMapSizes.sideLineHighlight
             : AppMapSizes.sideLineWidth,
@@ -126,6 +126,7 @@ final class MapEdgePainter extends CustomPainter {
         width: AppMapSizes.dropOutline,
         pattern: MapLinePattern.dashed,
         opacity: AppMapSizes.sideLineOpacity,
+        sideDash: true,
       );
     }
   }
@@ -152,11 +153,8 @@ final class MapEdgePainter extends CustomPainter {
     }
     final (dash, gap) = sideDash
         ? (AppMapSizes.sideDash, AppMapSizes.sideGap)
-        : pattern == MapLinePattern.dashed
-        ? (AppMapSizes.dashedLine, AppMapSizes.dashedGap)
-        : (AppMapSizes.dottedLine, AppMapSizes.dottedGap);
+        : (AppMapSizes.dropDashLength, AppMapSizes.dropDashGap);
     for (final metric in path.computeMetrics()) {
-      // Only the first [draw] of the line, from the parent, is drawn.
       final end = metric.length * draw.clamp(0.0, 1.0);
       if (pattern == MapLinePattern.solid) {
         if (end > 0) canvas.drawPath(metric.extractPath(0, end), paint);
@@ -174,7 +172,7 @@ final class MapEdgePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant MapEdgePainter old) =>
       !identical(old.graph, graph) ||
-      old.scene.content != scene.content ||
+      !identical(old.scene, scene) ||
       old.colors != colors ||
       old.rtl != rtl ||
       old.draggingId != draggingId ||

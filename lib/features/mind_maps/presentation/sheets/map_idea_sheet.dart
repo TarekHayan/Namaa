@@ -781,7 +781,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
           if (!candidate.isDeleted &&
               candidate.id != _saved.id &&
               (candidate.id == _parentOf(_saved.id) ||
-                  rules.canParent(_saved.id, candidate.id)))
+                  rules.canMoveUnder(_saved.id, candidate.id)))
             MapChoice(
               id: candidate.id,
               title: candidate.title,

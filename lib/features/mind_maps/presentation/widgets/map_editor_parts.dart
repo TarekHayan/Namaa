@@ -201,9 +201,9 @@ class MapEditorSkeleton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               block(
-                AppMapSizes.nodes[1].circleDiameter,
-                AppMapSizes.central.minHeight,
-                AppRadii.lg,
+                AppMapSizes.centralKind.width / 2,
+                AppMapSizes.centralKind.height,
+                AppMapSizes.centralKind.radius,
               ),
               const SizedBox(width: AppSpacing.s10),
               Column(
@@ -212,8 +212,8 @@ class MapEditorSkeleton extends StatelessWidget {
                   for (var i = 0; i < 3; i++) ...[
                     if (i > 0) const SizedBox(height: AppSpacing.s6),
                     block(
-                      AppMapSizes.nodes[0].circleDiameter,
-                      AppMapSizes.nodes[0].minHeight,
+                      AppMapSizes.branchKind.width,
+                      AppMapSizes.branchKind.height,
                       AppRadii.md,
                     ),
                   ],

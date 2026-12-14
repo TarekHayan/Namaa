@@ -39,6 +39,27 @@ final class MapGraphRules {
     return null;
   }
 
+  /// Whether [parentId] already has a live note child (ignoring [exceptNodeId]).
+  bool hasNoteChild(String parentId, {String? exceptNodeId}) {
+    for (final slot in graph.parentSlots) {
+      if (slot.isDeleted || slot.parentNodeId != parentId) continue;
+      if (slot.childNodeId == exceptNodeId) continue;
+      final child = node(slot.childNodeId);
+      if (child != null && child.kind == MindMapNodeKind.note) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Whether the user may put [childId] under [parentId] now: a valid link,
+  /// and at most one note per idea. Stored and synced links are checked with
+  /// [canParent] only, so older ideas with several notes stay valid.
+  bool canMoveUnder(String childId, String parentId) =>
+      canParent(childId, parentId) &&
+      (node(childId)!.kind != MindMapNodeKind.note ||
+          !hasNoteChild(parentId, exceptNodeId: childId));
+
   bool canParent(String childId, String parentId) {
     final child = node(childId);
     if (child == null ||

@@ -2,15 +2,11 @@ import 'map_graph.dart';
 import 'mind_map.dart';
 import 'mind_map_node.dart';
 
-/// The look a node gets from its place in the hierarchy (FR-034 to FR-037).
+/// The look of an idea by its kind (v2): sizes and title metrics depend only on
+/// [MindMapNodeKind], never on depth level.
 ///
-/// Level 0 is the central idea, level 1 its children, level 2 and deeper share
-/// the third look. A node with no parent that is not the central idea counts
-/// as level 1 (a detached main idea), and its descendants follow from there.
-/// Only the sizes the layout engine needs live here (the box limits, the title
-/// size and line limit); the canvas reads them from here too. Every other
-/// visual number (weights, fills, borders, radii) is a token in
-/// `lib/app/theme/app_map_tokens.dart`.
+/// [levelsOf] still computes depth (0 central, 1 main/top branch, 2, 3+) for
+/// parent line widths (5 / 3.2 / 2 px) and open motion staggering.
 final class MapLevelLook {
   const MapLevelLook._({
     required this.level,
@@ -22,82 +18,85 @@ final class MapLevelLook {
     required this.titleMaxLines,
   });
 
-  /// 0, 1 or 2 (2 stands for "2 and deeper").
+  /// 0, 1 or 2 (kept for existing callers/tests).
   final int level;
   final double minWidth;
   final double maxWidth;
   final double minHeight;
 
-  /// Min and max side of the central circle at this level.
+  /// Kept for legacy unit-test compatibility; central is now a 252x96 card.
   final (double, double) squareRange;
   final double titleSize;
-
   final int titleMaxLines;
 
-  static const _center = MapLevelLook._(
+  static const _central = MapLevelLook._(
     level: 0,
-    minWidth: 148,
-    maxWidth: 214,
-    minHeight: 148,
-    squareRange: (148, 214),
-    titleSize: 20,
-    titleMaxLines: 3,
+    minWidth: 252,
+    maxWidth: 252,
+    minHeight: 96,
+    squareRange: (96, 252),
+    titleSize: 19,
+    titleMaxLines: 2,
+  );
+  static const _mainIdea = MapLevelLook._(
+    level: 1,
+    minWidth: 188,
+    maxWidth: 188,
+    minHeight: 56,
+    squareRange: (56, 188),
+    titleSize: 16,
+    titleMaxLines: 2,
   );
   static const _branch = MapLevelLook._(
-    level: 1,
-    minWidth: 96,
-    maxWidth: 180,
-    minHeight: 48,
-    squareRange: (96, 156),
-    titleSize: 15,
+    level: 2,
+    minWidth: 164,
+    maxWidth: 164,
+    minHeight: 42,
+    squareRange: (42, 164),
+    titleSize: 14,
     titleMaxLines: 2,
   );
-  static const _deep = MapLevelLook._(
+  static const _task = MapLevelLook._(
     level: 2,
-    minWidth: 72,
-    maxWidth: 150,
-    minHeight: 36,
-    squareRange: (76, 128),
+    minWidth: 172,
+    maxWidth: 172,
+    minHeight: 50,
+    squareRange: (50, 172),
     titleSize: 13,
     titleMaxLines: 2,
   );
-
-  /// The note: a small square card at every level (its title size
-  /// still follows the level). It grows downward, not wider, so a long title
-  /// takes more lines (up to four) before it ellipsizes.
-  static const _noteBranch = MapLevelLook._(
-    level: 1,
-    minWidth: 84,
-    maxWidth: 132,
-    minHeight: 84,
-    squareRange: (84, 132),
-    titleSize: 15,
-    titleMaxLines: 4,
-  );
-  static const _noteDeep = MapLevelLook._(
+  static const _note = MapLevelLook._(
     level: 2,
-    minWidth: 80,
-    maxWidth: 124,
-    minHeight: 80,
-    squareRange: (80, 124),
-    titleSize: 13,
-    titleMaxLines: 4,
+    minWidth: 136,
+    maxWidth: 136,
+    minHeight: 56,
+    squareRange: (56, 136),
+    titleSize: 12,
+    titleMaxLines: 2,
   );
 
+  /// The look of [kind] (independent of level).
+  static MapLevelLook forNodeKind(MindMapNodeKind kind) => switch (kind) {
+    MindMapNodeKind.central => _central,
+    MindMapNodeKind.mainIdea => _mainIdea,
+    MindMapNodeKind.branch => _branch,
+    MindMapNodeKind.task => _task,
+    MindMapNodeKind.note => _note,
+  };
+
+  /// Kept for legacy callers; production code uses [forNodeKind].
   static MapLevelLook forLevel(int level) => level <= 0
-      ? _center
+      ? _central
       : level == 1
-      ? _branch
-      : _deep;
+      ? _mainIdea
+      : _branch;
 
-  /// The look of a [kind] at [level]: the level's, except that a note keeps
-  /// its own small card size.
-  static MapLevelLook forKind(MindMapNodeKind kind, int level) =>
-      kind == MindMapNodeKind.note && level >= 1
-      ? (level == 1 ? _noteBranch : _noteDeep)
-      : forLevel(level);
+  /// The look of a [kind] (by kind, not by level).
+  static MapLevelLook forKind(MindMapNodeKind kind, [int level = 1]) =>
+      forNodeKind(kind);
 
-  /// The level of every live node, derived from the parent slots.
+  /// The depth of every live node, derived from the parent slots (0 for
+  /// central, 1 for its children / detached roots, 2, 3+ deeper).
   static Map<String, int> levelsOf(MapGraph graph) {
     final parents = <String, String>{
       for (final slot in graph.parentSlots)
@@ -112,7 +111,7 @@ final class MapLevelLook {
         if (!seen.add(current)) return level < 1 ? 1 : level;
         final parent = parents[current];
         level++;
-        if (parent == null) return level; // detached: counts as level 1 root
+        if (parent == null) return level;
         current = parent;
       }
       return level;
@@ -128,28 +127,26 @@ final class MapLevelLook {
   }
 
   /// The shape of an idea comes from its kind and never from the level or
-  /// from the stored `appearance.shape` (owner, 2026-12-09): the central idea
-  /// is a circle, a main idea a sharp rectangle, a branch a pill, a task a
-  /// rounded rectangle and a note a small square with a task's corners and
-  /// border ([MapNodeShape.square]).
+  /// from the stored `appearance.shape`: central, main idea, task and note
+  /// are rounded cards (the note adds a curved tail), and a branch is a
+  /// capsule ([MapNodeShape.pill]).
   static MapNodeShape shapeOfKind(MindMapNodeKind kind) => switch (kind) {
-    MindMapNodeKind.central => MapNodeShape.circle,
-    MindMapNodeKind.mainIdea => MapNodeShape.rectangle,
+    MindMapNodeKind.central => MapNodeShape.roundedRectangle,
+    MindMapNodeKind.mainIdea => MapNodeShape.roundedRectangle,
     MindMapNodeKind.branch => MapNodeShape.pill,
     MindMapNodeKind.task => MapNodeShape.roundedRectangle,
-    MindMapNodeKind.note => MapNodeShape.square,
+    MindMapNodeKind.note => MapNodeShape.roundedRectangle,
   };
 
-  /// What to draw for [node] at [level]: the shape of its kind and the size
-  /// limits of its level.
+  /// What to draw for [node] at [level]: the shape and size of its kind.
   static MapNodeLook effective(MindMapNode node, int level) => MapNodeLook(
     level: level,
     shape: shapeOfKind(node.kind),
-    look: forKind(node.kind, level),
+    look: forNodeKind(node.kind),
   );
 }
 
-/// The shape of a node (by its kind) and the level look that sizes it.
+/// The shape of a node (by its kind) and the kind look that sizes it.
 final class MapNodeLook {
   const MapNodeLook({
     required this.level,

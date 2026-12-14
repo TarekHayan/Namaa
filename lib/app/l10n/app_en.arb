@@ -615,6 +615,14 @@
       "percent": {"type": "int"}
     }
   },
+  "mindMapCentralProgress": "{done} of {total}",
+  "@mindMapCentralProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "mindMapCentralNoTasks": "No tasks yet",
   "mindMapZoomIn": "Zoom in",
   "mindMapZoomOut": "Zoom out",
   "mindMapFit": "Fit map",
@@ -654,6 +662,7 @@
   "mindMapDropInvalidCentral": "The central idea cannot move under another idea",
   "mindMapDropInvalidLinked": "Cannot move under an idea it is linked to",
   "mindMapDropInvalidNote": "Ideas cannot go under a note",
+  "mindMapDropInvalidNoteLimit": "This idea already has a note",
   "mindMapDropInvalidProject": "Ideas cannot go under a task or a note on a project's map",
   "mindMapStatusFollowsBranchTasks": "Worked out from the tasks under it.",
   "mindMapLinkedStrip": "Linked to a project",

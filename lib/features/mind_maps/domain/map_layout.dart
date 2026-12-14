@@ -8,7 +8,6 @@ import 'map_level_look.dart';
 import 'map_node_sizing.dart';
 import 'map_note_attachments.dart';
 import 'mind_map.dart';
-import 'mind_map_node.dart';
 
 export 'layout/map_layout_core.dart' show MapPoint;
 
@@ -95,17 +94,25 @@ abstract final class MapLayoutEngine {
       }
     }
     final levels = MapLevelLook.levelsOf(graph);
-    MapNodeBox boxOf(MindMapNode node) =>
-        MapNoteAttachments.reserved(sizeOf(node, levels[node.id] ?? 1), [
-          for (final id in notes.notesOf(node.id))
-            sizeOf(all[id]!, levels[id] ?? 1),
-        ]);
+    final noteBoxes = <String, List<MapNodeBox>>{
+      for (final node in nodes.values)
+        if (notes.notesOf(node.id).isNotEmpty)
+          node.id: [
+            for (final id in notes.notesOf(node.id))
+              sizeOf(all[id]!, levels[id] ?? 1),
+          ],
+    };
     final f = MapLayoutForest(
       kids: kids,
-      box: {for (final node in nodes.values) node.id: boxOf(node)},
-      k: spacing / MapLayoutCore.defaultSpacing,
+      box: {
+        for (final node in nodes.values)
+          node.id: sizeOf(node, levels[node.id] ?? 1),
+      },
+      k: MapLayoutCore.spacingFactor(spacing),
       mainRoot: mainRoot,
       detached: detached,
+      notes: noteBoxes,
+      parentOf: parent,
     );
     final result = switch (layout) {
       MapLayout.tree => MapTreeLayout.place(f),

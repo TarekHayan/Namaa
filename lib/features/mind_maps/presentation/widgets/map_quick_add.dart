@@ -24,6 +24,7 @@ final class MapQuickAdd {
     required this.parentId,
     required this.parentTitle,
     required this.underCentral,
+    this.allowNote = true,
   }) : kind = underCentral ? MindMapNodeKind.mainIdea : MindMapNodeKind.branch;
 
   final String parentId;
@@ -32,6 +33,10 @@ final class MapQuickAdd {
   /// The parent is the central idea: the first kind is «فكرة رئيسية», not
   /// «فرع».
   final bool underCentral;
+
+  /// False when the parent already has a note (one note per idea going
+  /// forward).
+  bool allowNote;
   final TextEditingController controller = TextEditingController();
   final FocusNode focusNode = FocusNode(debugLabel: 'Mind map quick add');
   MindMapNodeKind kind;
@@ -69,7 +74,7 @@ class MapKindChips extends StatelessWidget {
       for (final kind in [
         quick.positionalKind,
         MindMapNodeKind.task,
-        MindMapNodeKind.note,
+        if (quick.allowNote) MindMapNodeKind.note,
       ])
         AppChipButton(
           key: ValueKey('mind_map_quick_kind_${kind.name}'),

@@ -144,6 +144,63 @@ final class AppAtmosphere {
   final double sceneOpacity;
 }
 
+/// Mind-map canvas colors that belong to the theme (note warm tones, drop
+/// feedback, hover/focus rings). Read through `AppColors.of(context).mapPalette`.
+@immutable
+final class AppMapPalette {
+  const AppMapPalette({
+    required this.noteFill,
+    required this.noteBorder,
+    required this.noteText,
+    required this.noteSelected,
+    required this.dropValid,
+    required this.dropRefusedBackground,
+    required this.dropRefusedBorder,
+    required this.dropRefusedText,
+    required this.focusRing,
+  });
+
+  static const AppMapPalette namaa = AppMapPalette(
+    noteFill: Color(0xFF3E3A26),
+    noteBorder: Color(0x57FFD43B),
+    noteText: Color(0xFFF6EFD2),
+    noteSelected: Color(0xFFFFE9A0),
+    dropValid: Color(0xFF3DDC84),
+    dropRefusedBackground: Color(0xFF3A1D24),
+    dropRefusedBorder: Color(0xFFFF8A8A),
+    dropRefusedText: Color(0xFFFFD7D7),
+    focusRing: Color(0xFFFFFFFF),
+  );
+
+  final Color noteFill;
+  final Color noteBorder;
+  final Color noteText;
+  final Color noteSelected;
+  final Color dropValid;
+  final Color dropRefusedBackground;
+  final Color dropRefusedBorder;
+  final Color dropRefusedText;
+  final Color focusRing;
+
+  static AppMapPalette lerp(AppMapPalette a, AppMapPalette b, double t) {
+    Color c(Color x, Color y) => Color.lerp(x, y, t)!;
+    return AppMapPalette(
+      noteFill: c(a.noteFill, b.noteFill),
+      noteBorder: c(a.noteBorder, b.noteBorder),
+      noteText: c(a.noteText, b.noteText),
+      noteSelected: c(a.noteSelected, b.noteSelected),
+      dropValid: c(a.dropValid, b.dropValid),
+      dropRefusedBackground: c(
+        a.dropRefusedBackground,
+        b.dropRefusedBackground,
+      ),
+      dropRefusedBorder: c(a.dropRefusedBorder, b.dropRefusedBorder),
+      dropRefusedText: c(a.dropRefusedText, b.dropRefusedText),
+      focusRing: c(a.focusRing, b.focusRing),
+    );
+  }
+}
+
 /// The theme object: everything one look of the app is made of.
 @immutable
 final class NamaaTheme extends ThemeExtension<NamaaTheme> {
@@ -157,6 +214,7 @@ final class NamaaTheme extends ThemeExtension<NamaaTheme> {
     required this.mapNodes,
     required this.priorities,
     required this.atmosphere,
+    this.mapPalette = AppMapPalette.namaa,
   });
 
   /// «نماء»: each world on its own deep shade with a light from above.
@@ -181,6 +239,7 @@ final class NamaaTheme extends ThemeExtension<NamaaTheme> {
   /// The four priority colors with their tints and edges.
   final AppPriorityPalette priorities;
   final AppAtmosphere atmosphere;
+  final AppMapPalette mapPalette;
 
   AppWorldBase baseOf(AppWorld world) => bases[world]!;
   AppWorldPalette accentOf(AppWorld world) => accents[world]!;

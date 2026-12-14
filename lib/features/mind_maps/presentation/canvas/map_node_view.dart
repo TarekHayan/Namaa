@@ -7,9 +7,10 @@ import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
+import 'package:namma_project/app/theme/namaa_theme.dart';
 import 'package:namma_project/app/widgets/app_dashed_border.dart';
 
-import '../../domain/mind_map.dart';
+import '../../domain/map_note_attachments.dart';
 import '../../domain/mind_map_node.dart';
 import 'map_node_metrics.dart';
 
@@ -38,28 +39,48 @@ int? mapDefaultColorIndex(MindMapNodeKind kind) => switch (kind) {
   MindMapNodeKind.note => AppMapColors.yellow,
 };
 
-/// The colors of an idea: its accent, its fill and its outline, resolved in
-/// the active theme. A chosen color wins; with none chosen the idea draws the
-/// default of its kind (stored colors are never rewritten).
+/// The colors of an idea: its family accent, card fill and border, resolved in
+/// the active theme. A chosen color wins; otherwise a passed [familyColor]
+/// overrides the kind default (stored data is never rewritten).
 final class MapNodePalette {
-  MapNodePalette(AppColors colors, MindMapNode node, int level)
-    : accent = _accent(colors, node) {
-    fill = Color.alphaBlend(
-      accent.withValues(alpha: AppMapLevelLooks.fillShare(level)),
-      colors.surface,
-    );
-    outline = accent;
-    outlineWidth = AppMapLevelLooks.borderWidth(level);
+  MapNodePalette(
+    AppColors colors,
+    MindMapNode node,
+    this.level, {
+    Color? familyColor,
+  }) : accent = _accent(colors, node, familyColor) {
+    fill = node.kind == MindMapNodeKind.mainIdea
+        ? Color.alphaBlend(
+            accent.withValues(alpha: AppMapSizes.mainFillOpacity),
+            colors.surface,
+          )
+        : colors.surface;
+    outline = switch (node.kind) {
+      MindMapNodeKind.central => Colors.transparent,
+      MindMapNodeKind.mainIdea => accent.withValues(
+        alpha: AppMapSizes.mainBorderOpacity,
+      ),
+      _ => colors.border,
+    };
+    outlineWidth = switch (node.kind) {
+      MindMapNodeKind.central => 0,
+      MindMapNodeKind.mainIdea => AppMapSizes.mainBorderWidth,
+      MindMapNodeKind.branch => AppMapSizes.branchBorderWidth,
+      MindMapNodeKind.task => AppMapSizes.taskBorderWidth,
+      MindMapNodeKind.note => AppMapSizes.noteBorderWidth,
+    };
   }
 
-  static Color _accent(AppColors colors, MindMapNode node) {
+  static Color _accent(AppColors colors, MindMapNode node, Color? familyColor) {
     if (node.appearance.colorChosen) {
       return AppMapColors.resolve(node.appearance.argb, colors);
     }
+    if (familyColor != null) return familyColor;
     final index = mapDefaultColorIndex(node.kind);
     return index == null ? colors.primary : colors.mapNodes[index];
   }
 
+  final int level;
   final Color accent;
   late final Color fill;
   late final Color outline;
@@ -83,6 +104,14 @@ class MapNodeView extends StatelessWidget {
     this.dragState = MapNodeDragState.none,
     this.dropLabel,
     this.highlighted = false,
+    this.hovered = false,
+    this.focused = false,
+    this.lowZoom = false,
+    this.familyColor,
+    this.taskCount,
+    this.centralProgressText,
+    this.centralNoTasksText,
+    this.noteTailSide,
     this.statusLabel,
     this.onStatusTap,
     this.rename,
@@ -96,11 +125,10 @@ class MapNodeView extends StatelessWidget {
   final MapTextMetrics metrics;
 
   /// What the idea shows: its own status, or a branch's worked-out state on a
-  /// map a project holds; null for a note.
+  /// map a project holds; null for a note or when [showMark] is false.
   final MindMapNodeStatus? status;
 
-  /// The idea's level in the map: 0 for the central idea, 1 for a main idea,
-  /// 2 and deeper below (from `MapLevelLook.levelsOf`).
+  /// The idea's level in the map: 0 for central, 1 for main ideas, 2+ deeper.
   final int level;
   final bool selected;
 
@@ -109,223 +137,419 @@ class MapNodeView extends StatelessWidget {
   final String semanticsLabel;
   final MapNodeDragState dragState;
 
-  /// The label above a drop target: where the idea would go, or why not.
+  /// The label above a valid drop target, or the short reason below a refused
+  /// target.
   final String? dropLabel;
 
   /// The existing link of a tapped, already linked idea, shown for a moment.
   final bool highlighted;
+  final bool hovered;
+  final bool focused;
+  final bool lowZoom;
+
+  /// Resolved color-family accent for this subtree.
+  final Color? familyColor;
+
+  /// Done/total count of task descendants (or whole map on central).
+  final ({int done, int total})? taskCount;
+  final String? centralProgressText;
+  final String? centralNoTasksText;
+  final MapNoteTailSide? noteTailSide;
   final String? statusLabel;
 
-  /// Null for the central idea, which has no mark.
+  /// Null for central, note, or project-linked branches.
   final VoidCallback? onStatusTap;
   final MapNodeRename? rename;
 
-  /// Whether the status mark is drawn (not in the appearance preview).
+  /// Whether the status circle is drawn.
   final bool showMark;
 
-  /// Goes on the status mark's tap area so tests can find it.
+  /// Goes on the status circle's tap area so tests can find it.
   final Key? statusKey;
 
   @override
   Widget build(BuildContext context) {
     final style = MapNodeStyle.of(node, level);
     final spec = style.spec;
-    final shape = style.shape;
     final central = style.central;
-    final palette = MapNodePalette(colors, node, level);
-    final round = style.stacked;
-    final square = style.square;
-    final done = !square && status == MindMapNodeStatus.completed;
+    final note = style.note;
+    final mainIdea = style.mainIdea;
+    final branch = style.branch;
+    final palette = MapNodePalette(
+      colors,
+      node,
+      level,
+      familyColor: familyColor,
+    );
+    final done = !central && !note && status == MindMapNodeStatus.completed;
     final dropping =
         dragState == MapNodeDragState.dropValid ||
         dragState == MapNodeDragState.dropInvalid;
-    final radius = switch (shape) {
-      MapNodeShape.rectangle => AppMapSizes.rectangleRadius,
-      MapNodeShape.pill => size.height / 2,
-      MapNodeShape.circle => size.shortestSide / 2,
-      _ => AppMapSizes.kindRoundedRadius,
-    };
-    // The default color keeps the central idea on the theme's primary; any
-    // chosen color fills it at full strength, with dark ink (the idea colors
-    // are light).
-    final centralChosen = central && node.appearance.colorChosen;
-    final fill = central
-        ? palette.accent
-        : dropping && dragState == MapNodeDragState.dropValid
-        ? colors.accentSoft
-        : palette.fill;
-    final centralInk = centralChosen
-        ? (ThemeData.estimateBrightnessForColor(fill) == Brightness.light
-              ? colors.onAccentStrong
-              : colors.textPrimary)
-        : colors.onAccentStrong;
-    final foreground = central ? centralInk : colors.textPrimary;
-    final muted = central ? centralInk : colors.textSecondary;
-    final ring = selected || highlighted;
-    final shadows = [
-      if (ring) ...[
-        BoxShadow(
-          color: colors.background,
-          spreadRadius: AppMapSizes.selectionGap,
-        ),
-        BoxShadow(
-          color: colors.primary,
-          spreadRadius: AppMapSizes.selectionGap + AppMapSizes.selectionRing,
-        ),
-        ...colors.overlayShadow,
-      ] else if (central)
-        ...colors.raisedShadow
-      else
-        ...colors.cardShadow,
-    ];
-    // Every idea is a box with its corners and its border; a note has the
-    // same corners and border as a task, only square.
-    final Decoration decoration = BoxDecoration(
-      color: fill,
-      borderRadius: BorderRadius.circular(radius),
-      border: central || dropping || dragState == MapNodeDragState.dragging
-          ? null
-          : Border.all(color: palette.outline, width: palette.outlineWidth),
-      boxShadow: shadows,
-    );
+    final radius = branch ? size.height / 2 : spec.radius;
+    final scale = metrics.textScaleFor(spec);
+    final padFactor = math.min(scale, 1.5);
+    final padH = spec.horizontalPadding * padFactor;
+    final padV = spec.verticalPadding * padFactor;
+    final gap = spec.gap * padFactor;
+    final counts = taskCount;
+    final direction = Directionality.of(context);
 
+    final centralFill = palette.accent;
+    final centralInk =
+        ThemeData.estimateBrightnessForColor(centralFill) == Brightness.light
+        ? colors.onAccentStrong
+        : colors.textPrimary;
+
+    final mapPalette = colors.mapPalette;
+    final noteFill = node.appearance.colorChosen
+        ? Color.alphaBlend(
+            palette.accent.withValues(alpha: 0.25),
+            mapPalette.noteFill,
+          )
+        : mapPalette.noteFill;
+    final noteBorder = node.appearance.colorChosen
+        ? palette.accent.withValues(alpha: 0.55)
+        : mapPalette.noteBorder;
+
+    final fill = central
+        ? centralFill
+        : note
+        ? noteFill
+        : done
+        ? palette.fill.withValues(alpha: AppMapSizes.taskDoneSurfaceOpacity)
+        : palette.fill;
+
+    final foreground = central
+        ? centralInk
+        : note
+        ? mapPalette.noteText
+        : done
+        ? colors.textPrimary.withValues(alpha: AppMapSizes.doneStrikeOpacity)
+        : colors.textPrimary;
+    final muted = central
+        ? centralInk.withValues(alpha: AppMapSizes.centralSubtitleOpacity)
+        : note
+        ? mapPalette.noteText.withValues(alpha: 0.80)
+        : colors.textSecondary;
+
+    final titleMaxLines = lowZoom
+        ? AppMapSizes.lowZoomTitleMaxLines
+        : spec.titleMaxLines;
     final titleStyle = metrics.titleStyle.copyWith(
       color: foreground,
       decoration: done ? TextDecoration.lineThrough : null,
+      decorationColor: foreground,
     );
     final descriptionStyle = metrics.descriptionStyle.copyWith(color: muted);
     final description = node.description?.trim() ?? '';
-    final direction = Directionality.of(context);
 
-    Widget title() {
-      final renaming = rename;
-      if (renaming != null) {
-        return _RenameField(
-          rename: renaming,
-          style: titleStyle,
-          colors: colors,
-        );
-      }
-      return Text(
-        node.title,
-        textAlign: round || central ? TextAlign.center : TextAlign.start,
-        maxLines: spec.titleMaxLines,
-        overflow: spec.titleMaxLines == null ? null : TextOverflow.ellipsis,
-        textDirection: AppTypography.directionFor(node.title, direction),
-        style: titleStyle,
-      );
-    }
+    Widget buildTitle() => Text(
+      node.title,
+      textAlign: TextAlign.start,
+      maxLines: titleMaxLines,
+      overflow: TextOverflow.ellipsis,
+      textDirection: AppTypography.directionFor(node.title, direction),
+      style: titleStyle,
+    );
 
-    Widget? body() => detail && description.isNotEmpty && rename == null
-        ? Text(
-            description,
-            maxLines: MapTextMetrics.descriptionLines,
-            overflow: TextOverflow.ellipsis,
-            textAlign: round ? TextAlign.center : TextAlign.start,
-            textDirection: AppTypography.directionFor(description, direction),
-            style: descriptionStyle,
+    Widget? buildDescription() =>
+        detail && description.isNotEmpty && rename == null
+        ? Padding(
+            padding: const EdgeInsets.only(top: AppMapSizes.descriptionGap),
+            child: Text(
+              description,
+              maxLines: MapTextMetrics.descriptionLines,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.start,
+              textDirection: AppTypography.directionFor(description, direction),
+              style: descriptionStyle,
+            ),
           )
         : null;
 
-    // A note is a reminder: it has no status mark.
-    final mark = central || square || !showMark
-        ? null
-        : _StatusMark(
-            status: status,
-            accent: palette.accent,
-            colors: colors,
-            label: statusLabel,
-            onTap: onStatusTap,
-            tapKey: statusKey,
-            cell: !round,
-          );
-    final Widget content;
-    if (central) {
-      content = Padding(
-        padding: round
-            ? const EdgeInsets.all(AppMapLevelLooks.roundPadding)
-            : EdgeInsets.symmetric(
-                horizontal: spec.horizontalPadding,
-                vertical: spec.verticalPadding,
-              ),
-        child: Center(child: title()),
-      );
-    } else if (round) {
-      final marks = [?mark];
-      content = Padding(
-        padding: square
-            ? EdgeInsets.symmetric(
-                horizontal: spec.horizontalPadding,
-                vertical: spec.verticalPadding,
-              )
-            : const EdgeInsets.all(AppMapLevelLooks.roundPadding),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+    final canShowMark = (style.task || style.branch) && showMark;
+    final tapMinWidth = math.max(
+      AppSizes.touchTarget,
+      (branch ? AppMapSizes.branchStartPadding * padFactor : padH) +
+          AppMapSizes.statusCircle +
+          gap / 2,
+    );
+
+    Widget buildBody() {
+      final renaming = rename;
+      if (renaming != null) {
+        return Padding(
+          padding: const EdgeInsets.all(AppMapSizes.renameInset),
+          child: Center(
+            child: _RenameField(
+              rename: renaming,
+              style: titleStyle,
+              colors: colors,
+            ),
+          ),
+        );
+      }
+
+      if (central) {
+        final doneCount = counts?.done ?? 0;
+        final totalCount = counts?.total ?? 0;
+        final subtitle = totalCount == 0
+            ? (centralNoTasksText ?? '')
+            : (centralProgressText ?? '$doneCount / $totalCount');
+        return Padding(
+          padding: EdgeInsets.symmetric(horizontal: padH, vertical: padV),
+          child: Row(
             children: [
-              if (marks.isNotEmpty) ...[
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (var i = 0; i < marks.length; i++) ...[
-                      if (i > 0)
-                        const SizedBox(width: AppMapLevelLooks.roundRowGap),
-                      marks[i],
+                    buildTitle(),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: AppMapSizes.centralSubtitleGap),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: AppTypography.directionFor(
+                          subtitle,
+                          direction,
+                        ),
+                        style: metrics.subtitleStyle.copyWith(color: muted),
+                      ),
                     ],
+                    ?buildDescription(),
                   ],
                 ),
-                const SizedBox(height: AppMapLevelLooks.roundRowBottom),
-              ],
-              title(),
-              ?body(),
+              ),
+              SizedBox(width: gap),
+              _CentralProgressRing(
+                diameter: AppMapSizes.centralRingSize * scale,
+                done: doneCount,
+                total: totalCount,
+                ink: centralInk,
+                scaler: metrics.scaler,
+              ),
             ],
           ),
+        );
+      }
+
+      if (note) {
+        return Padding(
+          padding: EdgeInsets.symmetric(horizontal: padH, vertical: padV),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [buildTitle(), ?buildDescription()],
+            ),
+          ),
+        );
+      }
+
+      if (mainIdea) {
+        return Padding(
+          padding: EdgeInsets.symmetric(horizontal: padH, vertical: padV),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [buildTitle(), ?buildDescription()],
+                ),
+              ),
+              if (counts != null && counts.total > 0) ...[
+                SizedBox(width: gap),
+                _CounterPill(
+                  done: counts.done,
+                  total: counts.total,
+                  accent: palette.accent,
+                  style: metrics.counterStyle,
+                ),
+              ],
+            ],
+          ),
+        );
+      }
+
+      // Branch or task card.
+      final textColumn = Expanded(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [buildTitle(), ?buildDescription()],
         ),
       );
-    } else {
-      content = Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: spec.horizontalPadding,
-          vertical: spec.verticalPadding,
+      final mark = canShowMark
+          ? _StatusMark(
+              status: status,
+              accent: palette.accent,
+              colors: colors,
+              label: statusLabel,
+              onTap: onStatusTap,
+              tapKey: statusKey,
+            )
+          : null;
+      final startEdge = branch
+          ? AppMapSizes.branchStartPadding * padFactor
+          : padH;
+
+      final row = Padding(
+        padding: EdgeInsetsDirectional.only(
+          start: startEdge,
+          end: padH,
+          top: padV,
+          bottom: padV,
         ),
         child: Row(
           children: [
-            ?mark,
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [title(), ?body()],
+            if (mark != null) ...[mark, SizedBox(width: gap)],
+            textColumn,
+            if (branch && counts != null && counts.total > 0) ...[
+              SizedBox(width: gap),
+              _CounterPill(
+                done: counts.done,
+                total: counts.total,
+                accent: palette.accent,
+                style: metrics.counterStyle,
               ),
-            ),
+            ],
           ],
         ),
       );
+
+      final Widget content = branch
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(radius),
+              child: Stack(
+                children: [
+                  PositionedDirectional(
+                    start: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: AppMapSizes.branchColorBarWidth,
+                    child: ColoredBox(color: palette.accent),
+                  ),
+                  Positioned.fill(child: row),
+                ],
+              ),
+            )
+          : row;
+
+      if (mark == null || onStatusTap == null) return content;
+
+      // Guarantee a tap area of at least 48 px around the status circle without
+      // visual overlap onto the card text beyond the status mark column.
+      return Stack(
+        children: [
+          content,
+          PositionedDirectional(
+            start: 0,
+            top: 0,
+            bottom: 0,
+            width: tapMinWidth,
+            child: Semantics(
+              button: true,
+              label: statusLabel,
+              excludeSemantics: true,
+              onTap: onStatusTap,
+              child: GestureDetector(
+                key: statusKey,
+                behavior: HitTestBehavior.opaque,
+                onTap: onStatusTap,
+              ),
+            ),
+          ),
+        ],
+      );
     }
 
-    Widget node0 = DecoratedBox(decoration: decoration, child: content);
-    if (dragState == MapNodeDragState.dragging) {
-      node0 = AppDashedBorder(
-        color: colors.borderStrong,
-        radius: radius,
-        child: node0,
+    final Widget cardShell;
+    if (note) {
+      final tailSide =
+          noteTailSide ??
+          (direction == TextDirection.rtl
+              ? MapNoteTailSide.right
+              : MapNoteTailSide.left);
+      cardShell = CustomPaint(
+        painter: _NoteBubblePainter(
+          fill: fill,
+          border: dropping || dragState == MapNodeDragState.dragging
+              ? Colors.transparent
+              : noteBorder,
+          borderWidth: palette.outlineWidth,
+          radius: radius,
+          tailSide: tailSide,
+          tailSize: AppMapSizes.noteTailSize,
+        ),
+        child: buildBody(),
       );
-    } else if (dropping) {
-      node0 = AppDashedBorder(
-        color: dragState == MapNodeDragState.dropValid
-            ? colors.primary
-            : colors.textMuted,
-        radius: radius,
-        width: AppMapSizes.dropOutline,
-        child: node0,
+    } else {
+      final showRing =
+          selected || highlighted || focused || hovered || dropping;
+      cardShell = DecoratedBox(
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(radius),
+          border: central || dropping || dragState == MapNodeDragState.dragging
+              ? (central && !showRing && dragState != MapNodeDragState.dragging
+                    ? Border.all(
+                        color: fill.withValues(
+                          alpha: AppMapSizes.centralHaloOpacity,
+                        ),
+                        width: AppMapSizes.centralHaloWidth,
+                        strokeAlign: BorderSide.strokeAlignOutside,
+                      )
+                    : null)
+              : Border.all(color: palette.outline, width: palette.outlineWidth),
+          boxShadow: dropping || dragState == MapNodeDragState.dragging
+              ? null
+              : central
+              ? colors.raisedShadow
+              : colors.cardShadow,
+        ),
+        child: buildBody(),
       );
     }
+
+    Widget card = cardShell;
+    if (dragState == MapNodeDragState.dragging) {
+      card = AppDashedBorder(
+        color: colors.borderStrong,
+        radius: radius,
+        child: card,
+      );
+    }
+
+    // Outside focus / selection / hover rings: stroked outside with no fill,
+    // so they never show through a translucent card fill.
+    final Color? outerRingColor;
+    final double outerRingWidth;
+    if (focused) {
+      outerRingColor = mapPalette.focusRing;
+      outerRingWidth = AppMapSizes.focusRingWidth;
+    } else if (selected || highlighted) {
+      outerRingColor = note ? mapPalette.noteSelected : colors.secondary;
+      outerRingWidth = AppMapSizes.selectionRingWidth;
+    } else if (hovered && dragState == MapNodeDragState.none) {
+      outerRingColor = mapPalette.focusRing.withValues(
+        alpha: AppMapSizes.hoverRingOpacity,
+      );
+      outerRingWidth = AppMapSizes.hoverRingWidth;
+    } else {
+      outerRingColor = null;
+      outerRingWidth = 0;
+    }
+
     final opacity = dragState == MapNodeDragState.dragging
         ? AppMapSizes.dragOpacity
-        : done
-        ? AppMapSizes.doneOpacity
         : 1.0;
     final dropText = dropLabel;
+
     return Semantics(
       container: true,
       label: semanticsLabel,
@@ -339,8 +563,46 @@ class MapNodeView extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Positioned.fill(
-              child: Opacity(opacity: opacity, child: node0),
+              child: Opacity(opacity: opacity, child: card),
             ),
+            if (!dropping && outerRingColor != null)
+              Positioned(
+                left: -AppMapSizes.ringOffset,
+                right: -AppMapSizes.ringOffset,
+                top: -AppMapSizes.ringOffset,
+                bottom: -AppMapSizes.ringOffset,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(
+                        radius + AppMapSizes.ringOffset,
+                      ),
+                      border: Border.all(
+                        color: outerRingColor,
+                        width: outerRingWidth,
+                        strokeAlign: BorderSide.strokeAlignOutside,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (dropping)
+              Positioned(
+                left: -AppMapSizes.dropOutlineOffset,
+                right: -AppMapSizes.dropOutlineOffset,
+                top: -AppMapSizes.dropOutlineOffset,
+                bottom: -AppMapSizes.dropOutlineOffset,
+                child: IgnorePointer(
+                  child: AppDashedBorder(
+                    color: dragState == MapNodeDragState.dropValid
+                        ? mapPalette.dropValid
+                        : mapPalette.dropRefusedBorder,
+                    radius: radius + AppMapSizes.dropOutlineOffset,
+                    width: AppMapSizes.dropOutline,
+                    outside: true,
+                  ),
+                ),
+              ),
             if (rename?.error case final error?)
               Positioned(
                 top: size.height + AppMapSizes.dropLabelGap,
@@ -357,7 +619,7 @@ class MapNodeView extends StatelessWidget {
                   ),
                 ),
               ),
-            if (dropping && dropText != null)
+            if (dragState == MapNodeDragState.dropValid && dropText != null)
               Positioned(
                 bottom: size.height + AppMapSizes.dropLabelGap,
                 left: size.width / 2,
@@ -365,8 +627,22 @@ class MapNodeView extends StatelessWidget {
                   translation: const Offset(-0.5, 0),
                   child: _DropLabel(
                     text: dropText,
-                    valid: dragState == MapNodeDragState.dropValid,
-                    colors: colors,
+                    fill: mapPalette.dropValid,
+                    ink: colors.onAccentStrong,
+                    shadows: colors.raisedShadow,
+                  ),
+                ),
+              ),
+            if (dragState == MapNodeDragState.dropInvalid && dropText != null)
+              Positioned(
+                top: size.height + AppMapSizes.reasonTopGap,
+                left: size.width / 2,
+                child: FractionalTranslation(
+                  translation: const Offset(-0.5, 0),
+                  child: _RefusedReasonPill(
+                    text: dropText,
+                    palette: mapPalette,
+                    shadows: colors.raisedShadow,
                   ),
                 ),
               ),
@@ -375,6 +651,226 @@ class MapNodeView extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CounterPill extends StatelessWidget {
+  const _CounterPill({
+    required this.done,
+    required this.total,
+    required this.accent,
+    required this.style,
+  });
+
+  final int done;
+  final int total;
+  final Color accent;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = '$done/$total';
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppMapSizes.counterHorizontalPadding,
+        vertical: AppMapSizes.counterVerticalPadding,
+      ),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: AppMapSizes.counterFillOpacity),
+        borderRadius: AppRadii.fullAll,
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        softWrap: false,
+        textDirection: TextDirection.ltr,
+        style: style.copyWith(color: accent),
+      ),
+    );
+  }
+}
+
+class _CentralProgressRing extends StatelessWidget {
+  const _CentralProgressRing({
+    required this.diameter,
+    required this.done,
+    required this.total,
+    required this.ink,
+    required this.scaler,
+  });
+
+  final double diameter;
+  final int done;
+  final int total;
+  final Color ink;
+  final TextScaler scaler;
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = total <= 0 ? 0.0 : (done / total).clamp(0.0, 1.0);
+    final percent = total <= 0 ? 0 : (ratio * 100).round();
+    final label = '$percent%';
+    final stroke = diameter * AppMapSizes.centralRingStrokeRatio;
+    return SizedBox(
+      width: diameter,
+      height: diameter,
+      child: CustomPaint(
+        painter: _RingPainter(
+          progress: ratio,
+          strokeWidth: stroke,
+          trackColor: ink.withValues(
+            alpha: AppMapSizes.centralRingTrackOpacity,
+          ),
+          progressColor: ink,
+        ),
+        child: Center(
+          child: Text(
+            label,
+            maxLines: 1,
+            softWrap: false,
+            textScaler: scaler,
+            textDirection: TextDirection.ltr,
+            style: AppTypography.role(AppTextRole.captionStrong, ink).copyWith(
+              fontSize: AppMapSizes.centralRingTextSize,
+              fontWeight: FontWeight.w700,
+              height: 1.0,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  const _RingPainter({
+    required this.progress,
+    required this.strokeWidth,
+    required this.trackColor,
+    required this.progressColor,
+  });
+
+  final double progress;
+  final double strokeWidth;
+  final Color trackColor;
+  final Color progressColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.shortestSide - strokeWidth) / 2;
+    if (radius <= 0) return;
+
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    canvas.drawCircle(center, radius, trackPaint);
+
+    if (progress <= 0) return;
+    final progressPaint = Paint()
+      ..color = progressColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      math.pi * 2 * progress,
+      false,
+      progressPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.progress != progress ||
+      old.strokeWidth != strokeWidth ||
+      old.trackColor != trackColor ||
+      old.progressColor != progressColor;
+}
+
+class _NoteBubblePainter extends CustomPainter {
+  const _NoteBubblePainter({
+    required this.fill,
+    required this.border,
+    required this.borderWidth,
+    required this.radius,
+    required this.tailSide,
+    required this.tailSize,
+  });
+
+  final Color fill;
+  final Color border;
+  final double borderWidth;
+  final double radius;
+  final MapNoteTailSide tailSide;
+  final double tailSize;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    final body = Path()..addRRect(rrect);
+    final tail = _tailPath(size);
+    final unified = Path.combine(PathOperation.union, body, tail);
+
+    canvas.drawPath(
+      unified,
+      Paint()
+        ..color = fill
+        ..style = PaintingStyle.fill,
+    );
+    if (borderWidth > 0 && border.a > 0) {
+      canvas.drawPath(
+        unified,
+        Paint()
+          ..color = border
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = borderWidth,
+      );
+    }
+  }
+
+  Path _tailPath(Size size) {
+    final t = tailSize;
+    final h = size.height;
+    final w = size.width;
+    return switch (tailSide) {
+      MapNoteTailSide.left =>
+        Path()
+          ..moveTo(2, h - 22)
+          ..quadraticBezierTo(-t * 0.45, h - 14, -t, h - 10)
+          ..quadraticBezierTo(-t * 0.4, h - 5, 2, h - 8)
+          ..close(),
+      MapNoteTailSide.right =>
+        Path()
+          ..moveTo(w - 2, h - 22)
+          ..quadraticBezierTo(w + t * 0.45, h - 14, w + t, h - 10)
+          ..quadraticBezierTo(w + t * 0.4, h - 5, w - 2, h - 8)
+          ..close(),
+      MapNoteTailSide.top =>
+        Path()
+          ..moveTo(w / 2 - 7, 2)
+          ..quadraticBezierTo(w / 2 - 4, -t * 0.45, w / 2, -t)
+          ..quadraticBezierTo(w / 2 + 4, -t * 0.45, w / 2 + 7, 2)
+          ..close(),
+      MapNoteTailSide.bottom =>
+        Path()
+          ..moveTo(w / 2 - 7, h - 2)
+          ..quadraticBezierTo(w / 2 - 4, h + t * 0.45, w / 2, h + t)
+          ..quadraticBezierTo(w / 2 + 4, h + t * 0.45, w / 2 + 7, h - 2)
+          ..close(),
+    };
+  }
+
+  @override
+  bool shouldRepaint(_NoteBubblePainter old) =>
+      old.fill != fill ||
+      old.border != border ||
+      old.borderWidth != borderWidth ||
+      old.radius != radius ||
+      old.tailSide != tailSide ||
+      old.tailSize != tailSize;
 }
 
 /// The in-place rename field of an idea: its text controller, what Enter and
@@ -412,9 +908,12 @@ class _RenameField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    OutlineInputBorder border(Color color) => OutlineInputBorder(
-      borderRadius: AppRadii.smAll,
-      borderSide: BorderSide(color: color, width: AppSizes.outline),
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppMapSizes.renameRadius),
+      borderSide: BorderSide(
+        color: colors.secondary,
+        width: AppMapSizes.renameBorderWidth,
+      ),
     );
     return CallbackShortcuts(
       bindings: {
@@ -427,19 +926,26 @@ class _RenameField extends StatelessWidget {
           controller: rename.controller,
           focusNode: rename.focusNode,
           autofocus: true,
-          style: style.copyWith(decoration: TextDecoration.none),
+          style: style.copyWith(
+            color: colors.textPrimary,
+            fontSize: AppMapSizes.renameFontSize,
+            decoration: TextDecoration.none,
+          ),
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => rename.onSubmit(),
           decoration: InputDecoration(
             isCollapsed: true,
             filled: true,
-            fillColor: colors.surface,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s2,
+            fillColor: colors.background.withValues(
+              alpha: AppMapSizes.renameFillOpacity,
             ),
-            border: border(colors.primary),
-            enabledBorder: border(colors.primary),
-            focusedBorder: border(colors.primary),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppMapSizes.renameHorizontalPadding,
+              vertical: AppSpacing.s1,
+            ),
+            border: border,
+            enabledBorder: border,
+            focusedBorder: border,
           ),
         ),
       ),
@@ -450,53 +956,91 @@ class _RenameField extends StatelessWidget {
 class _DropLabel extends StatelessWidget {
   const _DropLabel({
     required this.text,
-    required this.valid,
-    required this.colors,
+    required this.fill,
+    required this.ink,
+    required this.shadows,
   });
 
   final String text;
-  final bool valid;
-  final AppColors colors;
+  final Color fill;
+  final Color ink;
+  final List<BoxShadow> shadows;
 
   @override
-  Widget build(BuildContext context) {
-    final fill = valid ? colors.primary : colors.surface;
-    final ink = valid ? colors.onAccentStrong : colors.textSecondary;
-    return DecoratedBox(
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: fill,
+      borderRadius: AppRadii.fullAll,
+      boxShadow: shadows,
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s3,
+        vertical: AppSpacing.s2,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(AppIcons.mindMaps, size: AppSizes.iconSm, color: ink),
+          const SizedBox(width: AppSpacing.s2),
+          Text(
+            text,
+            maxLines: 1,
+            softWrap: false,
+            style: AppTypography.role(AppTextRole.captionStrong, ink),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _RefusedReasonPill extends StatelessWidget {
+  const _RefusedReasonPill({
+    required this.text,
+    required this.palette,
+    required this.shadows,
+  });
+
+  final String text;
+  final AppMapPalette palette;
+  final List<BoxShadow> shadows;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: AppMapSizes.reasonMaxWidth),
+    child: DecoratedBox(
       decoration: BoxDecoration(
-        color: fill,
-        borderRadius: AppRadii.fullAll,
-        boxShadow: colors.raisedShadow,
+        color: palette.dropRefusedBackground,
+        borderRadius: BorderRadius.circular(AppMapSizes.reasonRadius),
+        border: Border.all(color: palette.dropRefusedBorder),
+        boxShadow: shadows,
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s3,
-          vertical: AppSpacing.s2,
+          horizontal: AppMapSizes.reasonHorizontalPadding,
+          vertical: AppMapSizes.reasonVerticalPadding,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              valid ? AppIcons.mindMaps : AppIcons.close,
-              size: AppSizes.iconSm,
-              color: ink,
-            ),
-            const SizedBox(width: AppSpacing.s2),
-            Text(
-              text,
-              maxLines: 1,
-              softWrap: false,
-              style: AppTypography.role(AppTextRole.captionStrong, ink),
-            ),
-          ],
+        child: Text(
+          text,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style:
+              AppTypography.role(
+                AppTextRole.captionStrong,
+                palette.dropRefusedText,
+              ).copyWith(
+                fontSize: AppMapSizes.reasonFontSize,
+                height: AppMapSizes.reasonLineHeight,
+              ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-/// The round status mark: empty, half filled or a check. Its tap area is the
-/// whole strip at the start of the idea.
+/// The round 22 px status mark: empty, half filled or a check.
 class _StatusMark extends StatelessWidget {
   const _StatusMark({
     required this.status,
@@ -504,7 +1048,6 @@ class _StatusMark extends StatelessWidget {
     required this.colors,
     required this.label,
     required this.onTap,
-    required this.cell,
     this.tapKey,
   });
 
@@ -513,10 +1056,6 @@ class _StatusMark extends StatelessWidget {
   final AppColors colors;
   final String? label;
   final VoidCallback? onTap;
-
-  /// Takes the mark's gap too and the idea's whole height, so the tap area is
-  /// larger than the mark.
-  final bool cell;
   final Key? tapKey;
 
   @override
@@ -524,8 +1063,8 @@ class _StatusMark extends StatelessWidget {
     final done = status == MindMapNodeStatus.completed;
     final started = status == MindMapNodeStatus.inProgress;
     final mark = Container(
-      width: AppMapSizes.statusMark,
-      height: AppMapSizes.statusMark,
+      width: AppMapSizes.statusCircle,
+      height: AppMapSizes.statusCircle,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
@@ -546,39 +1085,21 @@ class _StatusMark extends StatelessWidget {
             ? null
             : Border.all(
                 color: started ? accent : colors.textMuted,
-                width: AppMapSizes.statusRing,
+                width: AppMapSizes.statusCircleStroke,
               ),
       ),
       child: done
           ? Icon(
               AppIcons.check,
-              size: AppMapSizes.statusCheck,
+              size: AppMapSizes.statusCheckIcon,
               color: colors.onAccentStrong,
             )
           : null,
     );
-    final Widget target = cell
-        ? SizedBox(
-            width: AppMapSizes.statusMark + AppMapSizes.nodeGap,
-            height: double.infinity,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: mark,
-            ),
-          )
-        : mark;
-    if (onTap == null) return target;
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: GestureDetector(
-        key: tapKey,
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: target,
-      ),
-    );
+    if (onTap == null) return mark;
+    // Semantics/tap overlay on branch/task covers >= 48 px; when mark itself is
+    // rendered inside an unlocked tap container without overlay, keep tapKey on
+    // the parent stack overlay to avoid duplicate GlobalKeys.
+    return mark;
   }
 }

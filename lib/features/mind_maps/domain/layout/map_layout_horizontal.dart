@@ -1,33 +1,32 @@
+import 'dart:math' as math;
+
+import '../map_note_attachments.dart';
+import '../mind_map.dart';
 import 'map_layout_core.dart';
 
-/// Horizontal: ideas split into two groups left and right of the center.
+/// Horizontal: ideas balanced on both sides of the center by leaf count,
+/// siblings aligned on their starting edge.
 abstract final class MapHorizontalLayout {
-  static const double _horizontalFirstGap = 70;
-  static const double _horizontalColumnGap = 46;
-  static const double _horizontalSiblingGap = 10;
-  static const double _horizontalMainGap = 22;
-
-  static int _size(MapLayoutForest f, String id) =>
-      1 + f.kids[id]!.fold<int>(0, (sum, c) => sum + _size(f, c));
+  static double _cross(MapLayoutForest f, String id) {
+    final h = f.h(id);
+    final ns = f.notes[id] ?? const [];
+    if (ns.isEmpty) return h;
+    final stackH = MapNoteAttachments.stackHeight(ns);
+    final maxHalf = ns.length == 1
+        ? math.max(
+            h / 2,
+            stackH + MapNoteAttachments.horizontalBottomInset - h / 2,
+          )
+        : math.max(h / 2, stackH / 2);
+    return math.max(h, 2 * maxHalf) + MapLayoutCore.noteCrossExtra;
+  }
 
   static Map<String, MapPoint> place(MapLayoutForest f) {
     final root = f.mainRoot;
     final placed = <String, MapPoint>{root: const MapPoint(0, 0)};
     final children = f.kids[root]!;
-    final weights = [for (final c in children) _size(f, c)];
-    final total = weights.fold<int>(0, (a, b) => a + b);
-    var split = children.length;
-    var best = double.infinity;
-    var prefix = 0;
-    for (var i = 0; i < children.length; i++) {
-      prefix += weights[i];
-      final diff = (2 * prefix - total).abs().toDouble();
-      if (diff < best) {
-        best = diff;
-        split = i + 1;
-      }
-    }
-    final groups = [children.sublist(0, split), children.sublist(split)];
+    final (first, second) = MapLayoutCore.balancedSplit(f, children);
+    final groups = [first, second];
     for (var g = 0; g < 2; g++) {
       final group = groups[g];
       if (group.isEmpty) continue;
@@ -35,43 +34,59 @@ abstract final class MapHorizontalLayout {
       final block = MapLayoutCore.block(
         f,
         group,
-        f.h,
-        _horizontalSiblingGap * f.k,
-        _horizontalMainGap * f.k,
+        (id) => _cross(f, id),
+        gapBetween: (_, _) => MapLayoutCore.groupGap * f.k,
       );
       final depth = <String, int>{};
       for (final id in group) {
         MapLayoutCore.depths(f, id, 1, depth);
       }
-      final thickness = MapLayoutCore.thickness(depth, f.w);
-      final first = thickness[1]!;
-      final centers = MapLayoutCore.centers(
+      final maxDepth = depth.values.fold<int>(0, math.max);
+      final thickness = MapLayoutCore.thickness(depth, (id, d) {
+        final w = f.w(id);
+        final ns = f.notes[id] ?? const [];
+        if (ns.isEmpty) return w;
+        if (f.kids[id]!.isNotEmpty || d < maxDepth) {
+          return w + MapNoteAttachments.gap + MapNoteAttachments.widestNote(ns);
+        }
+        return w;
+      });
+      final edges = MapLayoutCore.layerEdges(
         thickness,
-        _horizontalColumnGap * f.k,
-        start: f.w(root) / 2 + _horizontalFirstGap * f.k + first / 2,
+        MapLayoutCore.levelGap * f.k,
+        start: f.w(root) / 2 + MapLayoutCore.rootGap * f.k,
       );
       block.at.forEach((id, y) {
-        placed[id] = MapPoint(sign * centers[depth[id]]!, y);
+        final d = depth[id]!;
+        placed[id] = MapPoint(sign * (edges[d]! + f.w(id) / 2), y);
       });
     }
-    var top = MapLayoutCore.bottom(f, placed) + MapLayoutCore.detachedGap * f.k;
+    var top =
+        MapLayoutCore.bottom(f, placed, layout: MapLayout.horizontal) +
+        MapLayoutCore.detachedGap * f.k;
     for (final detachedRoot in f.detached) {
-      final sub = MapLayoutCore.sub(
-        f,
-        detachedRoot,
-        f.h,
-        _horizontalSiblingGap * f.k,
-      );
+      final sub = MapLayoutCore.sub(f, detachedRoot, (id) => _cross(f, id));
       final depth = <String, int>{};
       MapLayoutCore.depths(f, detachedRoot, 0, depth);
-      final thickness = MapLayoutCore.thickness(depth, f.w);
-      final centers = MapLayoutCore.centers(
+      final maxDepth = depth.values.fold<int>(0, math.max);
+      final thickness = MapLayoutCore.thickness(depth, (id, d) {
+        final w = f.w(id);
+        final ns = f.notes[id] ?? const [];
+        if (ns.isEmpty) return w;
+        if (f.kids[id]!.isNotEmpty || d < maxDepth) {
+          return w + MapNoteAttachments.gap + MapNoteAttachments.widestNote(ns);
+        }
+        return w;
+      });
+      final edges = MapLayoutCore.layerEdges(
         thickness,
-        _horizontalColumnGap * f.k,
+        MapLayoutCore.levelGap * f.k,
+        start: 0,
       );
       final shift = top - sub.lo;
       sub.at.forEach((id, y) {
-        placed[id] = MapPoint(centers[depth[id]]!, y + shift);
+        final d = depth[id]!;
+        placed[id] = MapPoint(edges[d]! + f.w(id) / 2, y + shift);
       });
       top = shift + sub.hi + MapLayoutCore.detachedStackGap * f.k;
     }

@@ -22,6 +22,9 @@ enum MapDropVerdict {
   /// A note cannot have ideas under it.
   invalidNote,
 
+  /// An idea already has a note (one note per idea).
+  invalidNoteLimit,
+
   /// On a map a project holds, a task cannot have ideas under it either.
   invalidProject,
 }
@@ -52,6 +55,10 @@ abstract final class MapDropRules {
     }
     if (canHold != null && !canHold(targetId)) {
       return MapDropVerdict.invalidProject;
+    }
+    if (dragged.kind == MindMapNodeKind.note &&
+        rules.hasNoteChild(targetId, exceptNodeId: draggedId)) {
+      return MapDropVerdict.invalidNoteLimit;
     }
     if (rules.canParent(draggedId, targetId)) return MapDropVerdict.valid;
     return rules.sideLink(draggedId, targetId) != null

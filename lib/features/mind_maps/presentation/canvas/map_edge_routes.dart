@@ -125,26 +125,38 @@ final class MapEdgeRouter {
   // Curved --------------------------------------------------------------------
 
   Path _curve(MindMapNode from, MindMapNode to) {
-    final fromCenter = scene.center(from);
-    final toCenter = scene.center(to);
-    final start = _boundary(fromCenter, toCenter, from);
-    final end = _boundary(toCenter, fromCenter, to);
-    final path = Path()..moveTo(start.dx, start.dy);
+    final a = scene.rectOf(from);
+    final b = scene.rectOf(to);
+    final path = Path();
     switch (layout) {
       case MapLayout.horizontal:
+        final outward = b.center.dx >= a.center.dx;
+        final start = Offset(outward ? a.right : a.left, a.center.dy);
+        final end = Offset(outward ? b.left : b.right, b.center.dy);
         final mid = (start.dx + end.dx) / 2;
-        path.cubicTo(mid, start.dy, mid, end.dy, end.dx, end.dy);
+        path
+          ..moveTo(start.dx, start.dy)
+          ..cubicTo(mid, start.dy, mid, end.dy, end.dx, end.dy);
       case MapLayout.tree:
       case MapLayout.vertical:
+        final down = b.center.dy >= a.center.dy;
+        final start = Offset(a.center.dx, down ? a.bottom : a.top);
+        final end = Offset(b.center.dx, down ? b.top : b.bottom);
         final mid = (start.dy + end.dy) / 2;
-        path.cubicTo(start.dx, mid, end.dx, mid, end.dx, end.dy);
+        path
+          ..moveTo(start.dx, start.dy)
+          ..cubicTo(start.dx, mid, end.dx, mid, end.dx, end.dy);
       case MapLayout.radial:
       case MapLayout.freeform:
+        final start = _boundary(a.center, b.center, from);
+        final end = _boundary(b.center, a.center, to);
         final control = Offset(
           (start.dx + end.dx) / 2 - (end.dy - start.dy) * _bend,
           (start.dy + end.dy) / 2 + (end.dx - start.dx) * _bend,
         );
-        path.quadraticBezierTo(control.dx, control.dy, end.dx, end.dy);
+        path
+          ..moveTo(start.dx, start.dy)
+          ..quadraticBezierTo(control.dx, control.dy, end.dx, end.dy);
     }
     return path;
   }
@@ -160,11 +172,10 @@ final class MapEdgeRouter {
     final b = scene.rectOf(to);
     switch (layout) {
       case MapLayout.tree:
+      case MapLayout.vertical:
         return _tree(from, to, a, b, elbow: elbow);
       case MapLayout.horizontal:
         return _horizontal(from, to, a, b, elbow: elbow);
-      case MapLayout.vertical:
-        return _vertical(from, to, a, b, elbow: elbow);
       case MapLayout.radial:
       case MapLayout.freeform:
         return _free(from, to, a, b, elbow: elbow);
@@ -220,24 +231,6 @@ final class MapEdgeRouter {
     return [start, Offset(mid, start.dy), Offset(mid, end.dy), end];
   }
 
-  List<Offset> _vertical(
-    MindMapNode from,
-    MindMapNode to,
-    Rect a,
-    Rect b, {
-    required bool elbow,
-  }) {
-    final sign = rtl ? -1.0 : 1.0;
-    final central = scene.levelOf(from) == 0;
-    final column = central
-        ? a.center.dx - sign * verticalCentralInset
-        : (rtl ? a.right : a.left) + sign * verticalInset;
-    final start = Offset(column, a.center.dy);
-    final end = Offset(rtl ? b.right : b.left, b.center.dy);
-    if (!elbow) return [start, end];
-    return [start, Offset(column, end.dy), end];
-  }
-
   List<Offset> _free(
     MindMapNode from,
     MindMapNode to,
@@ -271,31 +264,21 @@ final class MapEdgeRouter {
         _crossings(preferred, from, to) <= _crossings(other, from, to)
         ? preferred
         : other;
-    return _trimmed(chosen, a, b);
+    return _trimmed(chosen, from, to, a, b);
   }
 
   /// The polyline [corners] (center to center) cut where it leaves the first
-  /// idea and enters the last, so it starts and ends on their edges.
-  List<Offset> _trimmed(List<Offset> corners, Rect a, Rect b) {
-    final start = corners.first;
-    final end = corners.last;
-    final first = _edgePoint(a, start, corners[1]);
-    final last = _edgePoint(b, end, corners[corners.length - 2]);
+  /// idea's card edge and enters the last's.
+  List<Offset> _trimmed(
+    List<Offset> corners,
+    MindMapNode from,
+    MindMapNode to,
+    Rect a,
+    Rect b,
+  ) {
+    final first = _boundary(a.center, corners[1], from);
+    final last = _boundary(b.center, corners[corners.length - 2], to);
     return [first, ...corners.sublist(1, corners.length - 1), last];
-  }
-
-  Offset _edgePoint(Rect box, Offset inside, Offset toward) {
-    final delta = toward - inside;
-    if (delta.distanceSquared < 0.01) return inside;
-    final factor = math.min(
-      delta.dx.abs() < 0.001
-          ? double.infinity
-          : (box.width / 2) / delta.dx.abs(),
-      delta.dy.abs() < 0.001
-          ? double.infinity
-          : (box.height / 2) / delta.dy.abs(),
-    );
-    return inside + delta * math.min(factor, 1);
   }
 
   int _crossings(List<Offset> corners, MindMapNode from, MindMapNode to) {
@@ -357,24 +340,46 @@ final class MapEdgeRouter {
 
   // Outline -------------------------------------------------------------------
 
-  /// Where the line from [center] toward [target] leaves [node]'s outline.
+  /// Where the line from [center] toward [target] leaves [node]'s rounded card
+  /// outline (exact RRect / capsule boundary intersection).
   Offset _boundary(Offset center, Offset target, MindMapNode node) {
     final delta = target - center;
     if (delta.distanceSquared < 0.01) return center;
     final size = scene.sizeOf(node);
     final hw = size.width / 2;
     final hh = size.height / 2;
-    final shape = MapNodeStyle.of(node, scene.levelOf(node)).shape;
-    if (shape == MapNodeShape.circle) {
-      final ratio = math.sqrt(
-        delta.dx * delta.dx / (hw * hw) + delta.dy * delta.dy / (hh * hh),
-      );
-      return center + delta / ratio;
+    final rawRadius = MapNodeStyle.of(node, scene.levelOf(node)).spec.radius;
+    final r = math.min(rawRadius, math.min(hw, hh));
+    final dx = delta.dx.abs();
+    final dy = delta.dy.abs();
+    final ix = hw - r;
+    final iy = hh - r;
+
+    double? t;
+    if (dx > 1e-6) {
+      final tx = hw / dx;
+      if (tx * dy <= iy) t = tx;
     }
-    final factor = math.min(
-      delta.dx.abs() < 0.001 ? double.infinity : hw / delta.dx.abs(),
-      delta.dy.abs() < 0.001 ? double.infinity : hh / delta.dy.abs(),
+    if (t == null && dy > 1e-6) {
+      final ty = hh / dy;
+      if (ty * dx <= ix) t = ty;
+    }
+    if (t == null) {
+      if (r <= 1e-6) {
+        final tx = dx < 1e-6 ? double.infinity : hw / dx;
+        final ty = dy < 1e-6 ? double.infinity : hh / dy;
+        t = math.min(tx, ty);
+      } else {
+        final a = dx * dx + dy * dy;
+        final b = ix * dx + iy * dy;
+        final c = ix * ix + iy * iy - r * r;
+        final disc = math.max(0.0, b * b - a * c);
+        t = (b + math.sqrt(disc)) / a;
+      }
+    }
+    return Offset(
+      center.dx + (delta.dx >= 0 ? 1 : -1) * dx * t,
+      center.dy + (delta.dy >= 0 ? 1 : -1) * dy * t,
     );
-    return center + delta * factor;
   }
 }

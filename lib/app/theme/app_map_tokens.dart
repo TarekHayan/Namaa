@@ -103,169 +103,222 @@ abstract final class AppMapColors {
   static int storedArgb(int index) => stored[index];
 }
 
-/// How an idea of one size is drawn.
+/// Visual metrics for one idea kind (by kind, not by level).
 @immutable
-final class AppMapNodeMetrics {
-  const AppMapNodeMetrics({
+final class AppMapKindMetrics {
+  const AppMapKindMetrics({
+    required this.width,
+    required this.height,
+    required this.radius,
     required this.titleSize,
-    required this.maxWidth,
+    required this.titleWeight,
+    required this.titleLineHeight,
     required this.horizontalPadding,
     required this.verticalPadding,
-    required this.minHeight,
-    required this.circleDiameter,
+    required this.gap,
   });
 
-  /// The title's font size; the description is [descriptionSize] of it.
+  final double width;
+  final double height;
+  final double radius;
   final double titleSize;
-
-  /// The widest an idea grows before its text wraps.
-  final double maxWidth;
+  final FontWeight titleWeight;
+  final double titleLineHeight;
   final double horizontalPadding;
   final double verticalPadding;
-  final double minHeight;
+  final double gap;
 
-  /// The size of a circle-shaped idea.
-  final double circleDiameter;
-
-  /// The description's font size: three less than the title, at least 11.
   double get descriptionSize => titleSize - 3 < 11 ? 11 : titleSize - 3;
 }
 
-/// How an idea looks at each level of the map (the approved "MapLevelLooks"
-/// board). The box sizes and title sizes that the layout engine also needs
-/// live in the domain's `MapLevelLook`; everything that is only drawing is
-/// here. Index 0 is the central idea, 1 the main ideas, 2 everything deeper.
+/// Kept only for existing test expectations until tests are updated in a later
+/// step; production code reads [AppMapSizes] and [AppMapKindMetrics].
 abstract final class AppMapLevelLooks {
-  static int _at(int level) => level <= 0
-      ? 0
-      : level == 1
-      ? 1
-      : 2;
-
-  /// The title's font weight.
-  static FontWeight titleWeight(int level) =>
-      const [FontWeight.w700, FontWeight.w700, FontWeight.w600][_at(level)];
-
-  /// The share of the idea color in the fill (the central idea is solid).
-  static double fillShare(int level) => const [1.0, 0.14, 0.07][_at(level)];
-
-  /// The border width (the central idea has none).
-  static double borderWidth(int level) => const [0.0, 2.0, 1.5][_at(level)];
-
-  /// The inner padding of a rectangular idea, across and down.
-  static const double horizontalPadding = 12;
-  static double verticalPadding(int level) => const [4.0, 9.0, 7.0][_at(level)];
-
-  /// The title's line height: the central idea's and the others'.
-  static double lineHeight(int level) => level <= 0 ? 1.35 : 1.4;
-
-  /// A circle or a note keeps this padding around its text, and its
-  /// small row of status and link sits this far above the title, with this gap
-  /// between the marks.
-  static const double roundPadding = 4;
-  static const double roundRowGap = 6;
-  static const double roundRowBottom = 3;
-
-  /// The share of a circle's width and height its text may
-  /// take before the shape grows.
-  static const double circleTextShare = 0.72;
-
-  /// The shape grows by this factor, at most this many times, until the text
-  /// fits.
-  static const double growth = 1.12;
-  static const int growthAttempts = 24;
-
-  /// A pill's touch area is expanded (without drawing) to this size.
+  static double fillShare(int level) => level <= 0 ? 1.0 : 0.20;
   static const double touchTarget = 48;
 }
 
 /// Canvas and editor sizes.
 abstract final class AppMapSizes {
-  /// Small, medium and large ideas.
-  static const List<AppMapNodeMetrics> nodes = [
-    AppMapNodeMetrics(
-      titleSize: 13,
-      maxWidth: 150,
-      horizontalPadding: 10,
-      verticalPadding: 7,
-      minHeight: 36,
-      circleDiameter: 92,
-    ),
-    AppMapNodeMetrics(
-      titleSize: 15,
-      maxWidth: 190,
-      horizontalPadding: 12,
-      verticalPadding: 9,
-      minHeight: 44,
-      circleDiameter: 110,
-    ),
-    AppMapNodeMetrics(
-      titleSize: 17,
-      maxWidth: 230,
-      horizontalPadding: 14,
-      verticalPadding: 12,
-      minHeight: 54,
-      circleDiameter: 130,
-    ),
-  ];
-
-  /// The central idea.
-  static const AppMapNodeMetrics central = AppMapNodeMetrics(
-    titleSize: 18,
-    maxWidth: 240,
-    horizontalPadding: 20,
-    verticalPadding: 14,
-    minHeight: 56,
-    circleDiameter: 110,
+  /// The five kinds at 100% text scale.
+  static const AppMapKindMetrics centralKind = AppMapKindMetrics(
+    width: 252,
+    height: 96,
+    radius: 28,
+    titleSize: 19,
+    titleWeight: FontWeight.w700,
+    titleLineHeight: 1.2,
+    horizontalPadding: 18,
+    verticalPadding: 10,
+    gap: 12,
   );
 
-  /// The corners of an idea by shape: a task and a note are rounded
-  /// rectangles with the same corners.
+  static const AppMapKindMetrics mainIdeaKind = AppMapKindMetrics(
+    width: 188,
+    height: 56,
+    radius: 16,
+    titleSize: 16,
+    titleWeight: FontWeight.w700,
+    titleLineHeight: 1.25,
+    horizontalPadding: 14,
+    verticalPadding: 8,
+    gap: 8,
+  );
+
+  static const AppMapKindMetrics branchKind = AppMapKindMetrics(
+    width: 164,
+    height: 42,
+    radius: 999,
+    titleSize: 14,
+    titleWeight: FontWeight.w600,
+    titleLineHeight: 1.25,
+    horizontalPadding: 10,
+    verticalPadding: 3,
+    gap: 8,
+  );
+
+  static const AppMapKindMetrics taskKind = AppMapKindMetrics(
+    width: 172,
+    height: 50,
+    radius: 12,
+    titleSize: 13,
+    titleWeight: FontWeight.w500,
+    titleLineHeight: 1.25,
+    horizontalPadding: 10,
+    verticalPadding: 6,
+    gap: 10,
+  );
+
+  static const AppMapKindMetrics noteKind = AppMapKindMetrics(
+    width: 136,
+    height: 56,
+    radius: 16,
+    titleSize: 12,
+    titleWeight: FontWeight.w500,
+    titleLineHeight: 1.3,
+    horizontalPadding: 12,
+    verticalPadding: 6,
+    gap: 0,
+  );
+
+  /// Task corner radius (also referenced by existing tests).
   static const double kindRoundedRadius = 12;
-  static const double rectangleRadius = 4;
 
-  /// The status mark of an idea, its check and the gap that follows it.
-  static const double statusMark = 18;
-  static const double statusCheck = 12;
-  static const double statusRing = 2;
-  static const double nodeGap = 8;
+  /// Title and description line limits.
+  static const int titleMaxLines = 2;
+  static const int lowZoomTitleMaxLines = 1;
+  static const int descriptionMaxLines = 2;
+  static const double descriptionGap = 2;
 
-  /// The outline of an idea and of a drop target.
-  static const double dropOutline = 2;
+  /// Central progress ring and subtitle tokens.
+  static const double centralRingSize = 52;
+  static const double centralRingStrokeRatio = 0.09;
+  static const double centralRingTextSize = 13;
+  static const double centralRingTrackOpacity = 0.20;
+  static const double centralSubtitleSize = 12;
+  static const double centralSubtitleOpacity = 0.80;
+  static const double centralSubtitleGap = 2;
+  static const double centralHaloWidth = 6;
+  static const double centralHaloOpacity = 0.16;
 
-  /// The selected ring: a gap in the page color, then the ring.
-  static const double selectionGap = 2;
-  static const double selectionRing = 3;
+  /// Family color fill and border opacities on main idea and lines.
+  static const double mainFillOpacity = 0.20;
+  static const double mainBorderWidth = 2.0;
+  static const double mainBorderOpacity = 0.60;
 
-  /// The opacity of a finished idea, of the idea being dragged and of a
-  /// parent line.
-  static const double doneOpacity = 0.78;
-  static const double dragOpacity = 0.35;
-  static const double lineOpacity = 0.75;
-  static const double sideLineOpacity = 0.8;
+  /// Branch start color bar and padding tokens.
+  static const double branchColorBarWidth = 10;
+  static const double branchStartPadding = 18;
+  static const double branchBorderWidth = 1.0;
+
+  /// Task border and done opacity tokens.
+  static const double taskBorderWidth = 1.0;
+  static const double taskDoneSurfaceOpacity = 0.70;
+  static const double doneStrikeOpacity = 0.60;
+
+  /// Counter pill tokens (main idea and branch).
+  static const double counterFontSize = 12;
+  static const double counterHorizontalPadding = 8;
+  static const double counterVerticalPadding = 2;
+  static const double counterFillOpacity = 0.10;
+
+  /// Note bubble tail and border tokens.
+  static const double noteTailSize = 12;
+  static const double noteBorderWidth = 1.0;
+  static const double noteGap = 12;
+
+  /// Status circle (22 px visual inside at least 48 px tap target).
+  static const double statusCircle = 22;
+  static const double statusCheckIcon = 14;
+  static const double statusCircleStroke = 2.0;
+
+  /// State rings (drawn outside with strokeAlignOutside).
+  static const double ringOffset = 3;
+  static const double hoverRingWidth = 1.5;
+  static const double hoverRingOpacity = 0.40;
+  static const double selectionRingWidth = 2.5;
+  static const double focusRingWidth = 3.0;
+
+  /// Drop target dashed outline and refused reason pill.
+  static const double dropOutline = 2.5;
+  static const double dropOutlineOffset = 4.0;
+  static const double dropDashLength = 6;
+  static const double dropDashGap = 4;
+  static const double reasonTopGap = 10;
+  static const double reasonMaxWidth = 220;
+  static const double reasonRadius = 10;
+  static const double reasonHorizontalPadding = 10;
+  static const double reasonVerticalPadding = 6;
+  static const double reasonFontSize = 12;
+  static const double reasonLineHeight = 16 / 12;
+  static const double reasonBorderWidth = 1;
+
+  /// In-place rename field inside a node card.
+  static const double renameInset = 6;
+  static const double renameRadius = 8;
+  static const double renameBorderWidth = 1.5;
+  static const double renameFontSize = 13;
+  static const double renameHorizontalPadding = 8;
+  static const double renameFillOpacity = 0.78;
+
+  /// Parent line widths by depth level (1 / 2 / 3+) and opacity.
+  static const double lineWidthLevel1 = 5.0;
+  static const double lineWidthLevel2 = 3.2;
+  static const double lineWidthLevel3 = 2.0;
+  static const double parentLineOpacity = 0.78;
   static const double lineMutedOpacity = 0.25;
 
-  /// The width of a side link, of an emphasized one, and of its dashes.
-  static const double sideLineWidth = 1.8;
-  static const double sideLineHighlight = 3.6;
-  static const double sideDash = 6;
-  static const double sideGap = 5;
+  static double lineWidthForLevel(int level) => level <= 1
+      ? lineWidthLevel1
+      : level == 2
+      ? lineWidthLevel2
+      : lineWidthLevel3;
 
-  /// Dashes of the dashed and the dotted line styles.
+  /// Legacy test-only constants; replaced in lib by [lineWidthForLevel].
+  static const double lineWidth = 2.5;
   static const double dashedLine = 7;
-  static const double dashedGap = 5;
   static const double dottedLine = 1;
-  static const double dottedGap = 4;
+
+  /// Opacity of the idea being dragged.
+  static const double dragOpacity = 0.35;
+
+  /// Side links: dashed 5/6, 1.6 px, quiet grey 45%.
+  static const double sideLineWidth = 1.6;
+  static const double sideLineHighlight = 3.6;
+  static const double sideDash = 5;
+  static const double sideGap = 6;
+  static const double sideLineOpacity = 0.45;
 
   /// How far a side link bows, in canvas units.
   static const double sideBow = 70;
 
   /// The canvas zoom: smallest, largest, a step of the buttons and keys,
-  /// and the zoom below which descriptions are hidden.
+  /// the zoom below which descriptions are hidden, and low-zoom 1-line mode.
   static const double minZoom = 0.2;
   static const double maxZoom = 3;
   static const double zoomStep = 1.25;
   static const double detailZoom = 0.6;
+  static const double lowZoom = 0.55;
 
   /// The room kept around the map when it is fitted, and the largest fit zoom.
   static const double fitMargin = 100;
@@ -284,8 +337,8 @@ abstract final class AppMapSizes {
   static const double patternPreviewAlpha = 0.2;
 
   /// A new idea's dashed placeholder.
-  static const double placeholderWidth = 150;
-  static const double placeholderHeight = 44;
+  static const double placeholderWidth = 164;
+  static const double placeholderHeight = 42;
   static const double placeholderRadius = 12;
 
   /// The room the label of a drop target takes above the idea.
@@ -347,9 +400,6 @@ abstract final class AppMapSizes {
   /// The smallest and largest spacing the map can have, and its step.
   static const double spacingMin = 120;
   static const double spacingMax = 300;
-
-  /// The width of every parent line (the same for every kind).
-  static const double lineWidth = 2.5;
 
   /// A card in the library: the progress bar and its percentage.
   static const double cardProgress = 6;

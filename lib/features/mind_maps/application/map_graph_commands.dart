@@ -70,7 +70,10 @@ final class MapGraphCommands {
         title.trim().isEmpty ||
         !x.isFinite ||
         !y.isFinite ||
-        (parentId != null && !_canTakeChild(graph, parentId))) {
+        (parentId != null &&
+            (!_canTakeChild(graph, parentId) ||
+                (kind == MindMapNodeKind.note &&
+                    MapGraphRules(graph).hasNoteChild(parentId))))) {
       throw const _InvalidGraph();
     }
     final id = _nextId();
@@ -265,7 +268,7 @@ final class MapGraphCommands {
     final old = rules.parentSlot(childId);
     if (rules.node(childId) == null ||
         rules.node(childId)!.kind == MindMapNodeKind.central ||
-        (parentId != null && !rules.canParent(childId, parentId))) {
+        (parentId != null && !rules.canMoveUnder(childId, parentId))) {
       throw const _InvalidGraph();
     }
     if (parentId == null && old == null) throw const _InvalidGraph();

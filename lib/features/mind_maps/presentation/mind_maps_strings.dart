@@ -72,6 +72,8 @@ abstract interface class MindMapsStrings {
   String get layoutVertical;
   String get layoutFreeform;
   String progressLine(int done, int total, int percent);
+  String centralProgress(int done, int total);
+  String get centralNoTasks;
   String get zoomIn;
   String get zoomOut;
   String get fit;
@@ -101,6 +103,7 @@ abstract interface class MindMapsStrings {
   String get dropInvalidCentral;
   String get dropInvalidLinked;
   String get dropInvalidNote;
+  String get dropInvalidNoteLimit;
   String get dropInvalidProject;
 
   // A map a project holds (011).

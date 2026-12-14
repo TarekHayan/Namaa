@@ -2207,6 +2207,18 @@ abstract class FoundationLocalizations {
   /// **'{done} of {total} · {percent}%'**
   String mindMapProgressLine(int done, int total, int percent);
 
+  /// No description provided for @mindMapCentralProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String mindMapCentralProgress(int done, int total);
+
+  /// No description provided for @mindMapCentralNoTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks yet'**
+  String get mindMapCentralNoTasks;
+
   /// No description provided for @mindMapZoomIn.
   ///
   /// In en, this message translates to:
@@ -2380,6 +2392,12 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Ideas cannot go under a note'**
   String get mindMapDropInvalidNote;
+
+  /// No description provided for @mindMapDropInvalidNoteLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'This idea already has a note'**
+  String get mindMapDropInvalidNoteLimit;
 
   /// No description provided for @mindMapDropInvalidProject.
   ///

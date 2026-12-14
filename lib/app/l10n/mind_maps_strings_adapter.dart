@@ -148,6 +148,11 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   String progressLine(int done, int total, int percent) =>
       _l10n.mindMapProgressLine(done, total, percent);
   @override
+  String centralProgress(int done, int total) =>
+      _l10n.mindMapCentralProgress(done, total);
+  @override
+  String get centralNoTasks => _l10n.mindMapCentralNoTasks;
+  @override
   String get zoomIn => _l10n.mindMapZoomIn;
   @override
   String get zoomOut => _l10n.mindMapZoomOut;
@@ -205,6 +210,8 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   String get dropInvalidLinked => _l10n.mindMapDropInvalidLinked;
   @override
   String get dropInvalidNote => _l10n.mindMapDropInvalidNote;
+  @override
+  String get dropInvalidNoteLimit => _l10n.mindMapDropInvalidNoteLimit;
   @override
   String linkHint(String title) => _l10n.mindMapLinkHint(title);
   @override

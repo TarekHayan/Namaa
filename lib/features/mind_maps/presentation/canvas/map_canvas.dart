@@ -22,6 +22,7 @@ import '../../domain/mind_map.dart' show MapLayout;
 import '../../domain/mind_map_node.dart';
 import '../map_labels.dart';
 import '../mind_maps_strings.dart';
+import 'map_color_family.dart';
 import 'map_edge_painter.dart';
 import 'map_node_metrics.dart';
 import 'map_node_view.dart';
@@ -161,6 +162,8 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
   MapScene _scene = MapScene.empty();
   bool _positioned = false;
   bool _detail = true;
+  bool _lowZoom = false;
+  String? _hoveredId;
   String? _draggingId;
   Offset _dragDelta = Offset.zero;
   Offset _pointer = Offset.zero;
@@ -179,12 +182,17 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
   Offset _snapFrom = Offset.zero;
 
   MapGraph? _sizedGraph;
+  LinkedMapRules? _sizedRules;
   TextDirection? _sizedDirection;
   TextScaler? _sizedScaler;
   AppColors? _sizedColors;
   TextStyle? _sizedBase;
   Map<String, Size> _nodeSizes = const {};
   Map<String, MapTextMetrics> _textMetrics = const {};
+  Map<String, ({int done, int total})> _taskCounts = const {};
+  MapGraph? _sceneGraph;
+  Map<String, Size>? _sceneSizes;
+  bool? _sceneRtl;
 
   /// A second tap on the same idea within this time renames it.
 
@@ -239,10 +247,67 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
 
   void _onTransform() {
     final detail = _scale >= AppMapSizes.detailZoom;
-    if (detail != _detail && mounted) setState(() => _detail = detail);
+    final lowZoom = _scale < AppMapSizes.lowZoom;
+    if ((detail != _detail || lowZoom != _lowZoom) && mounted) {
+      setState(() {
+        _detail = detail;
+        _lowZoom = lowZoom;
+      });
+    }
   }
 
   // Sizes -------------------------------------------------------------------
+
+  static Map<String, ({int done, int total})> _computeTaskCounts(
+    MapGraph graph,
+    LinkedMapRules? rules,
+  ) {
+    final live = <String, MindMapNode>{};
+    for (final node in graph.nodes) {
+      if (!node.isDeleted) live[node.id] = node;
+    }
+    final children = <String, List<String>>{};
+    for (final slot in graph.parentSlots) {
+      if (slot.isDeleted) continue;
+      if (live.containsKey(slot.parentNodeId) &&
+          live.containsKey(slot.childNodeId)) {
+        (children[slot.parentNodeId] ??= []).add(slot.childNodeId);
+      }
+    }
+    final memo = <String, ({int done, int total})>{};
+    final visiting = <String>{};
+
+    ({int done, int total}) subtreeTasks(String id) {
+      final cached = memo[id];
+      if (cached != null) return cached;
+      if (!visiting.add(id)) return (done: 0, total: 0);
+      var done = 0;
+      var total = 0;
+      for (final childId in children[id] ?? const <String>[]) {
+        final child = live[childId];
+        if (child == null) continue;
+        if (child.kind == MindMapNodeKind.task) {
+          total += 1;
+          final status = rules != null
+              ? rules.visibleStatus(child)
+              : child.status;
+          if (status == MindMapNodeStatus.completed) done += 1;
+        }
+        final sub = subtreeTasks(childId);
+        done += sub.done;
+        total += sub.total;
+      }
+      visiting.remove(id);
+      final result = (done: done, total: total);
+      memo[id] = result;
+      return result;
+    }
+
+    for (final id in live.keys) {
+      subtreeTasks(id);
+    }
+    return memo;
+  }
 
   Map<String, Size> _sizesFor(AppColors colors) {
     final direction = Directionality.of(context);
@@ -251,15 +316,18 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
         Theme.of(context).textTheme.bodyMedium ??
         DefaultTextStyle.of(context).style;
     if (!identical(_sizedGraph, widget.graph) ||
+        !identical(_sizedRules, widget.rules) ||
         _sizedDirection != direction ||
         _sizedScaler != scaler ||
         _sizedColors != colors ||
         _sizedBase != base) {
       _sizedGraph = widget.graph;
+      _sizedRules = widget.rules;
       _sizedDirection = direction;
       _sizedScaler = scaler;
       _sizedColors = colors;
       _sizedBase = base;
+      _taskCounts = _computeTaskCounts(widget.graph, widget.rules);
       final sizes = <String, Size>{};
       final metrics = <String, MapTextMetrics>{};
       final levels = MapLevelLook.levelsOf(widget.graph);
@@ -275,10 +343,28 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
           base: base,
         );
         metrics[node.id] = text;
+        final count = _taskCounts[node.id];
+        final hasMark =
+            node.kind == MindMapNodeKind.task ||
+            (node.kind == MindMapNodeKind.branch &&
+                (widget.rules == null || widget.rules!.canTick(node.id)));
+        final hasCounter =
+            count != null &&
+            count.total > 0 &&
+            (style.mainIdea || style.branch);
+        final counterText = hasCounter ? '${count.done}/${count.total}' : '';
+        final centralSubtitle = style.central
+            ? (count == null || count.total == 0
+                  ? widget.strings.centralNoTasks
+                  : widget.strings.centralProgress(count.done, count.total))
+            : null;
         sizes[node.id] = text.measure(
           node,
           style,
-          hasMark: !style.central && !style.square,
+          hasMark: hasMark,
+          hasCounter: hasCounter,
+          counterText: counterText,
+          centralSubtitle: centralSubtitle,
         );
       }
       _nodeSizes = sizes;
@@ -421,9 +507,15 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
     return strings.nodeAnnouncement(node.title, kind, state, parent);
   }
 
-  Widget _nodeWidget(MindMapNode node, AppColors colors, MapScene scene) {
+  Widget _nodeWidget(
+    MindMapNode node,
+    AppColors colors,
+    MapScene scene,
+    MapColorFamily family,
+    bool canvasFocused,
+  ) {
     final level = scene.levelOf(node);
-    final central = level == 0;
+    final central = node.kind == MindMapNodeKind.central;
     final note = node.kind == MindMapNodeKind.note;
     // A note is a reminder: its stored status is ignored.
     final rules = widget.rules;
@@ -432,6 +524,12 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
         : rules != null
         ? rules.visibleStatus(node)
         : node.status;
+    final showMark =
+        node.kind == MindMapNodeKind.task ||
+        (node.kind == MindMapNodeKind.branch &&
+            (rules == null || rules.canTick(node.id)));
+    final taskCount = _taskCounts[node.id];
+    final familyColor = family.of(node);
     final dragState = node.id == _draggingId
         ? MapNodeDragState.dragging
         : node.id == _dropTargetId
@@ -447,6 +545,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
         MapDropVerdict.invalidCentral => strings.dropInvalidCentral,
         MapDropVerdict.invalidLinked => strings.dropInvalidLinked,
         MapDropVerdict.invalidNote => strings.dropInvalidNote,
+        MapDropVerdict.invalidNoteLimit => strings.dropInvalidNoteLimit,
         MapDropVerdict.invalidProject => strings.dropInvalidProject,
         _ => strings.dropInvalidBranch,
       };
@@ -469,6 +568,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
           );
     // A note follows its parent and is not dragged by itself.
     final draggable = renaming == null && !scene.notes.isAttached(node.id);
+    final selected = node.id == widget.selectedId;
     final detector = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _tap(node),
@@ -485,9 +585,21 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
             metrics: _textMetrics[node.id] ?? motion!.exits[node.id]!.metrics,
             status: status,
             level: level,
-            selected: node.id == widget.selectedId,
+            selected: selected,
             highlighted: node.id == widget.highlightedNode,
+            hovered: !leaving && _hoveredId == node.id,
+            focused: canvasFocused && selected,
+            lowZoom: _lowZoom,
             detail: _detail,
+            familyColor: familyColor,
+            taskCount: taskCount,
+            centralProgressText:
+                central && taskCount != null && taskCount.total > 0
+                ? strings.centralProgress(taskCount.done, taskCount.total)
+                : null,
+            centralNoTasksText: central ? strings.centralNoTasks : null,
+            noteTailSide: note ? scene.noteTailOf(node.id, rtl: _rtl) : null,
+            showMark: showMark,
             semanticsLabel: _announcement(node, status),
             statusLabel: strings.statusName(
               status ?? MindMapNodeStatus.notStarted,
@@ -515,7 +627,19 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
       // A deleted idea on its way out takes no touches and says nothing.
       child: leaving
           ? IgnorePointer(child: ExcludeSemantics(child: detector))
-          : detector,
+          : MouseRegion(
+              onEnter: (_) {
+                if (_hoveredId != node.id) {
+                  setState(() => _hoveredId = node.id);
+                }
+              },
+              onExit: (_) {
+                if (_hoveredId == node.id) {
+                  setState(() => _hoveredId = null);
+                }
+              },
+              child: detector,
+            ),
     );
   }
 
@@ -582,7 +706,15 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
     return LayoutBuilder(
       builder: (context, constraints) {
         _viewport = Size(constraints.maxWidth, constraints.maxHeight);
-        _scene = MapScene(widget.graph, _sizesFor(colors), rtl: _rtl);
+        final sizes = _sizesFor(colors);
+        if (!identical(_sceneGraph, widget.graph) ||
+            !identical(_sceneSizes, sizes) ||
+            _sceneRtl != _rtl) {
+          _sceneGraph = widget.graph;
+          _sceneSizes = sizes;
+          _sceneRtl = _rtl;
+          _scene = MapScene(widget.graph, sizes, rtl: _rtl);
+        }
         if (!_positioned &&
             constraints.maxWidth.isFinite &&
             constraints.maxHeight.isFinite) {
@@ -616,6 +748,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
         ];
         final placeholder = widget.placeholder;
         final rtl = _rtl;
+        final family = MapColorFamily(displayGraph, colors);
         final focused =
             _focus.hasFocus &&
             FocusManager.instance.highlightMode ==
@@ -725,7 +858,13 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
                                       ),
                                     ),
                                   for (final node in nodes)
-                                    _nodeWidget(node, colors, scene),
+                                    _nodeWidget(
+                                      node,
+                                      colors,
+                                      scene,
+                                      family,
+                                      focused,
+                                    ),
                                   _ghost(colors),
                                 ],
                               ),

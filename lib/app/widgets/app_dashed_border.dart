@@ -16,6 +16,7 @@ class AppDashedBorder extends StatelessWidget {
     this.width = AppSizes.dashedOutline,
     this.dashLength = AppSizes.dashLength,
     this.dashGap = AppSizes.dashGap,
+    this.outside = false,
     this.child,
   });
 
@@ -25,6 +26,7 @@ class AppDashedBorder extends StatelessWidget {
   final double width;
   final double dashLength;
   final double dashGap;
+  final bool outside;
   final Widget? child;
 
   @override
@@ -35,6 +37,7 @@ class AppDashedBorder extends StatelessWidget {
       width: width,
       dashLength: dashLength,
       dashGap: dashGap,
+      outside: outside,
     ),
     child: child,
   );
@@ -47,6 +50,7 @@ class _DashedBorderPainter extends CustomPainter {
     required this.width,
     required this.dashLength,
     required this.dashGap,
+    required this.outside,
   });
 
   final Color color;
@@ -54,10 +58,13 @@ class _DashedBorderPainter extends CustomPainter {
   final double width;
   final double dashLength;
   final double dashGap;
+  final bool outside;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = (Offset.zero & size).deflate(width / 2);
+    final rect = outside
+        ? (Offset.zero & size).inflate(width / 2)
+        : (Offset.zero & size).deflate(width / 2);
     if (rect.isEmpty) return;
     final outline = Path()
       ..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
@@ -84,7 +91,8 @@ class _DashedBorderPainter extends CustomPainter {
       oldDelegate.radius != radius ||
       oldDelegate.width != width ||
       oldDelegate.dashLength != dashLength ||
-      oldDelegate.dashGap != dashGap;
+      oldDelegate.dashGap != dashGap ||
+      oldDelegate.outside != outside;
 }
 
 /// The gap a dragged row leaves behind: a dashed rounded box of the row's

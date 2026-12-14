@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../application/map_repository.dart';
+import '../../domain/map_layout.dart' show MapPoint;
 import '../../domain/map_level_look.dart';
 import '../../domain/map_node_sizing.dart';
 import '../../domain/map_note_attachments.dart';
@@ -21,6 +22,7 @@ final class MapScene {
     this.levels,
     this._positions,
     this.notes,
+    this._noteTails,
   );
 
   /// The scene of [graph]. While ideas move, [positions] holds where some of
@@ -28,8 +30,8 @@ final class MapScene {
   /// the final map: this scene then keeps its origin, size and bounds, so the
   /// view does not drift while the ideas glide.
   ///
-  /// A note stuck beside its parent has no position of its own: it is drawn
-  /// beside the parent's, on the right (the left when [rtl]).
+  /// A note stuck beside its parent has no position of its own: it is placed
+  /// beside its parent on the side away from the incoming line.
   factory MapScene(
     MapGraph graph,
     Map<String, Size> sizes, {
@@ -47,7 +49,16 @@ final class MapScene {
       for (final node in nodes)
         node.id: positions?[node.id] ?? Offset(node.x, node.y),
     };
+    final noteTails = <String, MapNoteTailSide>{};
     if (!notes.isEmpty) {
+      final parentOf = <String, String>{};
+      for (final slot in graph.parentSlots) {
+        if (!slot.isDeleted &&
+            centers.containsKey(slot.childNodeId) &&
+            centers.containsKey(slot.parentNodeId)) {
+          parentOf.putIfAbsent(slot.childNodeId, () => slot.parentNodeId);
+        }
+      }
       MapNodeBox box(String id) =>
           MapNodeBox(sizes[id]!.width, sizes[id]!.height);
       for (final node in nodes) {
@@ -56,12 +67,25 @@ final class MapScene {
             if (sizes.containsKey(id)) id,
         ];
         if (ids.isEmpty) continue;
-        final offsets = MapNoteAttachments.offsets(box(node.id), [
-          for (final id in ids) box(id),
-        ], rtl: rtl);
+        final parentCenter = centers[node.id]!;
+        final gpId = parentOf[node.id];
+        final gpCenter = gpId == null ? null : centers[gpId];
+        final placements = MapNoteAttachments.placeForParent(
+          parentSize: box(node.id),
+          parentCenter: MapPoint(parentCenter.dx, parentCenter.dy),
+          grandParentCenter: gpCenter == null
+              ? null
+              : MapPoint(gpCenter.dx, gpCenter.dy),
+          notes: [for (final id in ids) box(id)],
+          layout: graph.map.settings.layout,
+          rtl: rtl,
+        );
         for (var i = 0; i < ids.length; i++) {
-          centers[ids[i]] =
-              centers[node.id]! + Offset(offsets[i].x, offsets[i].y);
+          centers[ids[i]] = Offset(
+            placements[i].center.x,
+            placements[i].center.y,
+          );
+          noteTails[ids[i]] = placements[i].tailSide;
         }
       }
     }
@@ -77,6 +101,7 @@ final class MapScene {
         levels,
         centers,
         notes,
+        noteTails,
       );
     }
     var bounds = Rect.fromCenter(
@@ -109,6 +134,7 @@ final class MapScene {
       levels,
       centers,
       notes,
+      noteTails,
     );
   }
 
@@ -126,6 +152,7 @@ final class MapScene {
     {},
     {},
     MapNoteAttachments.empty,
+    {},
   );
 
   static const double _minWidth = 1200;
@@ -152,8 +179,13 @@ final class MapScene {
 
   /// The notes drawn beside their parent: no line, no status, no drag.
   final MapNoteAttachments notes;
+  final Map<String, MapNoteTailSide> _noteTails;
 
   int levelOf(MindMapNode node) => levels[node.id] ?? 1;
+
+  MapNoteTailSide noteTailOf(String noteId, {required bool rtl}) =>
+      _noteTails[noteId] ??
+      (rtl ? MapNoteTailSide.right : MapNoteTailSide.left);
 
   Offset center(MindMapNode node) =>
       origin + (_positions[node.id] ?? Offset(node.x, node.y));

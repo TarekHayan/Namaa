@@ -1,21 +1,23 @@
 import 'dart:math' as math;
 
+import '../map_node_sizing.dart';
+import '../map_note_attachments.dart';
+import '../mind_map.dart';
 import 'map_layout_core.dart';
 
-/// Radial: the main ideas in sectors around the central idea.
+/// Radial: elliptical rings (horizontal x1.25), radius 250 then +190 per
+/// level (or more if needed for 86 px per item), growing further if any idea,
+/// note or edge still collides.
 abstract final class MapRadialLayout {
-  static const List<double> _radii = [210, 360, 500];
-  static const double _radiusStep = 140;
-  static const double _radialXFactor = 1.5;
+  static const double _baseRadius = 250;
+  static const double _radiusStep = 190;
+  static const double _circumferencePerItem = 86;
+  static const double _radialXFactor = 1.25;
   static const double _sectorMargin = 0.04;
   static const double _minSectorLeaves = 1.5;
   static const double _radialGrowth = 1.1;
   static const double _radialClearance = 8;
   static const int _radialAttempts = 20;
-
-  static double _radius(int level) => level <= _radii.length
-      ? _radii[level - 1]
-      : _radii.last + _radiusStep * (level - _radii.length);
 
   static int _leaves(MapLayoutForest f, String id) {
     final children = f.kids[id]!;
@@ -26,6 +28,26 @@ abstract final class MapRadialLayout {
   static Map<String, MapPoint> place(MapLayoutForest f) {
     final root = f.mainRoot;
     final polar = <String, (int, double)>{};
+    final levelCount = <int, int>{};
+    void countLevels(String id, int d) {
+      levelCount[d] = (levelCount[d] ?? 0) + 1;
+      for (final child in f.kids[id]!) {
+        countLevels(child, d + 1);
+      }
+    }
+
+    countLevels(root, 0);
+    final maxD = levelCount.keys.fold<int>(0, math.max);
+    final radii = <int, double>{0: 0};
+    var prev = 0.0;
+    for (var d = 1; d <= maxD; d++) {
+      final need =
+          ((levelCount[d] ?? 0) * _circumferencePerItem * f.k) / (2 * math.pi);
+      final base = d == 1 ? _baseRadius * f.k : prev + _radiusStep * f.k;
+      radii[d] = math.max(base, need);
+      prev = radii[d]!;
+    }
+
     void spread(String id, int level, double from, double to) {
       polar[id] = (level, (from + to) / 2);
       final children = f.kids[id]!;
@@ -48,8 +70,6 @@ abstract final class MapRadialLayout {
     var angle = -math.pi / 2;
     for (var i = 0; i < mains.length; i++) {
       final sweep = 2 * math.pi * weights[i] / weightTotal;
-      // The main idea sits at the sector's middle; its descendants stay inside
-      // the sector with a margin (handled by [spread] on the main idea).
       spread(mains[i], 1, angle, angle + sweep);
       angle += sweep;
     }
@@ -59,11 +79,10 @@ abstract final class MapRadialLayout {
       for (final entry in polar.entries)
         entry.key: MapPoint(
           math.cos(entry.value.$2) *
-              _radius(entry.value.$1) *
-              f.k *
+              radii[entry.value.$1]! *
               grow *
               _radialXFactor,
-          math.sin(entry.value.$2) * _radius(entry.value.$1) * f.k * grow,
+          math.sin(entry.value.$2) * radii[entry.value.$1]! * grow,
         ),
     };
 
@@ -72,8 +91,6 @@ abstract final class MapRadialLayout {
         for (final child in entry.value)
           if (polar.containsKey(child)) (entry.key, child),
     ];
-    // Grow the rings a few times; if ideas still touch, keep the attempt with
-    // the fewest conflicts rather than a huge, slow layout.
     var placed = at(1);
     var bestCount = _radialConflicts(f, placed, edges);
     var best = placed;
@@ -90,25 +107,51 @@ abstract final class MapRadialLayout {
       f,
       placed,
       shiftOf: (sub) => -(sub.lo + sub.hi) / 2,
+      layout: MapLayout.radial,
     );
     return placed;
   }
 
-  /// How many overlaps and edge-through-idea crossings the placement has.
+  /// How many overlaps (including attached notes) and edge-through-idea
+  /// crossings the placement has.
   static int _radialConflicts(
     MapLayoutForest f,
     Map<String, MapPoint> placed,
     List<(String, String)> edges,
   ) {
     var count = 0;
-    final ids = placed.keys.toList();
+    final rects = <(String ownerId, MapPoint center, MapNodeBox box)>[];
+    for (final entry in placed.entries) {
+      final id = entry.key;
+      final center = entry.value;
+      rects.add((id, center, f.box[id]!));
+      final ns = f.notes[id] ?? const [];
+      if (ns.isNotEmpty) {
+        final pid = f.parentOf[id];
+        final gp = pid == null ? null : placed[pid];
+        final placements = MapNoteAttachments.placeForParent(
+          parentSize: f.box[id]!,
+          parentCenter: center,
+          grandParentCenter: gp,
+          notes: ns,
+          layout: MapLayout.radial,
+          rtl: false,
+        );
+        for (var i = 0; i < placements.length; i++) {
+          rects.add((id, placements[i].center, ns[i]));
+        }
+      }
+    }
+
     const pad = _radialClearance;
-    for (var i = 0; i < ids.length; i++) {
-      final a = placed[ids[i]]!;
-      for (var j = i + 1; j < ids.length; j++) {
-        final b = placed[ids[j]]!;
-        if ((a.x - b.x).abs() < (f.w(ids[i]) + f.w(ids[j])) / 2 + pad &&
-            (a.y - b.y).abs() < (f.h(ids[i]) + f.h(ids[j])) / 2 + pad) {
+    for (var i = 0; i < rects.length; i++) {
+      final (idA, a, boxA) = rects[i];
+      for (var j = i + 1; j < rects.length; j++) {
+        final (idB, b, boxB) = rects[j];
+        // Stacked legacy notes on the same parent intentionally stay stackGap apart.
+        if (idA == idB && boxA != f.box[idA] && boxB != f.box[idB]) continue;
+        if ((a.x - b.x).abs() < (boxA.width + boxB.width) / 2 + pad &&
+            (a.y - b.y).abs() < (boxA.height + boxB.height) / 2 + pad) {
           count++;
         }
       }
@@ -116,18 +159,17 @@ abstract final class MapRadialLayout {
     for (final (from, to) in edges) {
       final a = placed[from]!;
       final b = placed[to]!;
-      for (final id in ids) {
-        if (id == from || id == to) continue;
-        final p = placed[id]!;
+      for (final (ownerId, p, box) in rects) {
+        if (ownerId == from || ownerId == to) continue;
         if (MapLayoutCore.segmentCrossesBox(
           a.x,
           a.y,
           b.x,
           b.y,
-          p.x - f.w(id) / 2,
-          p.y - f.h(id) / 2,
-          p.x + f.w(id) / 2,
-          p.y + f.h(id) / 2,
+          p.x - box.width / 2,
+          p.y - box.height / 2,
+          p.x + box.width / 2,
+          p.y + box.height / 2,
         )) {
           count++;
         }

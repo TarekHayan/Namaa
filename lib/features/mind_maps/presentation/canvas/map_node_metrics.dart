@@ -9,10 +9,11 @@ import '../../domain/map_level_look.dart';
 import '../../domain/mind_map.dart';
 import '../../domain/mind_map_node.dart';
 
-/// How big an idea may get and how its text is set (from its level look).
+/// How big an idea may get and how its text is set (by kind, not by level).
 @immutable
 final class MapNodeSpec {
   const MapNodeSpec({
+    required this.kind,
     required this.titleSize,
     required this.titleWeight,
     required this.titleMaxLines,
@@ -20,74 +21,68 @@ final class MapNodeSpec {
     required this.minWidth,
     required this.maxWidth,
     required this.minHeight,
+    required this.radius,
     required this.horizontalPadding,
     required this.verticalPadding,
-    required this.roundMin,
-    required this.roundMax,
+    required this.gap,
   });
 
+  final MindMapNodeKind kind;
   final double titleSize;
-
-  /// Null keeps the theme's strong body weight.
-  final FontWeight? titleWeight;
-
-  /// Null lets a title wrap without a limit.
-  final int? titleMaxLines;
-  final double? lineHeight;
+  final FontWeight titleWeight;
+  final int titleMaxLines;
+  final double lineHeight;
   final double minWidth;
   final double maxWidth;
   final double minHeight;
+  final double radius;
   final double horizontalPadding;
   final double verticalPadding;
-
-  /// The side a circle starts at, and the largest it grows to
-  /// (null: no limit).
-  final double roundMin;
-  final double? roundMax;
+  final double gap;
 
   /// The description's font size: three less than the title, at least 11.
   double get descriptionSize => titleSize - 3 < 11 ? 11 : titleSize - 3;
 }
 
-/// What is drawn for one idea: its level, the shape of its kind and its spec.
-/// The size limits come from the level (a note has its own small card size).
+/// What is drawn for one idea: its kind, shape and spec.
 final class MapNodeStyle {
   const MapNodeStyle._(this.level, this.shape, this.spec);
 
   factory MapNodeStyle.of(MindMapNode node, int level) {
-    final look = MapLevelLook.effective(node, level);
-    final base = look.look;
+    final m = switch (node.kind) {
+      MindMapNodeKind.central => AppMapSizes.centralKind,
+      MindMapNodeKind.mainIdea => AppMapSizes.mainIdeaKind,
+      MindMapNodeKind.branch => AppMapSizes.branchKind,
+      MindMapNodeKind.task => AppMapSizes.taskKind,
+      MindMapNodeKind.note => AppMapSizes.noteKind,
+    };
     final spec = MapNodeSpec(
-      titleSize: base.titleSize,
-      titleWeight: AppMapLevelLooks.titleWeight(level),
-      titleMaxLines: base.titleMaxLines,
-      lineHeight: AppMapLevelLooks.lineHeight(level),
-      minWidth: base.minWidth,
-      maxWidth: base.maxWidth,
-      minHeight: base.minHeight,
-      horizontalPadding: AppMapLevelLooks.horizontalPadding,
-      verticalPadding: AppMapLevelLooks.verticalPadding(level),
-      roundMin: base.squareRange.$1,
-      roundMax: base.squareRange.$2,
+      kind: node.kind,
+      titleSize: m.titleSize,
+      titleWeight: m.titleWeight,
+      titleMaxLines: AppMapSizes.titleMaxLines,
+      lineHeight: m.titleLineHeight,
+      minWidth: m.width,
+      maxWidth: m.width,
+      minHeight: m.height,
+      radius: m.radius,
+      horizontalPadding: m.horizontalPadding,
+      verticalPadding: m.verticalPadding,
+      gap: m.gap,
     );
-    return MapNodeStyle._(level, look.shape, spec);
+    return MapNodeStyle._(level, MapLevelLook.shapeOfKind(node.kind), spec);
   }
 
   final int level;
   final MapNodeShape shape;
   final MapNodeSpec spec;
 
-  bool get central => level <= 0;
-
-  /// A circle: its marks sit in a small row above the title.
-  bool get round => shape == MapNodeShape.circle;
-
-  /// A note: a small square with a task's corners and border.
-  bool get square => shape == MapNodeShape.square;
-
-  /// Whether the marks sit in a small row above a centered title (a circle
-  /// and a note) instead of beside a start-aligned one.
-  bool get stacked => round || square;
+  MindMapNodeKind get kind => spec.kind;
+  bool get central => kind == MindMapNodeKind.central;
+  bool get mainIdea => kind == MindMapNodeKind.mainIdea;
+  bool get branch => kind == MindMapNodeKind.branch;
+  bool get task => kind == MindMapNodeKind.task;
+  bool get note => kind == MindMapNodeKind.note;
 }
 
 /// How an idea's text is set, and how big the idea is. The drawing, the hit
@@ -98,17 +93,21 @@ final class MapTextMetrics {
     required this.scaler,
     required this.titleStyle,
     required this.descriptionStyle,
+    required this.subtitleStyle,
+    required this.counterStyle,
   });
 
   final TextDirection direction;
   final TextScaler scaler;
   final TextStyle titleStyle;
   final TextStyle descriptionStyle;
+  final TextStyle subtitleStyle;
+  final TextStyle counterStyle;
 
   /// The descriptions show two lines at most.
-  static const int descriptionLines = 2;
+  static const int descriptionLines = AppMapSizes.descriptionMaxLines;
 
-  /// The text of one idea with the metrics of its size.
+  /// The text of one idea with the metrics of its kind.
   static MapTextMetrics forSize({
     required MapNodeSpec spec,
     required TextDirection direction,
@@ -118,8 +117,6 @@ final class MapTextMetrics {
   }) => MapTextMetrics(
     direction: direction,
     scaler: scaler,
-    // The theme's text style is part of it, so the measured text is the text
-    // that is drawn (the font family comes from the theme).
     titleStyle: base
         .merge(AppTypography.role(AppTextRole.bodyStrong, color))
         .copyWith(
@@ -130,7 +127,27 @@ final class MapTextMetrics {
     descriptionStyle: base
         .merge(AppTypography.role(AppTextRole.label, color))
         .copyWith(fontSize: spec.descriptionSize),
+    subtitleStyle: base
+        .merge(AppTypography.role(AppTextRole.captionStrong, color))
+        .copyWith(
+          fontSize: AppMapSizes.centralSubtitleSize,
+          fontWeight: FontWeight.w600,
+          height: 1.3,
+        ),
+    counterStyle: base
+        .merge(AppTypography.role(AppTextRole.captionStrong, color))
+        .copyWith(
+          fontSize: AppMapSizes.counterFontSize,
+          fontWeight: FontWeight.w700,
+          height: 1.3,
+        ),
   );
+
+  /// How much larger than 100% the system text scale makes this idea's title.
+  double textScaleFor(MapNodeSpec spec) {
+    final scaled = scaler.scale(spec.titleSize);
+    return math.max(1.0, scaled / spec.titleSize);
+  }
 
   Size _text(
     String text,
@@ -151,96 +168,116 @@ final class MapTextMetrics {
     return size;
   }
 
-  /// The size of [node] drawn in [style]; [hasMark] says whether its status
-  /// mark takes room beside (or above) the text.
-  Size measure(MindMapNode node, MapNodeStyle style, {required bool hasMark}) {
-    final spec = style.spec;
-    final central = style.central;
-    final description = central ? '' : node.description?.trim() ?? '';
-    final hasMarkNow = hasMark && !central;
-    // A circle and a note carry their marks in a row above the title.
-    final markRow = hasMarkNow
-        ? AppMapSizes.statusMark + AppMapLevelLooks.roundRowBottom
-        : 0.0;
-    if (style.round) {
-      return Size.square(
-        _roundSide(node.title, description, style, rowHeight: markRow),
-      );
-    }
-    final extras = style.square
-        ? 0.0
-        : (hasMarkNow ? AppMapSizes.statusMark + AppMapSizes.nodeGap : 0);
-    final inner = math.max(
-      0.0,
-      spec.maxWidth - spec.horizontalPadding * 2 - extras,
-    );
-    final natural = math.max(
-      _text(node.title, titleStyle, double.infinity).width,
-      description.isEmpty
-          ? 0.0
-          : _text(description, descriptionStyle, double.infinity).width,
-    );
-    final textWidth = math.min(natural, inner);
-    final title = _text(
-      node.title,
-      titleStyle,
-      textWidth,
-      maxLines: spec.titleMaxLines,
-    ).height;
-    final body = description.isEmpty
-        ? 0.0
-        : _text(
-            description,
-            descriptionStyle,
-            textWidth,
-            maxLines: descriptionLines,
-          ).height;
-    final width = math.max(
-      spec.minWidth,
-      textWidth + extras + spec.horizontalPadding * 2,
-    );
-    final height = math.max(
-      spec.minHeight,
-      title + body + (style.square ? markRow : 0.0) + spec.verticalPadding * 2,
-    );
-    return Size(width, height);
-  }
-
-  /// A circle grows until its text fits, up to its largest side;
-  /// past that the title ellipsizes at the line limit.
-  double _roundSide(
-    String title,
-    String description,
+  /// The size of [node] drawn in [style]; grows with text scale and optional
+  /// description so text is never clipped at 200%.
+  Size measure(
+    MindMapNode node,
     MapNodeStyle style, {
-    required double rowHeight,
+    required bool hasMark,
+    bool hasCounter = false,
+    String counterText = '88/88',
+    String? centralSubtitle,
   }) {
     final spec = style.spec;
-    const share = AppMapLevelLooks.circleTextShare;
-    var side = spec.roundMin;
-    for (var i = 0; i < AppMapLevelLooks.growthAttempts; i++) {
-      final max = spec.roundMax;
-      if (max != null && side >= max) return max;
-      final width = side * share;
-      final text = _text(title, titleStyle, width).height;
-      final body = description.isEmpty
+    final scale = textScaleFor(spec);
+    final width = spec.minWidth * scale;
+    final padFactor = math.min(scale, 1.5);
+    final padH = spec.horizontalPadding * padFactor;
+    final padV = spec.verticalPadding * padFactor;
+    final gap = spec.gap * padFactor;
+    final description = node.description?.trim() ?? '';
+
+    if (style.central) {
+      final ringSize = AppMapSizes.centralRingSize * scale;
+      final inner = math.max(20.0, width - padH * 2 - ringSize - gap);
+      final titleH = _text(
+        node.title,
+        titleStyle,
+        inner,
+        maxLines: spec.titleMaxLines,
+      ).height;
+      final subH = _text(
+        centralSubtitle ?? '88 of 88',
+        subtitleStyle,
+        inner,
+        maxLines: 1,
+      ).height;
+      final bodyH = description.isEmpty
           ? 0.0
           : _text(
               description,
               descriptionStyle,
-              width,
+              inner,
               maxLines: descriptionLines,
             ).height;
-      if (text + body + rowHeight <= side * share) break;
-      side *= AppMapLevelLooks.growth;
+      final contentH =
+          titleH +
+          AppMapSizes.centralSubtitleGap +
+          subH +
+          (bodyH > 0 ? AppMapSizes.descriptionGap + bodyH : 0);
+      final height = math.max(spec.minHeight * scale, contentH + padV * 2);
+      return Size(width, height);
     }
-    final max = spec.roundMax;
-    return max == null ? side : math.min(side, max);
+
+    final startPad = style.branch
+        ? AppMapSizes.branchStartPadding * padFactor
+        : padH;
+    final endPad = padH;
+    final markW = hasMark && (style.branch || style.task)
+        ? AppMapSizes.statusCircle + gap
+        : 0.0;
+    final counterW = hasCounter && (style.mainIdea || style.branch)
+        ? _text(counterText, counterStyle, double.infinity, maxLines: 1).width +
+              AppMapSizes.counterHorizontalPadding * 2 +
+              gap
+        : 0.0;
+    final inner = math.max(20.0, width - startPad - endPad - markW - counterW);
+    final titleH = _text(
+      node.title,
+      titleStyle,
+      inner,
+      maxLines: spec.titleMaxLines,
+    ).height;
+    final bodyH = description.isEmpty
+        ? 0.0
+        : _text(
+            description,
+            descriptionStyle,
+            inner,
+            maxLines: descriptionLines,
+          ).height;
+    final contentH =
+        titleH + (bodyH > 0 ? AppMapSizes.descriptionGap + bodyH : 0);
+    final height = math.max(spec.minHeight * scale, contentH + padV * 2);
+    return Size(width, height);
   }
 }
 
-/// The size an idea of [size] would have before it has a title, used to find
-/// a free slot for a new idea.
-Size placeholderSize(MapSize size) {
-  final spec = AppMapSizes.nodes[size.index];
-  return Size(spec.maxWidth, spec.minHeight);
-}
+/// The size an idea of [kind] has before it has a title, used to find a free
+/// slot for quick add.
+Size placeholderSizeForKind(MindMapNodeKind kind) => switch (kind) {
+  MindMapNodeKind.central => Size(
+    AppMapSizes.centralKind.width,
+    AppMapSizes.centralKind.height,
+  ),
+  MindMapNodeKind.mainIdea => Size(
+    AppMapSizes.mainIdeaKind.width,
+    AppMapSizes.mainIdeaKind.height,
+  ),
+  MindMapNodeKind.branch => Size(
+    AppMapSizes.branchKind.width,
+    AppMapSizes.branchKind.height,
+  ),
+  MindMapNodeKind.task => Size(
+    AppMapSizes.taskKind.width,
+    AppMapSizes.taskKind.height,
+  ),
+  MindMapNodeKind.note => Size(
+    AppMapSizes.noteKind.width,
+    AppMapSizes.noteKind.height,
+  ),
+};
+
+/// Kept for any caller still passing [MapSize]; returns branch card size.
+Size placeholderSize(MapSize size) =>
+    Size(AppMapSizes.branchKind.width, AppMapSizes.branchKind.height);

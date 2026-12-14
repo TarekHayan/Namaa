@@ -1270,6 +1270,14 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   }
 
   @override
+  String mindMapCentralProgress(int done, int total) {
+    return '$done من $total';
+  }
+
+  @override
+  String get mindMapCentralNoTasks => 'لا مهام بعد';
+
+  @override
   String get mindMapZoomIn => 'تكبير';
 
   @override
@@ -1364,6 +1372,9 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get mindMapDropInvalidNote => 'لا يمكن نقل فكرة تحت ملاحظة';
+
+  @override
+  String get mindMapDropInvalidNoteLimit => 'هذه الفكرة لديها ملاحظة بالفعل';
 
   @override
   String get mindMapDropInvalidProject =>

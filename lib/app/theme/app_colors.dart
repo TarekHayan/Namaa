@@ -65,6 +65,7 @@ final class AppColors extends ThemeExtension<AppColors> {
     required this.raisedShadow,
     required this.overlayShadow,
     required this.mapNodes,
+    required this.mapPalette,
     required this.priorities,
     required this.atmosphere,
   });
@@ -148,6 +149,7 @@ final class AppColors extends ThemeExtension<AppColors> {
       raisedShadow: elevations.raised,
       overlayShadow: elevations.overlay,
       mapNodes: theme.mapNodes,
+      mapPalette: theme.mapPalette,
       priorities: theme.priorities,
       atmosphere: theme.atmosphere,
     );
@@ -271,6 +273,9 @@ final class AppColors extends ThemeExtension<AppColors> {
   /// red, orange, yellow, green.
   final List<Color> mapNodes;
 
+  /// Mind-map canvas surface and semantic ring colors for this theme.
+  final AppMapPalette mapPalette;
+
   /// The four priority colors with their tints and edges.
   final AppPriorityPalette priorities;
 
@@ -351,6 +356,7 @@ final class AppColors extends ThemeExtension<AppColors> {
       raisedShadow: BoxShadow.lerpList(raisedShadow, other.raisedShadow, t)!,
       overlayShadow: BoxShadow.lerpList(overlayShadow, other.overlayShadow, t)!,
       mapNodes: late.mapNodes,
+      mapPalette: AppMapPalette.lerp(mapPalette, other.mapPalette, t),
       priorities: late.priorities,
       atmosphere: late.atmosphere,
     );

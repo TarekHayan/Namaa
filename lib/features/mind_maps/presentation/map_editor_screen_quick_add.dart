@@ -11,10 +11,14 @@ extension _MapEditorQuickAdd on _MapEditorScreenState {
     if (rules != null && !rules.canHold(parentId)) return;
     _closeQuick(notify: false);
     _stopRename();
+    final ready = _ready;
+    final allowNote =
+        ready == null || !MapGraphRules(ready.graph).hasNoteChild(parentId);
     final quick = MapQuickAdd(
       parentId: parentId,
       parentTitle: parent.title,
       underCentral: parentId == _centralId,
+      allowNote: allowNote,
     );
     _update(() {
       _quick = quick;
@@ -58,7 +62,7 @@ extension _MapEditorQuickAdd on _MapEditorScreenState {
     };
     if (!boxes.containsKey(quick.parentId)) return null;
     final settings = ready.graph.map.settings;
-    final size = placeholderSize(settings.defaultNode.nodeSize);
+    final size = placeholderSizeForKind(quick.kind);
     return MapPlacement.childSlot(
       graph: ready.graph,
       boxes: boxes,
@@ -101,6 +105,10 @@ extension _MapEditorQuickAdd on _MapEditorScreenState {
     if (!mounted || _quick != quick || !added) return;
     quick.controller.clear();
     quick.added = true;
+    if (quick.kind == MindMapNodeKind.note) {
+      quick.allowNote = false;
+      quick.kind = quick.positionalKind;
+    }
     quick.focusNode.requestFocus();
     _update(() {});
   }

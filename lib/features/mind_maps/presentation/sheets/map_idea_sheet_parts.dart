@@ -228,11 +228,15 @@ class _DashSamplePainter extends CustomPainter {
       ..color = color
       ..strokeWidth = AppMapSizes.sideLineWidth
       ..strokeCap = StrokeCap.round;
-    for (var x = 0.0; x < size.width; x += AppMapSizes.sideDash) {
+    for (
+      var x = 0.0;
+      x < size.width;
+      x += AppMapSizes.sideDash + AppMapSizes.sideGap
+    ) {
       canvas.drawLine(
         Offset(x, size.height / 2),
         Offset(
-          (x + AppMapSizes.sideDash - AppMapSizes.sideGap).clamp(0, size.width),
+          (x + AppMapSizes.sideDash).clamp(0, size.width),
           size.height / 2,
         ),
         paint,

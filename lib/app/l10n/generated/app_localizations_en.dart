@@ -1265,6 +1265,14 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   }
 
   @override
+  String mindMapCentralProgress(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get mindMapCentralNoTasks => 'No tasks yet';
+
+  @override
   String get mindMapZoomIn => 'Zoom in';
 
   @override
@@ -1359,6 +1367,9 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get mindMapDropInvalidNote => 'Ideas cannot go under a note';
+
+  @override
+  String get mindMapDropInvalidNoteLimit => 'This idea already has a note';
 
   @override
   String get mindMapDropInvalidProject =>
