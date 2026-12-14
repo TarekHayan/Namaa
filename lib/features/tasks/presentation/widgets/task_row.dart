@@ -12,6 +12,7 @@ import 'package:namma_project/app/widgets/app_rising_points.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_focus_stats.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
+import 'package:namma_project/features/tasks/presentation/task_project_names.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_priority_mark.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_row_menu.dart';
@@ -44,6 +45,8 @@ class TaskRow extends StatefulWidget {
     this.focusStats,
     this.focusNode,
     this.showPriority = true,
+    this.projectNames,
+    this.onOpenProject,
   });
 
   final Task task;
@@ -70,6 +73,13 @@ class TaskRow extends StatefulWidget {
 
   /// Shows the row's priority tag.
   final bool showPriority;
+
+  /// The names of a project task (011): its row shows «المشروع › المهمة
+  /// الفرعية» under the title and has no priority tag or «نقل الأولوية».
+  final TaskProjectNames? projectNames;
+
+  /// Runs when the project's name is tapped.
+  final VoidCallback? onOpenProject;
 
   @override
   State<TaskRow> createState() => _TaskRowState();
@@ -263,7 +273,7 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
       l10n: widget.l10n,
       today: widget.today,
       showXp: widget.showXp,
-      showPriority: widget.showPriority,
+      showPriority: widget.showPriority && widget.projectNames == null,
       focusStats: widget.focusStats,
       completedAt: done || frame.undoing
           ? task.completedAt ?? _lastCompletedAt
@@ -320,6 +330,8 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
                               title,
                             )!,
                             reason: reason,
+                            projectNames: widget.projectNames,
+                            onOpenProject: widget.onOpenProject,
                             meta: metaBelow ? null : meta,
                           ),
                         ),
@@ -331,6 +343,7 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
                         onMovePriority: widget.onMovePriority,
                         onToggleComplete: widget.onToggleComplete,
                         onDelete: widget.onDelete,
+                        isProjectTask: widget.projectNames != null,
                       ),
                     ],
                   ),
@@ -440,6 +453,8 @@ class _Details extends StatelessWidget {
     required this.titleColor,
     required this.reason,
     required this.meta,
+    this.projectNames,
+    this.onOpenProject,
   });
 
   final Task task;
@@ -451,12 +466,15 @@ class _Details extends StatelessWidget {
   final Color titleColor;
   final String? reason;
   final Widget? meta;
+  final TaskProjectNames? projectNames;
+  final VoidCallback? onOpenProject;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final ambient = Directionality.of(context);
     final description = task.description;
+    final names = projectNames;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -468,6 +486,13 @@ class _Details extends StatelessWidget {
             titleColor,
           ).copyWith(decoration: quiet ? TextDecoration.lineThrough : null),
         ),
+        if (names != null)
+          _ProjectLine(
+            key: ValueKey<String>('task-project-${task.id}'),
+            names: names,
+            l10n: l10n,
+            onTap: onOpenProject,
+          ),
         if (description != null && description.isNotEmpty && !quiet) ...[
           const SizedBox(height: AppSpacing.s1),
           Text(
@@ -489,6 +514,53 @@ class _Details extends StatelessWidget {
         ],
         if (meta != null) ...[const SizedBox(height: AppSpacing.s2), meta!],
       ],
+    );
+  }
+}
+
+/// «المشروع › المهمة الفرعية» under a project task's title. The name opens the
+/// project; the row's own tap still opens the task.
+class _ProjectLine extends StatelessWidget {
+  const _ProjectLine({
+    super.key,
+    required this.names,
+    required this.l10n,
+    required this.onTap,
+  });
+
+  final TaskProjectNames names;
+  final TasksStrings l10n;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final branch = names.branch;
+    final text = branch == null ? names.project : '${names.project} › $branch';
+    final label = Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppTypography.role(
+        AppTextRole.captionStrong,
+        onTap == null ? colors.textSecondary : colors.accentText,
+      ),
+    );
+    if (onTap == null) return label;
+    return Semantics(
+      button: true,
+      label: '${l10n.taskOpenProject}: $text',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: label,
+          ),
+        ),
+      ),
     );
   }
 }

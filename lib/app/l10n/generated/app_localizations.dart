@@ -1055,6 +1055,12 @@ abstract class FoundationLocalizations {
   /// **'Focus'**
   String get taskFocusStatsTitle;
 
+  /// No description provided for @taskOpenProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Open project'**
+  String get taskOpenProject;
+
   /// No description provided for @taskFocusStatsLast.
   ///
   /// In en, this message translates to:

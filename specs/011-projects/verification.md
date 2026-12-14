@@ -13,3 +13,9 @@
 - T021 to T023, T026, T027, T032: `flutter test test/unit/features/projects test/widget/features/projects test/architecture` 264 passed. Arabic renders at 390 and 1280 px looked at against the approved design.
 - The owner heard the three sounds and approved them (2026-12-14).
 - Not done yet: two sessions exchanging a project through local Supabase (Phase 3 checkpoint).
+
+## Phase 4 screens and Phase 5 (2026-12-14, Windows)
+
+- T020, T024, T025, T028 to T031, T033 to T035: unit, widget and architecture tests of Tasks, Projects and the app: 1109 passed and 1 failed; the failing new test was fixed and its group passed again (642). Arabic renders at 390 and 1280 px were looked at.
+- `flutter build windows --debug` passes from a short path (`N:\011`, a `subst` of the worktree folder); from the long worktree path it fails on the Windows path limit. The app started on the owner's PC and upgraded the real local database to schema 15 without an error. The owner's trial is open (T060).
+- T037 to T043: unit and architecture 929 passed. Widget 805 passed and 1 failed (a shared test fake); fixed, and that file passed again with the new rows test (29). `flutter analyze`: no issues.

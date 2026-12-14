@@ -42,6 +42,7 @@ final class TaskRowActions {
     required this.onRequestDelete,
     required this.onConfirmDelete,
     required this.onCancelDelete,
+    this.onOpenProject,
   });
 
   final ValueChanged<Task> onOpen;
@@ -51,6 +52,10 @@ final class TaskRowActions {
   final ValueChanged<Task> onRequestDelete;
   final ValueChanged<Task> onConfirmDelete;
   final VoidCallback onCancelDelete;
+
+  /// Opens a project from the name on a project task's row (011); null when
+  /// there is no projects side.
+  final ValueChanged<String>? onOpenProject;
 }
 
 /// The state of the rows on screen that is not in the cubit.
@@ -120,6 +125,8 @@ class TaskRowTile extends StatelessWidget {
         onCancel: actions.onCancelDelete,
       );
     }
+    final projectNames = state.projectTaskNames[task.id];
+    final projectId = projectNames?.projectId;
     return TaskRow(
       task: task,
       l10n: l10n,
@@ -131,6 +138,10 @@ class TaskRowTile extends StatelessWidget {
       focusNode: rows.focusNodeFor(task.id),
       focusStats: rows.focusStats[task.id],
       showPriority: showPriority,
+      projectNames: projectNames,
+      onOpenProject: projectId == null || actions.onOpenProject == null
+          ? null
+          : () => actions.onOpenProject!(projectId),
       onOpen: () => actions.onOpen(task),
       onToggleComplete: () => actions.onToggleComplete(task),
       onMovePriority: (quadrant) => actions.onMovePriority(task, quadrant),
@@ -234,7 +245,9 @@ class TaskListView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final everything = state.allTasks.where((task) => !task.isDeleted);
-    if (everything.isEmpty && state.selectedCategory == null) {
+    if (everything.isEmpty &&
+        state.visibleTasks.isEmpty &&
+        state.selectedCategory == null) {
       return ListView(
         padding: padding,
         children: [

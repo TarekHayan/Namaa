@@ -558,6 +558,9 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get taskFocusStatsTitle => 'التركيز';
 
   @override
+  String get taskOpenProject => 'فتح المشروع';
+
+  @override
   String taskFocusStatsLast(String when) {
     return 'آخر جلسة: $when';
   }

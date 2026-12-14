@@ -255,7 +255,7 @@ class TodayTimelineSection extends StatelessWidget {
           _TimelineItemModel(
             title: timed.title,
             time: strings.formatTime(timed.scheduledMinuteOfDay ?? 0),
-            detail: strings.tasks,
+            detail: timed.projectName ?? strings.tasks,
             status: timed.isCompleted
                 ? _TimelineStatus.completed
                 : currentMinuteOfDay != null &&
@@ -278,7 +278,7 @@ class TodayTimelineSection extends StatelessWidget {
           _TimelineItemModel(
             title: task.title,
             time: strings.untimed,
-            detail: strings.tasks,
+            detail: task.projectName ?? strings.tasks,
             status: task.isCompleted
                 ? _TimelineStatus.completed
                 : _TimelineStatus.upcoming,

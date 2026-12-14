@@ -21,8 +21,10 @@ void main() {
 
   late PlanHarness h;
   late FoundationAppRouter router;
+  final sounds = <String>[];
 
   Future<void> pumpApp(WidgetTester tester) async {
+    sounds.clear();
     h = PlanHarness();
     h.tasks.latest = [planTask('t1', 60, kPlan)];
     h.sessions.seed('t1', 50);
@@ -40,6 +42,7 @@ void main() {
         pageHost: (context, child) => FocusTaskDoneHost(
           coordinator: h.plans,
           stringsResolver: resolveFocusStrings,
+          onUserCompleted: sounds.add,
           child: child,
         ),
       ),
@@ -90,6 +93,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(kFocusTaskDonePanelKey), findsOneWidget);
+    expect(sounds, isEmpty, reason: 'the question itself is silent');
     expect(find.text('المهمة خلصت؟'), findsOneWidget);
     expect(find.byKey(const Key('tasks_page')), findsOneWidget);
 
@@ -97,6 +101,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(h.actions.completed, ['t1']);
+    // The completion sound comes only after the person's answer (011).
+    expect(sounds, ['t1']);
     expect(h.plans.pendingDone, isNull);
     expect(h.service.current.timer.taskLink, isNull);
     expect(find.text('تم إنجاز المهمة'), findsOneWidget);
@@ -114,6 +120,7 @@ void main() {
 
     expect(find.byKey(kFocusTaskDonePanelKey), findsNothing);
     expect(h.actions.completed, isEmpty);
+    expect(sounds, isEmpty);
     expect(h.plans.pendingDone, isNull);
     expect(h.service.current.timer.taskLink?.taskId, 't1');
   });

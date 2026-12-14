@@ -5,12 +5,14 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_completion_service.dart';
+import 'package:namma_project/features/tasks/application/task_placement_names.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/application/task_review_queries.dart';
 import 'package:namma_project/features/tasks/application/task_sync_service.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/domain/task_rules.dart';
 import 'package:namma_project/features/tasks/presentation/task_defaults.dart';
+import 'package:namma_project/features/tasks/presentation/task_project_names.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
 import 'package:namma_project/features/xp/application/award_ledger.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
@@ -25,6 +27,7 @@ final class TasksCubit extends Cubit<TasksState> {
     required DateTime Function() localDate,
     DateTime Function()? nowUtc,
     TaskSyncService? syncService,
+    TaskPlacementNamesSource? projectNames,
   }) : _repository = repository,
        _commands = commands,
        _completionService = completionService,
@@ -32,6 +35,7 @@ final class TasksCubit extends Cubit<TasksState> {
        _localDate = localDate,
        _nowUtc = nowUtc ?? _systemUtcNow,
        _syncService = syncService,
+       _projectNames = projectNames,
        super(const TasksInitial()) {
     _syncSubscription = syncService?.snapshots.listen(_onSyncSnapshot);
   }
@@ -44,7 +48,15 @@ final class TasksCubit extends Cubit<TasksState> {
   final DateTime Function() _nowUtc;
   final TaskSyncService? _syncService;
 
+  /// Where the names of project tasks come from (011). Without it the list
+  /// shows standalone tasks only.
+  final TaskPlacementNamesSource? _projectNames;
+
   StreamSubscription<List<Task>>? _tasksSubscription;
+  StreamSubscription<List<Task>>? _projectTasksSubscription;
+  StreamSubscription<TaskPlacementNameIndex>? _namesSubscription;
+  List<Task> _projectTasks = const [];
+  TaskPlacementNameIndex _names = TaskPlacementNameIndex.empty;
   StreamSubscription<List<TaskConflictRecord>>? _conflictsSubscription;
   StreamSubscription<List<TaskCompletionAward>>? _awardsSubscription;
   StreamSubscription<TaskSyncSnapshot>? _syncSubscription;
@@ -65,6 +77,12 @@ final class TasksCubit extends Cubit<TasksState> {
     await _tasksSubscription?.cancel();
     await _conflictsSubscription?.cancel();
     await _awardsSubscription?.cancel();
+    await _projectTasksSubscription?.cancel();
+    await _namesSubscription?.cancel();
+    _projectTasksSubscription = null;
+    _namesSubscription = null;
+    _projectTasks = const [];
+    _names = TaskPlacementNameIndex.empty;
     _dayChangeTimer?.cancel();
     _latestConflicts = const [];
     _latestAwards = const [];
@@ -90,6 +108,15 @@ final class TasksCubit extends Cubit<TasksState> {
     _tasksSubscription = _repository
         .watchTasks(accountId)
         .listen(_onTasks, onError: _onObservedDataError);
+    final names = _projectNames;
+    if (names != null) {
+      _projectTasksSubscription = _repository
+          .watchProjectTasks(accountId)
+          .listen(_onProjectTasks, onError: _onObservedDataError);
+      _namesSubscription = names
+          .watch(accountId)
+          .listen(_onNames, onError: _onObservedDataError);
+    }
     _scheduleDayChange();
     await _syncService?.synchronizeOnTasksEntry();
   }
@@ -361,6 +388,47 @@ final class TasksCubit extends Cubit<TasksState> {
     _scheduleDayChange();
   }
 
+  void _onProjectTasks(List<Task> tasks) {
+    _projectTasks = tasks;
+    final current = state;
+    if (current is TasksReady) _emitProjection(current);
+  }
+
+  void _onNames(TaskPlacementNameIndex index) {
+    _names = index;
+    final current = state;
+    if (current is TasksReady) _emitProjection(current);
+  }
+
+  /// The project tasks the «اليوم» filter adds (011): dated for today, or
+  /// open and late, of a live project, in the chosen category. Undated ones
+  /// never show here.
+  List<({Task task, TaskPlacementNames names})> _projectToday(
+    DateTime today,
+    DateTime nowUtc,
+    TaskCategory? category,
+  ) {
+    final scoped = _projectTasks.where(
+      (task) =>
+          !task.isDeleted &&
+          task.scheduledDate != null &&
+          (category == null || task.category == category),
+    );
+    final late = TaskReviewQueries.overdue(
+      scoped,
+      localDate: today,
+      nowUtc: nowUtc,
+    ).map((task) => task.id).toSet();
+    final onToday = TaskRules.scheduledOn(scoped, today).map((t) => t.id);
+    final shown = {...onToday, ...late};
+    return [
+      for (final task in scoped)
+        if (shown.contains(task.id) && task.placement != null)
+          if (_names.forPlacement(task.placement!) case final names?)
+            (task: task, names: names),
+    ];
+  }
+
   void _emitProjection(TasksReady base) {
     final today = _day(_localDate());
     final nowUtc = _nowUtc();
@@ -369,8 +437,17 @@ final class TasksCubit extends Cubit<TasksState> {
         ? base.allTasks
         : base.allTasks.where((task) => task.category == category);
     final scheduledToday = TaskRules.scheduledOn(scoped, today);
+    final projectToday = base.filter == TaskListFilter.today
+        ? _projectToday(today, nowUtc, category)
+        : const <({Task task, TaskPlacementNames names})>[];
+    final projectDueToday = projectToday.where(
+      (entry) => TaskRules.scheduledOn([entry.task], today).isNotEmpty,
+    );
     final visible = switch (base.filter) {
-      TaskListFilter.today => scheduledToday,
+      TaskListFilter.today => [
+        ...scheduledToday,
+        for (final entry in projectToday) entry.task,
+      ],
       TaskListFilter.all => TaskRules.all(scoped),
       TaskListFilter.completed => TaskReviewQueries.completedHistory(scoped),
     };
@@ -381,10 +458,18 @@ final class TasksCubit extends Cubit<TasksState> {
         today: today,
         nowUtc: nowUtc,
         earlierCount: TaskRules.openBefore(scoped, today).length,
-        scheduledTodayCount: scheduledToday.length,
-        completedTodayCount: scheduledToday
-            .where((task) => task.isCompleted)
-            .length,
+        scheduledTodayCount: scheduledToday.length + projectDueToday.length,
+        completedTodayCount:
+            scheduledToday.where((task) => task.isCompleted).length +
+            projectDueToday.where((entry) => entry.task.isCompleted).length,
+        projectTaskNames: {
+          for (final entry in projectToday)
+            entry.task.id: TaskProjectNames(
+              project: entry.names.project,
+              branch: entry.names.branch,
+              projectId: entry.names.projectId,
+            ),
+        },
       ),
     );
   }
@@ -424,6 +509,8 @@ final class TasksCubit extends Cubit<TasksState> {
     await _tasksSubscription?.cancel();
     await _conflictsSubscription?.cancel();
     await _awardsSubscription?.cancel();
+    await _projectTasksSubscription?.cancel();
+    await _namesSubscription?.cancel();
     await _syncSubscription?.cancel();
     return super.close();
   }

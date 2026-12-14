@@ -32,6 +32,7 @@ import 'package:namma_project/app/composition/prayer_adhkar_times_adapter.dart';
 import 'package:namma_project/app/composition/prayer_preview_adapters.dart';
 import 'package:namma_project/app/composition/prayer_preview_xp_adapter.dart';
 import 'package:namma_project/app/composition/prayer_qiyam_night_adapter.dart';
+import 'package:namma_project/app/composition/project_task_readers.dart';
 import 'package:namma_project/app/composition/qiyam_preview_adapters.dart';
 import 'package:namma_project/app/composition/tasks_preview_adapters.dart';
 import 'package:namma_project/app/composition/today_scope_resolver.dart';
@@ -194,9 +195,11 @@ import 'package:namma_project/features/prayer/presentation/prayer_cubit.dart';
 import 'package:namma_project/features/projects/application/completion_sound_port.dart';
 import 'package:namma_project/features/projects/application/completion_sound_service.dart';
 import 'package:namma_project/features/projects/application/project_commands.dart';
+import 'package:namma_project/features/projects/application/project_names_port.dart';
 import 'package:namma_project/features/projects/application/project_repository.dart';
 import 'package:namma_project/features/projects/application/project_sync_ports.dart';
 import 'package:namma_project/features/projects/application/project_sync_service.dart';
+import 'package:namma_project/features/projects/application/repository_project_names_port.dart';
 import 'package:namma_project/features/projects/data/asset_completion_sound.dart';
 import 'package:namma_project/features/projects/data/deleted_project_cleanup.dart';
 import 'package:namma_project/features/projects/data/drift_project_repository.dart';
@@ -228,6 +231,7 @@ import 'package:namma_project/features/qiyam/presentation/qiyam_cubit.dart';
 import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_completion_service.dart';
 import 'package:namma_project/features/tasks/application/task_completion_unit_of_work.dart';
+import 'package:namma_project/features/tasks/application/task_placement_names.dart';
 import 'package:namma_project/features/tasks/application/task_reconciliation.dart';
 import 'package:namma_project/features/tasks/application/task_remote_reader.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
@@ -568,6 +572,7 @@ Future<void> configureDependencies({
         tasks: getIt<TaskRepository>(),
       ),
     );
+    _registerProjectNames(getIt);
     final mapRepository = DriftMapRepository(
       database: database,
       codec: const MapPayloadCodec(),
@@ -787,6 +792,7 @@ Future<void> configureDependencies({
     getIt.registerLazySingleton<FocusTasksPort>(() {
       final tasksAdapter = TasksFocusAdapter(
         repository: getIt<TaskRepository>(),
+        projectNames: getIt<TaskPlacementNamesSource>(),
         session: preview
             ? const TasksPreviewSession()
             : getIt<CloudSessionPort>(),
@@ -902,6 +908,7 @@ Future<void> configureDependencies({
         getIt<TaskRepository>(),
         completionService: getIt<TaskCompletionService>(),
         syncService: preview ? null : getIt<TaskSyncService>(),
+        projectNames: getIt<TaskPlacementNamesSource>(),
       ),
     );
     getIt.registerLazySingleton<TodayHabitsPort>(
@@ -991,6 +998,7 @@ Future<void> configureDependencies({
         prayer: getIt<TodayPrayerPort>(),
         adhkarQiyam: getIt<TodayAdhkarQiyamPort>(),
         actions: getIt<TodayActions>(),
+        sound: AppTodayTaskSound(getIt<CompletionSoundService>()),
       ),
     );
     getIt.registerLazySingleton<TaskCompletionUnitOfWork>(
@@ -1219,6 +1227,7 @@ void _registerSafeFail(GetIt getIt) {
   getIt.registerLazySingleton<ProjectRepository>(
     () => UnconfiguredProjectRepository(),
   );
+  _registerProjectNames(getIt);
   getIt.registerLazySingleton<UnconfiguredAwardLedger>(
     UnconfiguredAwardLedger.new,
   );
@@ -1329,7 +1338,19 @@ void _registerUseCasesAndCubits(
       awardLedger: getIt<AwardLedgerPort>(),
       localDate: _systemLocalDate,
       syncService: enableTaskSync ? getIt<TaskSyncService>() : null,
+      projectNames: getIt<TaskPlacementNamesSource>(),
     ),
+  );
+}
+
+/// The names of project tasks for Today, Focus and the Tasks tab. Registered
+/// with the Projects repository, because Focus reads them at startup.
+void _registerProjectNames(GetIt getIt) {
+  getIt.registerLazySingleton<ProjectNamesPort>(
+    () => RepositoryProjectNamesPort(getIt<ProjectRepository>()),
+  );
+  getIt.registerLazySingleton<TaskPlacementNamesSource>(
+    () => ProjectsTaskNamesSource(getIt<ProjectNamesPort>()),
   );
 }
 

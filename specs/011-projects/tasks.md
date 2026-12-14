@@ -54,7 +54,7 @@
 - [x] T017 Insertion order as the second sort key of pending rows in `lib/core/data/local/drift_local_store.dart`, with a test for rows of the same instant.
 - [x] T018 Gateway, `SupabaseProjectSyncAdapter`, reader and reconciler in `lib/features/projects/data/`, with conflict and wrong-owner tests. Depends: T012, T016.
 - [x] T019 `ProjectSyncService`, the router entries and the cleanup of live records under a deleted project (research R9). Depends: T017, T018.
-- [ ] T020 Register everything in `configure_dependencies.dart` and the local-trial adapters. Depends: T013, T019.
+- [x] T020 Register everything in `configure_dependencies.dart` and the local-trial adapters. Depends: T013, T019.
 
 **Checkpoint**: two local sessions exchange a project through local Supabase.
 
@@ -67,18 +67,18 @@
 - [x] T021 [P] [US1] Cubit tests: list, open page, tick, reopen, add, move, delete, undo, offline, owner change.
 - [x] T022 [US1] `ProjectsCubit` and `ProjectPageCubit` in `lib/features/projects/presentation/`. Depends: T020, T021.
 - [x] T023 [US1] Strings for both languages, with plurals.
-- [ ] T024 [US1] The two-part switch, the add button that follows it and the remembered side, in new files under `lib/features/tasks/presentation/widgets/`; the projects side is given by the composition root so Tasks does not import Projects. Depends: T022, T023.
-- [ ] T025 [US1] The approved look of the «مهام» side: rows with the meta line under the whole row and no steps, the day card, late tasks. Nothing else removed. Depends: T024.
+- [x] T024 [US1] The two-part switch, the add button that follows it and the remembered side, in new files under `lib/features/tasks/presentation/widgets/`; the projects side is given by the composition root so Tasks does not import Projects. Depends: T022, T023.
+- [x] T025 [US1] The approved look of the «مهام» side: rows with the meta line under the whole row and no steps, the day card, late tasks. Nothing else removed. Depends: T024.
 - [x] T026 [US1] The projects list: cards, finished projects, loading, error and empty states. Depends: T022.
 - [x] T027 [US1] The project page: header with one progress display, branches, tasks, notes, add in place, menus. Depends: T026.
-- [ ] T028 [US1] Project and branch sheets, and the task sheet with an optional date, the project's line and no steps. Depends: T027.
-- [ ] T029 [US1] Long-press moving with its menu way, delete confirmations with counts, undo toasts. Depends: T027.
-- [ ] T030 [US1] Opening and going back by device back and Esc, keeping the tab and its scroll, in the router and frame. Depends: T027.
-- [ ] T031 [US1] Motion from contracts/projects-ui.md: side switch, card to page and back, fold, rows, check, finishing chain, reduced motion. Depends: T025, T029, T030.
+- [x] T028 [US1] Project and branch sheets, and the task sheet with an optional date, the project's line and no steps. Depends: T027.
+- [x] T029 [US1] Long-press moving with its menu way, delete confirmations with counts, undo toasts. Depends: T027.
+- [x] T030 [US1] Opening and going back by device back and Esc, keeping the tab and its scroll, in the router and frame. Depends: T027.
+- [x] T031 [US1] Motion from contracts/projects-ui.md: side switch, card to page and back, fold, rows, check, finishing chain, reduced motion. Depends: T025, T029, T030.
 - [x] T032 [P] [US1] The three marimba files in `assets/sounds/` with the script that makes them.
-- [ ] T033 [US1] `CompletionSoundPort`, the asset adapter, `CompletionSoundService`, the preference and the switch in the tab's «⋮». Tests: the largest thing only; silent on reopen, undo and sync. Depends: T022, T032.
-- [ ] T034 [US1] Widget tests: both sides, the page, Arabic and English, 320, 390 and 1440 px, 200% text, semantics, reduced motion. Depends: T031, T033.
-- [ ] T035 [US1] Compare renders with the approved artboard and fix the differences. Depends: T034.
+- [x] T033 [US1] `CompletionSoundPort`, the asset adapter, `CompletionSoundService`, the preference and the switch in the tab's «⋮». Tests: the largest thing only; silent on reopen, undo and sync. Depends: T022, T032.
+- [x] T034 [US1] Widget tests: both sides, the page, Arabic and English, 320, 390 and 1440 px, 200% text, semantics, reduced motion. Depends: T031, T033.
+- [x] T035 [US1] Compare renders with the approved artboard and fix the differences. Depends: T034.
 - [ ] T036 [US1] `integration_test/projects_flow_test.dart` on Windows. Depends: T034.
 
 **Checkpoint**: the owner tries the two sides, the motion and the sounds before Phase 5.
@@ -87,13 +87,13 @@
 
 **Independent test**: quickstart 5, 6, 7 and 11.
 
-- [ ] T037 [P] [US2] Tests: a project task dated today or late shows on Home and under «اليوم» with its names; an undated one does not; none shows elsewhere.
-- [ ] T038 [US2] `TodayTaskReference`, `TasksTodayAdapter` and the Home row. Depends: T037.
-- [ ] T039 [US2] The «اليوم» filter of `TasksCubit` and the name that opens the project. Depends: T037.
-- [ ] T040 [P] [US2] Tests for the Focus picker: groups, open tasks only, undated tasks, no project or branch to pick; a deleted linked task leaves the session running.
-- [ ] T041 [US2] `FocusTaskOption`, `TasksFocusAdapter`, the picker's groups, the focus setup and «المهمة خلصت؟» for project tasks. Depends: T040.
-- [ ] T042 [US2] The sound on Home, in Focus and on the matrix, through the same service. Depends: T038, T041.
-- [ ] T043 [US2] One award over 10 finish and reopen cycles from Home, the project and Focus. Depends: T042.
+- [x] T037 [P] [US2] Tests: a project task dated today or late shows on Home and under «اليوم» with its names; an undated one does not; none shows elsewhere.
+- [x] T038 [US2] `TodayTaskReference`, `TasksTodayAdapter` and the Home row. Depends: T037.
+- [x] T039 [US2] The «اليوم» filter of `TasksCubit` and the name that opens the project. Depends: T037.
+- [x] T040 [P] [US2] Tests for the Focus picker: groups, open tasks only, undated tasks, no project or branch to pick; a deleted linked task leaves the session running.
+- [x] T041 [US2] `FocusTaskOption`, `TasksFocusAdapter`, the picker's groups, the focus setup and «المهمة خلصت؟» for project tasks. Depends: T040.
+- [x] T042 [US2] The sound on Home, in Focus and on the matrix, through the same service. Depends: T038, T041.
+- [x] T043 [US2] One award over 10 finish and reopen cycles from Home, the project and Focus. Depends: T042.
 
 **Checkpoint**: Today, the project and Focus agree after every action.
 

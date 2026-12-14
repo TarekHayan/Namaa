@@ -5,6 +5,7 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/domain/focus_task_plan.dart';
+import 'package:namma_project/features/tasks/application/task_placement_names.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 
@@ -14,11 +15,17 @@ final class TasksFocusAdapter implements FocusTasksPort {
   const TasksFocusAdapter({
     required TaskRepository repository,
     required CloudSessionPort session,
+    TaskPlacementNamesSource? projectNames,
   }) : _repository = repository,
-       _session = session;
+       _session = session,
+       _projectNames = projectNames;
 
   final TaskRepository _repository;
   final CloudSessionPort _session;
+
+  /// Where the names of project tasks come from; without it only standalone
+  /// tasks are offered (011).
+  final TaskPlacementNamesSource? _projectNames;
 
   Future<bool> _current(String owner) async =>
       owner.trim().isNotEmpty &&
@@ -33,7 +40,7 @@ final class TasksFocusAdapter implements FocusTasksPort {
   @override
   Stream<List<FocusTaskOption>> watchOpenTasks(String owner) {
     late StreamController<List<FocusTaskOption>> controller;
-    StreamSubscription<List<Task>>? tasksSubscription;
+    StreamSubscription<List<_Row>>? tasksSubscription;
     StreamSubscription<CloudSessionSnapshot>? sessionSubscription;
     var active = true;
     // Each Task list waits on a session check before it is published. A newer
@@ -58,7 +65,7 @@ final class TasksFocusAdapter implements FocusTasksPort {
             tasksSubscription = null;
           }
         });
-        tasksSubscription = _repository.watchTasks(owner).listen((tasks) async {
+        tasksSubscription = _rows(owner).listen((tasks) async {
           final emission = ++latestEmission;
           if (!active || controller.isClosed) return;
           final current = await _current(owner);
@@ -73,12 +80,12 @@ final class TasksFocusAdapter implements FocusTasksPort {
             List.unmodifiable(
               tasks
                   .where(
-                    (task) =>
-                        task.accountId == owner &&
-                        !task.isCompleted &&
-                        !task.isDeleted,
+                    (row) =>
+                        row.task.accountId == owner &&
+                        !row.task.isCompleted &&
+                        !row.task.isDeleted,
                   )
-                  .map(_project),
+                  .map((row) => _project(row.task, row.names)),
             ),
           );
         }, onError: controller.addError);
@@ -111,24 +118,95 @@ final class TasksFocusAdapter implements FocusTasksPort {
     if (task == null || task.accountId != owner || task.isDeleted) {
       return const AppResult.success(null);
     }
-    return AppResult.success(_project(task));
+    TaskPlacementNames? names;
+    final placement = task.placement;
+    final source = _projectNames;
+    if (placement != null && source != null) {
+      names = (await source.watch(owner).first).forPlacement(placement);
+    }
+    return AppResult.success(_project(task, names));
   }
 
-  static FocusTaskOption _project(Task task) => FocusTaskOption(
-    id: task.id,
-    title: task.title,
-    scheduledDate: task.scheduledDate,
-    scheduledTime: task.scheduledTime,
-    doFirst: task.quadrant == EisenhowerQuadrant.urgentImportant,
-    estimatedMinutes: task.estimatedDurationMinutes,
-    focusPlan: switch (task.focusPlan) {
-      final plan? => FocusTaskPlan(
-        focusMinutes: plan.focusMinutes,
-        shortBreakMinutes: plan.shortBreakMinutes,
-        longBreakMinutes: plan.longBreakMinutes,
-        longBreakEvery: plan.longBreakEvery,
-      ),
-      null => null,
-    },
-  );
+  /// Standalone tasks, then the project tasks of live projects with their
+  /// names; emits when any of the three sources changes.
+  Stream<List<_Row>> _rows(String owner) {
+    final source = _projectNames;
+    if (source == null) {
+      return _repository
+          .watchTasks(owner)
+          .map((tasks) => [for (final task in tasks) _Row(task, null)]);
+    }
+    late StreamController<List<_Row>> controller;
+    final subscriptions = <StreamSubscription<Object?>>[];
+    List<Task>? standalone;
+    List<Task>? projectTasks;
+    TaskPlacementNameIndex? index;
+    void emit() {
+      final plain = standalone;
+      final inProjects = projectTasks;
+      final names = index;
+      if (plain == null || inProjects == null || names == null) return;
+      controller.add([
+        for (final task in plain) _Row(task, null),
+        for (final task in inProjects)
+          if (task.placement case final placement?)
+            if (names.forPlacement(placement) case final found?)
+              _Row(task, found),
+      ]);
+    }
+
+    controller = StreamController<List<_Row>>(
+      onListen: () {
+        subscriptions.addAll([
+          _repository.watchTasks(owner).listen((tasks) {
+            standalone = tasks;
+            emit();
+          }, onError: controller.addError),
+          _repository.watchProjectTasks(owner).listen((tasks) {
+            projectTasks = tasks;
+            emit();
+          }, onError: controller.addError),
+          source.watch(owner).listen((value) {
+            index = value;
+            emit();
+          }, onError: controller.addError),
+        ]);
+      },
+      onCancel: () async {
+        for (final subscription in subscriptions) {
+          await subscription.cancel();
+        }
+      },
+    );
+    return controller.stream;
+  }
+
+  static FocusTaskOption _project(Task task, TaskPlacementNames? names) =>
+      FocusTaskOption(
+        id: task.id,
+        title: task.title,
+        scheduledDate: task.scheduledDate,
+        scheduledTime: task.scheduledTime,
+        doFirst: task.quadrant == EisenhowerQuadrant.urgentImportant,
+        estimatedMinutes: task.estimatedDurationMinutes,
+        projectName: names?.project,
+        branchName: names?.branch,
+        focusPlan: switch (task.focusPlan) {
+          final plan? => FocusTaskPlan(
+            focusMinutes: plan.focusMinutes,
+            shortBreakMinutes: plan.shortBreakMinutes,
+            longBreakMinutes: plan.longBreakMinutes,
+            longBreakEvery: plan.longBreakEvery,
+          ),
+          null => null,
+        },
+      );
+}
+
+/// A task and, for a project task, the names it is shown with.
+final class _Row {
+  const _Row(this.task, this.names);
+
+  final Task task;
+  final TaskPlacementNames? names;
 }

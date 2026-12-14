@@ -1047,4 +1047,63 @@ void main() {
       await tester.pump();
     });
   });
+
+  group('011 T040: project tasks in the picker', () {
+    testWidgets('standalone tasks first, then each project\'s open tasks under '
+        'its name, and the name cannot be picked', (tester) async {
+      final h = _FocusPickerHarness();
+      h.tasks.emit([
+        const FocusTaskOption(
+          id: 'z1',
+          title: 'Zebra task',
+          scheduledDate: null,
+          doFirst: false,
+          projectName: 'Zeta',
+        ),
+        taskTodayPlain,
+        const FocusTaskOption(
+          id: 'a1',
+          title: 'Draw logo',
+          scheduledDate: null,
+          doFirst: false,
+          projectName: 'Alpha',
+          branchName: 'Design',
+        ),
+      ]);
+      await h.signIn(tester);
+      final cubit = h.createCubit();
+      addTearDown(() {
+        unawaited(cubit.close());
+        unawaited(h.dispose());
+      });
+      await h.pumpScreen(tester, cubit, locale: const Locale('en'));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(kFocusTaskFieldKey));
+      await tester.tap(find.byKey(kFocusTaskFieldKey));
+      await tester.pumpAndSettle();
+
+      double top(Finder finder) => tester.getTopLeft(finder).dy;
+      final solo = find.text('Write Focus unit tests');
+      final alpha = find.byKey(const ValueKey('focus-picker-project-Alpha'));
+      final logo = find.text('Draw logo');
+      final zeta = find.byKey(const ValueKey('focus-picker-project-Zeta'));
+      final zebra = find.text('Zebra task');
+      expect(top(solo), lessThan(top(alpha)));
+      expect(top(alpha), lessThan(top(logo)));
+      expect(top(logo), lessThan(top(zeta)));
+      expect(top(zeta), lessThan(top(zebra)));
+      // The branch shows on the row, an undated task shows no day.
+      expect(find.text('Design'), findsOneWidget);
+
+      // A heading is not a choice: tapping it keeps the picker open.
+      await tester.tap(alpha);
+      await tester.pumpAndSettle();
+      expect(find.byKey(kFocusTaskPickerKey), findsOneWidget);
+
+      await tester.tap(logo);
+      await tester.pumpAndSettle();
+      expect(find.byKey(kFocusTaskPickerKey), findsNothing);
+      expect(cubit.state.timer.taskLink?.taskId, 'a1');
+    });
+  });
 }

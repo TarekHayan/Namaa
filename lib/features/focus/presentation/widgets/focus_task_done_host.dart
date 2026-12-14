@@ -27,11 +27,16 @@ class FocusTaskDoneHost extends StatefulWidget {
     required this.coordinator,
     required this.stringsResolver,
     required this.child,
+    this.onUserCompleted,
   });
 
   final FocusTaskPlanCoordinator coordinator;
   final FocusStringsResolver stringsResolver;
   final Widget child;
+
+  /// Runs after the person answered «أيوه» and the task was completed (its
+  /// completion sound, 011). Never runs for «لسه» or a failed completion.
+  final void Function(String taskId)? onUserCompleted;
 
   @override
   State<FocusTaskDoneHost> createState() => _FocusTaskDoneHostState();
@@ -126,6 +131,7 @@ class _FocusTaskDoneHostState extends State<FocusTaskDoneHost>
           pending.owner,
           pending.taskId,
         );
+        if (completed) widget.onUserCompleted?.call(pending.taskId);
         // A failed completion is announced; the task can still be finished
         // from Tasks.
         toast.show(

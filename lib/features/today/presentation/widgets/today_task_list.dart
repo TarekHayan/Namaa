@@ -100,6 +100,7 @@ class _TodayTaskListState extends State<TodayTaskList> {
       ),
       subtitle: Text(
         [
+          ?task.projectName,
           widget.strings.formatDate(task.scheduledLocalDate),
           if (task.scheduledMinuteOfDay != null)
             widget.strings.formatTime(task.scheduledMinuteOfDay!),

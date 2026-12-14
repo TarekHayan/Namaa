@@ -19,6 +19,7 @@ import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_completion_service.dart';
 import 'package:namma_project/features/tasks/application/task_completion_unit_of_work.dart';
+import 'package:namma_project/features/tasks/application/task_placement_names.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
@@ -70,7 +71,11 @@ Task testTask({
 final class TasksWidgetHarness {
   /// [driveSync] wires the cubit to a [TasksSyncDriver] so a test can push
   /// sync snapshots through [sync].
-  TasksWidgetHarness({CloudSessionPort? session, bool driveSync = false}) {
+  TasksWidgetHarness({
+    CloudSessionPort? session,
+    bool driveSync = false,
+    TaskPlacementNamesSource? projectNames,
+  }) {
     if (driveSync) sync = TasksSyncDriver();
     this.session = session ?? const FixedSession(kTasksTestAccountA);
     repository = FakeTaskRepository();
@@ -99,6 +104,7 @@ final class TasksWidgetHarness {
       localDate: clock.localDate,
       nowUtc: clock.utcNow,
       syncService: sync?.service,
+      projectNames: projectNames,
     );
   }
 
@@ -257,7 +263,9 @@ final class FakeTaskRepository implements TaskRepository {
 
   List<Task> get stored => _stored.values.toList(growable: false);
   List<Task> get tasks => stored.where((task) => !task.isDeleted).toList();
-  Task task(String id) => _stored['$kTasksTestAccountA/$id']!;
+  Task task(String id) =>
+      _projectTasks.where((held) => held.id == id).firstOrNull ??
+      _stored['$kTasksTestAccountA/$id']!;
 
   void replace(List<Task> tasks) {
     _stored
@@ -270,9 +278,21 @@ final class FakeTaskRepository implements TaskRepository {
   void emitConflicts(List<TaskConflictRecord> conflicts) =>
       _conflicts.add(conflicts);
 
+  /// The project tasks the repository holds (011); they never mix with the
+  /// standalone ones.
+  List<Task> _projectTasks = const <Task>[];
+  final StreamController<List<Task>> _projectController =
+      StreamController<List<Task>>.broadcast(sync: true);
+
+  void replaceProjectTasks(List<Task> tasks) {
+    _projectTasks = tasks;
+    _projectController.add(tasks);
+  }
+
   Future<void> close() async {
     await _controller.close();
     await _conflicts.close();
+    await _projectController.close();
   }
 
   void _emit(String accountId) => _controller.add(
@@ -302,6 +322,15 @@ final class FakeTaskRepository implements TaskRepository {
     }
     writes.add(request);
     final task = request.task;
+    if (task.placement != null) {
+      // A project task lives in its own list and stream.
+      replaceProjectTasks([
+        for (final held in _projectTasks)
+          if (held.id != task.id) held,
+        task,
+      ]);
+      return AppResult<void>.success(null);
+    }
     _stored['${task.accountId}/${task.id}'] = task;
     _emit(task.accountId);
     return AppResult<void>.success(null);
@@ -317,11 +346,18 @@ final class FakeTaskRepository implements TaskRepository {
   Future<AppResult<Task?>> readTask({
     required String accountId,
     required String taskId,
-  }) async => AppResult<Task?>.success(_stored['$accountId/$taskId']);
+  }) async => AppResult<Task?>.success(
+    _stored['$accountId/$taskId'] ??
+        _projectTasks.where((task) => task.id == taskId).firstOrNull,
+  );
 
   @override
   Stream<List<Task>> watchProjectTasks(String accountId) =>
-      Stream<List<Task>>.value(const <Task>[]);
+      Stream<List<Task>>.multi((controller) {
+        controller.add(_projectTasks);
+        final subscription = _projectController.stream.listen(controller.add);
+        controller.onCancel = subscription.cancel;
+      });
 
   @override
   Stream<List<Task>> watchTasks(String accountId) {

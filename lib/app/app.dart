@@ -390,6 +390,11 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
             ? (context, child) => FocusTaskDoneHost(
                 coordinator: getIt<FocusTaskPlanCoordinator>(),
                 stringsResolver: resolveFocusStrings,
+                onUserCompleted: getIt.isRegistered<CompletionSoundService>()
+                    ? (taskId) => unawaited(
+                        getIt<CompletionSoundService>().onUserFinished(taskId),
+                      )
+                    : null,
                 child: child,
               )
             : null,

@@ -771,6 +771,14 @@ class _TasksScreenState extends State<TasksScreen>
       onRequestDelete: (task) => setState(() => _confirmingDeleteId = task.id),
       onConfirmDelete: _confirmDelete,
       onCancelDelete: () => setState(() => _confirmingDeleteId = null),
+      onOpenProject: widget.projectsSide == null || matrix
+          ? null
+          : (projectId) {
+              // A project task's name opens its project: same tab, projects
+              // side.
+              _chooseSide(TasksSide.projects);
+              _openProject(projectId, null);
+            },
     );
     final bodyPadding = EdgeInsets.fromLTRB(
       sidePadding,
@@ -976,6 +984,7 @@ class _TasksScreenState extends State<TasksScreen>
                     title: panel.title,
                     date: panel.date,
                     quadrant: panel.quadrant,
+                    projectNames: panel.projectNames,
                     handle: _panelHandle,
                   ),
                 ),

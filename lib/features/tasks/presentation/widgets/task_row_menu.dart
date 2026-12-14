@@ -25,6 +25,7 @@ class TaskRowMenu extends StatelessWidget {
     required this.onMovePriority,
     required this.onToggleComplete,
     required this.onDelete,
+    this.isProjectTask = false,
   });
 
   final Task task;
@@ -33,6 +34,9 @@ class TaskRowMenu extends StatelessWidget {
   final ValueChanged<EisenhowerQuadrant> onMovePriority;
   final VoidCallback onToggleComplete;
   final VoidCallback onDelete;
+
+  /// A project task has no priority to move here: it is not in the matrix.
+  final bool isProjectTask;
 
   Future<void> _open(BuildContext context) async {
     final colors = AppColors.of(context);
@@ -72,14 +76,15 @@ class TaskRowMenu extends StatelessWidget {
         l10n.taskEditAction,
         'task-edit-${task.id}',
       ),
-      _item(
-        colors,
-        _RowAction.movePriority,
-        AppIcons.matrix,
-        l10n.taskMovePriority,
-        'task-move-${task.id}',
-        trailing: AppIcons.chevronForward,
-      ),
+      if (!isProjectTask)
+        _item(
+          colors,
+          _RowAction.movePriority,
+          AppIcons.matrix,
+          l10n.taskMovePriority,
+          'task-move-${task.id}',
+          trailing: AppIcons.chevronForward,
+        ),
       _item(
         colors,
         _RowAction.toggleComplete,

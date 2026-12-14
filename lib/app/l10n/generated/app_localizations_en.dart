@@ -558,6 +558,9 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get taskFocusStatsTitle => 'Focus';
 
   @override
+  String get taskOpenProject => 'Open project';
+
+  @override
   String taskFocusStatsLast(String when) {
     return 'Last session: $when';
   }

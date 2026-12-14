@@ -15,6 +15,8 @@ final class TodayTaskReference {
     required this.isUrgentImportant,
     required this.isOverdue,
     required this.ownerOrder,
+    this.projectName,
+    this.branchName,
   }) {
     if (taskId.trim().isEmpty ||
         ownerId.trim().isEmpty ||
@@ -37,6 +39,13 @@ final class TodayTaskReference {
   final bool isUrgentImportant;
   final bool isOverdue;
   final int ownerOrder;
+
+  /// The project this task belongs to (011), and the branch under which it
+  /// hangs; both null for a standalone task.
+  final String? projectName;
+  final String? branchName;
+
+  bool get isProjectTask => projectName != null;
 }
 
 final class TodayHabitReference {

@@ -248,6 +248,8 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get taskFocusStatsTitle => _l10n.taskFocusStatsTitle;
   @override
+  String get taskOpenProject => _l10n.taskOpenProject;
+  @override
   String taskFocusStatsLast(String when) => _l10n.taskFocusStatsLast(when);
   @override
   String get taskFocusSetupTitle => _l10n.taskFocusSetupTitle;

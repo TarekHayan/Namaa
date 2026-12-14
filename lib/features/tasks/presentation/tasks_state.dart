@@ -1,5 +1,6 @@
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/presentation/task_project_names.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
 enum TaskListFilter { today, all, completed }
@@ -54,6 +55,8 @@ final class TasksReady extends TasksState {
     List<TaskConflictView> conflicts = const <TaskConflictView>[],
     List<TaskCompletionAward> taskCompletionAwards =
         const <TaskCompletionAward>[],
+    Map<String, TaskProjectNames> projectTaskNames =
+        const <String, TaskProjectNames>{},
     this.lastFailure,
   }) : allTasks = List<Task>.unmodifiable(allTasks),
        visibleTasks = List<Task>.unmodifiable(visibleTasks),
@@ -64,6 +67,9 @@ final class TasksReady extends TasksState {
        conflicts = List<TaskConflictView>.unmodifiable(conflicts),
        taskCompletionAwards = List<TaskCompletionAward>.unmodifiable(
          taskCompletionAwards,
+       ),
+       projectTaskNames = Map<String, TaskProjectNames>.unmodifiable(
+         projectTaskNames,
        );
 
   static const Object _unchanged = Object();
@@ -89,6 +95,12 @@ final class TasksReady extends TasksState {
   final List<TaskConflictView> conflicts;
   final List<TaskCompletionAward> taskCompletionAwards;
   final AppFailure? lastFailure;
+
+  /// The project and branch names of the project tasks in [visibleTasks]
+  /// (011): under «اليوم» the list also holds the project tasks due today or
+  /// late, and these tasks show «المشروع › المهمة الفرعية». Empty for any
+  /// other filter.
+  final Map<String, TaskProjectNames> projectTaskNames;
 
   /// Task XP is always derived from the shared immutable ledger query.
   int get earnedTaskXp =>
@@ -117,6 +129,7 @@ final class TasksReady extends TasksState {
     TasksSyncStatus? syncStatus,
     List<TaskConflictView>? conflicts,
     List<TaskCompletionAward>? taskCompletionAwards,
+    Map<String, TaskProjectNames>? projectTaskNames,
     Object? lastFailure = _unchanged,
   }) => TasksReady(
     allTasks: allTasks ?? this.allTasks,
@@ -134,6 +147,7 @@ final class TasksReady extends TasksState {
     syncStatus: syncStatus ?? this.syncStatus,
     conflicts: conflicts ?? this.conflicts,
     taskCompletionAwards: taskCompletionAwards ?? this.taskCompletionAwards,
+    projectTaskNames: projectTaskNames ?? this.projectTaskNames,
     lastFailure: identical(lastFailure, _unchanged)
         ? this.lastFailure
         : lastFailure as AppFailure?,

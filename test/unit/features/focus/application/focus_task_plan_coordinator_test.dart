@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:namma_project/features/focus/application/focus_tasks_port.dart';
 import 'package:namma_project/features/focus/data/preference_focus_task_plan_store.dart';
 import 'package:namma_project/features/focus/domain/focus_lengths.dart';
 import 'package:namma_project/features/focus/domain/focus_mode.dart';
@@ -139,6 +140,30 @@ void main() {
     await h.settle();
 
     expect(h.plans.pendingDone, isNull);
+  });
+
+  test('a linked project task deleted mid-run leaves the session running '
+      '(011)', () async {
+    await setUp(focused: {});
+    h.tasks.latest = [
+      const FocusTaskOption(
+        id: 'p1',
+        title: 'Task p1',
+        scheduledDate: null,
+        doFirst: false,
+        projectName: 'Alpha',
+      ),
+    ];
+    h.tasks.emit(h.tasks.latest);
+    await h.plans.linkTask(h.tasks.latest.first);
+    await h.service.start();
+    expect(timer().status, FocusTimerStatus.running);
+
+    h.tasks.emit(const []);
+    await h.settle();
+
+    expect(timer().status, FocusTimerStatus.running);
+    expect(timer().taskLink?.taskId, 'p1');
   });
 
   test(

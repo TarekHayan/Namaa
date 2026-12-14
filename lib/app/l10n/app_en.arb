@@ -250,6 +250,7 @@
     }
   },
   "taskFocusStatsTitle": "Focus",
+  "taskOpenProject": "Open project",
   "taskFocusStatsLast": "Last session: {when}",
   "@taskFocusStatsLast": {
     "placeholders": {

@@ -115,18 +115,23 @@ class _FocusTaskPickerSheet extends StatelessWidget {
                                 muted: true,
                                 onTap: () => _choose(null),
                               ),
-                              for (final task in state.openTasks)
-                                AppRadioRow(
-                                  title: task.title,
-                                  meta: formatFocusTaskMeta(
-                                    task,
-                                    today,
-                                    strings,
-                                    progress: state.progressFor(task.id),
+                              for (final entry in _entries(state.openTasks))
+                                switch (entry) {
+                                  _Heading(:final name) => _ProjectHeading(
+                                    name: name,
                                   ),
-                                  selected: selectedTaskId == task.id,
-                                  onTap: () => _choose(task),
-                                ),
+                                  _Choice(:final task) => AppRadioRow(
+                                    title: task.title,
+                                    meta: formatFocusTaskMeta(
+                                      task,
+                                      today,
+                                      strings,
+                                      progress: state.progressFor(task.id),
+                                    ),
+                                    selected: selectedTaskId == task.id,
+                                    onTap: () => _choose(task),
+                                  ),
+                                },
                               if (state.openTasks.isEmpty)
                                 _EmptyOpenTasks(strings: strings),
                             ],
@@ -136,6 +141,75 @@ class _FocusTaskPickerSheet extends StatelessWidget {
                     },
                   ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One line of the picker's list: a project's heading, which cannot be
+/// picked, or a task that can.
+sealed class _Entry {
+  const _Entry();
+}
+
+final class _Heading extends _Entry {
+  const _Heading(this.name);
+
+  final String name;
+}
+
+final class _Choice extends _Entry {
+  const _Choice(this.task);
+
+  final FocusTaskOption task;
+}
+
+/// Standalone tasks first, then each project's open tasks under its name
+/// (projects by name, tasks in the order given).
+List<_Entry> _entries(List<FocusTaskOption> tasks) {
+  final byProject = <String, List<FocusTaskOption>>{};
+  final entries = <_Entry>[];
+  for (final task in tasks) {
+    final project = task.projectName;
+    if (project == null) {
+      entries.add(_Choice(task));
+    } else {
+      (byProject[project] ??= []).add(task);
+    }
+  }
+  final names = byProject.keys.toList()..sort();
+  for (final name in names) {
+    entries.add(_Heading(name));
+    entries.addAll(byProject[name]!.map(_Choice.new));
+  }
+  return entries;
+}
+
+class _ProjectHeading extends StatelessWidget {
+  const _ProjectHeading({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Semantics(
+      header: true,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.s4,
+          AppSpacing.s4,
+          AppSpacing.s4,
+          AppSpacing.s1,
+        ),
+        child: Text(
+          name,
+          key: ValueKey<String>('focus-picker-project-$name'),
+          style: AppTypography.role(
+            AppTextRole.labelStrong,
+            colors.textSecondary,
           ),
         ),
       ),

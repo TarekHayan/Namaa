@@ -10,6 +10,7 @@ import '../application/today_adhkar_qiyam_port.dart';
 import '../application/today_calendar_port.dart';
 import '../application/today_habits_port.dart';
 import '../application/today_prayer_port.dart';
+import '../application/today_task_sound_port.dart';
 import '../application/today_tasks_port.dart';
 import '../application/today_xp_port.dart';
 import '../domain/today_adhkar_qiyam_reference.dart';
@@ -31,6 +32,7 @@ class TodayCubit extends Cubit<TodayState> {
     TodayPrayerPort? prayer,
     TodayAdhkarQiyamPort? adhkarQiyam,
     TodayActions? actions,
+    TodayTaskSoundPort? sound,
     Duration initialDeadline = const Duration(seconds: 10),
     Duration foregroundInterval = const Duration(seconds: 30),
     TodayForegroundScheduler? foregroundScheduler,
@@ -41,6 +43,7 @@ class TodayCubit extends Cubit<TodayState> {
        _prayer = prayer,
        _adhkarQiyam = adhkarQiyam,
        _actions = actions ?? TodayActions(tasks: tasks, habits: habits),
+       _sound = sound,
        _deadline = initialDeadline,
        _foregroundInterval = foregroundInterval,
        _foregroundScheduler = foregroundScheduler ?? _systemForegroundScheduler,
@@ -68,6 +71,7 @@ class TodayCubit extends Cubit<TodayState> {
   final TodayPrayerPort? _prayer;
   final TodayAdhkarQiyamPort? _adhkarQiyam;
   final TodayActions _actions;
+  final TodayTaskSoundPort? _sound;
   final Duration _deadline;
   final Duration _foregroundInterval;
   final TodayForegroundScheduler _foregroundScheduler;
@@ -619,6 +623,10 @@ class TodayCubit extends Cubit<TodayState> {
         taskId: taskId,
         completed: desiredCompleted,
       );
+      // Only a tick the person made on Home plays the sound.
+      if (desiredCompleted && result.failureOrNull == null) {
+        _sound?.onUserCompleted(taskId);
+      }
       refresh();
       if (isClosed ||
           epoch != _actionEpoch ||

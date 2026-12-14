@@ -250,6 +250,7 @@
     }
   },
   "taskFocusStatsTitle": "التركيز",
+  "taskOpenProject": "فتح المشروع",
   "taskFocusStatsLast": "آخر جلسة: {when}",
   "@taskFocusStatsLast": {
     "placeholders": {

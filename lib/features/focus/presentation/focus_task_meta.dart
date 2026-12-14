@@ -37,7 +37,11 @@ String formatFocusTaskMeta(
     }
   }
 
-  final parts = <String>[?when, if (task.doFirst) strings.taskDoFirst];
+  final parts = <String>[
+    ?task.branchName,
+    ?when,
+    if (task.doFirst) strings.taskDoFirst,
+  ];
   final base = parts.join(' · ');
   final sessions = formatFocusTaskProgress(progress, strings);
   return sessions == null ? base : '$base · $sessions';

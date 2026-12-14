@@ -139,6 +139,9 @@ abstract interface class TasksStrings {
   String taskFocusStatsMeta(int sessions, int minutes);
   String get taskFocusStatsTitle;
 
+  /// «فتح المشروع»: the label of a project task's name, which opens its project.
+  String get taskOpenProject;
+
   /// «آخر جلسة: …»: [when] is a formatted day and time.
   String taskFocusStatsLast(String when);
 
