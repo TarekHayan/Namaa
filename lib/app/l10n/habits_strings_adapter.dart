@@ -50,6 +50,10 @@ final class _AppHabitsStrings implements HabitsStrings {
   @override
   String summary(int done, int total) => _l10n.habitsSummary(done, total);
   @override
+  String get allDone => _l10n.habitsAllDone;
+  @override
+  String ofTotal(int total) => _l10n.habitOfTotal(total);
+  @override
   String get noneDue => _l10n.habitsNoneDue;
   @override
   String get groupDue => _l10n.habitsGroupDue;
@@ -107,12 +111,18 @@ final class _AppHabitsStrings implements HabitsStrings {
   @override
   String streak(int count) => _l10n.habitStreak(count);
   @override
+  String get streakStartsToday => _l10n.habitStreakStartsToday;
+  @override
   String rowLine(String days, String streak) =>
       _l10n.habitRowLine(days, streak);
   @override
   String get checkIn => _l10n.habitCheckIn;
   @override
   String get undoCheckIn => _l10n.habitUndoCheckIn;
+  @override
+  String get addOne => _l10n.habitAddOne;
+  @override
+  String get doneButton => _l10n.habitDoneButton;
   @override
   String get plusOne => _l10n.habitPlusOne;
   @override
@@ -123,6 +133,13 @@ final class _AppHabitsStrings implements HabitsStrings {
   String get reset => _l10n.habitReset;
   @override
   String countOf(int count, int target) => _l10n.habitCountOf(count, target);
+  @override
+  String countToday(int count, int target) =>
+      _l10n.habitCountToday(count, target);
+  @override
+  String get notCheckedIn => _l10n.habitNotCheckedIn;
+  @override
+  String notDueLine(String days) => _l10n.habitNotDueLine(days);
 
   @override
   String get close => _l10n.habitClose;
@@ -143,8 +160,6 @@ final class _AppHabitsStrings implements HabitsStrings {
   @override
   String get today => _l10n.habitToday;
   @override
-  String get savedAtOnce => _l10n.habitSavedAtOnce;
-  @override
   String get doneToday => _l10n.habitDoneToday;
   @override
   String get nameLabel => _l10n.habitNameLabel;
@@ -161,9 +176,13 @@ final class _AppHabitsStrings implements HabitsStrings {
   @override
   String get targetLabel => _l10n.habitTargetLabel;
   @override
+  String get targetDecreaseTen => _l10n.habitTargetDecreaseTen;
+  @override
   String get targetDecrease => _l10n.habitTargetDecrease;
   @override
   String get targetIncrease => _l10n.habitTargetIncrease;
+  @override
+  String get targetIncreaseTen => _l10n.habitTargetIncreaseTen;
   @override
   String get targetInvalid => _l10n.habitTargetInvalid;
   @override
@@ -184,6 +203,8 @@ final class _AppHabitsStrings implements HabitsStrings {
   String get reminderNote => _l10n.habitReminderNote;
   @override
   String get history => _l10n.habitHistory;
+  @override
+  String get currentStreak => _l10n.habitCurrentStreak;
   @override
   String get noCompletedDays => _l10n.habitNoCompletedDays;
   @override
@@ -210,7 +231,7 @@ final class _AppHabitsStrings implements HabitsStrings {
   @override
   String get deleteQuestion => _l10n.habitDeleteQuestion;
   @override
-  String get deleteBody => _l10n.habitDeleteBody;
+  String get deleteConfirmPrompt => _l10n.habitDeleteConfirmPrompt;
   @override
   String get deleteConfirm => _l10n.habitDeleteConfirm;
   @override

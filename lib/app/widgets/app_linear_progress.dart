@@ -10,11 +10,15 @@ class AppLinearProgress extends StatelessWidget {
     required this.progress,
     this.margin,
     this.height = 4,
+    this.trackColor,
+    this.fillColor,
   });
 
   final double progress;
   final EdgeInsetsGeometry? margin;
   final double height;
+  final Color? trackColor;
+  final Color? fillColor;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +27,7 @@ class AppLinearProgress extends StatelessWidget {
       margin: margin,
       height: height,
       decoration: BoxDecoration(
-        color: colors.border,
+        color: trackColor ?? colors.border,
         borderRadius: BorderRadius.circular(height),
       ),
       alignment: AlignmentDirectional.centerStart,
@@ -31,7 +35,7 @@ class AppLinearProgress extends StatelessWidget {
         widthFactor: progress.clamp(0.0, 1.0),
         child: Container(
           decoration: BoxDecoration(
-            color: colors.primary,
+            color: fillColor ?? colors.primary,
             borderRadius: BorderRadius.circular(height),
           ),
         ),

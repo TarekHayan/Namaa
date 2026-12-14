@@ -340,6 +340,13 @@
     }
   },
   "habitsNoneDue": "لا عادات مطلوبة اليوم",
+  "habitsAllDone": "أنجزت كل عادات اليوم",
+  "habitOfTotal": "من {total}",
+  "@habitOfTotal": {
+    "placeholders": {
+      "total": {"type": "int"}
+    }
+  },
   "habitsGroupDue": "مطلوبة اليوم",
   "habitsGroupNotDue": "غير مطلوبة اليوم",
   "habitStreak": "{count, plural, =0{سلسلة 0 أيام} =1{سلسلة يوم واحد} =2{سلسلة يومين} few{سلسلة {count} أيام} many{سلسلة {count} يومًا} other{سلسلة {count} يوم}}",
@@ -348,6 +355,7 @@
       "count": {"type": "int"}
     }
   },
+  "habitStreakStartsToday": "السلسلة تبدأ اليوم",
   "habitRowLine": "{days} · {streak}",
   "@habitRowLine": {
     "placeholders": {
@@ -391,8 +399,10 @@
       "day": {"type": "String"}
     }
   },
-  "habitCheckIn": "إنجاز اليوم",
+  "habitCheckIn": "سجّل اليوم",
   "habitUndoCheckIn": "التراجع عن إنجاز اليوم",
+  "habitAddOne": "زِد واحدًا  +1",
+  "habitDoneButton": "تم",
   "habitPlusOne": "زيادة 1",
   "habitMinusOne": "إنقاص 1",
   "habitPlusFive": "زيادة 5",
@@ -404,6 +414,20 @@
       "target": {"type": "int"}
     }
   },
+  "habitCountToday": "{count} من {target} اليوم",
+  "@habitCountToday": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "target": {"type": "int"}
+    }
+  },
+  "habitNotCheckedIn": "لم تُسجّل اليوم بعد",
+  "habitNotDueLine": "غير مطلوبة اليوم · {days}",
+  "@habitNotDueLine": {
+    "placeholders": {
+      "days": {"type": "String"}
+    }
+  },
   "habitClose": "إغلاق",
   "habitSave": "حفظ",
   "habitSaving": "جارٍ الحفظ…",
@@ -413,7 +437,6 @@
   "habitKeepEditing": "متابعة التعديل",
   "habitChangedElsewhere": "تغيّرت هذه العادة على جهاز آخر. تعديلاتك هنا باقية، و«حفظ» يعتمدها.",
   "habitToday": "اليوم",
-  "habitSavedAtOnce": "يُحفظ كل تغيير فورًا.",
   "habitDoneToday": "تم اليوم",
   "habitNameLabel": "اسم العادة",
   "habitNamePlaceholder": "مثال: قراءة 10 صفحات",
@@ -422,8 +445,10 @@
   "habitDaysRequired": "اختر يومًا واحدًا على الأقل",
   "habitScheduleNote": "تغيير الأيام يبدأ جدولًا جديدًا من اليوم؛ الأيام الماضية تبقى على جدولها القديم.",
   "habitTargetLabel": "الهدف اليومي",
+  "habitTargetDecreaseTen": "إنقاص 10",
   "habitTargetDecrease": "إنقاص",
   "habitTargetIncrease": "زيادة",
+  "habitTargetIncreaseTen": "زيادة 10",
   "habitTargetInvalid": "اكتب هدفًا من 1 إلى 9999",
   "habitTargetHelp": "الهدف 1 يعني إنجاز اليوم مرة واحدة، وما فوقه عدّاد.",
   "habitTargetFixed": "يُحدَّد الهدف عند إنشاء العادة ولا يتغير بعدها.",
@@ -444,6 +469,7 @@
   "habitReminderClear": "مسح الوقت",
   "habitReminderNote": "الإشعارات غير مفعّلة بعد. سيُحفظ الوقت المختار لتفعيلها لاحقًا.",
   "habitHistory": "السجل والسلسلة",
+  "habitCurrentStreak": "السلسلة الحالية",
   "habitNoCompletedDays": "لا توجد أيام مكتملة بعد",
   "habitLegendDone": "مكتمل",
   "habitLegendOpen": "مطلوب ولم يكتمل",
@@ -479,7 +505,7 @@
   "habitDatePattern": "EEEE d MMMM",
   "habitDeleteAction": "حذف العادة",
   "habitDeleteQuestion": "حذف هذه العادة؟",
-  "habitDeleteBody": "ستختفي العادة من قائمتك، ويبقى سجلها محفوظًا.",
+  "habitDeleteConfirmPrompt": "حذف العادة وسجلها؟",
   "habitDeleteConfirm": "حذف",
   "habitKeepAction": "إبقاء العادة",
   "mindMapsTitle": "الخرائط الذهنية",

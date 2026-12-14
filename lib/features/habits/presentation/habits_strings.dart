@@ -15,6 +15,8 @@ abstract interface class HabitsStrings {
   String get signInRequired;
   String get saveFailed;
   String summary(int done, int total);
+  String get allDone;
+  String ofTotal(int total);
   String get noneDue;
   String get groupDue;
   String get groupNotDue;
@@ -40,16 +42,22 @@ abstract interface class HabitsStrings {
   String dayRangeSentence(String from, String to);
   String get daySeparator;
 
-  // The row.
+  // The row and card.
   String streak(int count);
+  String get streakStartsToday;
   String rowLine(String days, String streak);
   String get checkIn;
   String get undoCheckIn;
+  String get addOne;
+  String get doneButton;
   String get plusOne;
   String get minusOne;
   String get plusFive;
   String get reset;
   String countOf(int count, int target);
+  String countToday(int count, int target);
+  String get notCheckedIn;
+  String notDueLine(String days);
 
   // The sheet.
   String get close;
@@ -61,7 +69,6 @@ abstract interface class HabitsStrings {
   String get keepEditing;
   String get changedElsewhere;
   String get today;
-  String get savedAtOnce;
   String get doneToday;
   String get nameLabel;
   String get namePlaceholder;
@@ -70,8 +77,10 @@ abstract interface class HabitsStrings {
   String get daysRequired;
   String get scheduleNote;
   String get targetLabel;
+  String get targetDecreaseTen;
   String get targetDecrease;
   String get targetIncrease;
+  String get targetIncreaseTen;
   String get targetInvalid;
   String get targetHelp;
   String get targetFixed;
@@ -82,6 +91,7 @@ abstract interface class HabitsStrings {
   String get reminderClear;
   String get reminderNote;
   String get history;
+  String get currentStreak;
   String get noCompletedDays;
   String get legendDone;
   String get legendOpen;
@@ -93,7 +103,7 @@ abstract interface class HabitsStrings {
   String fromDate(String date);
   String get deleteAction;
   String get deleteQuestion;
-  String get deleteBody;
+  String get deleteConfirmPrompt;
   String get deleteConfirm;
   String get keepAction;
 

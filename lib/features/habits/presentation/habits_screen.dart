@@ -8,13 +8,12 @@ import 'package:namma_project/app/theme/app_layout.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
+import 'package:namma_project/app/widgets/app_button.dart';
+import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_conflicts.dart';
-import 'package:namma_project/app/widgets/app_list_skeleton.dart';
-import 'package:namma_project/app/widgets/app_new_button.dart';
 import 'package:namma_project/app/widgets/app_notice.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/app/widgets/app_side_panel_slot.dart';
-import 'package:namma_project/app/widgets/app_status_view.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
 import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
@@ -51,8 +50,10 @@ export 'widgets/habit_sheet.dart'
         kHabitScheduleNoteKey,
         kHabitDailyTargetKey,
         kHabitDailyTargetValidationKey,
+        kHabitTargetDecreaseTenKey,
         kHabitTargetDecreaseKey,
         kHabitTargetIncreaseKey,
+        kHabitTargetIncreaseTenKey,
         kHabitTargetReadOnlyKey,
         kHabitReminderButtonKey,
         kHabitReminderClearKey,
@@ -251,6 +252,7 @@ class _HabitsScreenState extends State<HabitsScreen>
     await showAppSheetHost(
       context,
       (placement, close) => _sheet(placement, close, habit: habit),
+      heightFactor: AppLayout.habitSheetHeightFactor,
     );
     _restoreFocus();
   }
@@ -366,19 +368,35 @@ class _HabitsScreenState extends State<HabitsScreen>
       listener: (context, state) => _onState(state),
       builder: (context, state) {
         final colors = AppColors.of(context);
+        final padding = _pagePadding(context);
+        final sidePadding = padding.left;
         Widget loading() => Scaffold(
           backgroundColor: colors.clear,
           body: SafeArea(
-            child: ListView(
-              padding: _pagePadding(context),
-              children: [
-                AppListSkeleton(
-                  key: kHabitsLoadingKey,
-                  label: l10n.loading,
-                  showTag: false,
-                  showTrailing: true,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: AppLayout.columnMaxWidth + sidePadding * 2,
                 ),
-              ],
+                child: Semantics(
+                  key: kHabitsLoadingKey,
+                  container: true,
+                  liveRegion: true,
+                  label: l10n.loading,
+                  child: ListView(
+                    padding: padding,
+                    children: [
+                      _SkeletonBlock(height: AppSizes.habitSkeletonTodayHeight),
+                      const SizedBox(height: AppSizes.habitCardGap),
+                      _SkeletonBlock(height: AppSizes.habitSkeletonCardHeight),
+                      const SizedBox(height: AppSizes.habitCardGap),
+                      _SkeletonBlock(height: AppSizes.habitSkeletonCardHeight),
+                      const SizedBox(height: AppSizes.habitCardGap),
+                      _SkeletonBlock(height: AppSizes.habitSkeletonCardHeight),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         );
@@ -386,11 +404,69 @@ class _HabitsScreenState extends State<HabitsScreen>
           HabitsInitial() || HabitsLoading() => loading(),
           HabitsFailure() => Scaffold(
             backgroundColor: colors.clear,
-            body: AppStatusView.error(
-              title: l10n.loadFailure,
-              message: l10n.loadFailureBody,
-              actionLabel: l10n.retry,
-              onAction: () => widget.cubit.load(accountId, force: true),
+            body: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: AppLayout.columnMaxWidth + sidePadding * 2,
+                  ),
+                  child: ListView(
+                    padding: padding,
+                    children: [
+                      Semantics(
+                        liveRegion: true,
+                        child: AppCard(
+                          tone: AppCardTone.error,
+                          radius: AppRadii.lgXl,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.s4,
+                            vertical: AppSpacing.s6,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                AppIcons.alert,
+                                size: AppSizes.touchTarget,
+                                color: colors.error,
+                              ),
+                              const SizedBox(height: AppSpacing.s2),
+                              Text(
+                                l10n.loadFailure,
+                                textAlign: TextAlign.center,
+                                style: AppTypography.role(
+                                  AppTextRole.heading,
+                                  colors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.s2),
+                              Text(
+                                l10n.loadFailureBody,
+                                textAlign: TextAlign.center,
+                                style: AppTypography.role(
+                                  AppTextRole.label,
+                                  colors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.s4),
+                              AppButton(
+                                label: l10n.retry,
+                                variant: AppButtonVariant.danger,
+                                look: AppButtonLook.refined,
+                                tuning: const AppButtonTuning(
+                                  radius: AppRadii.lg,
+                                ),
+                                onPressed: () =>
+                                    widget.cubit.load(accountId, force: true),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
           HabitsReady(accountId: final owner) when owner != accountId =>
@@ -444,43 +520,47 @@ class _HabitsScreenState extends State<HabitsScreen>
       onToggleCheck: _toggleCheck,
       onIncrement: (item) => adjust(item.habit.id, 1),
     );
-    final pinned = Padding(
-      padding: EdgeInsets.fromLTRB(sidePadding, AppSpacing.s4, sidePadding, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppNewButton(
-            label: l10n.create,
-            onTap: _openSheet,
-            buttonKey: kHabitAddButtonKey,
-          ),
-          if (state.conflicts.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.s2),
-            KeyedSubtree(
-              key: kHabitsConflictBannerKey,
-              child: AppBanner(
-                message: l10n.conflictNotice,
-                icon: AppIcons.alert,
-                actionLabel: l10n.conflictView,
-                actionKey: kHabitsConflictViewKey,
-                onAction: () => setState(() => _showConflicts = true),
-              ),
+    final hasBanners =
+        state.conflicts.isNotEmpty ||
+        state.syncSnapshot.status == HabitSyncStatus.failed;
+    final Widget? pinned = !hasBanners
+        ? null
+        : Padding(
+            padding: EdgeInsets.fromLTRB(
+              sidePadding,
+              AppSpacing.s4,
+              sidePadding,
+              0,
             ),
-          ],
-          if (state.syncSnapshot.status == HabitSyncStatus.failed) ...[
-            const SizedBox(height: AppSpacing.s2),
-            KeyedSubtree(
-              key: kHabitsSyncFailedBannerKey,
-              child: AppBanner(
-                message: l10n.syncFailed,
-                icon: AppIcons.offline,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (state.conflicts.isNotEmpty)
+                  KeyedSubtree(
+                    key: kHabitsConflictBannerKey,
+                    child: AppBanner(
+                      message: l10n.conflictNotice,
+                      icon: AppIcons.alert,
+                      actionLabel: l10n.conflictView,
+                      actionKey: kHabitsConflictViewKey,
+                      onAction: () => setState(() => _showConflicts = true),
+                    ),
+                  ),
+                if (state.syncSnapshot.status == HabitSyncStatus.failed) ...[
+                  if (state.conflicts.isNotEmpty)
+                    const SizedBox(height: AppSpacing.s2),
+                  KeyedSubtree(
+                    key: kHabitsSyncFailedBannerKey,
+                    child: AppBanner(
+                      message: l10n.syncFailed,
+                      icon: AppIcons.offline,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.s3),
+              ],
             ),
-          ],
-          const SizedBox(height: AppSpacing.s3),
-        ],
-      ),
-    );
+          );
     final main = Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -489,7 +569,7 @@ class _HabitsScreenState extends State<HabitsScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            pinned,
+            ?pinned,
             Expanded(
               child: HabitListView(
                 today: state.today,
@@ -498,12 +578,18 @@ class _HabitsScreenState extends State<HabitsScreen>
                 focusNodeFor: _focusNodeFor,
                 syncingVisible: _syncingVisible,
                 onCreate: _openSheet,
-                padding: EdgeInsets.fromLTRB(
-                  sidePadding,
-                  0,
-                  sidePadding,
-                  AppSpacing.s6,
-                ),
+                addButtonKey: kHabitAddButtonKey,
+                selectedHabitId: panelMode && _panelOpen
+                    ? _panelHabit?.id
+                    : null,
+                padding: hasBanners
+                    ? EdgeInsets.fromLTRB(
+                        sidePadding,
+                        0,
+                        sidePadding,
+                        AppSpacing.s6,
+                      )
+                    : padding,
               ),
             ),
           ],
@@ -562,4 +648,25 @@ class _HabitsScreenState extends State<HabitsScreen>
       ),
     ),
   );
+}
+
+class _SkeletonBlock extends StatelessWidget {
+  const _SkeletonBlock({required this.height});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return ExcludeSemantics(
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: AppRadii.lgXlAll,
+          border: Border.all(color: colors.border),
+        ),
+      ),
+    );
+  }
 }

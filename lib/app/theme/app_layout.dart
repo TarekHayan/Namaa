@@ -22,6 +22,9 @@ abstract final class AppLayout {
   /// The readable column width on wide windows.
   static const double columnMaxWidth = 720;
 
+  /// Window width below which Habit layout switches to compact stacking.
+  static const double habitCompactWidth = 340;
+
   /// From this width the bottom bar gives way to the rail.
   static const double railBreakpoint = 600;
 
@@ -88,6 +91,7 @@ abstract final class AppLayout {
   static const double sheetDialogWidth = 560;
   static const double sheetDialogMaxHeight = 860;
   static const double tallSheetHeightFactor = 0.92;
+  static const double habitSheetHeightFactor = 0.88;
 
   /// Content-sized picker sheet geometry on phones and dialogs.
   static const double pickerDialogWidth = 480;

@@ -36,6 +36,14 @@ final class AppColors extends ThemeExtension<AppColors> {
     required this.inputBorder,
     required this.navigationBackground,
     required this.cardGlow,
+    required this.streak,
+    required this.streakSoft,
+    required this.streakBorder,
+    required this.habitDoneSurface,
+    required this.habitDoneBorder,
+    required this.accentBorderStrong,
+    required this.habitSelectedSurface,
+    required this.habitHoverSurface,
     required this.success,
     required this.warning,
     required this.warningText,
@@ -87,6 +95,7 @@ final class AppColors extends ThemeExtension<AppColors> {
   static AppColors _build(NamaaTheme theme, AppWorld world) {
     final base = theme.baseOf(world);
     final accent = theme.accentOf(world);
+    final streak = theme.accentOf(AppWorld.home).accent;
     final semantic = theme.semantic;
     final elevations = theme.elevations;
     return AppColors(
@@ -107,6 +116,17 @@ final class AppColors extends ThemeExtension<AppColors> {
       inputBorder: base.border,
       navigationBackground: base.surface.withValues(alpha: 0.92),
       cardGlow: accent.soft,
+      streak: streak,
+      streakSoft: streak.withValues(alpha: 0.14),
+      streakBorder: streak.withValues(alpha: 0.50),
+      habitDoneSurface: Color.alphaBlend(
+        accent.accent.withValues(alpha: 0.03),
+        base.surface,
+      ),
+      habitDoneBorder: accent.accent.withValues(alpha: 0.28),
+      accentBorderStrong: accent.accent.withValues(alpha: 0.35),
+      habitSelectedSurface: accent.accent.withValues(alpha: 0.08),
+      habitHoverSurface: base.textPrimary.withValues(alpha: 0.03),
       success: accent.accent,
       warning: semantic.warning,
       warningText: semantic.warningText,
@@ -173,6 +193,21 @@ final class AppColors extends ThemeExtension<AppColors> {
 
   /// Legacy: older screens' glow tint. Now the world's soft accent.
   final Color cardGlow;
+
+  /// The green streak accent, reserved exclusively for streaks and the
+  /// all-done progress bar on Today's habits card.
+  final Color streak;
+
+  /// Streak badge fill (14% opacity) and border (50% opacity).
+  final Color streakSoft;
+  final Color streakBorder;
+
+  /// Surfaces and borders for completed, selected, and hovered habit cards.
+  final Color habitDoneSurface;
+  final Color habitDoneBorder;
+  final Color accentBorderStrong;
+  final Color habitSelectedSurface;
+  final Color habitHoverSurface;
 
   /// A finished state (a completed task or habit): the world accent.
   final Color success;
@@ -287,6 +322,14 @@ final class AppColors extends ThemeExtension<AppColors> {
       inputBorder: c(inputBorder, other.inputBorder),
       navigationBackground: c(navigationBackground, other.navigationBackground),
       cardGlow: c(cardGlow, other.cardGlow),
+      streak: c(streak, other.streak),
+      streakSoft: c(streakSoft, other.streakSoft),
+      streakBorder: c(streakBorder, other.streakBorder),
+      habitDoneSurface: c(habitDoneSurface, other.habitDoneSurface),
+      habitDoneBorder: c(habitDoneBorder, other.habitDoneBorder),
+      accentBorderStrong: c(accentBorderStrong, other.accentBorderStrong),
+      habitSelectedSurface: c(habitSelectedSurface, other.habitSelectedSurface),
+      habitHoverSurface: c(habitHoverSurface, other.habitHoverSurface),
       success: c(success, other.success),
       warning: c(warning, other.warning),
       warningText: c(warningText, other.warningText),

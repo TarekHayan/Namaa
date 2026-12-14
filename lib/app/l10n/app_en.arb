@@ -340,6 +340,13 @@
     }
   },
   "habitsNoneDue": "No habits due today",
+  "habitsAllDone": "All of today’s habits are done",
+  "habitOfTotal": "of {total}",
+  "@habitOfTotal": {
+    "placeholders": {
+      "total": {"type": "int"}
+    }
+  },
   "habitsGroupDue": "Due today",
   "habitsGroupNotDue": "Not due today",
   "habitStreak": "{count, plural, =1{1-day streak} other{{count}-day streak}}",
@@ -348,6 +355,7 @@
       "count": {"type": "int"}
     }
   },
+  "habitStreakStartsToday": "Starts today",
   "habitRowLine": "{days} · {streak}",
   "@habitRowLine": {
     "placeholders": {
@@ -393,6 +401,8 @@
   },
   "habitCheckIn": "Check in today",
   "habitUndoCheckIn": "Undo today’s check-in",
+  "habitAddOne": "Add one  +1",
+  "habitDoneButton": "Done",
   "habitPlusOne": "Add 1",
   "habitMinusOne": "Subtract 1",
   "habitPlusFive": "Add 5",
@@ -404,6 +414,20 @@
       "target": {"type": "int"}
     }
   },
+  "habitCountToday": "{count} of {target} today",
+  "@habitCountToday": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "target": {"type": "int"}
+    }
+  },
+  "habitNotCheckedIn": "Not checked in yet",
+  "habitNotDueLine": "Not due today · {days}",
+  "@habitNotDueLine": {
+    "placeholders": {
+      "days": {"type": "String"}
+    }
+  },
   "habitClose": "Close",
   "habitSave": "Save",
   "habitSaving": "Saving…",
@@ -413,7 +437,6 @@
   "habitKeepEditing": "Keep editing",
   "habitChangedElsewhere": "This habit changed on another device. Your edits here stay, and “Save” keeps them.",
   "habitToday": "Today",
-  "habitSavedAtOnce": "Each change is saved at once.",
   "habitDoneToday": "Done today",
   "habitNameLabel": "Habit name",
   "habitNamePlaceholder": "For example: read 10 pages",
@@ -422,8 +445,10 @@
   "habitDaysRequired": "Choose at least one day",
   "habitScheduleNote": "Changing the days starts a new schedule from today; past days keep the old one.",
   "habitTargetLabel": "Daily target",
+  "habitTargetDecreaseTen": "Decrease by 10",
   "habitTargetDecrease": "Decrease",
   "habitTargetIncrease": "Increase",
+  "habitTargetIncreaseTen": "Increase by 10",
   "habitTargetInvalid": "Enter a target from 1 to 9999",
   "habitTargetHelp": "A target of 1 means one check-in a day; anything above is a counter.",
   "habitTargetFixed": "The target is set when the habit is created and does not change.",
@@ -444,6 +469,7 @@
   "habitReminderClear": "Clear time",
   "habitReminderNote": "Notifications are not active yet. The chosen time is saved to turn them on later.",
   "habitHistory": "History and streak",
+  "habitCurrentStreak": "Current streak",
   "habitNoCompletedDays": "No completed days yet",
   "habitLegendDone": "Done",
   "habitLegendOpen": "Due, not done",
@@ -479,7 +505,7 @@
   "habitDatePattern": "EEE d MMM",
   "habitDeleteAction": "Delete habit",
   "habitDeleteQuestion": "Delete this habit?",
-  "habitDeleteBody": "The habit leaves your list, and its record is kept.",
+  "habitDeleteConfirmPrompt": "Delete this habit and its history?",
   "habitDeleteConfirm": "Delete",
   "habitKeepAction": "Keep habit",
   "mindMapsTitle": "Mind Maps",

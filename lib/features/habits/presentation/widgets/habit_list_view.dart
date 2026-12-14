@@ -4,15 +4,12 @@ import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_animated_rows.dart';
-import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
-import 'package:namma_project/app/widgets/app_list_heading.dart';
-import 'package:namma_project/app/widgets/app_notice.dart';
-import 'package:namma_project/app/widgets/app_staggered_entrance.dart';
 import 'package:namma_project/features/habits/application/habit_overview.dart';
 import 'package:namma_project/features/habits/application/habit_queries.dart';
 import 'package:namma_project/features/habits/presentation/habits_strings.dart';
-import 'package:namma_project/features/habits/presentation/widgets/habit_row.dart';
+import 'package:namma_project/features/habits/presentation/widgets/habit_card.dart';
+import 'package:namma_project/features/habits/presentation/widgets/habit_today_card.dart';
 
 const Key kHabitsEmptyKey = Key('habits_empty');
 const Key kHabitsEmptyCreateKey = Key('habits_empty_create');
@@ -22,7 +19,7 @@ const Key kHabitsSyncingKey = Key('habits_syncing');
 const Key kHabitsDueGroupKey = Key('habits_due_group');
 const Key kHabitsNotDueGroupKey = Key('habits_not_due_group');
 
-/// What a row of the list does; the page implements them so toasts and the
+/// What a card in the list does; the page implements them so toasts and the
 /// sheet are the same everywhere.
 final class HabitRowActions {
   const HabitRowActions({
@@ -36,10 +33,9 @@ final class HabitRowActions {
   final ValueChanged<HabitToday> onIncrement;
 }
 
-/// The scrolling body of the Habits tab: the summary line with its progress
-/// bar, then «مطلوبة اليوم» and «غير مطلوبة اليوم» (an empty group is hidden),
-/// each one surface holding its rows, or the first-use state when there is no
-/// habit yet.
+/// The scrolling body of the Habits tab (Direction A): Today's summary card,
+/// then «مطلوبة اليوم» and «غير مطلوبة اليوم» as standalone cards (an empty
+/// group is hidden), or the first-use empty card when there are no habits.
 class HabitListView extends StatelessWidget {
   const HabitListView({
     super.key,
@@ -50,6 +46,8 @@ class HabitListView extends StatelessWidget {
     required this.syncingVisible,
     required this.onCreate,
     required this.padding,
+    required this.addButtonKey,
+    this.selectedHabitId,
   });
 
   final List<HabitToday> today;
@@ -61,6 +59,8 @@ class HabitListView extends StatelessWidget {
   final bool syncingVisible;
   final VoidCallback onCreate;
   final EdgeInsets padding;
+  final Key addButtonKey;
+  final String? selectedHabitId;
 
   @override
   Widget build(BuildContext context) {
@@ -84,75 +84,61 @@ class HabitListView extends StatelessWidget {
       );
     }
     final groups = HabitGroups.of(today);
-    var entrance = 0;
-    final children = <Widget>[
-      KeyedSubtree(
-        key: kHabitsSummaryKey,
-        child: AppListHeading(
-          text: groups.due.isEmpty
-              ? strings.noneDue
-              : strings.summary(groups.doneCount, groups.due.length),
-          meter: groups.due.isEmpty ? null : groups.progress,
-          meterKey: kHabitsProgressKey,
-          note: syncingVisible
-              ? AppSyncingNote(key: kHabitsSyncingKey, text: strings.syncing)
-              : null,
+    return ListView(
+      padding: padding,
+      children: [
+        HabitTodayCard(
+          done: groups.doneCount,
+          total: groups.due.length,
+          strings: strings,
+          onCreate: onCreate,
+          addButtonKey: addButtonKey,
+          summaryKey: kHabitsSummaryKey,
+          progressKey: kHabitsProgressKey,
+          syncingVisible: syncingVisible,
+          syncingKey: kHabitsSyncingKey,
         ),
-      ),
-      if (groups.due.isNotEmpty)
-        _Group(
-          key: kHabitsDueGroupKey,
-          label: strings.groupDue,
-          rows: [for (final item in groups.due) _row(item, entrance++)],
-        ),
-      if (groups.notDue.isNotEmpty)
-        _Group(
-          key: kHabitsNotDueGroupKey,
-          label: strings.groupNotDue,
-          rows: [for (final item in groups.notDue) _row(item, entrance++)],
-        ),
-    ];
-    return AppEntranceScope(
-      pageKey: 'habits',
-      child: ListView(
-        padding: padding,
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) SizedBox(height: i == 1 ? AppSpacing.s3 : AppSpacing.s4),
-            children[i],
-          ],
+        if (groups.due.isNotEmpty)
+          _Group(
+            key: kHabitsDueGroupKey,
+            label: strings.groupDue,
+            rows: [for (final item in groups.due) _row(item)],
+          ),
+        if (groups.notDue.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.s2),
+          Opacity(
+            opacity: AppSizes.habitNotDueGroupOpacity,
+            child: _Group(
+              key: kHabitsNotDueGroupKey,
+              label: strings.groupNotDue,
+              rows: [for (final item in groups.notDue) _row(item)],
+            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 
-  AppRowItem _row(HabitToday item, int index) => AppRowItem(
+  AppRowItem _row(HabitToday item) => AppRowItem(
     id: item.habit.id,
-    child: AppStaggeredEntrance(index: index, child: _habitRow(item)),
-  );
-
-  Widget _habitRow(HabitToday item) {
-    final habit = item.habit;
-    return HabitRow(
-      key: ValueKey<String>('habit-tile-${habit.id}'),
-      id: habit.id,
-      name: habit.name,
-      weekdays: habit.currentRevision.weekdays.toSet(),
-      streak: item.currentStreak,
-      target: habit.dailyTarget,
-      count: item.day?.count ?? 0,
-      done: item.isCompleted,
-      due: item.isDue,
+    child: HabitCard(
+      key: ValueKey<String>('habit-tile-${item.habit.id}'),
+      entry: item,
       strings: strings,
-      focusNode: focusNodeFor(habit.id),
+      focusNode: focusNodeFor(item.habit.id),
+      selected: selectedHabitId == item.habit.id,
       onOpen: () => actions.onOpen(item),
-      onToggleCheck: () => actions.onToggleCheck(item),
-      onIncrement: () => actions.onIncrement(item),
-    );
-  }
+      onPrimaryAction: () {
+        if (item.habit.dailyTarget <= 1) {
+          actions.onToggleCheck(item);
+        } else {
+          actions.onIncrement(item);
+        }
+      },
+    ),
+  );
 }
 
-/// A group's label and, under it, one surface holding its rows.
 class _Group extends StatelessWidget {
   const _Group({super.key, required this.label, required this.rows});
 
@@ -166,36 +152,47 @@ class _Group extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s1),
+          padding: const EdgeInsets.fromLTRB(
+            2,
+            AppSpacing.s4,
+            2,
+            AppSpacing.s2,
+          ),
           child: Semantics(
             header: true,
-            child: Text(
-              label,
-              style: AppTypography.role(
-                AppTextRole.captionStrong,
-                colors.textSecondary,
-              ),
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    label,
+                    style: AppTypography.role(
+                      AppTextRole.captionStrong,
+                      colors.textMuted,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s2),
+                Text(
+                  '${rows.length}',
+                  style: AppTypography.role(
+                    AppTextRole.caption,
+                    colors.textMuted.withValues(alpha: 0.8),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.s2),
-        AppCard(
-          elevated: true,
-          child: ClipRRect(
-            borderRadius: AppRadii.lgAll,
-            child: AppAnimatedRows(
-              items: rows,
-              builder: (context, entries) => Column(
-                children: [
-                  for (var i = 0; i < entries.length; i++)
-                    entries[i].build(
-                      leading: i > 0
-                          ? Divider(height: 1, color: colors.border)
-                          : null,
-                    ),
-                ],
-              ),
-            ),
+        AppAnimatedRows(
+          items: rows,
+          builder: (context, entries) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < entries.length; i++)
+                entries[i].build(
+                  gap: i < entries.length - 1 ? AppSizes.habitCardGap : 0,
+                ),
+            ],
           ),
         ),
       ],

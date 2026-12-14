@@ -1313,6 +1313,18 @@ abstract class FoundationLocalizations {
   /// **'No habits due today'**
   String get habitsNoneDue;
 
+  /// No description provided for @habitsAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All of today’s habits are done'**
+  String get habitsAllDone;
+
+  /// No description provided for @habitOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'of {total}'**
+  String habitOfTotal(int total);
+
   /// No description provided for @habitsGroupDue.
   ///
   /// In en, this message translates to:
@@ -1330,6 +1342,12 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1-day streak} other{{count}-day streak}}'**
   String habitStreak(int count);
+
+  /// No description provided for @habitStreakStartsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts today'**
+  String get habitStreakStartsToday;
 
   /// No description provided for @habitRowLine.
   ///
@@ -1433,6 +1451,18 @@ abstract class FoundationLocalizations {
   /// **'Undo today’s check-in'**
   String get habitUndoCheckIn;
 
+  /// No description provided for @habitAddOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one  +1'**
+  String get habitAddOne;
+
+  /// No description provided for @habitDoneButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get habitDoneButton;
+
   /// No description provided for @habitPlusOne.
   ///
   /// In en, this message translates to:
@@ -1462,6 +1492,24 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'{count} of {target}'**
   String habitCountOf(int count, int target);
+
+  /// No description provided for @habitCountToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {target} today'**
+  String habitCountToday(int count, int target);
+
+  /// No description provided for @habitNotCheckedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked in yet'**
+  String get habitNotCheckedIn;
+
+  /// No description provided for @habitNotDueLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Not due today · {days}'**
+  String habitNotDueLine(String days);
 
   /// No description provided for @habitClose.
   ///
@@ -1517,12 +1565,6 @@ abstract class FoundationLocalizations {
   /// **'Today'**
   String get habitToday;
 
-  /// No description provided for @habitSavedAtOnce.
-  ///
-  /// In en, this message translates to:
-  /// **'Each change is saved at once.'**
-  String get habitSavedAtOnce;
-
   /// No description provided for @habitDoneToday.
   ///
   /// In en, this message translates to:
@@ -1571,6 +1613,12 @@ abstract class FoundationLocalizations {
   /// **'Daily target'**
   String get habitTargetLabel;
 
+  /// No description provided for @habitTargetDecreaseTen.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease by 10'**
+  String get habitTargetDecreaseTen;
+
   /// No description provided for @habitTargetDecrease.
   ///
   /// In en, this message translates to:
@@ -1582,6 +1630,12 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Increase'**
   String get habitTargetIncrease;
+
+  /// No description provided for @habitTargetIncreaseTen.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase by 10'**
+  String get habitTargetIncreaseTen;
 
   /// No description provided for @habitTargetInvalid.
   ///
@@ -1642,6 +1696,12 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'History and streak'**
   String get habitHistory;
+
+  /// No description provided for @habitCurrentStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Current streak'**
+  String get habitCurrentStreak;
 
   /// No description provided for @habitNoCompletedDays.
   ///
@@ -1715,11 +1775,11 @@ abstract class FoundationLocalizations {
   /// **'Delete this habit?'**
   String get habitDeleteQuestion;
 
-  /// No description provided for @habitDeleteBody.
+  /// No description provided for @habitDeleteConfirmPrompt.
   ///
   /// In en, this message translates to:
-  /// **'The habit leaves your list, and its record is kept.'**
-  String get habitDeleteBody;
+  /// **'Delete this habit and its history?'**
+  String get habitDeleteConfirmPrompt;
 
   /// No description provided for @habitDeleteConfirm.
   ///

@@ -716,6 +716,14 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get habitsNoneDue => 'لا عادات مطلوبة اليوم';
 
   @override
+  String get habitsAllDone => 'أنجزت كل عادات اليوم';
+
+  @override
+  String habitOfTotal(int total) {
+    return 'من $total';
+  }
+
+  @override
   String get habitsGroupDue => 'مطلوبة اليوم';
 
   @override
@@ -735,6 +743,9 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get habitStreakStartsToday => 'السلسلة تبدأ اليوم';
 
   @override
   String habitRowLine(String days, String streak) {
@@ -812,10 +823,16 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   }
 
   @override
-  String get habitCheckIn => 'إنجاز اليوم';
+  String get habitCheckIn => 'سجّل اليوم';
 
   @override
   String get habitUndoCheckIn => 'التراجع عن إنجاز اليوم';
+
+  @override
+  String get habitAddOne => 'زِد واحدًا  +1';
+
+  @override
+  String get habitDoneButton => 'تم';
 
   @override
   String get habitPlusOne => 'زيادة 1';
@@ -832,6 +849,19 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   @override
   String habitCountOf(int count, int target) {
     return '$count من $target';
+  }
+
+  @override
+  String habitCountToday(int count, int target) {
+    return '$count من $target اليوم';
+  }
+
+  @override
+  String get habitNotCheckedIn => 'لم تُسجّل اليوم بعد';
+
+  @override
+  String habitNotDueLine(String days) {
+    return 'غير مطلوبة اليوم · $days';
   }
 
   @override
@@ -863,9 +893,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get habitToday => 'اليوم';
 
   @override
-  String get habitSavedAtOnce => 'يُحفظ كل تغيير فورًا.';
-
-  @override
   String get habitDoneToday => 'تم اليوم';
 
   @override
@@ -891,10 +918,16 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get habitTargetLabel => 'الهدف اليومي';
 
   @override
+  String get habitTargetDecreaseTen => 'إنقاص 10';
+
+  @override
   String get habitTargetDecrease => 'إنقاص';
 
   @override
   String get habitTargetIncrease => 'زيادة';
+
+  @override
+  String get habitTargetIncreaseTen => 'زيادة 10';
 
   @override
   String get habitTargetInvalid => 'اكتب هدفًا من 1 إلى 9999';
@@ -946,6 +979,9 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get habitHistory => 'السجل والسلسلة';
 
   @override
+  String get habitCurrentStreak => 'السلسلة الحالية';
+
+  @override
   String get habitNoCompletedDays => 'لا توجد أيام مكتملة بعد';
 
   @override
@@ -990,7 +1026,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get habitDeleteQuestion => 'حذف هذه العادة؟';
 
   @override
-  String get habitDeleteBody => 'ستختفي العادة من قائمتك، ويبقى سجلها محفوظًا.';
+  String get habitDeleteConfirmPrompt => 'حذف العادة وسجلها؟';
 
   @override
   String get habitDeleteConfirm => 'حذف';

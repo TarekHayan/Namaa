@@ -715,6 +715,14 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get habitsNoneDue => 'No habits due today';
 
   @override
+  String get habitsAllDone => 'All of today’s habits are done';
+
+  @override
+  String habitOfTotal(int total) {
+    return 'of $total';
+  }
+
+  @override
   String get habitsGroupDue => 'Due today';
 
   @override
@@ -730,6 +738,9 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get habitStreakStartsToday => 'Starts today';
 
   @override
   String habitRowLine(String days, String streak) {
@@ -813,6 +824,12 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get habitUndoCheckIn => 'Undo today’s check-in';
 
   @override
+  String get habitAddOne => 'Add one  +1';
+
+  @override
+  String get habitDoneButton => 'Done';
+
+  @override
   String get habitPlusOne => 'Add 1';
 
   @override
@@ -827,6 +844,19 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   @override
   String habitCountOf(int count, int target) {
     return '$count of $target';
+  }
+
+  @override
+  String habitCountToday(int count, int target) {
+    return '$count of $target today';
+  }
+
+  @override
+  String get habitNotCheckedIn => 'Not checked in yet';
+
+  @override
+  String habitNotDueLine(String days) {
+    return 'Not due today · $days';
   }
 
   @override
@@ -858,9 +888,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get habitToday => 'Today';
 
   @override
-  String get habitSavedAtOnce => 'Each change is saved at once.';
-
-  @override
   String get habitDoneToday => 'Done today';
 
   @override
@@ -886,10 +913,16 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get habitTargetLabel => 'Daily target';
 
   @override
+  String get habitTargetDecreaseTen => 'Decrease by 10';
+
+  @override
   String get habitTargetDecrease => 'Decrease';
 
   @override
   String get habitTargetIncrease => 'Increase';
+
+  @override
+  String get habitTargetIncreaseTen => 'Increase by 10';
 
   @override
   String get habitTargetInvalid => 'Enter a target from 1 to 9999';
@@ -941,6 +974,9 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get habitHistory => 'History and streak';
 
   @override
+  String get habitCurrentStreak => 'Current streak';
+
+  @override
   String get habitNoCompletedDays => 'No completed days yet';
 
   @override
@@ -985,8 +1021,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get habitDeleteQuestion => 'Delete this habit?';
 
   @override
-  String get habitDeleteBody =>
-      'The habit leaves your list, and its record is kept.';
+  String get habitDeleteConfirmPrompt => 'Delete this habit and its history?';
 
   @override
   String get habitDeleteConfirm => 'Delete';

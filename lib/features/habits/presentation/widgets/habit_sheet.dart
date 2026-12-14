@@ -4,15 +4,20 @@ import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_layout.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
+import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_confirmation.dart';
 import 'package:namma_project/app/widgets/app_form_field.dart';
+import 'package:namma_project/app/widgets/app_notice.dart';
+import 'package:namma_project/app/widgets/app_progress_ring.dart';
 import 'package:namma_project/app/widgets/app_sheet_frame.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/features/habits/application/habit_commands.dart';
+import 'package:namma_project/features/habits/application/habit_overview.dart';
 import 'package:namma_project/features/habits/application/habit_queries.dart';
 import 'package:namma_project/features/habits/domain/habit.dart';
 import 'package:namma_project/features/habits/presentation/habit_actions.dart';
@@ -22,6 +27,7 @@ import 'package:namma_project/features/habits/presentation/habits_state.dart';
 import 'package:namma_project/features/habits/presentation/habits_strings.dart';
 import 'package:namma_project/features/habits/presentation/widgets/habit_history_section.dart';
 import 'package:namma_project/features/habits/presentation/widgets/habit_sheet_parts.dart';
+import 'package:namma_project/features/habits/presentation/widgets/habit_streak_badge.dart';
 import 'package:namma_project/features/habits/presentation/widgets/habit_today_section.dart';
 
 const Key kHabitSheetKey = Key('habit_sheet');
@@ -32,8 +38,10 @@ const Key kHabitWeekdayValidationKey = Key('habit_weekday_validation');
 const Key kHabitScheduleNoteKey = Key('habit_schedule_note');
 const Key kHabitDailyTargetKey = Key('habit_daily_target');
 const Key kHabitDailyTargetValidationKey = Key('habit_daily_target_validation');
+const Key kHabitTargetDecreaseTenKey = Key('habit_target_decrease_ten');
 const Key kHabitTargetDecreaseKey = Key('habit_target_decrease');
 const Key kHabitTargetIncreaseKey = Key('habit_target_increase');
+const Key kHabitTargetIncreaseTenKey = Key('habit_target_increase_ten');
 const Key kHabitTargetReadOnlyKey = Key('habit_target_read_only');
 const Key kHabitReminderButtonKey = Key('habit_reminder_button');
 const Key kHabitReminderClearKey = Key('habit_reminder_clear');
@@ -49,16 +57,11 @@ const Key kHabitSheetDeleteConfirmationKey = Key('habit_delete_confirmation');
 const Key kHabitSheetDeleteConfirmKey = Key('habit_confirm_delete');
 const Key kHabitSheetDeleteCancelKey = Key('habit_sheet_delete_cancel');
 
-/// The one form for creating and editing a habit: «اسم العادة», «أيام التكرار»,
-/// «الهدف اليومي» (a number to choose when creating, a read-only line after)
-/// and «وقت التذكير». The name, days and reminder are saved together by «حفظ»;
-/// «إلغاء» throws every change away, and closing (the × button, Esc, a tap
-/// outside, pulling the sheet down) asks once first when something changed.
-///
-/// [habit] null creates; otherwise it edits that habit and adds, above the
-/// fields, «اليوم» (today's check-in or counter, saved at once), and below
-/// them «السجل والسلسلة» and «حذف العادة». The sheet closes by itself when the
-/// account changes.
+/// The one form for creating and editing a habit (Direction A):
+/// edit summary header (when editing), «اسم العادة», «أيام التكرار» starting on
+/// Saturday, «الهدف اليومي» (−10 − number + +10 when creating, read-only after),
+/// «وقت التذكير» with dial time picker, «اليوم», «السجل والسلسلة» with 5-week
+/// square calendar, and delete confirmation inside the bottom bar.
 class HabitSheet extends StatefulWidget {
   const HabitSheet({
     super.key,
@@ -165,7 +168,6 @@ class _HabitSheetState extends State<HabitSheet> {
   void _onHabits(HabitsState state) {
     final current = _habit;
     if (!mounted || current == null || _saving || state is! HabitsReady) {
-      // Today's check-in still follows the cubit.
       if (mounted) setState(() {});
       return;
     }
@@ -216,7 +218,10 @@ class _HabitSheetState extends State<HabitSheet> {
       return;
     }
     if (_isDirty()) {
-      setState(() => _confirmDiscard = true);
+      setState(() {
+        _confirmDelete = false;
+        _confirmDiscard = true;
+      });
     } else {
       widget.onClose();
     }
@@ -250,8 +255,6 @@ class _HabitSheetState extends State<HabitSheet> {
     setState(() => _reminder = selected.hour * 60 + selected.minute);
   }
 
-  /// Checks the fields; false when something is wrong (the errors are shown
-  /// and the first wrong field has the focus).
   bool _validate() {
     final l10n = _l10n;
     final creating = _habit == null;
@@ -354,23 +357,182 @@ class _HabitSheetState extends State<HabitSheet> {
       onRequestClose: _requestClose,
       canPop: !_isDirty() && !_saving && !_busy,
       body: _content(context, l10n),
-      footer: AppSheetFooter(
-        confirmingDiscard: _confirmDiscard,
-        discardQuestion: l10n.discardQuestion,
-        discardLabel: l10n.discard,
-        keepEditingLabel: l10n.keepEditing,
-        saveLabel: _saving ? l10n.saving : l10n.save,
-        cancelLabel: l10n.cancel,
-        onSave: _saving || _busy ? null : _save,
-        onCancel: _saving || _busy ? null : widget.onClose,
-        onDiscard: widget.onClose,
-        onKeepEditing: () => setState(() => _confirmDiscard = false),
-        failure: _failure,
-        saveKey: kHabitSaveButtonKey,
-        cancelKey: kHabitCancelButtonKey,
-        discardKey: kHabitDiscardConfirmKey,
-        keepEditingKey: kHabitKeepEditingKey,
-        failureKey: kHabitSheetFailureKey,
+      footer: _footer(context, l10n, editing),
+    );
+  }
+
+  Widget _footer(BuildContext context, HabitsStrings l10n, bool editing) {
+    final colors = AppColors.of(context);
+    final Widget actions;
+    if (_confirmDiscard) {
+      actions = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              l10n.discardQuestion,
+              style: AppTypography.role(
+                AppTextRole.bodyStrong,
+                colors.textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s3),
+          AppButtonPair(
+            primary: AppButton(
+              key: kHabitDiscardConfirmKey,
+              label: l10n.discard,
+              look: AppButtonLook.refined,
+              variant: AppButtonVariant.secondary,
+              onPressed: widget.onClose,
+            ),
+            secondary: AppButton(
+              key: kHabitKeepEditingKey,
+              label: l10n.keepEditing,
+              look: AppButtonLook.refined,
+              onPressed: () => setState(() => _confirmDiscard = false),
+            ),
+          ),
+        ],
+      );
+    } else if (editing && _confirmDelete) {
+      actions = KeyedSubtree(
+        key: kHabitSheetDeleteConfirmationKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                l10n.deleteConfirmPrompt,
+                style: AppTypography.role(
+                  AppTextRole.bodyStrong,
+                  colors.errorText,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s3),
+            AppButtonPair(
+              primary: AppButton(
+                key: kHabitSheetDeleteConfirmKey,
+                label: l10n.deleteConfirm,
+                look: AppButtonLook.refined,
+                variant: AppButtonVariant.danger,
+                loading: _busy,
+                tuning: const AppButtonTuning(radius: AppRadii.lg),
+                onPressed: _busy ? null : _delete,
+              ),
+              secondary: AppButton(
+                key: kHabitSheetDeleteCancelKey,
+                label: l10n.keepAction,
+                look: AppButtonLook.refined,
+                variant: AppButtonVariant.secondary,
+                tuning: const AppButtonTuning(radius: AppRadii.lg),
+                onPressed: _busy
+                    ? null
+                    : () => setState(() => _confirmDelete = false),
+              ),
+            ),
+          ],
+        ),
+      );
+    } else if (editing) {
+      final scaledText = MediaQuery.textScalerOf(context).scale(16) >= 24;
+      final saveButton = AppButton(
+        key: kHabitSaveButtonKey,
+        label: _saving ? l10n.saving : l10n.save,
+        look: AppButtonLook.refined,
+        expanded: true,
+        tuning: const AppButtonTuning(radius: AppRadii.lg),
+        onPressed: _saving || _busy ? null : _save,
+      );
+      final deleteButton = AppButton(
+        key: kHabitSheetDeleteKey,
+        label: l10n.deleteAction,
+        icon: AppIcons.delete,
+        look: AppButtonLook.refined,
+        variant: AppButtonVariant.secondary,
+        fill: colors.errorSoft,
+        color: colors.errorText,
+        tuning: const AppButtonTuning(
+          radius: AppRadii.lg,
+          padding: EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+        ),
+        onPressed: _saving || _busy
+            ? null
+            : () => setState(() => _confirmDelete = true),
+      );
+      actions = LayoutBuilder(
+        builder: (context, constraints) {
+          final stack =
+              scaledText || constraints.maxWidth < AppLayout.habitCompactWidth;
+          if (stack) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                saveButton,
+                const SizedBox(height: AppSpacing.s2),
+                deleteButton,
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: saveButton),
+              const SizedBox(width: AppSpacing.s2),
+              deleteButton,
+            ],
+          );
+        },
+      );
+    } else {
+      actions = AppButtonPair(
+        primary: AppButton(
+          key: kHabitSaveButtonKey,
+          label: _saving ? l10n.saving : l10n.save,
+          look: AppButtonLook.refined,
+          tuning: const AppButtonTuning(radius: AppRadii.lg),
+          onPressed: _saving || _busy ? null : _save,
+        ),
+        secondary: AppButton(
+          key: kHabitCancelButtonKey,
+          label: l10n.cancel,
+          look: AppButtonLook.refined,
+          variant: AppButtonVariant.secondary,
+          tuning: const AppButtonTuning(radius: AppRadii.lg),
+          onPressed: _saving || _busy ? null : widget.onClose,
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s5,
+        AppSpacing.s3,
+        AppSpacing.s5,
+        AppSpacing.s5,
+      ),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.border)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          actions,
+          if (_failure != null) ...[
+            const SizedBox(height: AppSpacing.s3),
+            Semantics(
+              liveRegion: true,
+              child: AppInlineNote(
+                key: kHabitSheetFailureKey,
+                text: _failure!,
+                tone: AppNoticeTone.error,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -381,7 +543,7 @@ class _HabitSheetState extends State<HabitSheet> {
     final editing = habit != null;
     final item = _item;
     final localDate = _localDate;
-    final order = HabitLabels.weekOrder(context);
+    final order = habitWeekOrder(DateTime.saturday);
     final today = item == null
         ? null
         : HabitTodaySection(
@@ -398,6 +560,7 @@ class _HabitSheetState extends State<HabitSheet> {
             onCheckIn: () => _run(() => widget.actions.checkIn(item.habit.id)),
           );
     final children = <Widget>[
+      if (editing && item != null) _summaryHeader(context, colors, l10n, item),
       if (_changedElsewhere)
         AppCard(
           key: kHabitChangedElsewhereKey,
@@ -420,18 +583,17 @@ class _HabitSheetState extends State<HabitSheet> {
             ],
           ),
         ),
-      if (today != null && today.visible) today,
       _nameField(colors, l10n),
       _daysField(l10n, order, editing),
       _targetField(l10n, habit),
-      _reminderField(l10n),
+      _reminderField(colors, l10n),
+      if (today != null && today.visible) today,
       if (item != null && localDate != null)
         HabitHistorySection(
           history: item.history,
           localDate: localDate,
           strings: l10n,
         ),
-      if (editing) _deleteBlock(colors, l10n),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -440,6 +602,125 @@ class _HabitSheetState extends State<HabitSheet> {
           if (i > 0) const SizedBox(height: AppSpacing.s5),
           children[i],
         ],
+      ],
+    );
+  }
+
+  Widget _summaryHeader(
+    BuildContext context,
+    AppColors colors,
+    HabitsStrings l10n,
+    HabitToday item,
+  ) {
+    final habit = item.habit;
+    final target = habit.dailyTarget;
+    final count = item.day?.count ?? 0;
+    final done = item.isCompleted;
+    final progress = done
+        ? 1.0
+        : target > 1
+        ? (count / target).clamp(0.0, 1.0)
+        : 0.0;
+
+    final Widget inner;
+    if (done) {
+      inner = Container(
+        margin: const EdgeInsets.all(AppSizes.habitCardRingFillInset),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: colors.primary,
+        ),
+        alignment: Alignment.center,
+        child: Icon(
+          AppIcons.check,
+          size: AppSizes.habitCardRingCheck,
+          color: colors.onAccentStrong,
+        ),
+      );
+    } else if (target <= 1) {
+      inner = Center(
+        child: Icon(
+          AppIcons.check,
+          size: AppSizes.habitCardRingCheck,
+          color: colors.textMuted.withValues(alpha: 0.5),
+        ),
+      );
+    } else {
+      inner = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.s2),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$count',
+                    style: AppTypography.fixed(
+                      AppSizes.habitCardCounterCountSize,
+                      FontWeight.w700,
+                      colors.textPrimary,
+                      height: 1.05,
+                    ),
+                  ),
+                  Text(
+                    '$target',
+                    style: AppTypography.fixed(
+                      AppSizes.habitCardCounterTargetSize,
+                      FontWeight.w500,
+                      colors.textMuted,
+                      height: 1.1,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        ExcludeSemantics(
+          child: AppProgressRing(
+            size: AppSizes.habitSheetSummaryRing,
+            strokeWidth: AppSizes.habitSheetSummaryRingStroke,
+            strokeCap: StrokeCap.round,
+            progress: progress,
+            child: inner,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.s3 + 2),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                habit.name,
+                textDirection: AppTypography.directionFor(
+                  habit.name,
+                  Directionality.of(context),
+                ),
+                style: AppTypography.fixed(
+                  AppSizes.habitSheetSummaryNameSize,
+                  FontWeight.w700,
+                  colors.textPrimary,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s1 + 2),
+              HabitStreakBadge(
+                streak: item.currentStreak,
+                strings: l10n,
+                outerGapColor: colors.surface,
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -513,21 +794,20 @@ class _HabitSheetState extends State<HabitSheet> {
       AppFieldLabel(l10n.targetLabel),
       const SizedBox(height: AppSpacing.s2),
       if (habit == null) ...[
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: HabitTargetStepper(
-            strings: l10n,
-            controller: _target,
-            focusNode: _targetFocus,
-            error: _targetError != null,
-            fieldKey: kHabitDailyTargetKey,
-            decreaseKey: kHabitTargetDecreaseKey,
-            increaseKey: kHabitTargetIncreaseKey,
-            onStep: _stepTarget,
-            onChanged: () {
-              if (_targetError != null) setState(() => _targetError = null);
-            },
-          ),
+        HabitTargetStepper(
+          strings: l10n,
+          controller: _target,
+          focusNode: _targetFocus,
+          error: _targetError != null,
+          fieldKey: kHabitDailyTargetKey,
+          decreaseTenKey: kHabitTargetDecreaseTenKey,
+          decreaseKey: kHabitTargetDecreaseKey,
+          increaseKey: kHabitTargetIncreaseKey,
+          increaseTenKey: kHabitTargetIncreaseTenKey,
+          onStep: _stepTarget,
+          onChanged: () {
+            if (_targetError != null) setState(() => _targetError = null);
+          },
         ),
         if (_targetError != null)
           KeyedSubtree(
@@ -545,71 +825,92 @@ class _HabitSheetState extends State<HabitSheet> {
     ],
   );
 
-  Widget _reminderField(HabitsStrings l10n) {
+  Widget _reminderField(AppColors colors, HabitsStrings l10n) {
     final minute = _reminder;
+    final hasValue = minute != null;
+    final valueText = hasValue ? l10n.formatTime(minute) : l10n.reminderNone;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppValueGroup(
-          children: [
-            AppValueRow(
-              key: kHabitReminderButtonKey,
-              icon: AppIcons.time,
-              label: l10n.reminderLabel,
-              value: minute == null
-                  ? l10n.reminderNone
-                  : l10n.formatTime(minute),
-              muted: minute == null,
-              onTap: _pickReminder,
-              clearLabel: l10n.reminderClear,
-              clearKey: kHabitReminderClearKey,
-              onClear: minute == null
-                  ? null
-                  : () => setState(() => _reminder = null),
-            ),
-          ],
+        AppFieldLabel(l10n.reminderLabel),
+        const SizedBox(height: AppSpacing.s2),
+        Container(
+          constraints: const BoxConstraints(minHeight: AppSizes.buttonMedium),
+          decoration: BoxDecoration(
+            color: colors.surfaceSecondary,
+            borderRadius: AppRadii.mdLgAll,
+            border: Border.all(color: colors.border),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  label: '${l10n.reminderLabel}: $valueText',
+                  child: InkWell(
+                    key: kHabitReminderButtonKey,
+                    onTap: _pickReminder,
+                    borderRadius: AppRadii.mdLgAll,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: AppSizes.buttonMedium,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.s4,
+                          vertical: AppSpacing.s2,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              AppIcons.reminder,
+                              size: AppSizes.iconSm,
+                              color: hasValue
+                                  ? colors.accentText
+                                  : colors.textMuted,
+                            ),
+                            const SizedBox(width: AppSpacing.s2 + 2),
+                            Expanded(
+                              child: Text(
+                                valueText,
+                                style: AppTypography.fixed(
+                                  AppSizes.habitTodayTextSize,
+                                  FontWeight.w500,
+                                  hasValue
+                                      ? colors.textPrimary
+                                      : colors.textMuted,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (hasValue)
+                IconButton(
+                  key: kHabitReminderClearKey,
+                  tooltip: l10n.reminderClear,
+                  onPressed: () => setState(() => _reminder = null),
+                  constraints: const BoxConstraints(
+                    minWidth: AppSizes.touchTarget,
+                    minHeight: AppSizes.touchTarget,
+                  ),
+                  icon: Icon(
+                    AppIcons.close,
+                    size: AppSizes.iconSm,
+                    color: colors.textSecondary,
+                  ),
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: AppSpacing.s2),
         HabitInfoNote(noteKey: kHabitReminderNoteKey, text: l10n.reminderNote),
       ],
-    );
-  }
-
-  Widget _deleteBlock(AppColors colors, HabitsStrings l10n) {
-    if (_confirmDelete) {
-      return KeyedSubtree(
-        key: kHabitSheetDeleteConfirmationKey,
-        child: AppInlineConfirmation(
-          title: l10n.deleteQuestion,
-          body: l10n.deleteBody,
-          confirmLabel: l10n.deleteConfirm,
-          cancelLabel: l10n.keepAction,
-          confirmKey: kHabitSheetDeleteConfirmKey,
-          cancelKey: kHabitSheetDeleteCancelKey,
-          busy: _busy,
-          onConfirm: _delete,
-          onCancel: () => setState(() => _confirmDelete = false),
-        ),
-      );
-    }
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: TextButton.icon(
-        key: kHabitSheetDeleteKey,
-        onPressed: _busy || _saving
-            ? null
-            : () => setState(() => _confirmDelete = true),
-        icon: const Icon(AppIcons.delete, size: AppSizes.iconMd),
-        label: Text(l10n.deleteAction),
-        style: TextButton.styleFrom(
-          foregroundColor: colors.errorText,
-          minimumSize: const Size(0, AppSizes.touchTarget),
-          textStyle: AppTypography.role(
-            AppTextRole.bodyStrong,
-            colors.errorText,
-          ),
-        ),
-      ),
     );
   }
 }

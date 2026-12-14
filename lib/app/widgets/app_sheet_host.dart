@@ -50,7 +50,11 @@ typedef AppSheetBuilder =
 /// dialog from the wide breakpoint. The desktop side panel is not a route: the
 /// page draws it beside its list, in a [AppLayout.sidePanelWidth] column, from
 /// [AppLayout.sideBarBreakpoint].
-Future<void> showAppSheetHost(BuildContext context, AppSheetBuilder builder) {
+Future<void> showAppSheetHost(
+  BuildContext context,
+  AppSheetBuilder builder, {
+  double heightFactor = AppLayout.tallSheetHeightFactor,
+}) {
   if (AppLayout.isWide(context)) {
     return showAppDialog<void>(
       context: context,
@@ -83,7 +87,7 @@ Future<void> showAppSheetHost(BuildContext context, AppSheetBuilder builder) {
         bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
       ),
       child: FractionallySizedBox(
-        heightFactor: AppLayout.tallSheetHeightFactor,
+        heightFactor: heightFactor,
         child: AppSheetPanel(
           child: builder(
             AppSheetPlacement.bottomSheet,

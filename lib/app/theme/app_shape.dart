@@ -21,6 +21,12 @@ abstract final class AppRadii {
   /// Focus cards (timer, settings, history, empty, error).
   static const double lgXl = 20;
 
+  /// Habit due and not-due cards.
+  static const double habitCard = 22;
+
+  /// Habit 5-week calendar legend swatches.
+  static const double habitLegendSwatch = 5;
+
   /// Sheets, dialogs, large covers.
   static const double xl = 24;
 
@@ -32,6 +38,12 @@ abstract final class AppRadii {
   static const BorderRadius mdLgAll = BorderRadius.all(Radius.circular(mdLg));
   static const BorderRadius lgAll = BorderRadius.all(Radius.circular(lg));
   static const BorderRadius lgXlAll = BorderRadius.all(Radius.circular(lgXl));
+  static const BorderRadius habitCardAll = BorderRadius.all(
+    Radius.circular(habitCard),
+  );
+  static const BorderRadius habitLegendSwatchAll = BorderRadius.all(
+    Radius.circular(habitLegendSwatch),
+  );
   static const BorderRadius xlAll = BorderRadius.all(Radius.circular(xl));
   static const BorderRadius fullAll = BorderRadius.all(Radius.circular(full));
 
@@ -239,13 +251,58 @@ abstract final class AppSizes {
 
   /// The width of the number field between a stepper's − and + buttons.
   static const double stepperField = 96;
+  static const double habitTargetField = 80;
+  static const double habitStepSmall = 40;
 
-  /// A weekday toggle's largest width (it is round, 48 px tall).
-  static const double dayToggle = 48;
+  /// A weekday toggle's visible round disc (inside a [touchTarget] tap area).
+  static const double dayToggle = 44;
 
-  /// A day cell of the history strip, and the swatch in its legend.
+  /// A day cell of the history strip (used by legacy row), calendar gaps,
+  /// and legend swatches.
   static const double stripCell = 28;
-  static const double legendSwatch = 12;
+  static const double habitCalendarGap = 6;
+  static const double legendSwatch = 16;
+
+  /// Habit Today summary card geometry and typography overrides.
+  static const double habitTodayCountSize = 56;
+  static const double habitTodayCountCompactSize = 40;
+  static const double habitTodayTextSize = 15;
+  static const double habitTodayDoneIcon = 56;
+  static const double habitTodayButtonHeight = 44;
+  static const double habitTodayBarHeight = 6;
+
+  /// Habit list card geometry.
+  static const double habitCardGap = 10;
+  static const double habitCardRing = 56;
+  static const double habitCardRingStroke = 5;
+  static const double habitCardRingFillInset = 3;
+  static const double habitCardRingCheck = 26;
+  static const double habitCardNameSize = 17;
+  static const double habitCardCounterCountSize = 17;
+  static const double habitCardCounterTargetSize = 11;
+  static const double habitOffDashWidth = 12;
+  static const double habitOffDashHeight = 2;
+  static const double habitNotDueOpacity = 0.9;
+  static const double habitNotDueGroupOpacity = 0.85;
+
+  /// Habit streak badge geometry.
+  static const double habitStreakMinHeight = 26;
+  static const double habitStreakIcon = 14;
+  static const double habitStreakRingGap = 2;
+  static const double habitStreakOuterRingSpread = 3;
+
+  /// Habit sheet summary header, 168 px counter ring, and streak display.
+  static const double habitSheetSummaryRing = 64;
+  static const double habitSheetSummaryRingStroke = 6;
+  static const double habitSheetSummaryNameSize = 18;
+  static const double habitSheetRing = 168;
+  static const double habitSheetRingStroke = 8;
+  static const double habitSheetCountSize = 38;
+  static const double habitSheetStreakSize = 28;
+
+  /// Habit skeleton card heights.
+  static const double habitSkeletonTodayHeight = 96;
+  static const double habitSkeletonCardHeight = 104;
 
   /// A button-shaped block in a list skeleton.
   static const double skeletonButtonWidth = 48;
