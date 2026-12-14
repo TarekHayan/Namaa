@@ -43,10 +43,10 @@ extension _MapEditorRenameDelete on _MapEditorScreenState {
     }
   }
 
-  Future<void> _deleteSelected() async {
+  Future<void> _deleteSelected({required bool withBelow}) async {
     final id = _ready?.selectedId;
     _update(() => _confirmDelete = false);
     if (id == null || id == _centralId) return;
-    await _cubit.deleteNode(id);
+    await _cubit.deleteNode(id, withBelow: withBelow);
   }
 }

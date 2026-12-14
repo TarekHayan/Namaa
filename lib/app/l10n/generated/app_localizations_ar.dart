@@ -1294,8 +1294,17 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapDeleteIdea => 'حذف العقدة';
 
   @override
-  String get mindMapDeleteIdeaQuestion =>
-      'حذف هذه العقدة؟ سيبقى أبناؤها عقدًا مستقلة.';
+  String get mindMapDeleteIdeaQuestion => 'حذف هذه العقدة؟';
+
+  @override
+  String get mindMapDeleteIdeaBelowBody =>
+      'تحتها عقد أخرى. إذا حذفتها وحدها، يبقى ما تحتها عقدًا مستقلة.';
+
+  @override
+  String get mindMapDeleteIdeaWithBelow => 'حذفها وما تحتها';
+
+  @override
+  String get mindMapDeleteIdeaAlone => 'حذفها وحدها';
 
   @override
   String get mindMapAdd => 'إضافة';

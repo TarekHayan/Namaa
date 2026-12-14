@@ -248,13 +248,15 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     kind: MapChangeKind.edit,
   );
 
-  Future<bool> deleteNode(String id) => _perform(
+  /// Deletes an idea with the notes stuck to it, and with everything under it
+  /// when [withBelow].
+  Future<bool> deleteNode(String id, {bool withBelow = false}) => _perform(
     () => _commands.deleteNode(
       mapId: mapId,
       nodeId: id,
       confirmed: true,
       // On a map a project holds, deleting an idea deletes what is under it.
-      cascade: _link != null,
+      cascade: withBelow || _link != null,
       arrange: arrangeContext?.call(),
       expectedOwnerId: ownerId,
     ),

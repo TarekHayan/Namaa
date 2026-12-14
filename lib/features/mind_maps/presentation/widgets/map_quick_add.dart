@@ -391,7 +391,6 @@ class MapQuickAddDock extends StatelessWidget {
     required this.onKind,
     required this.onSubmit,
     required this.onClose,
-    this.includeKey = true,
   });
 
   final MindMapsStrings strings;
@@ -399,13 +398,12 @@ class MapQuickAddDock extends StatelessWidget {
   final ValueChanged<MindMapNodeKind> onKind;
   final VoidCallback onSubmit;
   final VoidCallback onClose;
-  final bool includeKey;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Material(
-      key: includeKey ? kMindMapQuickAddDockKey : null,
+      key: kMindMapQuickAddDockKey,
       color: colors.surfaceTertiary,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppMapSizes.topBarRadius),
@@ -438,7 +436,6 @@ class MapQuickAddCard extends StatelessWidget {
     required this.onSubmit,
     required this.onClose,
     this.anchor,
-    this.includeKey = true,
   });
 
   final MindMapsStrings strings;
@@ -447,7 +444,6 @@ class MapQuickAddCard extends StatelessWidget {
   final ValueChanged<MindMapNodeKind> onKind;
   final VoidCallback onSubmit;
   final VoidCallback onClose;
-  final bool includeKey;
 
   @override
   Widget build(BuildContext context) {
@@ -461,7 +457,7 @@ class MapQuickAddCard extends StatelessWidget {
           ),
         ),
         child: Material(
-          key: includeKey ? kMindMapQuickAddCardKey : null,
+          key: kMindMapQuickAddCardKey,
           color: colors.surfaceTertiary,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppMapSizes.topBarRadius),

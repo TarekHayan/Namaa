@@ -172,6 +172,12 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get deleteIdeaQuestion => _l10n.mindMapDeleteIdeaQuestion;
   @override
+  String get deleteIdeaBelowBody => _l10n.mindMapDeleteIdeaBelowBody;
+  @override
+  String get deleteIdeaWithBelow => _l10n.mindMapDeleteIdeaWithBelow;
+  @override
+  String get deleteIdeaAlone => _l10n.mindMapDeleteIdeaAlone;
+  @override
   String get add => _l10n.mindMapAdd;
   @override
   String get ideaTitle => _l10n.mindMapIdeaTitle;

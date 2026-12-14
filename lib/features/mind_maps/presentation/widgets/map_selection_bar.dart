@@ -14,6 +14,7 @@ const Key kMindMapEditKey = Key('mind_map_edit');
 const Key kMindMapLinkKey = Key('mind_map_link');
 const Key kMindMapDeleteConfirmKey = Key('mind_map_delete_confirm');
 const Key kMindMapDeleteCancelKey = Key('mind_map_delete_cancel');
+const Key kMindMapDeleteAloneKey = Key('mind_map_delete_alone');
 
 /// The «حذف هذه العقدة؟» confirmation shown inside the tools capsule.
 class MapDeleteConfirm extends StatelessWidget {
@@ -22,6 +23,7 @@ class MapDeleteConfirm extends StatelessWidget {
     required this.strings,
     required this.onConfirm,
     required this.onCancel,
+    this.onDeleteAlone,
     this.title,
     this.body,
   });
@@ -30,13 +32,21 @@ class MapDeleteConfirm extends StatelessWidget {
   final String? title;
   final String? body;
   final VoidCallback onConfirm;
+
+  /// Deletes the idea and keeps what is under it; null when nothing is.
+  final VoidCallback? onDeleteAlone;
   final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) => AppInlineConfirmation(
     title: title ?? strings.deleteIdeaQuestion,
-    body: body,
-    confirmLabel: strings.delete,
+    body: onDeleteAlone == null ? body : strings.deleteIdeaBelowBody,
+    confirmLabel: onDeleteAlone == null
+        ? strings.delete
+        : strings.deleteIdeaWithBelow,
+    alternateLabel: strings.deleteIdeaAlone,
+    onAlternate: onDeleteAlone,
+    alternateKey: kMindMapDeleteAloneKey,
     cancelLabel: strings.cancel,
     confirmKey: kMindMapDeleteConfirmKey,
     cancelKey: kMindMapDeleteCancelKey,
@@ -60,8 +70,8 @@ class MapSelectionBar extends StatelessWidget {
     required this.onEdit,
     required this.onLink,
     required this.onConfirmDelete,
+    this.onDeleteAlone,
     required this.onCancelDelete,
-    this.includeKey = true,
   });
 
   final MindMapsStrings strings;
@@ -74,14 +84,16 @@ class MapSelectionBar extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onLink;
   final VoidCallback onConfirmDelete;
+
+  /// Deletes the idea and keeps what is under it; null when nothing is.
+  final VoidCallback? onDeleteAlone;
   final VoidCallback onCancelDelete;
-  final bool includeKey;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Material(
-      key: includeKey ? kMindMapSelectionBarKey : null,
+      key: kMindMapSelectionBarKey,
       color: colors.surface.withValues(alpha: AppMapSizes.toolsCapsuleAlpha),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppMapSizes.toolsCapsuleRadius),
@@ -103,6 +115,7 @@ class MapSelectionBar extends StatelessWidget {
                     title: deleteTitle,
                     body: deleteBody,
                     onConfirm: onConfirmDelete,
+                    onDeleteAlone: onDeleteAlone,
                     onCancel: onCancelDelete,
                   ),
                 ),
@@ -111,19 +124,19 @@ class MapSelectionBar extends StatelessWidget {
                 spacing: AppSpacing.s1,
                 children: [
                   _CapsuleAction(
-                    key: includeKey ? kMindMapAddNodeKey : null,
+                    key: kMindMapAddNodeKey,
                     icon: AppIcons.add,
                     label: strings.add,
                     onTap: canAdd ? onAdd : null,
                   ),
                   _CapsuleAction(
-                    key: includeKey ? kMindMapEditKey : null,
+                    key: kMindMapEditKey,
                     icon: AppIcons.edit,
                     label: strings.edit,
                     onTap: onEdit,
                   ),
                   _CapsuleAction(
-                    key: includeKey ? kMindMapLinkKey : null,
+                    key: kMindMapLinkKey,
                     icon: AppIcons.link,
                     label: strings.link,
                     onTap: canLink ? onLink : null,

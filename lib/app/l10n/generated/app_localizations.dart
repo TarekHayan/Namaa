@@ -2276,8 +2276,26 @@ abstract class FoundationLocalizations {
   /// No description provided for @mindMapDeleteIdeaQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Delete this idea? Its children stay as independent ideas.'**
+  /// **'Delete this idea?'**
   String get mindMapDeleteIdeaQuestion;
+
+  /// No description provided for @mindMapDeleteIdeaBelowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It has ideas under it. If you delete it alone, they stay as independent ideas.'**
+  String get mindMapDeleteIdeaBelowBody;
+
+  /// No description provided for @mindMapDeleteIdeaWithBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete it and what is under it'**
+  String get mindMapDeleteIdeaWithBelow;
+
+  /// No description provided for @mindMapDeleteIdeaAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete it alone'**
+  String get mindMapDeleteIdeaAlone;
 
   /// No description provided for @mindMapAdd.
   ///

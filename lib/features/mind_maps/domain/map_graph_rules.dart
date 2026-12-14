@@ -52,6 +52,22 @@ final class MapGraphRules {
     return false;
   }
 
+  Iterable<MindMapNode> _childrenOf(String parentId) => graph.parentSlots
+      .where((slot) => !slot.isDeleted && slot.parentNodeId == parentId)
+      .map((slot) => node(slot.childNodeId))
+      .nonNulls;
+
+  /// The notes stuck to [parentId]: they belong to it and go with it.
+  List<String> stuckNotesOf(String parentId) => [
+    for (final child in _childrenOf(parentId))
+      if (child.kind == MindMapNodeKind.note && _childrenOf(child.id).isEmpty)
+        child.id,
+  ];
+
+  /// Whether [parentId] holds ideas other than the notes stuck to it.
+  bool hasIdeasBelow(String parentId) =>
+      _childrenOf(parentId).length > stuckNotesOf(parentId).length;
+
   /// Whether the user may put [childId] under [parentId] now: a valid link,
   /// and at most one note per idea. Stored and synced links are checked with
   /// [canParent] only, so older ideas with several notes stay valid.

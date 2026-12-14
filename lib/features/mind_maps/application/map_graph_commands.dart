@@ -194,6 +194,8 @@ final class MapGraphCommands {
           }
         }
       }
+    } else {
+      doomed.addAll(rules.stuckNotesOf(nodeId));
     }
     final nodes = <GraphDelta<MindMapNode>>[];
     final slots = <String, GraphDelta<ParentSlot>>{};

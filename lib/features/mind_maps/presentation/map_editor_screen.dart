@@ -377,6 +377,12 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
   String? _deleteTitle(MapEditorReady state, String? id) =>
       _deletesBelow(state, id) ? _s.deleteLinkedQuestion : null;
 
+  /// On a free map, an idea with ideas under it can go with them or alone.
+  bool _asksBelow(MapEditorReady state, String? id) =>
+      id != null &&
+      state.rules == null &&
+      MapGraphRules(state.graph).hasIdeasBelow(id);
+
   String? _deleteBody(MapEditorReady state, String? id) =>
       _deletesBelow(state, id)
       ? _s.deleteLinkedBody(state.rules!.tasksBelow(id!))
@@ -739,12 +745,11 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
               child: Center(
                 child: _MapAnimatedPresence(
                   visible: wide && _arrangeOpen,
-                  builder: (closing) => MapArrangePanel(
+                  builder: () => MapArrangePanel(
                     cubit: _cubit,
                     strings: strings,
                     rtl: _rtl,
                     sizeOf: _sizeOf,
-                    includeKey: !closing,
                     maxHeight: math.max(
                       220,
                       screenSize.height - (topPad + topBarApprox + 28),
@@ -771,12 +776,11 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
               top: false,
               child: _MapAnimatedPresence(
                 visible: !wide && quick != null,
-                builder: (closing) => quick == null
+                builder: () => quick == null
                     ? const SizedBox.shrink()
                     : MapQuickAddDock(
                         strings: strings,
                         quick: quick,
-                        includeKey: !closing,
                         onKind: (kind) => setState(() => quick.kind = kind),
                         onSubmit: () => unawaited(_submitQuick()),
                         onClose: _closeQuick,
@@ -793,11 +797,10 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
               child: Center(
                 child: _MapAnimatedPresence(
                   visible: showPhoneCapsule && !(!wide && quick != null),
-                  builder: (closing) => selected == null
+                  builder: () => selected == null
                       ? const SizedBox.shrink()
                       : MapSelectionBar(
                           strings: strings,
-                          includeKey: !closing,
                           canAdd: canAdd,
                           canLink: canLink,
                           confirmingDelete: _confirmDelete,
@@ -806,7 +809,12 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
                           onAdd: _addFromSelection,
                           onEdit: () => unawaited(_openSheet(selected)),
                           onLink: () => _enterLink(selected),
-                          onConfirmDelete: () => unawaited(_deleteSelected()),
+                          onConfirmDelete: () =>
+                              unawaited(_deleteSelected(withBelow: true)),
+                          onDeleteAlone: _asksBelow(state, selected)
+                              ? () =>
+                                    unawaited(_deleteSelected(withBelow: false))
+                              : null,
                           onCancelDelete: () =>
                               setState(() => _confirmDelete = false),
                         ),
@@ -894,9 +902,8 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
         if (showToolbar) ...[
           _MapAnimatedPresence(
             visible: true,
-            builder: (closing) => MapFloatingToolbar(
+            builder: () => MapFloatingToolbar(
               strings: strings,
-              includeKey: !closing,
               anchor: anchor,
               canAdd: canAdd,
               canLink: canLink,
@@ -907,7 +914,11 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
               onAdd: _addFromSelection,
               onEdit: () => unawaited(_openSheet(selected!)),
               onLink: () => _enterLink(selected!),
-              onConfirmDelete: () => unawaited(_deleteSelected()),
+              onConfirmDelete: () =>
+                  unawaited(_deleteSelected(withBelow: true)),
+              onDeleteAlone: _asksBelow(state, selected)
+                  ? () => unawaited(_deleteSelected(withBelow: false))
+                  : null,
               onCancelDelete: () => setState(() => _confirmDelete = false),
             ),
           ),
@@ -927,12 +938,11 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
           bottom: AppMapSizes.quickAddDesktopBottom,
           child: _MapAnimatedPresence(
             visible: wide && quick != null,
-            builder: (closing) => quick == null
+            builder: () => quick == null
                 ? const SizedBox.shrink()
                 : MapQuickAddCard(
                     strings: strings,
                     quick: quick,
-                    includeKey: !closing,
                     anchor: slot == null
                         ? null
                         : geometry.viewportOf(Offset(slot.x, slot.y)),
@@ -950,10 +960,10 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
           ),
           child: _MapAnimatedPresence(
             visible: popover && _panelNodeId != null,
-            builder: (closing) => _panelNodeId == null
+            builder: () => _panelNodeId == null
                 ? const SizedBox.shrink()
                 : Material(
-                    key: closing ? null : kMindMapIdeaPanelKey,
+                    key: kMindMapIdeaPanelKey,
                     color: colors.surfaceTertiary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(
@@ -1255,7 +1265,7 @@ class _MapAnimatedPresence extends StatefulWidget {
   const _MapAnimatedPresence({required this.visible, required this.builder});
 
   final bool visible;
-  final Widget Function(bool closing) builder;
+  final Widget Function() builder;
 
   @override
   State<_MapAnimatedPresence> createState() => _MapAnimatedPresenceState();
@@ -1306,7 +1316,7 @@ class _MapAnimatedPresenceState extends State<_MapAnimatedPresence>
             : AppMotion.mapOverlayOpen
         ..forward(from: 0);
     } else if (oldWidget.visible && !widget.visible) {
-      _closingSnapshot = oldWidget.builder(true);
+      _closingSnapshot = oldWidget.builder();
       _controller
         ..reverseDuration = reduced
             ? AppMotion.mapReducedFade
@@ -1327,13 +1337,17 @@ class _MapAnimatedPresenceState extends State<_MapAnimatedPresence>
       return const SizedBox.shrink();
     }
     final closing = !widget.visible;
-    final child = closing
-        ? IgnorePointer(
-            child: ExcludeSemantics(
-              child: _closingSnapshot ?? const SizedBox.shrink(),
-            ),
-          )
-        : widget.builder(false);
+    // The same tree open and closing, so what is inside keeps its state while
+    // it fades (an idea editor must not start again for a deleted idea).
+    final child = IgnorePointer(
+      ignoring: closing,
+      child: ExcludeSemantics(
+        excluding: closing,
+        child: closing
+            ? _closingSnapshot ?? const SizedBox.shrink()
+            : widget.builder(),
+      ),
+    );
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, built) {

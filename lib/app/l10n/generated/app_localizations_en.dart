@@ -1292,8 +1292,17 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapDeleteIdea => 'Delete idea';
 
   @override
-  String get mindMapDeleteIdeaQuestion =>
-      'Delete this idea? Its children stay as independent ideas.';
+  String get mindMapDeleteIdeaQuestion => 'Delete this idea?';
+
+  @override
+  String get mindMapDeleteIdeaBelowBody =>
+      'It has ideas under it. If you delete it alone, they stay as independent ideas.';
+
+  @override
+  String get mindMapDeleteIdeaWithBelow => 'Delete it and what is under it';
+
+  @override
+  String get mindMapDeleteIdeaAlone => 'Delete it alone';
 
   @override
   String get mindMapAdd => 'Add';

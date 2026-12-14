@@ -29,9 +29,9 @@ class MapFloatingToolbar extends StatelessWidget {
     required this.onEdit,
     required this.onLink,
     required this.onConfirmDelete,
+    this.onDeleteAlone,
     required this.onCancelDelete,
     this.topClearance = 0,
-    this.includeKey = true,
   });
 
   final MindMapsStrings strings;
@@ -45,9 +45,11 @@ class MapFloatingToolbar extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onLink;
   final VoidCallback onConfirmDelete;
+
+  /// Deletes the idea and keeps what is under it; null when nothing is.
+  final VoidCallback? onDeleteAlone;
   final VoidCallback onCancelDelete;
   final double topClearance;
-  final bool includeKey;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +57,7 @@ class MapFloatingToolbar extends StatelessWidget {
     return CustomSingleChildLayout(
       delegate: _ToolbarLayout(anchor, topClearance),
       child: Material(
-        key: includeKey ? kMindMapToolbarKey : null,
+        key: kMindMapToolbarKey,
         color: colors.surface.withValues(alpha: AppMapSizes.toolsCapsuleAlpha),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppMapSizes.toolsCapsuleRadius),
@@ -77,6 +79,7 @@ class MapFloatingToolbar extends StatelessWidget {
                       title: deleteTitle,
                       body: deleteBody,
                       onConfirm: onConfirmDelete,
+                      onDeleteAlone: onDeleteAlone,
                       onCancel: onCancelDelete,
                     ),
                   ),
@@ -85,19 +88,19 @@ class MapFloatingToolbar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _ToolbarButton(
-                      key: includeKey ? kMindMapAddNodeKey : null,
+                      key: kMindMapAddNodeKey,
                       icon: AppIcons.add,
                       label: strings.add,
                       onTap: canAdd ? onAdd : null,
                     ),
                     _ToolbarButton(
-                      key: includeKey ? kMindMapEditKey : null,
+                      key: kMindMapEditKey,
                       icon: AppIcons.edit,
                       label: strings.edit,
                       onTap: onEdit,
                     ),
                     _ToolbarButton(
-                      key: includeKey ? kMindMapLinkKey : null,
+                      key: kMindMapLinkKey,
                       icon: AppIcons.link,
                       label: strings.link,
                       onTap: canLink ? onLink : null,

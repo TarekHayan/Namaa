@@ -125,7 +125,8 @@ Future<bool?> showAppConfirmDialog({
 /// An in-place delete confirmation: a tinted card with a title, an optional
 /// subtitle (user text, so its direction follows the text), a body and the
 /// destructive and cancel buttons. Both buttons are disabled while [busy].
-/// Callers pass the translated texts; the keys go on the two buttons.
+/// With [onAlternate] there is a second way to confirm, and the three buttons
+/// stack. Callers pass the translated texts; the keys go on the buttons.
 class AppInlineConfirmation extends StatelessWidget {
   const AppInlineConfirmation({
     super.key,
@@ -139,6 +140,9 @@ class AppInlineConfirmation extends StatelessWidget {
     this.busy = false,
     this.confirmKey,
     this.cancelKey,
+    this.alternateLabel,
+    this.onAlternate,
+    this.alternateKey,
   });
 
   final String title;
@@ -155,13 +159,39 @@ class AppInlineConfirmation extends StatelessWidget {
   final Key? confirmKey;
   final Key? cancelKey;
 
+  /// A milder way to confirm, between the destructive button and cancel.
+  final String? alternateLabel;
+  final VoidCallback? onAlternate;
+  final Key? alternateKey;
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final confirm = AppButton(
+      key: confirmKey,
+      label: confirmLabel,
+      onPressed: busy ? null : onConfirm,
+      look: AppButtonLook.refined,
+      variant: AppButtonVariant.danger,
+      size: AppButtonSize.small,
+      tuning: const AppButtonTuning(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      ),
+    );
+    final cancel = AppButton(
+      key: cancelKey,
+      label: cancelLabel,
+      onPressed: busy ? null : onCancel,
+      look: AppButtonLook.refined,
+      variant: AppButtonVariant.secondary,
+      size: AppButtonSize.small,
+      fill: colors.surface,
+    );
     return AppCard(
       tone: AppCardTone.error,
       padding: const EdgeInsets.all(18),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
@@ -194,28 +224,23 @@ class AppInlineConfirmation extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 14),
-          AppButtonPair(
-            primary: AppButton(
-              key: confirmKey,
-              label: confirmLabel,
-              onPressed: busy ? null : onConfirm,
-              look: AppButtonLook.refined,
-              variant: AppButtonVariant.danger,
-              size: AppButtonSize.small,
-              tuning: const AppButtonTuning(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              ),
-            ),
-            secondary: AppButton(
-              key: cancelKey,
-              label: cancelLabel,
-              onPressed: busy ? null : onCancel,
+          if (onAlternate == null)
+            AppButtonPair(primary: confirm, secondary: cancel)
+          else ...[
+            confirm,
+            const SizedBox(height: 10),
+            AppButton(
+              key: alternateKey,
+              label: alternateLabel!,
+              onPressed: busy ? null : onAlternate,
               look: AppButtonLook.refined,
               variant: AppButtonVariant.secondary,
               size: AppButtonSize.small,
               fill: colors.surface,
             ),
-          ),
+            const SizedBox(height: 10),
+            cancel,
+          ],
         ],
       ),
     );

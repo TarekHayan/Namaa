@@ -41,6 +41,7 @@ const Key kMindMapSheetDeleteConfirmationKey = Key(
 );
 const Key kMindMapSheetDeleteConfirmKey = Key('mind_map_sheet_delete_confirm');
 const Key kMindMapSheetDeleteCancelKey = Key('mind_map_sheet_delete_cancel');
+const Key kMindMapSheetDeleteAloneKey = Key('mind_map_sheet_delete_alone');
 const Key kMindMapSheetBackKey = Key('mind_map_sheet_back');
 
 /// Draws the dates of the task an idea stands for (Mind Maps does not know
@@ -295,10 +296,13 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     }
   }
 
-  Future<void> _delete() async {
+  Future<void> _delete({required bool withBelow}) async {
     if (_busy || _saving) return;
     setState(() => _busy = true);
-    final deleted = await widget.cubit.deleteNode(_saved.id);
+    final deleted = await widget.cubit.deleteNode(
+      _saved.id,
+      withBelow: withBelow,
+    );
     if (!mounted) return;
     if (deleted) {
       _close();
@@ -721,7 +725,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
                         textStyle: AppTypography.role(
                           AppTextRole.labelStrong,
                           colors.accentText,
-                        ),
+                        ).copyWith(fontFamily: kProjectFontFamily),
                       ),
                     ),
                   ),
@@ -764,6 +768,12 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
   }
 
   Widget _deleteBlock(AppColors colors) {
+    final graph = _ready?.graph;
+    // On a free map, an idea with ideas under it can go with them or alone.
+    final asksBelow =
+        graph != null &&
+        _ready?.rules == null &&
+        MapGraphRules(graph).hasIdeasBelow(_saved.id);
     if (_confirmDelete) {
       return KeyedSubtree(
         key: kMindMapSheetDeleteConfirmationKey,
@@ -773,13 +783,20 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
               : _s.deleteIdeaQuestion,
           body: _deletesBelow
               ? _s.deleteLinkedBody(_ready!.rules!.tasksBelow(_saved.id))
+              : asksBelow
+              ? _s.deleteIdeaBelowBody
               : null,
-          confirmLabel: _s.delete,
+          confirmLabel: asksBelow ? _s.deleteIdeaWithBelow : _s.delete,
+          alternateLabel: _s.deleteIdeaAlone,
+          alternateKey: kMindMapSheetDeleteAloneKey,
+          onAlternate: asksBelow
+              ? () => unawaited(_delete(withBelow: false))
+              : null,
           cancelLabel: _s.cancel,
           confirmKey: kMindMapSheetDeleteConfirmKey,
           cancelKey: kMindMapSheetDeleteCancelKey,
           busy: _busy,
-          onConfirm: _delete,
+          onConfirm: () => unawaited(_delete(withBelow: true)),
           onCancel: () => setState(() => _confirmDelete = false),
         ),
       );
@@ -799,7 +816,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
           textStyle: AppTypography.role(
             AppTextRole.bodyStrong,
             colors.errorText,
-          ),
+          ).copyWith(fontFamily: kProjectFontFamily),
         ),
       ),
     );

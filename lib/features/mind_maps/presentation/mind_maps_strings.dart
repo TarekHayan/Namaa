@@ -84,6 +84,9 @@ abstract interface class MindMapsStrings {
   String get link;
   String get deleteIdea;
   String get deleteIdeaQuestion;
+  String get deleteIdeaBelowBody;
+  String get deleteIdeaWithBelow;
+  String get deleteIdeaAlone;
   String get add;
   String get ideaTitle;
   String get quickAddHint;
