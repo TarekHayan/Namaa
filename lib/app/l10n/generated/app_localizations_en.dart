@@ -1383,10 +1383,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapDropInvalidNoteHome => 'A note goes only under a task';
 
   @override
-  String get mindMapStatusFollowsBranchTasks =>
-      'Worked out from the tasks under it.';
-
-  @override
   String get mindMapLinkedStrip => 'Linked to a project';
 
   @override
@@ -1429,10 +1425,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   }
 
   @override
-  String get mindMapStatusNotStarted => 'Not started';
-
-  @override
-  String get mindMapStatusInProgress => 'In progress';
+  String get mindMapStatusNotDone => 'Not done';
 
   @override
   String get mindMapStatusCompleted => 'Done';
@@ -1463,9 +1456,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get mindMapIdeaDescriptionHint => 'Short description (optional)';
-
-  @override
-  String get mindMapStatusLabel => 'Status';
 
   @override
   String get mindMapTaskStart => 'Start date';

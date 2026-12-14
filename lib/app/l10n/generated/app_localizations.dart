@@ -2441,12 +2441,6 @@ abstract class FoundationLocalizations {
   /// **'A note goes only under a task'**
   String get mindMapDropInvalidNoteHome;
 
-  /// No description provided for @mindMapStatusFollowsBranchTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'Worked out from the tasks under it.'**
-  String get mindMapStatusFollowsBranchTasks;
-
   /// No description provided for @mindMapLinkedStrip.
   ///
   /// In en, this message translates to:
@@ -2501,17 +2495,11 @@ abstract class FoundationLocalizations {
   /// **'Choose the idea to link with “{title}”'**
   String mindMapLinkHint(String title);
 
-  /// No description provided for @mindMapStatusNotStarted.
+  /// No description provided for @mindMapStatusNotDone.
   ///
   /// In en, this message translates to:
-  /// **'Not started'**
-  String get mindMapStatusNotStarted;
-
-  /// No description provided for @mindMapStatusInProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'In progress'**
-  String get mindMapStatusInProgress;
+  /// **'Not done'**
+  String get mindMapStatusNotDone;
 
   /// No description provided for @mindMapStatusCompleted.
   ///
@@ -2559,12 +2547,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Short description (optional)'**
   String get mindMapIdeaDescriptionHint;
-
-  /// No description provided for @mindMapStatusLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Status'**
-  String get mindMapStatusLabel;
 
   /// No description provided for @mindMapTaskStart.
   ///

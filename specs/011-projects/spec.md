@@ -130,7 +130,7 @@ Standalone tasks no longer offer anything about mind maps.
 - In every map a task takes one note and nothing else, and a note goes only under a task (owner, 2026-12-15). Older maps may still have ideas under a task or a note under a branch; they stay as they are. On conversion of a task with ideas under it, that idea becomes a branch, because its work is under it.
 - In a map, a branch or main idea with nothing under it may already be marked finished. On conversion it becomes a finished task, so its state is not lost.
 - A linked map cannot add ideas under a task or a note.
-- A task in a linked map may be "in progress". That state stays in the map only; the project shows it as not finished.
+- An idea is done or not done, ticked with its circle; there is no "in progress" and no state in the edit card (owner, 2026-12-15). One stored as "in progress" before shows as not done.
 - Two devices changing the same project offline follow the existing rule: the newest version wins and the other stays visible as a conflict record.
 - Two devices turning the same map into a project while offline must end with one linked project, and the other kept as an ordinary unlinked project, with nothing lost.
 - A project task being focused on is deleted: the session continues without a link, as it does for a deleted task.
@@ -177,7 +177,7 @@ Standalone tasks no longer offer anything about mind maps.
 - **FR-023**: The two sides MUST match as follows: project and central idea; branch and main idea or branch; project task and task idea; project note and note. The edge cases above give the two exceptions.
 - **FR-024**: A project MUST be linked to at most one map and a map to at most one project. A linked side MUST offer opening the other one. A project's map MUST open in the Mind Maps editor, and no map is drawn inside a project.
 - **FR-025**: On a linked pair, finishing, reopening, adding, renaming, moving to another parent and deleting an item MUST show on both sides, offline too.
-- **FR-026**: Dates, durations and focus setup MUST stay with the project. Positions, colors, line style, side links and the in-progress state MUST stay with the map. A project task's idea MUST show its matrix priority, start date, time, end date, duration and description from the project: the priority is set there at once, the rest opens the task's own sheet. Ideas have no low/medium/high priority. On a map with no project, a task's dates MUST offer turning the map into a project (owner, 2026-12-15).
+- **FR-026**: Dates, durations and focus setup MUST stay with the project. Positions, colors, line style, and side links MUST stay with the map. A project task's idea MUST show its matrix priority, start date, time, end date, duration and description from the project: the priority is set there at once, the rest opens the task's own sheet. Ideas have no low/medium/high priority. On a map with no project, a task's dates MUST offer turning the map into a project (owner, 2026-12-15).
 - **FR-027**: On a linked map a branch's finished state MUST follow FR-005 and MUST NOT be set by hand. Free maps MUST keep their current behavior.
 - **FR-028**: Deleting one whole side MUST leave the other side complete and unlinked. On a linked pair the question MUST offer deleting this side only or both sides (owner, 2026-12-15).
 

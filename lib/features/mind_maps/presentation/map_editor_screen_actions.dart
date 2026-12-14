@@ -10,11 +10,10 @@ extension _MapEditorActions on _MapEditorScreenState {
     }
     // On a map a project holds only a task idea has a tick.
     if (ready.rules != null && !ready.rules!.canTick(node.id)) return;
-    final next = switch (node.status) {
-      MindMapNodeStatus.notStarted => MindMapNodeStatus.inProgress,
-      MindMapNodeStatus.inProgress => MindMapNodeStatus.completed,
-      MindMapNodeStatus.completed => MindMapNodeStatus.notStarted,
-    };
+    // An idea is done or not, like a task; an old «in progress» is not done.
+    final next = node.status == MindMapNodeStatus.completed
+        ? MindMapNodeStatus.notStarted
+        : MindMapNodeStatus.completed;
     if (node.kind == MindMapNodeKind.task &&
         next == MindMapNodeStatus.completed) {
       widget.sound?.playTaskCompleted();

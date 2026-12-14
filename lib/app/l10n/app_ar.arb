@@ -659,7 +659,6 @@
   "mindMapDropInvalidNoteLimit": "هذه المهمة لديها ملاحظة بالفعل",
   "mindMapDropInvalidTask": "المهمة لا يوضع تحتها إلا ملاحظة",
   "mindMapDropInvalidNoteHome": "الملاحظة توضع تحت مهمة فقط",
-  "mindMapStatusFollowsBranchTasks": "تُحسب من المهام التي تحتها.",
   "mindMapLinkedStrip": "مرتبطة بمشروع",
   "mindMapLinkedStripProject": "مرتبطة بمشروع «{name}»",
   "@mindMapLinkedStripProject": {
@@ -680,8 +679,7 @@
       "title": {"type": "String"}
     }
   },
-  "mindMapStatusNotStarted": "لم تبدأ",
-  "mindMapStatusInProgress": "قيد التنفيذ",
+  "mindMapStatusNotDone": "لم تكتمل",
   "mindMapStatusCompleted": "مكتملة",
   "mindMapNodeParent": "الأم: {parent}",
   "@mindMapNodeParent": {
@@ -702,7 +700,6 @@
   "mindMapIdeaSheetTitle": "العقدة",
   "mindMapIdeaTitleLabel": "العنوان",
   "mindMapIdeaDescriptionHint": "وصف قصير (اختياري)",
-  "mindMapStatusLabel": "الحالة",
   "mindMapTaskStart": "تاريخ البداية",
   "mindMapTaskEnd": "تاريخ النهاية",
   "mindMapDatesNeedProject": "تواريخ المهمة وأولويتها تُحفظ في مشروع. حوّل الخريطة إلى مشروع لتحددها هنا، وتظهر المهمة في «اليوم» والمصفوفة.",

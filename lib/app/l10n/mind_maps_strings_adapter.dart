@@ -232,9 +232,7 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String linkHint(String title) => _l10n.mindMapLinkHint(title);
   @override
-  String get statusNotStarted => _l10n.mindMapStatusNotStarted;
-  @override
-  String get statusInProgress => _l10n.mindMapStatusInProgress;
+  String get statusNotDone => _l10n.mindMapStatusNotDone;
   @override
   String get statusCompleted => _l10n.mindMapStatusCompleted;
   @override
@@ -254,8 +252,6 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   String get ideaTitleLabel => _l10n.mindMapIdeaTitleLabel;
   @override
   String get ideaDescriptionHint => _l10n.mindMapIdeaDescriptionHint;
-  @override
-  String get statusLabel => _l10n.mindMapStatusLabel;
   @override
   String get back => _l10n.mindMapBack;
   @override
@@ -329,8 +325,6 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   String get dropInvalidTask => _l10n.mindMapDropInvalidTask;
   @override
   String get dropInvalidNoteHome => _l10n.mindMapDropInvalidNoteHome;
-  @override
-  String get statusFollowsBranchTasks => _l10n.mindMapStatusFollowsBranchTasks;
   @override
   String get linkedStripTitle => _l10n.mindMapLinkedStrip;
   @override

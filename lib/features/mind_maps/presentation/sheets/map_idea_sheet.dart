@@ -10,7 +10,6 @@ import 'package:namma_project/app/widgets/app_back_link.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_confirmation.dart';
 import 'package:namma_project/app/widgets/app_form_field.dart';
-import 'package:namma_project/app/widgets/app_segmented_control.dart';
 import 'package:namma_project/app/widgets/app_sheet_frame.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
@@ -93,7 +92,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
   final TextEditingController _description = TextEditingController();
   final FocusNode _titleFocus = FocusNode();
   late MindMapNode _saved;
-  late MindMapNodeStatus _status;
   late MapNodeAppearance _appearance;
   late String? _parentId;
   final Set<String> _removedLinks = {};
@@ -164,7 +162,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
   void _load(MindMapNode node) {
     _title.text = node.title;
     _description.text = node.description ?? '';
-    _status = node.status;
     _appearance = node.appearance;
     _parentId = _parentOf(node.id);
     _removedLinks.clear();
@@ -205,7 +202,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
   bool get _dirty =>
       _title.text.trim() != _saved.title ||
       _description.text.trim() != (_saved.description ?? '').trim() ||
-      _status != _saved.status ||
       _parentId != _parentOf(_saved.id) ||
       _removedLinks.isNotEmpty ||
       _appearanceChanged;
@@ -248,8 +244,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     final changed =
         _title.text.trim() != node.title ||
         _description.text.trim() != (node.description ?? '').trim() ||
-        _appearanceChanged ||
-        _status != node.status;
+        _appearanceChanged;
     if (!changed) return true;
     return widget.cubit.editNode(
       nodeId: node.id,
@@ -257,7 +252,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
       description: _description.text.trim(),
       editDescription: true,
       appearance: _appearance,
-      status: _status,
     );
   }
 
@@ -461,7 +455,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     final sectionGap = compact
         ? AppMapSizes.ideaPopoverSectionGap
         : AppSpacing.s3;
-    final segHeight = compact ? AppMapSizes.ideaPopoverControlHeight : null;
     final baseDecoration = appFilledFieldDecoration(colors, error: _titleError);
     final titleDecoration = compact
         ? baseDecoration.copyWith(
@@ -531,47 +524,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
           widget.onOpenTask != null &&
           (ready?.rules?.canTick(node.id) ?? false))
         widget.taskDetails!(_saved.ownerId, _saved.id, _openTask),
-      if (node.kind != MindMapNodeKind.note &&
-          ready?.rules != null &&
-          !ready!.rules!.canTick(node.id) &&
-          node.kind != MindMapNodeKind.central)
-        _section(
-          _s.statusLabel,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                _s.statusName(ready.rules!.visibleStatus(node)),
-                key: kMindMapIdeaDerivedStatusKey,
-                style: AppTypography.role(
-                  AppTextRole.bodyStrong,
-                  colors.textPrimary,
-                ),
-              ),
-              AppFieldHelp(_s.statusFollowsBranchTasks),
-            ],
-          ),
-          compact: compact,
-        )
-      else if (node.kind != MindMapNodeKind.note)
-        _section(
-          _s.statusLabel,
-          AppSegmentedControl(
-            compact: true,
-            segmentMinHeight: segHeight,
-            selectedIndex: _status.index,
-            onChanged: (index) =>
-                setState(() => _status = MindMapNodeStatus.values[index]),
-            segments: [
-              for (final status in MindMapNodeStatus.values)
-                AppSegment(
-                  key: ValueKey('mind_map_status_${status.name}'),
-                  label: _s.statusName(status),
-                ),
-            ],
-          ),
-          compact: compact,
-        ),
       if (node.kind == MindMapNodeKind.task &&
           ready != null &&
           ready.rules == null &&

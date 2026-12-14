@@ -1385,9 +1385,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapDropInvalidNoteHome => 'الملاحظة توضع تحت مهمة فقط';
 
   @override
-  String get mindMapStatusFollowsBranchTasks => 'تُحسب من المهام التي تحتها.';
-
-  @override
   String get mindMapLinkedStrip => 'مرتبطة بمشروع';
 
   @override
@@ -1432,10 +1429,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   }
 
   @override
-  String get mindMapStatusNotStarted => 'لم تبدأ';
-
-  @override
-  String get mindMapStatusInProgress => 'قيد التنفيذ';
+  String get mindMapStatusNotDone => 'لم تكتمل';
 
   @override
   String get mindMapStatusCompleted => 'مكتملة';
@@ -1466,9 +1460,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get mindMapIdeaDescriptionHint => 'وصف قصير (اختياري)';
-
-  @override
-  String get mindMapStatusLabel => 'الحالة';
 
   @override
   String get mindMapTaskStart => 'تاريخ البداية';

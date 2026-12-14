@@ -1159,7 +1159,7 @@ class _RefusedReasonPill extends StatelessWidget {
   );
 }
 
-/// The round 22 px status mark: empty, half filled or a check.
+/// The round 22 px status mark: empty or a check.
 class _StatusMark extends StatelessWidget {
   const _StatusMark({
     required this.status,
@@ -1182,7 +1182,6 @@ class _StatusMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final done = status == MindMapNodeStatus.completed;
-    final started = status == MindMapNodeStatus.inProgress;
     final checkIcon = Icon(
       AppIcons.check,
       size: AppMapSizes.statusCheckIcon,
@@ -1224,22 +1223,10 @@ class _StatusMark extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: done ? accent : null,
-        gradient: started
-            ? SweepGradient(
-                transform: const GradientRotation(-math.pi / 2),
-                colors: [
-                  accent,
-                  accent,
-                  Colors.transparent,
-                  Colors.transparent,
-                ],
-                stops: const [0, 0.5, 0.5, 1],
-              )
-            : null,
         border: done
             ? null
             : Border.all(
-                color: started ? accent : colors.textMuted,
+                color: colors.textMuted,
                 width: AppMapSizes.statusCircleStroke,
               ),
       ),

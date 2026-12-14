@@ -50,9 +50,6 @@ void main() {
         find.byKey(kMindMapIdeaDescriptionKey),
         'Colors and type',
       );
-      await tester.tap(
-        find.byKey(const ValueKey('mind_map_status_inProgress')),
-      );
       await tester.pumpAndSettle();
       // Nothing is saved before «حفظ».
       expect(saved(fx.site.designId).title, 'Design');
@@ -61,7 +58,6 @@ void main() {
       final node = saved(fx.site.designId);
       expect(node.title, 'Visual design');
       expect(node.description, 'Colors and type');
-      expect(node.status, MindMapNodeStatus.inProgress);
     });
 
     testWidgets('a blank title is refused', (tester) async {

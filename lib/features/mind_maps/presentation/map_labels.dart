@@ -29,11 +29,8 @@ extension MapLabels on MindMapsStrings {
     MindMapNodeKind.note => kindNote,
   };
 
-  String statusName(MindMapNodeStatus status) => switch (status) {
-    MindMapNodeStatus.notStarted => statusNotStarted,
-    MindMapNodeStatus.inProgress => statusInProgress,
-    MindMapNodeStatus.completed => statusCompleted,
-  };
+  String statusName(MindMapNodeStatus status) =>
+      status == MindMapNodeStatus.completed ? statusCompleted : statusNotDone;
 
   String lineShapeName(MapLineStyle style) => switch (style) {
     MapLineStyle.curved => lineShapeCurved,

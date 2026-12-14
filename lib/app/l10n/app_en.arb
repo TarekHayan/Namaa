@@ -659,7 +659,6 @@
   "mindMapDropInvalidNoteLimit": "This task already has a note",
   "mindMapDropInvalidTask": "Only a note can go under a task",
   "mindMapDropInvalidNoteHome": "A note goes only under a task",
-  "mindMapStatusFollowsBranchTasks": "Worked out from the tasks under it.",
   "mindMapLinkedStrip": "Linked to a project",
   "mindMapLinkedStripProject": "Linked to the project “{name}”",
   "@mindMapLinkedStripProject": {
@@ -680,8 +679,7 @@
       "title": {"type": "String"}
     }
   },
-  "mindMapStatusNotStarted": "Not started",
-  "mindMapStatusInProgress": "In progress",
+  "mindMapStatusNotDone": "Not done",
   "mindMapStatusCompleted": "Done",
   "mindMapNodeParent": "parent: {parent}",
   "@mindMapNodeParent": {
@@ -702,7 +700,6 @@
   "mindMapIdeaSheetTitle": "Idea",
   "mindMapIdeaTitleLabel": "Title",
   "mindMapIdeaDescriptionHint": "Short description (optional)",
-  "mindMapStatusLabel": "Status",
   "mindMapTaskStart": "Start date",
   "mindMapTaskEnd": "End date",
   "mindMapDatesNeedProject": "A task's dates and priority are kept in a project. Turn the map into a project to set them here, and the task shows in Today and the matrix.",

@@ -113,7 +113,6 @@ abstract interface class MindMapsStrings {
   String get dropInvalidNoteHome;
 
   // A map a project holds (011).
-  String get statusFollowsBranchTasks;
   String get linkedStripTitle;
   String linkedStripProject(String name);
   String get openProject;
@@ -123,8 +122,7 @@ abstract interface class MindMapsStrings {
   String get projectOpenFailed;
   String get linkedCardChip;
   String linkHint(String title);
-  String get statusNotStarted;
-  String get statusInProgress;
+  String get statusNotDone;
   String get statusCompleted;
   String nodeParent(String parent);
   String get nodeIndependent;
@@ -137,7 +135,6 @@ abstract interface class MindMapsStrings {
   String get ideaSheetTitle;
   String get ideaTitleLabel;
   String get ideaDescriptionHint;
-  String get statusLabel;
   String get taskStart;
   String get taskEnd;
   String get taskNoDate;

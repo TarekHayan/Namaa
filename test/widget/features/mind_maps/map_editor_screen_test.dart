@@ -604,24 +604,34 @@ void main() {
   });
 
   group('status marks', () {
-    testWidgets('a map idea cycles through the three states', (tester) async {
+    testWidgets('a task is done or not done', (tester) async {
+      await fx.seed();
+      // One stored as «in progress» by an earlier version counts as not done.
+      final task = await fx.harness.addNode(
+        fx.site.mapId,
+        'Write copy',
+        kind: MindMapNodeKind.task,
+        parentId: fx.site.contentId,
+        status: MindMapNodeStatus.inProgress,
+        x: 500,
+        y: 90,
+      );
       await fx.mount(tester);
       final badge = find.byKey(
-        ValueKey('mind-map-node-status-badge-${fx.site.contentId}'),
+        ValueKey('mind-map-node-status-badge-${task.id}'),
       );
-      MindMapNodeStatus status() => fx.state.graph.nodes
-          .firstWhere((node) => node.id == fx.site.contentId)
-          .status;
-      await tester.tap(badge);
-      await tester.pumpAndSettle();
-      expect(status(), MindMapNodeStatus.inProgress);
-      await tester.tap(badge);
-      await tester.pumpAndSettle();
-      expect(status(), MindMapNodeStatus.completed);
-      expect(find.text('1 of 4 · 25%'), findsOneWidget);
-      await tester.tap(badge);
-      await tester.pumpAndSettle();
-      expect(status(), MindMapNodeStatus.notStarted);
+      for (final expected in [
+        MindMapNodeStatus.completed,
+        MindMapNodeStatus.notStarted,
+        MindMapNodeStatus.completed,
+      ]) {
+        await tester.tap(badge);
+        await tester.pumpAndSettle();
+        expect(
+          fx.state.graph.nodes.firstWhere((node) => node.id == task.id).status,
+          expected,
+        );
+      }
     });
 
     testWidgets('the central idea has no status mark', (tester) async {
