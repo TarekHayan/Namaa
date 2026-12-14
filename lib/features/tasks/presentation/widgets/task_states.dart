@@ -109,20 +109,18 @@ class TaskMatrixSkeleton extends StatelessWidget {
       child: AppCard(
         elevated: true,
         constraints: const BoxConstraints(minHeight: AppSizes.matrixTile),
-        padding: const EdgeInsets.all(AppSpacing.s3),
+        radius: AppRadii.lgXl,
+        padding: const EdgeInsets.all(AppSizes.matrixTilePadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  width: AppSizes.dotLg,
-                  height: AppSizes.dotLg,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: colors.surfaceTertiary,
-                  ),
+                block(
+                  AppSizes.matrixIconTile,
+                  AppSizes.matrixIconTile,
+                  radius: AppRadii.mdAll,
                 ),
                 block(AppSizes.markCircle, AppSizes.markCircle),
               ],
@@ -156,16 +154,16 @@ class TaskMatrixSkeleton extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 tile(),
-                const SizedBox(width: AppSpacing.s3),
+                const SizedBox(width: AppSizes.matrixGap),
                 tile(),
               ],
             ),
-            const SizedBox(height: AppSpacing.s3),
+            const SizedBox(height: AppSizes.matrixGap),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 tile(),
-                const SizedBox(width: AppSpacing.s3),
+                const SizedBox(width: AppSizes.matrixGap),
                 tile(),
               ],
             ),

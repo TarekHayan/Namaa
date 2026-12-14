@@ -13,6 +13,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'app_priority_palette.dart';
 import 'app_world.dart';
 
 /// The page base of one world: the page and three surfaces that step up in
@@ -154,6 +155,7 @@ final class NamaaTheme extends ThemeExtension<NamaaTheme> {
     required this.semantic,
     required this.elevations,
     required this.mapNodes,
+    required this.priorities,
     required this.atmosphere,
   });
 
@@ -175,6 +177,9 @@ final class NamaaTheme extends ThemeExtension<NamaaTheme> {
   /// The six idea colors of a mind map, in their fixed order: blue, purple,
   /// red, orange, yellow, green.
   final List<Color> mapNodes;
+
+  /// The four priority colors with their tints and edges.
+  final AppPriorityPalette priorities;
   final AppAtmosphere atmosphere;
 
   AppWorldBase baseOf(AppWorld world) => bases[world]!;
@@ -334,6 +339,12 @@ final NamaaTheme _namaa = NamaaTheme(
     Color(0xFFFFD43B),
     Color(0xFF3DDC84),
   ],
+  priorities: AppPriorityPalette.fromColors(
+    doFirst: const Color(0xFFE7AEA0),
+    schedule: const Color(0xFF92C6E5),
+    delegate: const Color(0xFFD3BB8A),
+    eliminate: const Color(0xFFA9B8C6),
+  ),
   atmosphere: const AppAtmosphere(
     symbols: {
       // Achieve: a check, a flag, a calendar, steps.

@@ -47,6 +47,8 @@ class TaskRow extends StatefulWidget {
     this.showPriority = true,
     this.projectNames,
     this.onOpenProject,
+    this.accent,
+    this.card = false,
   });
 
   final Task task;
@@ -81,6 +83,14 @@ class TaskRow extends StatefulWidget {
   /// Runs when the project's name is tapped.
   final VoidCallback? onOpenProject;
 
+  /// The color of the completion circle, when it is not the usual one (the
+  /// matrix: the priority's).
+  final Color? accent;
+
+  /// Draws the row as its own rounded card (the matrix) instead of a band of
+  /// a list.
+  final bool card;
+
   @override
   State<TaskRow> createState() => _TaskRowState();
 }
@@ -90,6 +100,10 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
   double _drag = 0;
   double _dragAtRelease = 0;
   bool _focused = false;
+
+  /// The pointer is over, or presses, the row as a card.
+  bool _hovered = false;
+  bool _pressed = false;
 
   /// The «+20 XP» chip is rising: the task was just completed for its first
   /// points.
@@ -204,7 +218,8 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
       onHorizontalDragUpdate: _onDragUpdate,
       onHorizontalDragEnd: _onDragEnd,
       onHorizontalDragCancel: _springBack,
-      child: ClipRect(
+      child: ClipRRect(
+        borderRadius: widget.card ? AppRadii.mdLgAll : BorderRadius.zero,
         child: Stack(
           children: [
             if (_drag != 0)
@@ -237,9 +252,11 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
     final task = widget.task;
     final done = task.isCompleted;
     final reduced = frame.reduced;
+    // A card keeps its details right under the title at every width.
     final metaBelow =
+        !widget.card &&
         AppLayout.navigationFor(MediaQuery.sizeOf(context).width) ==
-        AppNavigationLayout.bottomBar;
+            AppNavigationLayout.bottomBar;
     final surface = frame.amount(
       completeStart: reduced
           ? Duration.zero
@@ -281,18 +298,36 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
       labelAmount: label,
       labelMoves: !reduced,
     );
-    return Focus(
+    final rest = widget.card && _hovered
+        ? colors.surfaceSecondary
+        : colors.surface;
+    final row = Focus(
       focusNode: widget.focusNode,
       onFocusChange: (focused) => setState(() => _focused = focused),
       onKeyEvent: _onKey,
       child: Stack(
         children: [
-          Container(
-            color: Color.lerp(colors.surface, colors.surfaceSecondary, surface),
+          AnimatedContainer(
+            duration: widget.card ? AppMotion.matrixHover : Duration.zero,
+            constraints: widget.card
+                ? const BoxConstraints(minHeight: AppSizes.matrixRow)
+                : null,
+            decoration: BoxDecoration(
+              color: Color.lerp(rest, colors.surfaceSecondary, surface),
+              borderRadius: widget.card ? AppRadii.mdLgAll : null,
+              border: widget.card ? Border.all(color: colors.border) : null,
+            ),
             child: InkWell(
               key: ValueKey<String>('task-${task.id}'),
               canRequestFocus: false,
+              borderRadius: widget.card ? AppRadii.mdLgAll : null,
               onTap: widget.onOpen,
+              onHover: widget.card
+                  ? (over) => setState(() => _hovered = over)
+                  : null,
+              onHighlightChanged: widget.card
+                  ? (down) => setState(() => _pressed = down)
+                  : null,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -312,6 +347,7 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
                         emphasized:
                             task.quadrant == EisenhowerQuadrant.urgentImportant,
                         quiet: quiet,
+                        accent: widget.accent,
                         onTap: widget.onToggleComplete,
                       ),
                       Expanded(
@@ -366,6 +402,7 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
+                    borderRadius: widget.card ? AppRadii.mdLgAll : null,
                     border: Border.all(
                       color: colors.primary,
                       width: AppSizes.outline,
@@ -392,6 +429,12 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
             ),
         ],
       ),
+    );
+    if (!widget.card) return row;
+    return AnimatedScale(
+      duration: AppMotion.matrixHover,
+      scale: _pressed && !reduced ? AppMotion.matrixRowPressScale : 1,
+      child: row,
     );
   }
 }

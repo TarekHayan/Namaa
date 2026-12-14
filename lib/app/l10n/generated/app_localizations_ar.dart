@@ -424,12 +424,53 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get tasksMatrixAll => 'الكل';
 
   @override
-  String tasksMatrixDropHere(String name) {
-    return 'أفلت هنا لنقلها إلى «$name»';
+  String get tasksMatrixAllTasks => 'كل المهام';
+
+  @override
+  String get tasksMatrixBack => 'العودة إلى المصفوفة';
+
+  @override
+  String get tasksMatrixTileEmpty => 'لا مهام';
+
+  @override
+  String get tasksMatrixQuietDoFirst => 'أنجزت الأهم. خذ نفسًا.';
+
+  @override
+  String get tasksMatrixQuietSchedule => 'لا شيء ينتظر التخطيط.';
+
+  @override
+  String get tasksMatrixQuietDelegate => 'لا شيء للتفويض.';
+
+  @override
+  String get tasksMatrixQuietEliminate => 'كل شيء نظيف.';
+
+  @override
+  String get tasksMatrixEmptyQuiet => 'اضغط + لإضافة مهمة هنا';
+
+  @override
+  String get tasksMatrixShowLess => 'إخفاء';
+
+  @override
+  String tasksMatrixQuickAddHint(String name) {
+    return 'أضف إلى «$name»';
   }
 
   @override
-  String get tasksMatrixDropHint => 'أفلت على مربع لنقلها إليه';
+  String get tasksMatrixUrgent => 'عاجل';
+
+  @override
+  String get tasksMatrixNotUrgent => 'غير عاجل';
+
+  @override
+  String get tasksMatrixImportant => 'مهم';
+
+  @override
+  String get tasksMatrixNotImportant => 'غير مهم';
+
+  @override
+  String tasksMatrixDropHere(String name) {
+    return 'أفلت هنا لنقلها إلى «$name»';
+  }
 
   @override
   String get tasksFailureBody => 'مهامك محفوظة على هذا الجهاز؛ حاول مرة أخرى.';

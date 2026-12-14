@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
@@ -12,13 +13,18 @@ const Key kTaskAddButtonKey = Key('task_add_button');
 /// The field pinned under the world tabs: Enter or the add button saves a
 /// task with only the typed title and the defaults and keeps the focus here
 /// for the next one; an empty field does nothing. The details button opens
-/// the task sheet with the typed title.
+/// the task sheet with the typed title. With [onClose] (the matrix's «+»
+/// field, which opens on demand) the field takes the focus when it appears and
+/// asks to close on Esc or when it loses the focus while empty; [hint]
+/// replaces the usual hint.
 class TaskQuickAdd extends StatefulWidget {
   const TaskQuickAdd({
     super.key,
     required this.l10n,
     required this.onAdd,
     required this.onOpenDetails,
+    this.hint,
+    this.onClose,
   });
 
   final TasksStrings l10n;
@@ -29,6 +35,8 @@ class TaskQuickAdd extends StatefulWidget {
 
   /// Opens the sheet with this title ("" when the field is empty).
   final ValueChanged<String> onOpenDetails;
+  final String? hint;
+  final VoidCallback? onClose;
 
   @override
   State<TaskQuickAdd> createState() => _TaskQuickAddState();
@@ -43,12 +51,20 @@ class _TaskQuickAddState extends State<TaskQuickAdd> {
   @override
   void initState() {
     super.initState();
-    _focus.addListener(() => setState(() => _focused = _focus.hasFocus));
+    _focus.addListener(_onFocusChange);
     _controller.addListener(() => setState(() {}));
+  }
+
+  void _onFocusChange() {
+    setState(() => _focused = _focus.hasFocus);
+    if (!_focus.hasFocus && _controller.text.trim().isEmpty && !_busy) {
+      widget.onClose?.call();
+    }
   }
 
   @override
   void dispose() {
+    _focus.removeListener(_onFocusChange);
     _controller.dispose();
     _focus.dispose();
     super.dispose();
@@ -79,7 +95,7 @@ class _TaskQuickAddState extends State<TaskQuickAdd> {
     final colors = AppColors.of(context);
     final l10n = widget.l10n;
     final hasText = _controller.text.trim().isNotEmpty;
-    return Row(
+    final row = Row(
       children: [
         Expanded(
           child: Container(
@@ -106,6 +122,7 @@ class _TaskQuickAddState extends State<TaskQuickAdd> {
                     key: kTaskQuickAddFieldKey,
                     controller: _controller,
                     focusNode: _focus,
+                    autofocus: widget.onClose != null,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _submit(),
                     style: AppTypography.role(
@@ -117,7 +134,7 @@ class _TaskQuickAddState extends State<TaskQuickAdd> {
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
                       filled: false,
-                      hintText: l10n.tasksQuickAdd,
+                      hintText: widget.hint ?? l10n.tasksQuickAdd,
                       hintStyle: AppTypography.role(
                         AppTextRole.body,
                         colors.textMuted,
@@ -189,6 +206,12 @@ class _TaskQuickAddState extends State<TaskQuickAdd> {
           ),
         ),
       ],
+    );
+    final onClose = widget.onClose;
+    if (onClose == null) return row;
+    return CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.escape): onClose},
+      child: row,
     );
   }
 }

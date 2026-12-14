@@ -110,6 +110,15 @@ abstract final class AppIcons {
   static const IconData info = LucideIcons.info;
   static const IconData theme = LucideIcons.sun;
 
+  // Priorities (the Eisenhower matrix): do first, plan, delegate, ignore.
+  static const IconData priorityDo = LucideIcons.zap;
+  static const IconData prioritySchedule = LucideIcons.target;
+  static const IconData priorityDelegate = LucideIcons.arrowRightDir;
+  static const IconData priorityEliminate = LucideIcons.archive;
+
+  /// Folds a list that «عرض الكل» opened.
+  static const IconData collapse = LucideIcons.chevronUp;
+
   // Projects (011).
   /// A project.
   static const IconData project = LucideIcons.folderOpen;

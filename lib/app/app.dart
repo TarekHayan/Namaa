@@ -969,6 +969,9 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
       session: GetIt.instance<CloudSessionPort>(),
       entryIntent: entryIntent,
       openProject: projectRequest,
+      onOpenProjectRoute: (projectId) => GoRouter.of(
+        context,
+      ).go(kTasksRoute, extra: OpenProjectRequest(projectId)),
       view: entryIntent == OwnerEntryIntent.taskMatrix
           ? TasksView.matrix
           : TasksView.list,

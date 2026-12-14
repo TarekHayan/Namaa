@@ -4,16 +4,21 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
-import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
-import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_dashed_border.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/task_matrix_effects.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/task_matrix_flight.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/task_priority_mark.dart';
 
 /// The task being dragged in the matrix, or null. The matrix reads it to show
 /// the drop hint and to tell a hovered target from a quiet one.
 typedef MatrixDragging = ValueNotifier<Task?>;
+
+/// The priority the dragged task hovers over, or null. The floating copy of
+/// the task takes that priority's tint.
+typedef MatrixHovered = ValueNotifier<EisenhowerQuadrant?>;
 
 /// Makes a row or a preview line of the matrix draggable to another quadrant.
 ///
@@ -22,22 +27,27 @@ typedef MatrixDragging = ValueNotifier<Task?>;
 /// [AppMotion.dragLongPress] first (with a light haptic tick), so a short
 /// horizontal swipe still completes or deletes the row and a vertical swipe
 /// still scrolls the page. While the drag lasts the row is replaced by a
-/// dashed gap of the same height, and Esc cancels it.
+/// dashed gap of the same height, and Esc cancels it. The floating copy lifts
+/// and tilts as it rises; released over a part it flies into the row's new
+/// place (or the part's icon), released anywhere else it flies back, and the
+/// part that received it rings.
 class MatrixDraggable extends StatefulWidget {
   const MatrixDraggable({
     super.key,
     required this.task,
     required this.dragging,
+    required this.hovered,
     required this.child,
-    this.gapInset = 0,
+    this.gapRadius = AppRadii.md,
   });
 
   final Task task;
   final MatrixDragging dragging;
+  final MatrixHovered hovered;
   final Widget child;
 
-  /// The space between the gap's outline and the place the row held.
-  final double gapInset;
+  /// The corner radius of the gap, the one of the row it stands for.
+  final double gapRadius;
 
   @override
   State<MatrixDraggable> createState() => _MatrixDraggableState();
@@ -48,8 +58,14 @@ class _MatrixDraggableState extends State<MatrixDraggable> {
   Size _size = Size.zero;
   _CancellableDrag? _drag;
 
+  /// Where the row was when the drag began, and the last part the drag was
+  /// over.
+  Rect? _origin;
+  EisenhowerQuadrant? _over;
+
   @override
   void dispose() {
+    widget.hovered.removeListener(_onHover);
     _stopListeningForEscape();
     if (widget.dragging.value?.id == widget.task.id) {
       final dragging = widget.dragging;
@@ -61,15 +77,82 @@ class _MatrixDraggableState extends State<MatrixDraggable> {
   }
 
   void _onStarted() {
-    final size = _childKey.currentContext?.size;
-    if (size != null) setState(() => _size = size);
+    final box = _childKey.currentContext?.findRenderObject();
+    if (box is RenderBox && box.hasSize) {
+      setState(() => _size = box.size);
+      _origin = box.localToGlobal(Offset.zero) & box.size;
+    }
+    _over = null;
+    widget.hovered.addListener(_onHover);
     widget.dragging.value = widget.task;
     HardwareKeyboard.instance.addHandler(_onKey);
   }
 
-  void _onEnded() {
+  void _onHover() => _over = widget.hovered.value ?? _over;
+
+  /// The drag ended: the copy flies to where the row now is (or back to where
+  /// it was) and a successful drop is felt.
+  void _fly(DraggableDetails details) {
+    final over = _over;
+    _over = null;
+    final accepted = details.wasAccepted && over != null;
+    if (accepted) HapticFeedback.lightImpact();
+    final scope = MatrixMotionScope.maybeOf(context);
+    if (scope == null || AppMotion.reduced(context)) return;
+    final task = widget.task;
+    final flights = scope.flights;
+    final from = details.offset & _size;
+    final colors = AppColors.of(context);
+    if (accepted) {
+      flights.spawn(
+        MatrixFlight(
+          slot: ('task', task.id),
+          hide: {('row', task.id, over)},
+          resolve: () {
+            final rect = flights.rectOf(('row', task.id, over));
+            return rect == null ? null : MatrixFlightTarget(rect, row: true);
+          },
+          fallback: () {
+            final rect = flights.rectOf(('icon', over));
+            return rect == null ? null : MatrixFlightTarget(rect, row: false);
+          },
+          builder: matrixRowFlightBuilder(
+            title: task.title,
+            from: from,
+            colors: colors,
+            tone: TaskPriorityLook.of(colors, over).tone,
+          ),
+          onDone: () => scope.effects.pulseDrop(over),
+        ),
+      );
+      return;
+    }
+    final origin = _origin;
+    if (origin == null) return;
+    flights.spawn(
+      MatrixFlight(
+        slot: ('task', task.id),
+        hide: {('row', task.id, task.quadrant)},
+        fallback: () => MatrixFlightTarget(
+          flights.rectOf(('row', task.id, task.quadrant)) ?? origin,
+          row: true,
+        ),
+        builder: matrixRowFlightBuilder(
+          title: task.title,
+          from: from,
+          colors: colors,
+          tone: null,
+        ),
+      ),
+    );
+  }
+
+  void _onEnded(DraggableDetails details) {
+    widget.hovered.removeListener(_onHover);
+    _fly(details);
     _stopListeningForEscape();
     _drag = null;
+    widget.hovered.value = null;
     if (widget.dragging.value?.id == widget.task.id) {
       widget.dragging.value = null;
     }
@@ -98,19 +181,27 @@ class _MatrixDraggableState extends State<MatrixDraggable> {
       data: widget.task,
       onDrag: (drag) => _drag = drag,
       onDragStarted: _onStarted,
-      onDragEnd: (_) => _onEnded(),
+      onDragEnd: _onEnded,
       feedback: InheritedTheme.captureAll(
         context,
         _DragFeedback(
           title: widget.task.title,
           widthOf: () => _size.width,
           colors: colors,
+          hovered: widget.hovered,
         ),
       ),
-      childWhenDragging: AppDragGap(
-        height: _size.height,
-        inset: widget.gapInset,
-        color: colors.borderStrong,
+      childWhenDragging: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: 1),
+        duration: AppMotion.matrixDragState,
+        curve: AppMotion.standard,
+        builder: (context, value, child) =>
+            Opacity(opacity: value, child: child),
+        child: AppDragGap(
+          height: _size.height,
+          radius: widget.gapRadius,
+          color: colors.borderStrong,
+        ),
       ),
       child: child,
     );
@@ -276,13 +367,16 @@ class _LongPressPointerState extends MultiDragPointerState {
   }
 }
 
-/// The row as it floats under the pointer: lifted, tilted a little, with the
-/// accent outline and the task's title.
+/// The row as it floats under the pointer: lifted, tilted a little, on the
+/// raised surface, with the task's title. It grows and tilts over
+/// [AppMotion.matrixLift] as it rises. Over a part it takes that part's tint
+/// and color, easing over [AppMotion.matrixDragState].
 class _DragFeedback extends StatelessWidget {
   const _DragFeedback({
     required this.title,
     required this.widthOf,
     required this.colors,
+    required this.hovered,
   });
 
   final String title;
@@ -290,52 +384,49 @@ class _DragFeedback extends StatelessWidget {
   /// The width of the row it came from; the feedback is as wide.
   final double Function() widthOf;
   final AppColors colors;
+  final MatrixHovered hovered;
 
   @override
   Widget build(BuildContext context) {
-    final ambient = Directionality.of(context);
+    final reduced = AppMotion.reduced(context);
     return Material(
       type: MaterialType.transparency,
-      child: Transform.rotate(
-        angle: AppMotion.dragTilt,
-        child: Container(
-          width: widthOf(),
-          constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.s3,
-            vertical: AppSpacing.s2,
-          ),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: AppRadii.mdAll,
-            border: Border.all(
-              color: colors.primary,
-              width: AppSizes.dropOutline,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: 1),
+        duration: reduced ? Duration.zero : AppMotion.matrixLift,
+        curve: AppMotion.standard,
+        builder: (context, lift, child) => Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.rotationZ(AppMotion.dragTilt * lift)
+            ..multiply(
+              Matrix4.diagonal3Values(
+                1 + (AppMotion.matrixLiftScale - 1) * lift,
+                1 + (AppMotion.matrixLiftScale - 1) * lift,
+                1,
+              ),
             ),
-            boxShadow: colors.overlayShadow,
+          child: child,
+        ),
+        child: ValueListenableBuilder<EisenhowerQuadrant?>(
+          valueListenable: hovered,
+          builder: (context, over, child) => AnimatedContainer(
+            duration: reduced
+                ? AppMotion.matrixReducedFade
+                : AppMotion.matrixDragState,
+            curve: AppMotion.standard,
+            width: widthOf(),
+            constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s3,
+              vertical: AppSpacing.s2,
+            ),
+            decoration: matrixFeedbackDecoration(
+              colors,
+              over == null ? null : TaskPriorityLook.of(colors, over).tone,
+            ),
+            child: child,
           ),
-          child: Row(
-            children: [
-              Icon(
-                AppIcons.dragHandle,
-                size: AppSizes.iconMd,
-                color: colors.accentText,
-              ),
-              const SizedBox(width: AppSpacing.s2),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textDirection: AppTypography.directionFor(title, ambient),
-                  style: AppTypography.role(
-                    AppTextRole.bodyStrong,
-                    colors.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          child: MatrixFeedbackBody(title: title, colors: colors),
         ),
       ),
     );
@@ -350,20 +441,27 @@ class MatrixDropTarget extends StatelessWidget {
     super.key,
     required this.quadrant,
     required this.dragging,
+    required this.hovered,
     required this.onDrop,
     required this.builder,
   });
 
   final EisenhowerQuadrant quadrant;
   final MatrixDragging dragging;
+  final MatrixHovered hovered;
   final void Function(Task task, EisenhowerQuadrant quadrant) onDrop;
   final Widget Function(BuildContext context, bool hovering) builder;
 
   @override
   Widget build(BuildContext context) => DragTarget<Task>(
     onWillAcceptWithDetails: (details) => details.data.quadrant != quadrant,
+    onMove: (_) => hovered.value = quadrant,
+    onLeave: (_) {
+      if (hovered.value == quadrant) hovered.value = null;
+    },
     onAcceptWithDetails: (details) {
       dragging.value = null;
+      hovered.value = null;
       onDrop(details.data, quadrant);
     },
     builder: (context, candidates, rejected) =>

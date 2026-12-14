@@ -1,75 +1,56 @@
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
+import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_priority_palette.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
 
-/// How one priority (Eisenhower quadrant) is drawn: the same four looks in
-/// the row's tag, the sheet's options and the priority menu. They differ by
-/// fill and outline, never by color alone.
+/// How one priority (Eisenhower quadrant) is drawn: its color, its icon and
+/// its tints, the same in the row's tag, the sheet's options, the priority
+/// menu and the matrix. This is the one place that maps a quadrant to the
+/// theme's priority tones and to its icon; a priority is told apart by color
+/// and icon together, never by color alone.
 @immutable
 final class TaskPriorityLook {
-  const TaskPriorityLook._({
-    required this.fill,
-    required this.outline,
-    required this.text,
-    required this.dotFill,
-    required this.dotRing,
-    required this.dotRingWidth,
-  });
+  const TaskPriorityLook._({required this.tone, required this.icon});
 
   factory TaskPriorityLook.of(AppColors colors, EisenhowerQuadrant quadrant) =>
       switch (quadrant) {
         EisenhowerQuadrant.urgentImportant => TaskPriorityLook._(
-          fill: colors.accentSoft,
-          outline: null,
-          text: colors.accentText,
-          dotFill: colors.primary,
-          dotRing: null,
-          dotRingWidth: 0,
+          tone: colors.priority(AppPriority.doFirst),
+          icon: AppIcons.priorityDo,
         ),
         EisenhowerQuadrant.notUrgentImportant => TaskPriorityLook._(
-          fill: null,
-          outline: colors.primary,
-          text: colors.accentText,
-          dotFill: null,
-          dotRing: colors.primary,
-          dotRingWidth: AppSizes.dotRing,
+          tone: colors.priority(AppPriority.schedule),
+          icon: AppIcons.prioritySchedule,
         ),
         EisenhowerQuadrant.urgentNotImportant => TaskPriorityLook._(
-          fill: colors.surfaceSecondary,
-          outline: null,
-          text: colors.textSecondary,
-          dotFill: colors.textSecondary,
-          dotRing: null,
-          dotRingWidth: 0,
+          tone: colors.priority(AppPriority.delegate),
+          icon: AppIcons.priorityDelegate,
         ),
         EisenhowerQuadrant.notUrgentNotImportant => TaskPriorityLook._(
-          fill: null,
-          outline: colors.borderStrong,
-          text: colors.textSecondary,
-          dotFill: null,
-          dotRing: colors.textSecondary,
-          dotRingWidth: AppSizes.dotRingThin,
+          tone: colors.priority(AppPriority.eliminate),
+          icon: AppIcons.priorityEliminate,
         ),
       };
 
-  final Color? fill;
-  final Color? outline;
-  final Color text;
-  final Color? dotFill;
-  final Color? dotRing;
-  final double dotRingWidth;
+  /// The tints and edge of the priority.
+  final AppPriorityTone tone;
+  final IconData icon;
+
+  /// The priority's own color: its icon, count and text.
+  Color get color => tone.color;
 }
 
-/// The small dot that marks a priority: solid or ringed.
-class TaskPriorityDot extends StatelessWidget {
-  const TaskPriorityDot({
+/// The priority's icon in its color.
+class TaskPriorityIcon extends StatelessWidget {
+  const TaskPriorityIcon({
     super.key,
     required this.quadrant,
-    this.size = AppSizes.dotSm,
+    this.size = AppSizes.iconMd,
   });
 
   final EisenhowerQuadrant quadrant;
@@ -78,22 +59,12 @@ class TaskPriorityDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = TaskPriorityLook.of(AppColors.of(context), quadrant);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: look.dotFill,
-        border: look.dotRing == null
-            ? null
-            : Border.all(color: look.dotRing!, width: look.dotRingWidth),
-      ),
-    );
+    return Icon(look.icon, size: size, color: look.color);
   }
 }
 
-/// A task row's priority tag: the dot and the short name in the priority's
-/// look.
+/// A task row's priority tag: the icon and the short name in the priority's
+/// color on a soft fill of it.
 class TaskPriorityTag extends StatelessWidget {
   const TaskPriorityTag({
     super.key,
@@ -111,19 +82,20 @@ class TaskPriorityTag extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: AppSizes.tagHeight),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2),
       decoration: BoxDecoration(
-        color: look.fill,
+        color: look.tone.iconFill,
         borderRadius: AppRadii.fullAll,
-        border: look.outline == null ? null : Border.all(color: look.outline!),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TaskPriorityDot(quadrant: quadrant),
+          ExcludeSemantics(
+            child: TaskPriorityIcon(quadrant: quadrant, size: AppSizes.iconSm),
+          ),
           const SizedBox(width: AppSpacing.s1),
           Flexible(
             child: Text(
               TaskLabels.quadrant(quadrant, l10n),
-              style: AppTypography.role(AppTextRole.captionStrong, look.text),
+              style: AppTypography.role(AppTextRole.captionStrong, look.color),
             ),
           ),
         ],

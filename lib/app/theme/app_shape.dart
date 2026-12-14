@@ -86,14 +86,13 @@ abstract final class AppSizes {
   /// The round radio of a single-choice list row.
   static const double choiceRadio = 20;
 
-  /// The dot of a priority tag, a priority option and a priority menu entry.
-  static const double dotSm = 8;
-  static const double dotMd = 10;
-  static const double dotLg = 12;
-
-  /// The outline of an unfilled priority dot, thick and thin.
+  /// The outline of an unfilled round mark, thick and thin.
   static const double dotRing = 2;
   static const double dotRingThin = 1.5;
+
+  /// The small dots of a map idea's color.
+  static const double dotSm = 8;
+  static const double dotMd = 10;
 
   /// The smallest height of a priority tag.
   static const double tagHeight = 22;
@@ -109,8 +108,51 @@ abstract final class AppSizes {
   static const double menuWidth = 260;
   static const double categoryMenuWidth = 220;
 
-  /// The smallest height of a priority tile in the phone matrix overview.
-  static const double matrixTile = 176;
+  /// The matrix (Eisenhower priorities). A phone overview tile's smallest
+  /// height, and the gap between tiles.
+  static const double matrixTile = 196;
+  static const double matrixGap = 10;
+
+  /// The padding inside a phone tile, and the gap between task row cards.
+  static const double matrixTilePadding = 14;
+  static const double matrixRowGap = 6;
+
+  /// The icon tile of a priority: usual, «do first», and in the dock.
+  static const double matrixIconTile = 40;
+  static const double matrixIconTileLg = 44;
+  static const double matrixIconTileSm = 32;
+
+  /// The visible «+» of a part, inside a [touchTarget] area.
+  static const double matrixAddButton = 44;
+
+  /// The smallest height of a task row card in the matrix.
+  static const double matrixRow = 64;
+
+  /// The width of the axis labels' tracks beside and above the grid, on a
+  /// phone and in the wide layout.
+  static const double matrixAxisSide = 20;
+  static const double matrixAxisSideWide = 24;
+  static const double matrixAxisTop = 24;
+  static const double matrixAxisTopWide = 28;
+
+  /// The soft glow of the open part's color at the top of its page.
+  static const double matrixGlow = 220;
+
+  /// The text tabs of an open part: their height.
+  static const double matrixTabs = 48;
+
+  /// The ring around the part a drag hovers over, and around a part that
+  /// wakes for it.
+  static const double matrixRing = 2;
+
+  /// How opaque the part a dragged task comes from stays.
+  static const double matrixSourceOpacity = 0.55;
+
+  /// The text sizes of the matrix beside the type roles: a preview line, an
+  /// empty text and a tab (13), and the count of an open part's head (28).
+  static const double matrixText = 13;
+  static const double matrixPreviewIcon = 14;
+  static const double matrixCountLg = 28;
 
   /// The dashed outline of a drop target and of the gap a dragged row leaves,
   /// and the length of one dash and of the gap between dashes.

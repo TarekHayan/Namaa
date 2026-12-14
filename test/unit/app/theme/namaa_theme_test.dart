@@ -231,6 +231,7 @@ void main() {
         semantic: theme.semantic,
         elevations: theme.elevations,
         mapNodes: theme.mapNodes,
+        priorities: theme.priorities,
         atmosphere: theme.atmosphere,
       );
       final data = AppTheme.forTheme(second);

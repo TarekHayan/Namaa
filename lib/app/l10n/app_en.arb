@@ -187,13 +187,31 @@
     }
   },
   "tasksMatrixAll": "All",
+  "tasksMatrixAllTasks": "All tasks",
+  "tasksMatrixBack": "Back to the matrix",
+  "tasksMatrixTileEmpty": "No tasks",
+  "tasksMatrixQuietDoFirst": "The essential is done. Breathe.",
+  "tasksMatrixQuietSchedule": "Nothing waiting to be planned.",
+  "tasksMatrixQuietDelegate": "Nothing to hand off.",
+  "tasksMatrixQuietEliminate": "All clean.",
+  "tasksMatrixEmptyQuiet": "Press + to add a task here",
+  "tasksMatrixShowLess": "Show less",
+  "tasksMatrixQuickAddHint": "Add to “{name}”",
+  "@tasksMatrixQuickAddHint": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "tasksMatrixUrgent": "Urgent",
+  "tasksMatrixNotUrgent": "Not urgent",
+  "tasksMatrixImportant": "Important",
+  "tasksMatrixNotImportant": "Not important",
   "tasksMatrixDropHere": "Drop here to move it to “{name}”",
   "@tasksMatrixDropHere": {
     "placeholders": {
       "name": {"type": "String"}
     }
   },
-  "tasksMatrixDropHint": "Drop on a quadrant to move it there",
   "tasksFailureBody": "Your tasks are saved on this device; try again.",
   "taskSaveFailed": "Could not save. Try again.",
   "taskStaleDay": "A new day started and the list refreshed, so the completion was not saved. Try again.",

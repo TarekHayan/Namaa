@@ -8,6 +8,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'app_priority_palette.dart';
 import 'app_world.dart';
 import 'namaa_theme.dart';
 
@@ -56,6 +57,7 @@ final class AppColors extends ThemeExtension<AppColors> {
     required this.raisedShadow,
     required this.overlayShadow,
     required this.mapNodes,
+    required this.priorities,
     required this.atmosphere,
   });
 
@@ -126,6 +128,7 @@ final class AppColors extends ThemeExtension<AppColors> {
       raisedShadow: elevations.raised,
       overlayShadow: elevations.overlay,
       mapNodes: theme.mapNodes,
+      priorities: theme.priorities,
       atmosphere: theme.atmosphere,
     );
   }
@@ -233,6 +236,12 @@ final class AppColors extends ThemeExtension<AppColors> {
   /// red, orange, yellow, green.
   final List<Color> mapNodes;
 
+  /// The four priority colors with their tints and edges.
+  final AppPriorityPalette priorities;
+
+  /// The tone of one priority.
+  AppPriorityTone priority(AppPriority priority) => priorities.of(priority);
+
   /// The theme's atmosphere parameters (symbols, strengths, reach).
   final AppAtmosphere atmosphere;
 
@@ -299,6 +308,7 @@ final class AppColors extends ThemeExtension<AppColors> {
       raisedShadow: BoxShadow.lerpList(raisedShadow, other.raisedShadow, t)!,
       overlayShadow: BoxShadow.lerpList(overlayShadow, other.overlayShadow, t)!,
       mapNodes: late.mapNodes,
+      priorities: late.priorities,
       atmosphere: late.atmosphere,
     );
   }

@@ -63,7 +63,9 @@ export 'widgets/task_list_view.dart'
         kTasksProgressKey;
 export 'widgets/task_matrix_view.dart'
     show
+        kMatrixAllAddKey,
         kMatrixAllChipKey,
+        kMatrixBackKey,
         kMatrixEmptyAddKey,
         matrixAddKey,
         matrixCardKey,
@@ -144,6 +146,7 @@ class TasksScreen extends StatefulWidget {
     this.session,
     this.entryIntent,
     this.openProject,
+    this.onOpenProjectRoute,
     this.view = TasksView.list,
     this.projectsSide,
     this.sideStore,
@@ -163,6 +166,11 @@ class TasksScreen extends StatefulWidget {
   /// the tab is up (a project opened from its linked map, or the one a map
   /// returns to). A new request opens it again.
   final OpenProjectRequest? openProject;
+
+  /// Opens a project from a task's row in the Matrix tab, which has no
+  /// projects side of its own: the app sends it to the Tasks tab with a
+  /// request for that project. Null leaves the name as plain text.
+  final ValueChanged<String>? onOpenProjectRoute;
   final TasksView view;
 
   /// The «مشاريع» half of the list tab. The app builds it, so this feature
@@ -605,7 +613,11 @@ class _TasksScreenState extends State<TasksScreen>
   void _hold(String taskId) {
     _holdTimers[taskId]?.cancel();
     setState(() => _justCompleted.add(taskId));
-    _holdTimers[taskId] = Timer(AppMotion.completedRowHold, () {
+    // The matrix holds a finished row only until the completion moment ends.
+    final hold = widget.view == TasksView.matrix
+        ? AppMotion.completeTotal
+        : AppMotion.completedRowHold;
+    _holdTimers[taskId] = Timer(hold, () {
       _holdTimers.remove(taskId);
       if (mounted) setState(() => _justCompleted.remove(taskId));
     });
@@ -646,10 +658,13 @@ class _TasksScreenState extends State<TasksScreen>
     await delete(task);
   }
 
-  Future<bool> _quickAdd(String title) async {
+  Future<bool> _quickAdd(
+    String title, {
+    EisenhowerQuadrant quadrant = TaskDefaults.quadrant,
+  }) async {
     final toast = AppToast.of(context);
     final l10n = _l10n;
-    final result = await widget.cubit.quickAddTask(title);
+    final result = await widget.cubit.quickAddTask(title, quadrant: quadrant);
     if (result.failureOrNull != null) {
       toast.show(l10n.taskSaveFailed, icon: AppIcons.alert);
       return false;
@@ -795,8 +810,10 @@ class _TasksScreenState extends State<TasksScreen>
       onRequestDelete: (task) => setState(() => _confirmingDeleteId = task.id),
       onConfirmDelete: _confirmDelete,
       onCancelDelete: () => setState(() => _confirmingDeleteId = null),
-      onOpenProject: widget.projectsSide == null || matrix
+      onOpenProject: widget.projectsSide == null
           ? null
+          : matrix
+          ? widget.onOpenProjectRoute
           : (projectId) {
               // A project task's name opens its project: same tab, projects
               // side.
@@ -882,8 +899,10 @@ class _TasksScreenState extends State<TasksScreen>
             actions: actions,
             rows: rows,
             padding: bodyPadding,
-            onAdd: (quadrant) =>
-                _openSheet(date: state.today, quadrant: quadrant),
+            onAdd: (quadrant, title) =>
+                _openSheet(date: state.today, quadrant: quadrant, title: title),
+            onQuickAdd: (quadrant, title) =>
+                _quickAdd(title, quadrant: quadrant),
             onCreate: () => _openSheet(date: state.today),
             onClearCategory: () => widget.cubit.selectCategory(null),
           )

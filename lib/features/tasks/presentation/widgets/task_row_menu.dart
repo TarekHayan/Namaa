@@ -177,7 +177,7 @@ class TaskRowMenu extends StatelessWidget {
         selected: current,
         child: Row(
           children: [
-            TaskPriorityDot(quadrant: quadrant, size: AppSizes.dotLg),
+            TaskPriorityIcon(quadrant: quadrant),
             const SizedBox(width: AppSpacing.s3),
             Expanded(
               child: Column(

@@ -437,7 +437,7 @@ void main() {
       expect(card.tone, AppCardTone.surface);
       expect(card.dropTarget, isFalse);
       expect(
-        inside(matrixCardKey(_doFirst), find.byType(TaskPriorityDot)),
+        inside(matrixCardKey(_doFirst), find.byType(TaskPriorityIcon)),
         findsOneWidget,
       );
     });

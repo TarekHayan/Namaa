@@ -10,7 +10,9 @@ import 'app_pulse_glow.dart';
 /// The round completion circle of a list row, in its 52 px tap area. Tapping
 /// it completes the row; tapping a checked circle undoes it. An open circle is
 /// outlined in the accent when [emphasized] and in the muted color otherwise;
-/// a checked one is muted when [quiet] (a row that already settled).
+/// a checked one is muted when [quiet] (a row that already settled). With
+/// [accent] the open ring and the filled circle take that color instead (the
+/// matrix rows take their priority's).
 ///
 /// When [done] changes after the circle is built it plays the moment of
 /// achievement (Claude Design, 2026-12-09): the fill grows, the check is drawn
@@ -30,6 +32,7 @@ class AppCheckMark extends StatelessWidget {
     this.inkKey,
     this.emphasized = false,
     this.quiet = false,
+    this.accent,
   });
 
   final bool done;
@@ -38,13 +41,14 @@ class AppCheckMark extends StatelessWidget {
   final Key? inkKey;
   final bool emphasized;
   final bool quiet;
+  final Color? accent;
 
   @override
   Widget build(BuildContext context) {
     const area = AppSizes.completeButton;
     final colors = AppColors.of(context);
     final motion = AppMotion.of(colors.world);
-    final ring = emphasized ? colors.primary : colors.textMuted;
+    final ring = accent ?? (emphasized ? colors.primary : colors.textMuted);
     final reduceMotion = AppMotion.reduced(context);
     // The transition sits above the tappable area: the area's key changes
     // with [done], and the moment must outlive that.
@@ -72,7 +76,7 @@ class AppCheckMark extends StatelessWidget {
                 child: _Circle(
                   frame: frame,
                   ring: ring,
-                  fill: quiet ? colors.textMuted : colors.primary,
+                  fill: quiet ? colors.textMuted : accent ?? colors.primary,
                   fillDuration: reduceMotion ? Duration.zero : motion.duration,
                   check: colors.onAccentStrong,
                 ),

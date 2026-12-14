@@ -154,9 +154,36 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get tasksMatrixAll => _l10n.tasksMatrixAll;
   @override
-  String tasksMatrixDropHere(String name) => _l10n.tasksMatrixDropHere(name);
+  String get tasksMatrixAllTasks => _l10n.tasksMatrixAllTasks;
   @override
-  String get tasksMatrixDropHint => _l10n.tasksMatrixDropHint;
+  String get tasksMatrixBack => _l10n.tasksMatrixBack;
+  @override
+  String get tasksMatrixTileEmpty => _l10n.tasksMatrixTileEmpty;
+  @override
+  String get tasksMatrixQuietDoFirst => _l10n.tasksMatrixQuietDoFirst;
+  @override
+  String get tasksMatrixQuietSchedule => _l10n.tasksMatrixQuietSchedule;
+  @override
+  String get tasksMatrixQuietDelegate => _l10n.tasksMatrixQuietDelegate;
+  @override
+  String get tasksMatrixQuietEliminate => _l10n.tasksMatrixQuietEliminate;
+  @override
+  String get tasksMatrixEmptyQuiet => _l10n.tasksMatrixEmptyQuiet;
+  @override
+  String get tasksMatrixShowLess => _l10n.tasksMatrixShowLess;
+  @override
+  String tasksMatrixQuickAddHint(String name) =>
+      _l10n.tasksMatrixQuickAddHint(name);
+  @override
+  String get tasksMatrixUrgent => _l10n.tasksMatrixUrgent;
+  @override
+  String get tasksMatrixNotUrgent => _l10n.tasksMatrixNotUrgent;
+  @override
+  String get tasksMatrixImportant => _l10n.tasksMatrixImportant;
+  @override
+  String get tasksMatrixNotImportant => _l10n.tasksMatrixNotImportant;
+  @override
+  String tasksMatrixDropHere(String name) => _l10n.tasksMatrixDropHere(name);
   @override
   String get tasksLoading => _l10n.tasksLoading;
   @override

@@ -426,12 +426,53 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get tasksMatrixAll => 'All';
 
   @override
-  String tasksMatrixDropHere(String name) {
-    return 'Drop here to move it to “$name”';
+  String get tasksMatrixAllTasks => 'All tasks';
+
+  @override
+  String get tasksMatrixBack => 'Back to the matrix';
+
+  @override
+  String get tasksMatrixTileEmpty => 'No tasks';
+
+  @override
+  String get tasksMatrixQuietDoFirst => 'The essential is done. Breathe.';
+
+  @override
+  String get tasksMatrixQuietSchedule => 'Nothing waiting to be planned.';
+
+  @override
+  String get tasksMatrixQuietDelegate => 'Nothing to hand off.';
+
+  @override
+  String get tasksMatrixQuietEliminate => 'All clean.';
+
+  @override
+  String get tasksMatrixEmptyQuiet => 'Press + to add a task here';
+
+  @override
+  String get tasksMatrixShowLess => 'Show less';
+
+  @override
+  String tasksMatrixQuickAddHint(String name) {
+    return 'Add to “$name”';
   }
 
   @override
-  String get tasksMatrixDropHint => 'Drop on a quadrant to move it there';
+  String get tasksMatrixUrgent => 'Urgent';
+
+  @override
+  String get tasksMatrixNotUrgent => 'Not urgent';
+
+  @override
+  String get tasksMatrixImportant => 'Important';
+
+  @override
+  String get tasksMatrixNotImportant => 'Not important';
+
+  @override
+  String tasksMatrixDropHere(String name) {
+    return 'Drop here to move it to “$name”';
+  }
 
   @override
   String get tasksFailureBody =>

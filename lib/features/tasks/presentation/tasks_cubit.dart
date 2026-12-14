@@ -125,15 +125,19 @@ final class TasksCubit extends Cubit<TasksState> {
       _saveAndSync(_commands.createTask(input, expectedAccountId: _accountId));
 
   /// Saves a task with only a title and the defaults ([TaskDefaults]), on the
-  /// day the lists were last projected for.
-  Future<AppResult<Task>> quickAddTask(String title) {
+  /// day the lists were last projected for. The matrix gives the
+  /// [quadrant] of the part it adds to.
+  Future<AppResult<Task>> quickAddTask(
+    String title, {
+    EisenhowerQuadrant quadrant = TaskDefaults.quadrant,
+  }) {
     final current = state;
     return createTask(
       CreateTaskInput(
         title: title,
         scheduledDate: current is TasksReady ? current.today : null,
         category: TaskDefaults.category,
-        quadrant: TaskDefaults.quadrant,
+        quadrant: quadrant,
       ),
     );
   }

@@ -92,6 +92,28 @@ plum `#D2B0DA`, sand `#D3BB8A`, clay `#E7AEA0`, green `#97CCAE`, slate
 What a map saves for a color is unchanged (`AppMapColors.stored`); the theme
 decides how it is drawn.
 
+## Priority colors
+
+A task's priority (the Eisenhower quadrant) has a color, an icon and an edge,
+all from one theme value, `NamaaTheme.priorities` (`app_priority_palette.dart`),
+read through `AppColors.priority(AppPriority.…)`. Widgets use the tone's tokens
+and never write a hex or an alpha. A priority is told apart by color, icon and
+edge together, never by color alone. The Tasks feature maps its quadrant to a
+priority and an icon in one place, `TaskPriorityLook`.
+
+| Priority | Color | Icon | Fill | Border | Edge (inline-start) | Icon tile |
+|---|---|---|---|---|---|---|
+| Do first (`doFirst`) | `#E7AEA0` | bolt | 14% | 50% | 4 px solid | 20% |
+| Plan (`schedule`) | `#92C6E5` | target | 10% | 30% | 3 px solid | 20% |
+| Delegate (`delegate`) | `#D3BB8A` | outgoing arrow | 7% | 25% | 3 px dashed, 80% | 20% |
+| Ignore (`eliminate`) | `#A9B8C6` | archive | 2.5% | 18% | 1 px solid, 45% | 10% |
+
+Every tone also holds the strengths of the parts built on it: the «+» fill 14%,
+the drop message 28%, a part under a drag 34%, the dock slot 22% (45% when
+hovered), the 2 px wake ring 35%, the empty box's dashed outline 40% and the
+glow behind an open part 16% fading to nothing. The color itself is the text
+and the icon on the dark surfaces (all above 4.5:1).
+
 ## Elevation
 
 Neutral shadows, no accent glow. A resting card carries none: the border does.

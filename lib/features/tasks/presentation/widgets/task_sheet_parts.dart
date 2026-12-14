@@ -102,7 +102,7 @@ class _PriorityOption extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    TaskPriorityDot(quadrant: quadrant, size: AppSizes.dotMd),
+                    TaskPriorityIcon(quadrant: quadrant),
                     const SizedBox(width: AppSpacing.s2),
                     Flexible(
                       child: Text(

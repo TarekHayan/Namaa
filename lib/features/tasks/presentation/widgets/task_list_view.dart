@@ -92,6 +92,8 @@ class TaskRowTile extends StatelessWidget {
     required this.rows,
     this.showPriority = true,
     this.entranceIndex,
+    this.accent,
+    this.card = false,
   });
 
   final Task task;
@@ -106,6 +108,11 @@ class TaskRowTile extends StatelessWidget {
   /// The row's place on the page's first opening, for its entrance; null for
   /// no entrance.
   final int? entranceIndex;
+
+  /// The color of the row's completion circle, and whether the row is drawn
+  /// as its own card: the matrix passes its priority's color and true.
+  final Color? accent;
+  final bool card;
 
   @override
   Widget build(BuildContext context) {
@@ -138,6 +145,8 @@ class TaskRowTile extends StatelessWidget {
       focusNode: rows.focusNodeFor(task.id),
       focusStats: rows.focusStats[task.id],
       showPriority: showPriority,
+      accent: accent,
+      card: card,
       projectNames: projectNames,
       onOpenProject: projectId == null || actions.onOpenProject == null
           ? null

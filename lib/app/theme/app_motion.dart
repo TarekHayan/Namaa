@@ -370,13 +370,122 @@ abstract final class AppMotion {
   /// How long a finger rests on a row before the row can be dragged. It is
   /// longer than a tap and shorter than a pause, so a short horizontal swipe
   /// (complete or delete) never turns into a drag.
-  static const Duration dragLongPress = Duration(milliseconds: 400);
+  static const Duration dragLongPress = Duration(milliseconds: 500);
 
-  /// The tilt of a row being dragged, in radians (about two degrees).
-  static const double dragTilt = -0.035;
+  /// The tilt of a row being dragged, in radians (-1.5 degrees).
+  static const double dragTilt = -0.0262;
 
   /// The swipe distance that commits a row action.
   static const double swipeCommitDistance = 112;
+
+  // The Eisenhower matrix (Claude Design, matrix motion, 2026-12-14). The
+  // curves are [standard] for things arriving and [accelerate] for things
+  // leaving; nothing bounces or loops. With reduced motion every one of these
+  // is a [matrixReducedFade] fade or a colour change, with no travel, tilt or
+  // ring.
+
+  /// A fade or colour change with reduced motion.
+  static const Duration matrixReducedFade = Duration(milliseconds: 100);
+
+  /// Entering the tab: the axis lines are drawn from the start corner over
+  /// [matrixAxisDraw]; part i fades in, rises [matrixPartRise] and grows from
+  /// [matrixPartFrom] over [matrixPartEnter] x its speed from
+  /// [matrixPartDelay] + i x [matrixPartStagger]. [matrixEnterTotal] covers it
+  /// all, with the slowest part.
+  static const Duration matrixAxisDraw = Duration(milliseconds: 160);
+  static const Duration matrixPartEnter = Duration(milliseconds: 180);
+  static const Duration matrixPartDelay = Duration(milliseconds: 60);
+  static const Duration matrixPartStagger = Duration(milliseconds: 40);
+  static const Duration matrixEnterTotal = Duration(milliseconds: 382);
+  static const double matrixPartRise = 10;
+  static const double matrixPartFrom = 0.97;
+
+  /// The speed factor of the part at an importance index (do first,
+  /// schedule, delegate, eliminate): it multiplies the entrance and the
+  /// pulse durations.
+  static const List<double> matrixPartSpeed = [0.9, 1, 1.06, 1.12];
+
+  /// A phone tile growing into its page over [matrixPageOpen] and the page
+  /// going back into it over [matrixPageBack]. When a rect cannot be measured
+  /// (or for «الكل») the page fades over [matrixPageFade] instead. The glow
+  /// fades in over [matrixGlowFade]; the tabs and rows follow the flight: they
+  /// start [matrixPageRevealDelay] after it begins and the whole reveal lasts
+  /// [matrixPageRevealTotal].
+  static const Duration matrixPageOpen = Duration(milliseconds: 280);
+  static const Duration matrixPageBack = Duration(milliseconds: 220);
+  static const Duration matrixPageFade = Duration(milliseconds: 140);
+  static const Duration matrixGlowFade = Duration(milliseconds: 200);
+  static const Duration matrixPageRevealDelay = Duration(milliseconds: 100);
+  static const Duration matrixPageRevealTotal = Duration(milliseconds: 490);
+
+  /// The open page's tab bar: the indicator slides over [matrixTabIndicator]
+  /// and its colour (and the glow's) changes over [matrixTabColor]; the list
+  /// slides [matrixTabSlide] px and fades over [matrixTabList].
+  static const Duration matrixTabIndicator = Duration(milliseconds: 160);
+  static const Duration matrixTabColor = Duration(milliseconds: 200);
+  static const Duration matrixTabList = Duration(milliseconds: 140);
+  static const double matrixTabSlide = 12;
+
+  /// A row lifted to be dragged: the floating copy grows to [matrixLiftScale]
+  /// and tilts by [dragTilt] over [matrixLift]; the gap it leaves fades in over
+  /// [matrixDragState] like every other change the drag makes to the parts
+  /// (colour, ring, opacity, scale), and a part under it grows to
+  /// [matrixOverScale], its icon tile to [matrixOverIcon] and a dock entry
+  /// to [matrixOverDock].
+  static const Duration matrixLift = Duration(milliseconds: 120);
+  static const double matrixLiftScale = 1.03;
+  static const Duration matrixDragState = Duration(milliseconds: 160);
+  static const double matrixOverScale = 1.015;
+  static const double matrixOverIcon = 1.15;
+  static const double matrixOverDock = 1.06;
+
+  /// A dropped, cancelled or moved row flies over [matrixFlight] ([matrixFlightDelay]
+  /// late when moved from the menu); a target that cannot be found yet is
+  /// waited for [matrixFlightWait] frames at most. Then the target part rings:
+  /// the ring spreads to [matrixPulseSpread] px while its alpha goes from
+  /// [matrixPulseAlpha] to 0 over [matrixPulse] x the part's speed.
+  static const Duration matrixFlight = Duration(milliseconds: 160);
+  static const Duration matrixFlightDelay = Duration(milliseconds: 40);
+  static const int matrixFlightWait = 6;
+  static const Duration matrixPulse = Duration(milliseconds: 320);
+  static const double matrixPulseSpread = 12;
+  static const double matrixPulseAlpha = 0.55;
+
+  /// A part's number rolls over [matrixCountRoll]: the new one slides
+  /// [matrixCountSlide] px and fades in.
+  static const Duration matrixCountRoll = Duration(milliseconds: 200);
+  static const double matrixCountSlide = 8;
+
+  /// A finished row waits for the end of its completion moment, then folds
+  /// over [matrixFold] (and a row shown or hidden by «عرض الكل» opens or
+  /// folds the same way).
+  static const Duration matrixFold = Duration(milliseconds: 200);
+
+  /// A part that has just been emptied: after the fold its reward ring spreads
+  /// from [matrixRewardFrom] to [matrixRewardTo] px, alpha [matrixRewardAlpha]
+  /// to 0, over [matrixRewardRing] ([matrixRewardRingFirst] for «do first»),
+  /// and its empty text first says a quiet line for [matrixQuietLine] and then
+  /// crossfades over [matrixQuietFade].
+  static const Duration matrixRewardRing = Duration(milliseconds: 560);
+  static const Duration matrixRewardRingFirst = Duration(milliseconds: 900);
+  static const double matrixRewardFrom = 12;
+  static const double matrixRewardTo = 22;
+  static const double matrixRewardAlpha = 0.55;
+  static const Duration matrixQuietLine = Duration(milliseconds: 2400);
+  static const Duration matrixQuietFade = Duration(milliseconds: 200);
+
+  /// The «عرض الكل» chevron turning, and the inline add field and the drop
+  /// message opening or closing (size and fade).
+  static const Duration matrixChevron = Duration(milliseconds: 160);
+  static const Duration matrixReveal = Duration(milliseconds: 160);
+
+  /// Hover on a part (border to its full colour) and the press of a phone
+  /// tile, which shrinks to [matrixPressScale].
+  static const Duration matrixHover = Duration(milliseconds: 120);
+  static const double matrixPressScale = 0.985;
+
+  /// A pressed row card shrinks to this.
+  static const double matrixRowPressScale = 0.99;
 
   /// Whether the user asked the platform to reduce motion.
   static bool reduced(BuildContext context) =>

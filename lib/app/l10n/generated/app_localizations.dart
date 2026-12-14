@@ -833,17 +833,95 @@ abstract class FoundationLocalizations {
   /// **'All'**
   String get tasksMatrixAll;
 
+  /// No description provided for @tasksMatrixAllTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'All tasks'**
+  String get tasksMatrixAllTasks;
+
+  /// No description provided for @tasksMatrixBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the matrix'**
+  String get tasksMatrixBack;
+
+  /// No description provided for @tasksMatrixTileEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks'**
+  String get tasksMatrixTileEmpty;
+
+  /// No description provided for @tasksMatrixQuietDoFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'The essential is done. Breathe.'**
+  String get tasksMatrixQuietDoFirst;
+
+  /// No description provided for @tasksMatrixQuietSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting to be planned.'**
+  String get tasksMatrixQuietSchedule;
+
+  /// No description provided for @tasksMatrixQuietDelegate.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to hand off.'**
+  String get tasksMatrixQuietDelegate;
+
+  /// No description provided for @tasksMatrixQuietEliminate.
+  ///
+  /// In en, this message translates to:
+  /// **'All clean.'**
+  String get tasksMatrixQuietEliminate;
+
+  /// No description provided for @tasksMatrixEmptyQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Press + to add a task here'**
+  String get tasksMatrixEmptyQuiet;
+
+  /// No description provided for @tasksMatrixShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get tasksMatrixShowLess;
+
+  /// No description provided for @tasksMatrixQuickAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to “{name}”'**
+  String tasksMatrixQuickAddHint(String name);
+
+  /// No description provided for @tasksMatrixUrgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgent'**
+  String get tasksMatrixUrgent;
+
+  /// No description provided for @tasksMatrixNotUrgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not urgent'**
+  String get tasksMatrixNotUrgent;
+
+  /// No description provided for @tasksMatrixImportant.
+  ///
+  /// In en, this message translates to:
+  /// **'Important'**
+  String get tasksMatrixImportant;
+
+  /// No description provided for @tasksMatrixNotImportant.
+  ///
+  /// In en, this message translates to:
+  /// **'Not important'**
+  String get tasksMatrixNotImportant;
+
   /// No description provided for @tasksMatrixDropHere.
   ///
   /// In en, this message translates to:
   /// **'Drop here to move it to “{name}”'**
   String tasksMatrixDropHere(String name);
-
-  /// No description provided for @tasksMatrixDropHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Drop on a quadrant to move it there'**
-  String get tasksMatrixDropHint;
 
   /// No description provided for @tasksFailureBody.
   ///

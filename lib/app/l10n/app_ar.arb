@@ -187,13 +187,31 @@
     }
   },
   "tasksMatrixAll": "الكل",
+  "tasksMatrixAllTasks": "كل المهام",
+  "tasksMatrixBack": "العودة إلى المصفوفة",
+  "tasksMatrixTileEmpty": "لا مهام",
+  "tasksMatrixQuietDoFirst": "أنجزت الأهم. خذ نفسًا.",
+  "tasksMatrixQuietSchedule": "لا شيء ينتظر التخطيط.",
+  "tasksMatrixQuietDelegate": "لا شيء للتفويض.",
+  "tasksMatrixQuietEliminate": "كل شيء نظيف.",
+  "tasksMatrixEmptyQuiet": "اضغط + لإضافة مهمة هنا",
+  "tasksMatrixShowLess": "إخفاء",
+  "tasksMatrixQuickAddHint": "أضف إلى «{name}»",
+  "@tasksMatrixQuickAddHint": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "tasksMatrixUrgent": "عاجل",
+  "tasksMatrixNotUrgent": "غير عاجل",
+  "tasksMatrixImportant": "مهم",
+  "tasksMatrixNotImportant": "غير مهم",
   "tasksMatrixDropHere": "أفلت هنا لنقلها إلى «{name}»",
   "@tasksMatrixDropHere": {
     "placeholders": {
       "name": {"type": "String"}
     }
   },
-  "tasksMatrixDropHint": "أفلت على مربع لنقلها إليه",
   "tasksFailureBody": "مهامك محفوظة على هذا الجهاز؛ حاول مرة أخرى.",
   "taskSaveFailed": "تعذّر الحفظ. حاول مرة أخرى.",
   "taskStaleDay": "بدأ يوم جديد فتحدّثت القائمة، ولم يُحفظ الإنجاز. حاول مرة أخرى.",
