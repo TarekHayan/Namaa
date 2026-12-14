@@ -82,12 +82,8 @@ abstract interface class TasksProjectsSide {
   Future<TaskProjectNames?> namesOf(String accountId, Task task);
 }
 
-/// The completion sound of the tab: the device switch in the tab's «⋮» and
-/// the sound a standalone task's tick plays.
+/// The sound a standalone task's tick plays; it is turned off in «التفضيلات».
 abstract interface class TasksSoundControl {
-  Future<bool> isEnabled();
-  Future<void> setEnabled(bool enabled);
-
   /// The person just ticked [taskId]. Never called for a reopen, an undo or a
   /// change that came from sync.
   void onUserTicked(String taskId);

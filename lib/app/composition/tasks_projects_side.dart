@@ -255,19 +255,11 @@ class _ProjectPageScopeState extends State<_ProjectPageScope> {
   );
 }
 
-/// The device switch of the completion sounds and the sound of a standalone
-/// task's tick, over the Projects sound service.
+/// The sound of a standalone task's tick, over the Projects sound service.
 final class AppTasksSoundControl implements TasksSoundControl {
   const AppTasksSoundControl(this._service);
 
   final CompletionSoundService _service;
-
-  @override
-  Future<bool> isEnabled() => _service.isEnabled();
-
-  @override
-  Future<void> setEnabled(bool enabled) =>
-      _service.setEnabled(enabled: enabled);
 
   @override
   void onUserTicked(String taskId) =>

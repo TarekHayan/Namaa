@@ -149,11 +149,5 @@ final class _Sound implements TasksSoundControl {
   final ticks = <String>[];
 
   @override
-  Future<bool> isEnabled() async => true;
-
-  @override
-  Future<void> setEnabled(bool enabled) async {}
-
-  @override
   void onUserTicked(String taskId) => ticks.add(taskId);
 }

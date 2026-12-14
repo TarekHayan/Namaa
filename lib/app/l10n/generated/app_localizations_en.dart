@@ -471,10 +471,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get tasksNewProject => 'New project';
 
   @override
-  String get tasksTabMenu => 'Tab options';
-
-  @override
-  String get tasksCompletionSounds => 'Completion sounds';
+  String get preferencesCompletionSounds => 'Completion sounds';
 
   @override
   String get taskNoDate => 'No date';

@@ -1,5 +1,7 @@
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
@@ -12,31 +14,37 @@ import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_ink_surface.dart';
 import 'package:namma_project/app/widgets/app_segmented_control.dart';
 import 'package:namma_project/app/widgets/app_sheets.dart';
+import 'package:namma_project/app/widgets/app_switch_tile.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
 import 'package:namma_project/core/application/ports/intro_store_port.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
+import 'package:namma_project/features/projects/application/completion_sound_service.dart';
 
 const Key kPreferencesSheetKey = Key('preferences_sheet');
 const Key kPreferencesArabicKey = Key('preferences_language_ar');
 const Key kPreferencesEnglishKey = Key('preferences_language_en');
+const Key kPreferencesSoundsKey = Key('preferences_completion_sounds');
 const Key kPreferencesReplayIntrosKey = Key('preferences_replay_intros');
 
-/// «التفضيلات»: the language, applied as soon as it is chosen, and
+/// «التفضيلات»: the language, applied as soon as it is chosen, «أصوات الإنجاز»
+/// (when the build has [sounds]), kept on the device, and
 /// «إعادة عرض التعريفات» (when the build keeps [introStore]), which makes
 /// every intro show again. A bottom sheet on a phone, a dialog from the wide
 /// layout.
 Future<void> showAppPreferencesSheet(
   BuildContext context, {
   IntroStorePort? introStore,
+  CompletionSoundService? sounds,
 }) => showAppAdaptiveSheet<void>(
   context,
-  (_) => _PreferencesSheet(introStore: introStore),
+  (_) => _PreferencesSheet(introStore: introStore, sounds: sounds),
 );
 
 class _PreferencesSheet extends StatelessWidget {
-  const _PreferencesSheet({this.introStore});
+  const _PreferencesSheet({this.introStore, this.sounds});
 
   final IntroStorePort? introStore;
+  final CompletionSoundService? sounds;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +99,10 @@ class _PreferencesSheet extends StatelessWidget {
                   ],
                 ),
               ),
+              if (sounds != null) ...[
+                const SizedBox(height: AppSpacing.s4),
+                _SoundsRow(sounds: sounds!),
+              ],
               if (introStore != null) ...[
                 const SizedBox(height: AppSpacing.s4),
                 _ReplayIntrosRow(store: introStore!),
@@ -101,6 +113,46 @@ class _PreferencesSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+/// «أصوات الإنجاز»: on by default, kept on the device.
+class _SoundsRow extends StatefulWidget {
+  const _SoundsRow({required this.sounds});
+
+  final CompletionSoundService sounds;
+
+  @override
+  State<_SoundsRow> createState() => _SoundsRowState();
+}
+
+class _SoundsRowState extends State<_SoundsRow> {
+  bool _on = true;
+  bool _touched = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_read());
+  }
+
+  Future<void> _read() async {
+    final on = await widget.sounds.isEnabled();
+    if (mounted && !_touched) setState(() => _on = on);
+  }
+
+  @override
+  Widget build(BuildContext context) => AppSwitchTile(
+    label: FoundationLocalizations.of(context).preferencesCompletionSounds,
+    value: _on,
+    switchKey: kPreferencesSoundsKey,
+    onChanged: (on) {
+      setState(() {
+        _touched = true;
+        _on = on;
+      });
+      unawaited(widget.sounds.setEnabled(enabled: on));
+    },
+  );
 }
 
 /// «إعادة عرض التعريفات»: forgets every «لا تعرض هذا مرة أخرى», closes the

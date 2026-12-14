@@ -164,8 +164,6 @@ abstract interface class TasksStrings {
   String get tasksSideProjects;
   String get tasksSideLabel;
   String get tasksNewProject;
-  String get tasksTabMenu;
-  String get tasksCompletionSounds;
   String get taskNoDate;
   String get taskCompleteAction;
   String get taskPointsKept;

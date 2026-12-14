@@ -17,7 +17,7 @@ Approved design: the owner's Claude Design canvas
   only under «اليوم», with «المشروع › المهمة الفرعية» on the row; tapping the name opens the project.
 - «مشاريع»: a card per project with one progress display, count and deadline; finished projects
   under their own heading; an empty state with «مشروع جديد».
-- «⋮» of the tab: the sound switch.
+- The sound switch is in «التفضيلات», not in the tab (owner, 2026-12-14).
 
 ## Project page
 

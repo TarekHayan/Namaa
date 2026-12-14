@@ -10,7 +10,7 @@ import '../../../support/tasks_widget_harness.dart';
 
 /// 011 T024, T025, T028, T030, T033: the «مهام | مشاريع» switch, the add
 /// button that follows it, the remembered side, the project page inside the
-/// tab, a project task's sheet and the completion sound switch.
+/// tab, a project task's sheet and the completion sound.
 void main() {
   late TasksWidgetHarness harness;
   late _FakeProjects projects;
@@ -41,7 +41,6 @@ void main() {
     Locale locale = const Locale('en'),
     double textScale = 1,
     bool withProjects = true,
-    bool withSound = true,
   }) => harness.pump(
     tester,
     size: size,
@@ -49,7 +48,7 @@ void main() {
     textScale: textScale,
     projectsSide: withProjects ? projects : null,
     sideStore: store,
-    sound: withSound ? sound : null,
+    sound: sound,
   );
 
   Future<void> chooseProjects(WidgetTester tester) async {
@@ -417,26 +416,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(sound.ticks, ['open']);
     });
-
-    sideTest('the «⋮» switch is on by default and can be turned off', (
-      tester,
-    ) async {
-      await pump(tester);
-      await tester.tap(find.byKey(kTasksTabMenuKey));
-      await tester.pumpAndSettle();
-      expect(find.text('Completion sounds'), findsOneWidget);
-      final toggle = find.byKey(kTasksSoundSwitchKey);
-      expect(tester.widget<Switch>(toggle).value, isTrue);
-      await tester.tap(toggle);
-      await tester.pumpAndSettle();
-      expect(sound.enabled, isFalse);
-      expect(sound.changes, [false]);
-    });
-
-    sideTest('without a sound control there is no «⋮»', (tester) async {
-      await pump(tester, withSound: false);
-      expect(find.byKey(kTasksTabMenuKey), findsNothing);
-    });
   });
 
   group('layout', () {
@@ -487,18 +466,7 @@ final class _FakeSideStore implements TasksSideStore {
 }
 
 final class _FakeSound implements TasksSoundControl {
-  bool enabled = true;
-  final List<bool> changes = [];
   final List<String> ticks = [];
-
-  @override
-  Future<bool> isEnabled() async => enabled;
-
-  @override
-  Future<void> setEnabled(bool value) async {
-    enabled = value;
-    changes.add(value);
-  }
 
   @override
   void onUserTicked(String taskId) => ticks.add(taskId);

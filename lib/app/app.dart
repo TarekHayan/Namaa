@@ -376,8 +376,11 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
     _router = FoundationAppRouter(
       rootBuilder: (_) => widget.home,
       frame: AppFrameServices(
-        onPreferences: (context) =>
-            showAppPreferencesSheet(context, introStore: _introStore()),
+        onPreferences: (context) => showAppPreferencesSheet(
+          context,
+          introStore: _introStore(),
+          sounds: _completionSounds(),
+        ),
         introStore: _introStore(),
         focusOverlay: _focusFloatingCubit == null
             ? null
@@ -804,8 +807,11 @@ class _TodayBoundViewState extends State<_TodayBoundView> {
       onQiyam: GetIt.instance.isRegistered<QiyamCubit>()
           ? () => GoRouter.of(context).go(kQiyamRoute)
           : null,
-      onPreferences: () =>
-          showAppPreferencesSheet(context, introStore: _introStore()),
+      onPreferences: () => showAppPreferencesSheet(
+        context,
+        introStore: _introStore(),
+        sounds: _completionSounds(),
+      ),
       onNewTask: () =>
           GoRouter.of(context).go(kTasksRoute, extra: OwnerEntryIntent.newTask),
       onNewHabit: () => GoRouter.of(
@@ -1342,6 +1348,12 @@ Stream<int> Function()? _watchPoints() {
 /// intro shows then).
 IntroStorePort? _introStore() => GetIt.instance.isRegistered<IntroStorePort>()
     ? GetIt.instance<IntroStorePort>()
+    : null;
+
+/// The completion sounds of this build, whose switch is in «التفضيلات».
+CompletionSoundService? _completionSounds() =>
+    GetIt.instance.isRegistered<CompletionSoundService>()
+    ? GetIt.instance<CompletionSoundService>()
     : null;
 
 /// Keeps the side bar's collapsed state on this device only.

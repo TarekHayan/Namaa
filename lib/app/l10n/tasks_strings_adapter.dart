@@ -283,10 +283,6 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get tasksNewProject => _l10n.tasksNewProject;
   @override
-  String get tasksTabMenu => _l10n.tasksTabMenu;
-  @override
-  String get tasksCompletionSounds => _l10n.tasksCompletionSounds;
-  @override
   String get taskNoDate => _l10n.taskNoDate;
   @override
   String get taskCompleteAction => _l10n.taskCompleteAction;

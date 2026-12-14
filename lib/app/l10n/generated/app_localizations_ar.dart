@@ -468,10 +468,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get tasksNewProject => 'مشروع جديد';
 
   @override
-  String get tasksTabMenu => 'خيارات التبويب';
-
-  @override
-  String get tasksCompletionSounds => 'أصوات الإنجاز';
+  String get preferencesCompletionSounds => 'أصوات الإنجاز';
 
   @override
   String get taskNoDate => 'بلا تاريخ';

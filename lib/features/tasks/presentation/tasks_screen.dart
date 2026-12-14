@@ -113,10 +113,7 @@ export 'widgets/tasks_side_switch.dart'
         kTasksSideSwitchKey,
         kTasksSideTasksKey,
         kTasksSideProjectsKey,
-        kTasksSideAddKey,
-        kTasksTabMenuKey,
-        kTasksSoundSwitchKey,
-        kTasksSoundItemKey;
+        kTasksSideAddKey;
 
 const Key kTasksConflictBannerKey = Key('tasks_conflict_banner');
 const Key kTasksConflictViewKey = Key('tasks_conflict_view');
@@ -176,7 +173,7 @@ class TasksScreen extends StatefulWidget {
   /// Null keeps it for this visit only.
   final TasksSideStore? sideStore;
 
-  /// The completion sound: the switch of the tab's «⋮» and the sound of a
+  /// The completion sound of a
   /// tick. Null hides the «⋮».
   final TasksSoundControl? sound;
 
@@ -926,7 +923,6 @@ class _TasksScreenState extends State<TasksScreen>
           l10n: l10n,
           side: _side,
           onSide: _chooseSide,
-          sound: widget.sound,
           onAdd: () {
             if (_side == TasksSide.tasks) {
               _openSheet(date: state.today);

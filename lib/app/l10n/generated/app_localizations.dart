@@ -911,17 +911,11 @@ abstract class FoundationLocalizations {
   /// **'New project'**
   String get tasksNewProject;
 
-  /// No description provided for @tasksTabMenu.
-  ///
-  /// In en, this message translates to:
-  /// **'Tab options'**
-  String get tasksTabMenu;
-
-  /// No description provided for @tasksCompletionSounds.
+  /// No description provided for @preferencesCompletionSounds.
   ///
   /// In en, this message translates to:
   /// **'Completion sounds'**
-  String get tasksCompletionSounds;
+  String get preferencesCompletionSounds;
 
   /// No description provided for @taskNoDate.
   ///

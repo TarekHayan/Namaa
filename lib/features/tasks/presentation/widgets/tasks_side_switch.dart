@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
-import 'package:namma_project/app/theme/app_menu_design.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
-import 'package:namma_project/app/widgets/app_switch_tile.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_side.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
 
@@ -13,13 +11,9 @@ const Key kTasksSideSwitchKey = Key('tasks_side_switch');
 const Key kTasksSideTasksKey = Key('tasks_side_tasks');
 const Key kTasksSideProjectsKey = Key('tasks_side_projects');
 const Key kTasksSideAddKey = Key('tasks_side_add');
-const Key kTasksTabMenuKey = Key('tasks_tab_menu');
-const Key kTasksSoundSwitchKey = Key('tasks_sound_switch');
-const Key kTasksSoundItemKey = Key('tasks_sound_item');
 
-/// The line at the top of the «المهام» tab: the «مهام | مشاريع» switch, the
-/// add button that follows the side (a new task, or a new project) and the
-/// «⋮» of the tab. On a phone the switch takes the free width and the add
+/// The line at the top of the «المهام» tab: the «مهام | مشاريع» switch
+/// and the add button that follows the side (a new task, or a new project). On a phone the switch takes the free width and the add
 /// button is a square; from 600 px the switch is 320 px wide and the add
 /// button names what it adds.
 class TasksSideBar extends StatelessWidget {
@@ -29,16 +23,12 @@ class TasksSideBar extends StatelessWidget {
     required this.side,
     required this.onSide,
     required this.onAdd,
-    this.sound,
   });
 
   final TasksStrings l10n;
   final TasksSide side;
   final ValueChanged<TasksSide> onSide;
   final VoidCallback onAdd;
-
-  /// The sound switch of the «⋮»; null hides the «⋮».
-  final TasksSoundControl? sound;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +45,6 @@ class TasksSideBar extends StatelessWidget {
           Expanded(child: switcher),
         const SizedBox(width: AppSpacing.s2),
         _AddButton(label: addLabel, showLabel: wide, onTap: onAdd),
-        if (sound != null) TasksTabMenu(l10n: l10n, sound: sound!),
       ],
     );
   }
@@ -237,78 +226,6 @@ class _AddButton extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The «⋮» of the tab: «أصوات الإنجاز», a switch that is on by default.
-class TasksTabMenu extends StatefulWidget {
-  const TasksTabMenu({super.key, required this.l10n, required this.sound});
-
-  final TasksStrings l10n;
-  final TasksSoundControl sound;
-
-  @override
-  State<TasksTabMenu> createState() => _TasksTabMenuState();
-}
-
-class _TasksTabMenuState extends State<TasksTabMenu> {
-  bool _enabled = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _read();
-  }
-
-  Future<void> _read() async {
-    final on = await widget.sound.isEnabled();
-    if (mounted) setState(() => _enabled = on);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final design = AppMenuDesign.popupTheme(colors);
-    return PopupMenuButton<void>(
-      key: kTasksTabMenuKey,
-      tooltip: widget.l10n.tasksTabMenu,
-      color: design.color,
-      surfaceTintColor: design.surfaceTintColor,
-      elevation: AppMenuDesign.overflowElevation,
-      shadowColor: colors.glow,
-      padding: EdgeInsets.zero,
-      position: design.position,
-      shape: design.shape,
-      constraints: const BoxConstraints(minWidth: 220, maxWidth: 280),
-      itemBuilder: (_) => [
-        PopupMenuItem<void>(
-          key: kTasksSoundItemKey,
-          enabled: false,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
-          child: StatefulBuilder(
-            builder: (context, setMenu) => AppSwitchTile(
-              label: widget.l10n.tasksCompletionSounds,
-              value: _enabled,
-              switchKey: kTasksSoundSwitchKey,
-              onChanged: (on) {
-                setState(() => _enabled = on);
-                setMenu(() {});
-                widget.sound.setEnabled(on);
-              },
-            ),
-          ),
-        ),
-      ],
-      child: SizedBox(
-        width: AppSizes.touchTarget,
-        height: AppSizes.touchTarget,
-        child: Icon(
-          AppIcons.menu,
-          size: AppSizes.icon,
-          color: colors.textSecondary,
         ),
       ),
     );
