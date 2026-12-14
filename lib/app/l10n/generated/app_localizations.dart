@@ -419,30 +419,6 @@ abstract class FoundationLocalizations {
   /// **'Reopen'**
   String get taskReopen;
 
-  /// No description provided for @taskChecklistTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Checklist'**
-  String get taskChecklistTitle;
-
-  /// No description provided for @taskChecklistAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add step'**
-  String get taskChecklistAdd;
-
-  /// No description provided for @taskChecklistRemove.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove step'**
-  String get taskChecklistRemove;
-
-  /// No description provided for @taskChecklistTextRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Step text is required'**
-  String get taskChecklistTextRequired;
-
   /// No description provided for @taskCompletedAt.
   ///
   /// In en, this message translates to:
@@ -911,6 +887,48 @@ abstract class FoundationLocalizations {
   /// **'More actions'**
   String get tasksMoreActions;
 
+  /// No description provided for @tasksSideTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get tasksSideTasks;
+
+  /// No description provided for @tasksSideProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects'**
+  String get tasksSideProjects;
+
+  /// No description provided for @tasksSideLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show tasks or projects'**
+  String get tasksSideLabel;
+
+  /// No description provided for @tasksNewProject.
+  ///
+  /// In en, this message translates to:
+  /// **'New project'**
+  String get tasksNewProject;
+
+  /// No description provided for @tasksTabMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab options'**
+  String get tasksTabMenu;
+
+  /// No description provided for @tasksCompletionSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Completion sounds'**
+  String get tasksCompletionSounds;
+
+  /// No description provided for @taskNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get taskNoDate;
+
   /// No description provided for @taskEditAction.
   ///
   /// In en, this message translates to:
@@ -974,38 +992,14 @@ abstract class FoundationLocalizations {
   /// No description provided for @taskMoreDetailsHint.
   ///
   /// In en, this message translates to:
-  /// **'Description, deadline, duration, steps'**
+  /// **'Description, deadline, duration'**
   String get taskMoreDetailsHint;
-
-  /// No description provided for @taskStepCheck.
-  ///
-  /// In en, this message translates to:
-  /// **'Check step'**
-  String get taskStepCheck;
-
-  /// No description provided for @taskStepText.
-  ///
-  /// In en, this message translates to:
-  /// **'Step text'**
-  String get taskStepText;
 
   /// No description provided for @taskDeleteTask.
   ///
   /// In en, this message translates to:
   /// **'Delete task'**
   String get taskDeleteTask;
-
-  /// No description provided for @taskTurnIntoMap.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn into a mind map'**
-  String get taskTurnIntoMap;
-
-  /// No description provided for @taskTurnIntoMapFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not create the map. Try again.'**
-  String get taskTurnIntoMapFailed;
 
   /// No description provided for @taskDeleteQuestion.
   ///

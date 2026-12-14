@@ -13,7 +13,6 @@ import 'package:namma_project/app/widgets/app_list_heading.dart';
 import 'package:namma_project/app/widgets/app_notice.dart';
 import 'package:namma_project/app/widgets/app_staggered_entrance.dart';
 import 'package:namma_project/app/widgets/app_world_scene.dart';
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_focus_stats.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
@@ -39,26 +38,19 @@ final class TaskRowActions {
   const TaskRowActions({
     required this.onOpen,
     required this.onToggleComplete,
-    required this.onToggleStep,
     required this.onMovePriority,
     required this.onRequestDelete,
     required this.onConfirmDelete,
     required this.onCancelDelete,
-    this.onTurnIntoMap,
   });
 
   final ValueChanged<Task> onOpen;
   final ValueChanged<Task> onToggleComplete;
 
-  /// Ticks or unticks one step of a task right from its row.
-  final void Function(Task task, ChecklistItem step) onToggleStep;
   final void Function(Task task, EisenhowerQuadrant quadrant) onMovePriority;
   final ValueChanged<Task> onRequestDelete;
   final ValueChanged<Task> onConfirmDelete;
   final VoidCallback onCancelDelete;
-
-  /// Turns a task into a mind map; null hides the action.
-  final ValueChanged<Task>? onTurnIntoMap;
 }
 
 /// The state of the rows on screen that is not in the cubit.
@@ -94,7 +86,6 @@ class TaskRowTile extends StatelessWidget {
     required this.actions,
     required this.rows,
     this.showPriority = true,
-    this.showSteps = true,
     this.entranceIndex,
   });
 
@@ -106,10 +97,6 @@ class TaskRowTile extends StatelessWidget {
 
   /// Shows the row's priority tag; the matrix hides it.
   final bool showPriority;
-
-  /// Lists the task's steps under its title; the matrix keeps only the
-  /// counter.
-  final bool showSteps;
 
   /// The row's place on the page's first opening, for its entrance; null for
   /// no entrance.
@@ -144,15 +131,10 @@ class TaskRowTile extends StatelessWidget {
       focusNode: rows.focusNodeFor(task.id),
       focusStats: rows.focusStats[task.id],
       showPriority: showPriority,
-      showSteps: showSteps,
       onOpen: () => actions.onOpen(task),
       onToggleComplete: () => actions.onToggleComplete(task),
-      onToggleStep: (step) => actions.onToggleStep(task, step),
       onMovePriority: (quadrant) => actions.onMovePriority(task, quadrant),
       onDelete: () => actions.onRequestDelete(task),
-      onTurnIntoMap: actions.onTurnIntoMap == null
-          ? null
-          : () => actions.onTurnIntoMap!(task),
     );
   }
 }

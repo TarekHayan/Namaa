@@ -114,6 +114,10 @@ class _ProjectPageState extends State<ProjectPage> {
   final ScrollController _scroll = ScrollController();
   final GlobalKey _viewport = GlobalKey();
   final ValueNotifier<ProjectDropHint?> _hint = ValueNotifier(null);
+
+  /// The branches that were open at the last build, to tell a fold from a
+  /// deletion.
+  Set<String>? _lastOpen;
   int _announced = 0;
 
   ProjectPageCubit get _cubit => widget.cubit;
@@ -707,6 +711,12 @@ class _ProjectPageState extends State<ProjectPage> {
     }
 
     emit(null, 0);
+    // A branch that was open and is not now is folding: its rows close in
+    // the fold time, not the time of a deleted row.
+    final folding =
+        _lastOpen != null &&
+        _lastOpen!.any((id) => !s.openBranchIds.contains(id));
+    _lastOpen = {...s.openBranchIds};
     final project = tree.project;
     return _Column(
       viewportKey: _viewport,
@@ -742,6 +752,7 @@ class _ProjectPageState extends State<ProjectPage> {
           ),
         AppAnimatedRows(
           items: items,
+          closeDuration: folding ? AppMotion.projectFoldClose : null,
           builder: (context, entries) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

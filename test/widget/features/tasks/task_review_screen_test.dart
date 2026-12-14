@@ -1,5 +1,3 @@
-import 'dart:ui' show CheckedState;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
@@ -30,26 +28,9 @@ void main() {
 
   ValueKey<String> row(String id) => ValueKey<String>('task-$id');
 
-  Future<void> tapInSheet(WidgetTester tester, Finder finder) async {
-    final scrollable = find
-        .descendant(
-          of: find.byKey(kTaskSheetKey),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    for (var i = 0; i < 8 && finder.hitTestable().evaluate().isEmpty; i++) {
-      final above =
-          tester.getCenter(finder).dy < tester.getCenter(scrollable).dy;
-      await tester.drag(scrollable, Offset(0, above ? 200 : -200));
-      await tester.pumpAndSettle();
-    }
-    await tester.tap(finder);
-    await tester.pumpAndSettle();
-  }
-
   taskTest(
-    'step controls never complete or award the task; the parent may complete '
-    'with an unfinished step',
+    'a task that holds steps shows none; saving keeps them and the parent '
+    'completes with a step open',
     (tester) async {
       harness.repository.replace(<Task>[
         testTask(
@@ -68,35 +49,20 @@ void main() {
 
       await tester.tap(find.byKey(row('parent')));
       await tester.pumpAndSettle();
+      expect(find.text('Existing step'), findsNothing);
       expect(
         find.byKey(const ValueKey<String>('task-checklist-row-step-a')),
-        findsOneWidget,
+        findsNothing,
       );
 
-      // Checking the only step does not complete the task or award points,
-      // and nothing is saved before «Save».
-      await tapInSheet(
-        tester,
-        find.byKey(const ValueKey<String>('task-checklist-toggle-step-a')),
-      );
-      expect(harness.repository.writes, isEmpty);
-      await tapInSheet(tester, find.byKey(kTaskChecklistAddButtonKey));
-      await tester.enterText(
-        find.byKey(const ValueKey<String>('task-checklist-text-new-0')),
-        'New step',
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey<String>('task-checklist-text-step-a')),
-        'Edited step',
-      );
+      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Renamed');
       await tester.tap(find.byKey(kTaskSaveButtonKey));
       await tester.pumpAndSettle();
 
       final saved = harness.repository.task('parent');
-      expect(saved.checklistItems, hasLength(2));
-      expect(saved.checklistItems.first.text, 'Edited step');
-      expect(saved.checklistItems.first.completed, isTrue);
-      expect(saved.checklistItems.last.completed, isFalse);
+      expect(saved.title, 'Renamed');
+      expect(saved.checklistItems.single.text, 'Existing step');
+      expect(saved.checklistItems.single.completed, isFalse);
       expect(saved.isCompleted, isFalse);
       expect(harness.awardLedger.awards, isEmpty);
 
@@ -108,115 +74,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       final completed = harness.repository.task('parent');
       expect(completed.isCompleted, isTrue);
-      expect(completed.checklistItems.last.completed, isFalse);
+      expect(completed.checklistItems.single.completed, isFalse);
       expect(harness.awardLedger.awards, hasLength(1));
       expect(harness.awardLedger.awards.single.sourceId, 'parent');
       await tester.pumpAndSettle();
     },
   );
-
-  taskTest(
-    'the sheet keeps unsaved step text while the task changes elsewhere',
-    (tester) async {
-      harness.repository.replace(<Task>[
-        testTask(
-          id: 'draft-parent',
-          checklistItems: const <ChecklistItem>[
-            ChecklistItem(
-              id: 'step-a',
-              text: 'Original',
-              completed: false,
-              order: 0,
-            ),
-            ChecklistItem(
-              id: 'step-b',
-              text: 'Toggle me',
-              completed: false,
-              order: 1,
-            ),
-          ],
-        ),
-      ]);
-      await harness.pump(tester);
-      await tester.tap(find.byKey(row('draft-parent')));
-      await tester.pumpAndSettle();
-
-      const draftKey = ValueKey<String>('task-checklist-text-step-a');
-      await tester.enterText(find.byKey(draftKey), 'Unsaved draft');
-      await tapInSheet(
-        tester,
-        find.byKey(const ValueKey<String>('task-checklist-toggle-step-b')),
-      );
-
-      final current = harness.repository.task('draft-parent');
-      await harness.repository.applyInboundTask(
-        current.copyWith(
-          checklistItems: <ChecklistItem>[
-            ...current.checklistItems,
-            const ChecklistItem(
-              id: 'step-c',
-              text: 'Remote step',
-              completed: false,
-              order: 2,
-            ),
-          ],
-          updatedAt: current.updatedAt.add(const Duration(seconds: 1)),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // The note is shown, the draft is untouched, the remote step is not added.
-      expect(find.byKey(kTaskChangedElsewhereKey), findsOneWidget);
-      expect(
-        tester.widget<TextField>(find.byKey(draftKey)).controller!.text,
-        'Unsaved draft',
-      );
-      expect(
-        find.byKey(const ValueKey<String>('task-checklist-row-step-c')),
-        findsNothing,
-      );
-    },
-  );
-
-  taskTest('a step checkbox exposes its label and checked state', (
-    tester,
-  ) async {
-    final semantics = tester.ensureSemantics();
-    harness.repository.replace(<Task>[
-      testTask(
-        id: 'accessible',
-        checklistItems: const <ChecklistItem>[
-          ChecklistItem(
-            id: 'step-a',
-            text: 'Accessible step',
-            completed: false,
-            order: 0,
-          ),
-        ],
-      ),
-    ]);
-    await harness.pump(tester);
-    await tester.tap(find.byKey(row('accessible')));
-    await tester.pumpAndSettle();
-    final toggle = find.byKey(
-      const ValueKey<String>('task-checklist-toggle-step-a'),
-    );
-    await tapInSheet(tester, toggle);
-    // The tap above checked the step.
-    expect(tester.getSemantics(toggle).label, contains('Accessible step'));
-    expect(
-      tester.getSemantics(toggle).flagsCollection.isChecked,
-      CheckedState.isTrue,
-    );
-
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    expect(
-      tester.getSemantics(toggle).flagsCollection.isChecked,
-      CheckedState.isFalse,
-    );
-    semantics.dispose();
-  });
 
   taskTest('the completed filter shows the right tasks', (tester) async {
     harness.repository.replace(<Task>[

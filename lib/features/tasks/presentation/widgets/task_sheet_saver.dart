@@ -1,50 +1,8 @@
-import 'package:flutter/widgets.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/tasks/application/task_commands.dart';
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
-
-/// One step in the sheet's draft. [id] is null until the step exists in the
-/// saved task; [savedText] and [savedCompleted] are what the task holds, so a
-/// save only writes the difference.
-final class DraftStep {
-  DraftStep({
-    this.id,
-    required String text,
-    this.completed = false,
-    required this.uid,
-  }) : savedText = id == null ? null : text,
-       savedCompleted = id == null ? null : completed,
-       controller = TextEditingController(text: text),
-       focus = FocusNode();
-
-  /// A step the task already holds.
-  factory DraftStep.saved(ChecklistItem item) => DraftStep(
-    id: item.id,
-    text: item.text,
-    completed: item.completed,
-    uid: item.id,
-  );
-
-  String? id;
-  String? savedText;
-  bool? savedCompleted;
-  bool completed;
-
-  /// A stable name for keys: the item's id, or a counter for a new step.
-  final String uid;
-  final TextEditingController controller;
-  final FocusNode focus;
-
-  String get text => controller.text.trim();
-
-  void dispose() {
-    controller.dispose();
-    focus.dispose();
-  }
-}
 
 /// Everything the sheet lets the person set, ready to save.
 final class TaskDraft {
@@ -59,12 +17,13 @@ final class TaskDraft {
     this.focusPlan,
     required this.category,
     required this.quadrant,
-    required this.steps,
   });
 
   final String title;
   final String? description;
-  final DateTime scheduledDate;
+
+  /// Null only for a project task whose date was cleared.
+  final DateTime? scheduledDate;
   final DateTime? scheduledTime;
   final DateTime? deadline;
 
@@ -77,7 +36,6 @@ final class TaskDraft {
   final TaskFocusPlan? focusPlan;
   final TaskCategory category;
   final EisenhowerQuadrant quadrant;
-  final List<DraftStep> steps;
 }
 
 /// The result of saving a draft. The save is atomic, so a failure carries no
@@ -99,9 +57,9 @@ final class TaskSaveFailed extends TaskSaveOutcome {
 }
 
 /// Saves a [TaskDraft] through the cubit, as the sheet's «حفظ»: one command
-/// writes the task's fields and its whole checklist (steps removed, added,
-/// retexted, checked) as a single local write, so a failure saves nothing and
-/// the sheet can simply retry.
+/// writes the task's fields as a single local write, so a failure saves
+/// nothing and the sheet can simply retry. The task's checklist is never
+/// touched by the sheet.
 Future<TaskSaveOutcome> saveTaskDraft({
   required TasksCubit cubit,
   required Task? existing,
@@ -113,18 +71,9 @@ Future<TaskSaveOutcome> saveTaskDraft({
       : draft.deadlineChanged
       ? draft.deadline!.timeZoneOffset.inMinutes
       : task?.targetDeadlineUtcOffsetMinutes;
-  final steps = [
-    for (final step in draft.steps)
-      ChecklistStepInput(
-        id: step.id,
-        text: step.text,
-        completed: step.completed,
-      ),
-  ];
-
   final AppResult<Task> result;
   if (task == null) {
-    result = await cubit.createTaskWithChecklist(
+    result = await cubit.createTask(
       CreateTaskInput(
         title: draft.title,
         description: draft.description,
@@ -137,16 +86,16 @@ Future<TaskSaveOutcome> saveTaskDraft({
         estimatedDurationMinutes: draft.durationMinutes,
         focusPlan: draft.focusPlan,
       ),
-      steps,
     );
   } else {
-    result = await cubit.editTaskWithChecklist(
+    result = await cubit.editTask(
       EditTaskInput(
         taskId: task.id,
         title: draft.title,
         description: draft.description,
         clearDescription: draft.description == null && task.description != null,
         scheduledDate: draft.scheduledDate,
+        clearScheduledDate: draft.scheduledDate == null,
         scheduledTime: draft.scheduledTime,
         clearScheduledTime:
             draft.scheduledTime == null && task.scheduledTime != null,
@@ -163,7 +112,6 @@ Future<TaskSaveOutcome> saveTaskDraft({
         focusPlan: draft.focusPlan,
         clearFocusPlan: draft.focusPlan == null && task.focusPlan != null,
       ),
-      steps,
     );
   }
   final saved = result.valueOrNull;

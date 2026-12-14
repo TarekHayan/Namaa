@@ -17,7 +17,6 @@ import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/app/widgets/app_stepper_row.dart';
 import 'package:namma_project/app/widgets/app_switch_tile.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/tasks/domain/task_rules.dart';
@@ -25,6 +24,7 @@ import 'package:namma_project/features/tasks/presentation/task_actions.dart';
 import 'package:namma_project/features/tasks/presentation/task_defaults.dart';
 import 'package:namma_project/features/tasks/presentation/task_focus_stats.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
+import 'package:namma_project/features/tasks/presentation/task_project_names.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
@@ -66,7 +66,8 @@ const Key kTaskDeadlineTimeButtonKey = Key('task_deadline_time_button');
 const Key kTaskDeadlineTimeClearKey = Key('task_deadline_time_clear');
 const Key kTaskDeadlineHintKey = Key('task_deadline_hint');
 const Key kTaskMoreDetailsButtonKey = Key('task_more_details_button');
-const Key kTaskChecklistAddButtonKey = Key('task_checklist_add_button');
+const Key kTaskDateClearKey = Key('task_date_clear');
+const Key kTaskProjectLineKey = Key('task_project_line');
 const Key kTaskSaveButtonKey = Key('task_save_button');
 const Key kTaskCancelButtonKey = Key('task_cancel_button');
 const Key kTaskDiscardConfirmKey = Key('task_discard_confirm');
@@ -76,13 +77,11 @@ const Key kTaskChangedElsewhereKey = Key('task_changed_elsewhere');
 const Key kTaskSheetCompleteKey = Key('task_sheet_complete');
 const Key kTaskSheetReopenKey = Key('task_sheet_reopen');
 const Key kTaskSheetDeleteKey = Key('task_sheet_delete');
-const Key kTaskSheetTurnIntoMapKey = Key('task_sheet_turn_into_map');
 const Key kTaskSheetDeleteConfirmKey = Key('task_sheet_delete_confirm');
 const Key kTaskSheetDeleteCancelKey = Key('task_sheet_delete_cancel');
 
 /// The one form for creating and editing a task: «العنوان», the day and time,
-/// «الأولوية», «التصنيف», and «تفاصيل إضافية» (description, deadline, duration
-/// and steps). Everything is saved together by «حفظ»; «إلغاء» throws every
+/// «الأولوية», «التصنيف», and «تفاصيل إضافية» (description, deadline and duration). Everything is saved together by «حفظ»; «إلغاء» throws every
 /// change away, and closing (the × button, Esc, a tap outside, pulling the
 /// sheet down) asks once first when something changed.
 ///
@@ -99,7 +98,7 @@ class TaskSheet extends StatefulWidget {
     required this.accountId,
     required this.actions,
     required this.placement,
-    this.onTurnIntoMap,
+    this.projectNames,
     this.focusSessionsFor,
     this.focusDefaults,
     this.focusStats,
@@ -117,9 +116,9 @@ class TaskSheet extends StatefulWidget {
   final String accountId;
   final TaskActions actions;
 
-  /// Makes a mind map from the task and opens it; resolves to whether it
-  /// worked. Null hides «تحويل لخريطة ذهنية».
-  final Future<bool> Function(Task task)? onTurnIntoMap;
+  /// The project and branch of a project task, shown as a line under the
+  /// sheet's title. Null shows no line.
+  final TaskProjectNames? projectNames;
 
   /// How many focus sessions an estimate of the given minutes comes to, by
   /// the user's current Focus length. Tasks does not know Focus: the app
@@ -177,14 +176,13 @@ class _TaskSheetState extends State<TaskSheet> {
 
   /// A save was tried, so empty focus numbers show their error.
   bool _focusChecked = false;
-  final List<DraftStep> _steps = [];
-  final Set<DraftStep> _stepErrors = {};
-  int _newSteps = 0;
 
   /// The task as last saved: null while creating.
   Task? _task;
   late final DateTime _initialDate;
-  late DateTime _scheduledDate;
+
+  /// Null only for a project task whose date was cleared (or never set).
+  DateTime? _scheduledDate;
   DateTime? _scheduledTime;
   DateTime? _deadline;
   bool _deadlineChanged = false;
@@ -241,18 +239,11 @@ class _TaskSheetState extends State<TaskSheet> {
       ])
         TextEditingController(text: value?.toString() ?? ''),
     ];
-    _scheduledDate = task?.scheduledDate ?? _initialDate;
+    _scheduledDate = task != null ? task.scheduledDate : _initialDate;
     _scheduledTime = task?.scheduledTime;
     _deadline = task?.targetDeadline?.toLocal();
     _category = task?.category ?? TaskDefaults.category;
     _quadrant = task?.quadrant ?? widget.initialQuadrant;
-    if (task != null) {
-      final items = List<ChecklistItem>.from(task.checklistItems)
-        ..sort((a, b) => a.order.compareTo(b.order));
-      for (final item in items) {
-        _attach(DraftStep.saved(item));
-      }
-    }
     _showMore = _hasDetails();
     for (final controller in [_title, _description, _duration]) {
       controller.addListener(_changed);
@@ -293,16 +284,11 @@ class _TaskSheetState extends State<TaskSheet> {
     }
     _titleFocus.dispose();
     _durationFocus.dispose();
-    for (final step in _steps) {
-      step.dispose();
-    }
     super.dispose();
   }
 
-  void _attach(DraftStep step) {
-    step.controller.addListener(_changed);
-    _steps.add(step);
-  }
+  /// A task of a project may have no date; a standalone task always has one.
+  bool get _dateOptional => widget.task?.placement != null;
 
   void _watchTask() {
     _tasksSubscription ??= widget.cubit.stream.listen((state) {
@@ -421,13 +407,12 @@ class _TaskSheetState extends State<TaskSheet> {
     );
   }
 
-  /// Whether the description, deadline, duration or steps have content, so
+  /// Whether the description, deadline or duration have content, so
   /// «تفاصيل إضافية» opens by itself.
   bool _hasDetails() {
     final duration = _duration.text.trim();
     return _description.text.trim().isNotEmpty ||
         _deadline != null ||
-        _steps.isNotEmpty ||
         _durationError != null ||
         duration.isNotEmpty;
   }
@@ -438,7 +423,9 @@ class _TaskSheetState extends State<TaskSheet> {
     final task = _task;
     if (_title.text.trim() != (task?.title ?? '')) return true;
     if (_description.text.trim() != (task?.description ?? '')) return true;
-    if (_scheduledDate != (task?.scheduledDate ?? _initialDate)) return true;
+    if (_scheduledDate != (task != null ? task.scheduledDate : _initialDate)) {
+      return true;
+    }
     if (_scheduledTime != task?.scheduledTime) return true;
     if (_deadline?.toUtc() != task?.targetDeadline?.toUtc()) return true;
     if (_category != (task?.category ?? TaskDefaults.category)) return true;
@@ -447,18 +434,7 @@ class _TaskSheetState extends State<TaskSheet> {
     if (_duration.text.trim() != duration) return true;
     if (_focusOn != (task?.focusPlan != null)) return true;
     if (_focusOn && _draftPlan() != task?.focusPlan) return true;
-    if (_steps.any(
-      (step) =>
-          step.id == null ||
-          step.text != step.savedText ||
-          step.completed != step.savedCompleted,
-    )) {
-      return true;
-    }
-    return task != null &&
-        task.checklistItems.any(
-          (item) => !_steps.any((step) => step.id == item.id),
-        );
+    return false;
   }
 
   /// The × button, Esc, a tap outside, the back gesture and a pull down:
@@ -479,7 +455,7 @@ class _TaskSheetState extends State<TaskSheet> {
   Future<void> _pickDate() async {
     final selected = await showDatePicker(
       context: context,
-      initialDate: _scheduledDate,
+      initialDate: _scheduledDate ?? _today,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
@@ -512,11 +488,16 @@ class _TaskSheetState extends State<TaskSheet> {
     }
   }
 
-  bool _deadlineAllowed(DateTime deadline) => TaskRules.isDeadlineAfterStart(
-    scheduledDate: _scheduledDate,
-    scheduledTime: _scheduledTime,
-    deadline: deadline,
-  );
+  bool _deadlineAllowed(DateTime deadline) {
+    final start = _scheduledDate;
+    // Without a date there is no start to be after.
+    if (start == null) return true;
+    return TaskRules.isDeadlineAfterStart(
+      scheduledDate: start,
+      scheduledTime: _scheduledTime,
+      deadline: deadline,
+    );
+  }
 
   /// A deadline at 23:59 local is a day-only deadline: it shows "no time".
   bool _hasDeadlineTime(DateTime? deadline) =>
@@ -547,10 +528,13 @@ class _TaskSheetState extends State<TaskSheet> {
     );
     if (selected == null || !mounted) return;
     setState(() {
+      // A time of day needs a day: with none, it goes on today.
+      final day = _scheduledDate ?? _today;
+      _scheduledDate = TaskLabels.day(day);
       _scheduledTime = DateTime(
-        _scheduledDate.year,
-        _scheduledDate.month,
-        _scheduledDate.day,
+        day.year,
+        day.month,
+        day.day,
         selected.hour,
         selected.minute,
       );
@@ -563,11 +547,8 @@ class _TaskSheetState extends State<TaskSheet> {
   Future<void> _pickDeadlineDay() async {
     final current = _deadline;
     // The first selectable day is the start day.
-    final first = DateTime(
-      _scheduledDate.year,
-      _scheduledDate.month,
-      _scheduledDate.day,
-    );
+    final start = _scheduledDate ?? _today;
+    final first = DateTime(start.year, start.month, start.day);
     final initial = current == null || current.isBefore(first)
         ? first
         : current;
@@ -600,30 +581,10 @@ class _TaskSheetState extends State<TaskSheet> {
       initialEntryMode: TimePickerEntryMode.dialOnly,
     );
     if (time == null || !mounted) return;
-    final day = current ?? _scheduledDate;
+    final day = current ?? _scheduledDate ?? _today;
     _setDeadline(
       DateTime(day.year, day.month, day.day, time.hour, time.minute),
     );
-  }
-
-  void _addStep() {
-    final step = DraftStep(text: '', uid: 'new-${_newSteps++}');
-    setState(() {
-      _attach(step);
-      _showMore = true;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) step.focus.requestFocus();
-    });
-  }
-
-  void _removeStep(DraftStep step) {
-    setState(() {
-      _steps.remove(step);
-      _stepErrors.remove(step);
-    });
-    // The field is still in this frame's tree; free it after the frame.
-    WidgetsBinding.instance.addPostFrameCallback((_) => step.dispose());
   }
 
   /// Checks the draft; null when something is wrong (the errors are shown and
@@ -638,22 +599,15 @@ class _TaskSheetState extends State<TaskSheet> {
       duration = int.tryParse(durationText);
       durationOk = duration != null && duration > 0;
     }
-    final badSteps = {
-      for (final step in _steps)
-        if (step.text.isEmpty) step,
-    };
     final plan = _draftPlan();
     final planOk = !_focusOn || plan != null;
     setState(() {
       _titleError = title.isEmpty ? l10n.taskTitleRequired : null;
       _durationError = durationOk ? null : l10n.taskDurationInvalid;
-      _stepErrors
-        ..clear()
-        ..addAll(badSteps);
       _focusChecked = true;
-      if (!durationOk || badSteps.isNotEmpty || !planOk) _showMore = true;
+      if (!durationOk || !planOk) _showMore = true;
     });
-    if (title.isEmpty || !durationOk || !planOk || badSteps.isNotEmpty) {
+    if (title.isEmpty || !durationOk || !planOk) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         if (title.isEmpty) {
@@ -665,8 +619,6 @@ class _TaskSheetState extends State<TaskSheet> {
             for (var i = 0; i < 4; i++) i,
           ].firstWhere((i) => _focusValue(i) == null);
           _focusNodes[row].requestFocus();
-        } else {
-          badSteps.first.focus.requestFocus();
         }
       });
       return null;
@@ -683,7 +635,6 @@ class _TaskSheetState extends State<TaskSheet> {
       focusPlan: plan,
       category: _category,
       quadrant: _quadrant,
-      steps: List<DraftStep>.of(_steps),
     );
   }
 
@@ -792,10 +743,12 @@ class _TaskSheetState extends State<TaskSheet> {
   Widget _content(AppColors colors, TasksStrings l10n, bool editing) {
     final task = _task;
     final today = _today;
-    final isToday = _scheduledDate == today;
-    final dayText = isToday
-        ? l10n.taskTodayDay(l10n.formatDay(_scheduledDate))
-        : l10n.formatDay(_scheduledDate);
+    final date = _scheduledDate;
+    final dayText = date == null
+        ? l10n.taskNoDate
+        : date == today
+        ? l10n.taskTodayDay(l10n.formatDay(date))
+        : l10n.formatDay(date);
     final time = _scheduledTime;
     final deadline = _deadline;
     final children = <Widget>[
@@ -821,6 +774,8 @@ class _TaskSheetState extends State<TaskSheet> {
             ],
           ),
         ),
+      if (widget.projectNames != null)
+        _projectLine(colors, widget.projectNames!),
       if (task != null) _completionBlock(colors, l10n, task),
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -866,8 +821,16 @@ class _TaskSheetState extends State<TaskSheet> {
             icon: AppIcons.calendar,
             label: l10n.taskScheduledDateLabel,
             value: dayText,
-            muted: false,
+            muted: date == null,
             onTap: _pickDate,
+            clearLabel: _dateOptional ? l10n.taskClear : null,
+            clearKey: kTaskDateClearKey,
+            onClear: _dateOptional && date != null
+                ? () => setState(() {
+                    _scheduledDate = null;
+                    _scheduledTime = null;
+                  })
+                : null,
           ),
           AppValueRow(
             key: kTaskScheduledTimeButtonKey,
@@ -912,8 +875,6 @@ class _TaskSheetState extends State<TaskSheet> {
         ],
       ),
       _moreDetails(colors, l10n, deadline),
-      if (task != null && widget.onTurnIntoMap != null)
-        _turnIntoMapBlock(colors, l10n, task),
       if (task != null) _deleteBlock(colors, l10n),
     ];
     return Column(
@@ -1201,22 +1162,6 @@ class _TaskSheetState extends State<TaskSheet> {
           if (widget.focusDefaults != null) ..._focusSetup(l10n),
           if (widget.task != null && widget.focusStats != null)
             _focusHistory(l10n, widget.task!.id),
-          const SizedBox(height: AppSpacing.s4),
-          TaskStepsEditor(
-            l10n: l10n,
-            steps: _steps,
-            errors: _stepErrors,
-            addKey: kTaskChecklistAddButtonKey,
-            onAdd: _addStep,
-            onRemove: _removeStep,
-            onToggle: (step) =>
-                setState(() => step.completed = !step.completed),
-            onChanged: (step) {
-              if (_stepErrors.contains(step) && step.text.isNotEmpty) {
-                setState(() => _stepErrors.remove(step));
-              }
-            },
-          ),
         ],
       ],
     );
@@ -1336,30 +1281,44 @@ class _TaskSheetState extends State<TaskSheet> {
     ];
   }
 
-  Future<void> _turnIntoMap(Task task) async {
-    final convert = widget.onTurnIntoMap;
-    if (convert == null || _busy || _saving) return;
-    setState(() => _busy = true);
-    final done = await convert(task);
-    if (!mounted) return;
-    if (done) {
-      widget.onClose();
-    } else {
-      setState(() => _busy = false);
-    }
+  /// «المشروع › المهمة الفرعية»: where a project task sits.
+  Widget _projectLine(AppColors colors, TaskProjectNames names) {
+    final text = names.branch == null
+        ? names.project
+        : '${names.project} › ${names.branch}';
+    return Semantics(
+      container: true,
+      label: text,
+      child: ExcludeSemantics(
+        child: Row(
+          key: kTaskProjectLineKey,
+          children: [
+            Icon(
+              AppIcons.project,
+              size: AppSizes.iconSm,
+              color: colors.accentText,
+            ),
+            const SizedBox(width: AppSpacing.s2),
+            Expanded(
+              child: Text(
+                text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textDirection: AppTypography.directionFor(
+                  text,
+                  Directionality.of(context),
+                ),
+                style: AppTypography.role(
+                  AppTextRole.captionStrong,
+                  colors.accentText,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
-
-  Widget _turnIntoMapBlock(AppColors colors, TasksStrings l10n, Task task) =>
-      AppButton(
-        key: kTaskSheetTurnIntoMapKey,
-        label: l10n.taskTurnIntoMap,
-        icon: AppIcons.mindMaps,
-        look: AppButtonLook.refined,
-        variant: AppButtonVariant.outline,
-        color: colors.primary,
-        expanded: true,
-        onPressed: _busy || _saving ? null : () => _turnIntoMap(task),
-      );
 
   Widget _deleteBlock(AppColors colors, TasksStrings l10n) {
     if (_confirmDelete) {

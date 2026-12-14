@@ -16,6 +16,7 @@ import 'package:namma_project/app/composition/focus_preview_adapters.dart';
 import 'package:namma_project/app/composition/habits_preview_adapters.dart';
 import 'package:namma_project/app/composition/prayer_preview_adapters.dart';
 import 'package:namma_project/app/composition/qiyam_preview_adapters.dart';
+import 'package:namma_project/app/composition/tasks_projects_side.dart';
 import 'package:namma_project/app/composition/today_scope_resolver.dart';
 import 'package:namma_project/app/frame/app_frame.dart';
 import 'package:namma_project/app/l10n/focus_strings_adapter.dart';
@@ -63,7 +64,6 @@ import 'package:namma_project/features/foundation/presentation/state/locale_cubi
 import 'package:namma_project/features/foundation/presentation/state/synchronization_cubit.dart';
 import 'package:namma_project/features/habits/presentation/habits_cubit.dart';
 import 'package:namma_project/features/habits/presentation/habits_screen.dart';
-import 'package:namma_project/features/mind_maps/application/map_from_task_commands.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_screen.dart';
 import 'package:namma_project/features/prayer/application/prayer_conflict_reader.dart';
@@ -73,6 +73,12 @@ import 'package:namma_project/features/prayer/application/prayer_sync_service.da
 import 'package:namma_project/features/prayer/domain/prayer_conflict_evidence.dart';
 import 'package:namma_project/features/prayer/presentation/prayer_cubit.dart';
 import 'package:namma_project/features/prayer/presentation/prayer_screen.dart';
+import 'package:namma_project/features/projects/application/completion_sound_service.dart';
+import 'package:namma_project/features/projects/application/project_commands.dart';
+import 'package:namma_project/features/projects/application/project_repository.dart';
+import 'package:namma_project/features/projects/application/project_sync_service.dart';
+import 'package:namma_project/features/projects/presentation/project_page_cubit.dart';
+import 'package:namma_project/features/projects/presentation/projects_cubit.dart';
 import 'package:namma_project/features/qiyam/application/qiyam_conflict_reader.dart';
 import 'package:namma_project/features/qiyam/application/qiyam_sync_service.dart';
 import 'package:namma_project/features/qiyam/domain/qiyam_conflict_evidence.dart';
@@ -908,9 +914,26 @@ class _TasksRouteScope extends StatefulWidget {
 class _TasksRouteScopeState extends State<_TasksRouteScope> {
   late final TasksCubit _cubit = GetIt.instance<TasksCubit>();
 
+  /// The «مشاريع» half of the tab, with its own cubit for this visit.
+  late final AppTasksProjectsSide? _projectsSide =
+      GetIt.instance.isRegistered<ProjectRepository>()
+      ? AppTasksProjectsSide(
+          repository: GetIt.instance<ProjectRepository>(),
+          commands: GetIt.instance<ProjectCommands>(),
+          newListCubit: () => GetIt.instance<ProjectsCubit>(),
+          newPageCubit: () => GetIt.instance<ProjectPageCubit>(),
+          afterWrite: GetIt.instance.isRegistered<ProjectSyncService>()
+              ? () => unawaited(
+                  GetIt.instance<ProjectSyncService>().synchronize(),
+                )
+              : null,
+        )
+      : null;
+
   @override
   void dispose() {
     unawaited(_cubit.close());
+    unawaited(_projectsSide?.close());
     super.dispose();
   }
 
@@ -918,8 +941,6 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
   Widget build(BuildContext context) {
     final entryIntent = OwnerEntryIntentScope.maybeOf(context);
     final getIt = GetIt.instance;
-    final router = GoRouter.of(context);
-    final rtl = Directionality.of(context) == TextDirection.rtl;
     return TasksScreen(
       cubit: _cubit,
       accountId: widget.accountId,
@@ -929,8 +950,6 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
       view: entryIntent == OwnerEntryIntent.taskMatrix
           ? TasksView.matrix
           : TasksView.list,
-      // «تحويل لخريطة ذهنية»: Tasks does not know Mind Maps, so the app makes
-      // the map and opens it in the Mind Maps tab.
       // «≈ N جلسات تركيز»: Tasks does not know Focus, so the app splits the
       // estimate by the user's current focus length.
       focusSessionsFor: (minutes) => focusSessionsNeeded(
@@ -967,21 +986,10 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
                   },
                 )
           : null,
-      onTurnIntoMap: getIt.isRegistered<MapFromTaskCommands>()
-          ? (taskId) async {
-              final created = await getIt<MapFromTaskCommands>().createFromTask(
-                ownerId: widget.accountId,
-                taskId: taskId,
-                rtl: rtl,
-              );
-              final map = created.valueOrNull;
-              if (map == null) return false;
-              router.go(
-                kMindMapsRoute,
-                extra: OpenLatestMapRequest(mapId: map.id),
-              );
-              return true;
-            }
+      projectsSide: _projectsSide,
+      sideStore: LocalTasksSideStore(getIt<LocalStorePort>()),
+      sound: getIt.isRegistered<CompletionSoundService>()
+          ? AppTasksSoundControl(getIt<CompletionSoundService>())
           : null,
     );
   }

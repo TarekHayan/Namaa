@@ -411,6 +411,15 @@ void main() {
           ),
           direction: direction,
         );
+        // The arrow points the way the text reads from: right in Arabic.
+        final arrow = find.descendant(
+          of: find.byKey(const Key('back')),
+          matching: find.byType(Icon),
+        );
+        expect(
+          tester.widget<Icon>(arrow).icon,
+          direction == TextDirection.rtl ? AppIcons.backRtl : AppIcons.backLtr,
+        );
         expect(tester.getSize(find.byKey(const Key('tile'))).height, 56);
         expect(
           tester.widget<Text>(find.text('Sync differences')).style!.color,

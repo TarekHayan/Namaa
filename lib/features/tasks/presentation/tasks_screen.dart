@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
@@ -8,6 +9,7 @@ import 'package:namma_project/app/theme/app_layout.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
+import 'package:namma_project/app/widgets/app_card_to_page.dart';
 import 'package:namma_project/app/widgets/app_conflicts.dart';
 import 'package:namma_project/app/widgets/app_list_skeleton.dart';
 import 'package:namma_project/app/widgets/app_notice.dart';
@@ -17,13 +19,14 @@ import 'package:namma_project/app/widgets/app_status_view.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
 import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/tasks/presentation/task_actions.dart';
 import 'package:namma_project/features/tasks/presentation/task_defaults.dart';
 import 'package:namma_project/features/tasks/presentation/task_focus_stats.dart';
+import 'package:namma_project/features/tasks/presentation/task_project_names.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
+import 'package:namma_project/features/tasks/presentation/tasks_side.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_filter_bar.dart';
@@ -32,8 +35,18 @@ import 'package:namma_project/features/tasks/presentation/widgets/task_matrix_vi
 import 'package:namma_project/features/tasks/presentation/widgets/task_quick_add.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_sheet.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_states.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/tasks_side_stack.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/tasks_side_switch.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
+export 'task_project_names.dart' show TaskProjectNames;
+export 'tasks_side.dart'
+    show
+        TasksSide,
+        TasksSideStore,
+        LocalTasksSideStore,
+        TasksProjectsSide,
+        TasksSoundControl;
 export 'widgets/task_filter_bar.dart'
     show
         kTasksTodayFilterKey,
@@ -78,7 +91,8 @@ export 'widgets/task_sheet.dart'
         kTaskDeadlineTimeButtonKey,
         kTaskDeadlineHintKey,
         kTaskMoreDetailsButtonKey,
-        kTaskChecklistAddButtonKey,
+        kTaskDateClearKey,
+        kTaskProjectLineKey,
         kTaskSaveButtonKey,
         kTaskCancelButtonKey,
         kTaskDiscardConfirmKey,
@@ -92,6 +106,17 @@ export 'widgets/task_sheet.dart'
         kTaskSheetDeleteCancelKey,
         TaskSheet;
 export 'widgets/task_states.dart' show kTasksSyncingKey;
+export 'widgets/tasks_side_stack.dart'
+    show kTasksSideTasksPaneKey, kTasksSideProjectsPaneKey;
+export 'widgets/tasks_side_switch.dart'
+    show
+        kTasksSideSwitchKey,
+        kTasksSideTasksKey,
+        kTasksSideProjectsKey,
+        kTasksSideAddKey,
+        kTasksTabMenuKey,
+        kTasksSoundSwitchKey,
+        kTasksSoundItemKey;
 
 const Key kTasksConflictBannerKey = Key('tasks_conflict_banner');
 const Key kTasksConflictViewKey = Key('tasks_conflict_view');
@@ -122,7 +147,9 @@ class TasksScreen extends StatefulWidget {
     this.session,
     this.entryIntent,
     this.view = TasksView.list,
-    this.onTurnIntoMap,
+    this.projectsSide,
+    this.sideStore,
+    this.sound,
     this.focusSessionsFor,
     this.focusDefaults,
     this.focusStats,
@@ -135,10 +162,17 @@ class TasksScreen extends StatefulWidget {
   final OwnerEntryIntent? entryIntent;
   final TasksView view;
 
-  /// «تحويل لخريطة ذهنية»: makes a mind map from the task with this id and
-  /// opens it; resolves to whether it worked. The app wires it to Mind Maps,
-  /// so this feature does not know them. Null hides the action.
-  final Future<bool> Function(String taskId)? onTurnIntoMap;
+  /// The «مشاريع» half of the list tab. The app builds it, so this feature
+  /// does not know Projects. Null shows no switch: only the tasks.
+  final TasksProjectsSide? projectsSide;
+
+  /// Where the chosen side is remembered on the device (`tasks.side.v1`).
+  /// Null keeps it for this visit only.
+  final TasksSideStore? sideStore;
+
+  /// The completion sound: the switch of the tab's «⋮» and the sound of a
+  /// tick. Null hides the «⋮».
+  final TasksSoundControl? sound;
 
   /// «≈ N جلسات تركيز» under the estimated duration: the focus sessions an
   /// estimate comes to. The app wires it to the user's Focus length. Null
@@ -165,12 +199,14 @@ final class _PanelRequest {
     this.title = '',
     this.date,
     this.quadrant = TaskDefaults.quadrant,
+    this.projectNames,
   });
 
   final Task? task;
   final String title;
   final DateTime? date;
   final EisenhowerQuadrant quadrant;
+  final TaskProjectNames? projectNames;
 }
 
 class _TasksScreenState extends State<TasksScreen>
@@ -197,6 +233,15 @@ class _TasksScreenState extends State<TasksScreen>
   );
   StreamSubscription<Map<String, TaskFocusStats>>? _focusStatsSub;
 
+  /// The side of the tab on screen, and the project page opened from it.
+  TasksSide _side = TasksSide.tasks;
+  String? _projectId;
+
+  /// The project whose page is on screen, or still closing.
+  String? _shownProjectId;
+  Rect? _projectOrigin;
+  final ScrollController _projectsScroll = ScrollController();
+
   _PanelRequest? _panel;
   int _panelRevision = 0;
   AppSheetController _panelHandle = AppSheetController();
@@ -209,6 +254,32 @@ class _TasksScreenState extends State<TasksScreen>
       widget.cubit.load(widget.accountId!);
     }
     _watchFocusStats();
+    _restoreSide();
+  }
+
+  Future<void> _restoreSide() async {
+    final saved = await widget.sideStore?.read();
+    if (saved == null || !mounted || _side == saved) return;
+    setState(() => _side = saved);
+  }
+
+  void _chooseSide(TasksSide side) {
+    if (side == _side) return;
+    setState(() => _side = side);
+    unawaited(widget.sideStore?.save(side));
+  }
+
+  void _openProject(String projectId, Rect? card) {
+    setState(() {
+      _projectId = projectId;
+      _shownProjectId = projectId;
+      _projectOrigin = card;
+    });
+  }
+
+  void _closeProject() {
+    if (_projectId == null) return;
+    setState(() => _projectId = null);
   }
 
   void _watchFocusStats() {
@@ -238,6 +309,7 @@ class _TasksScreenState extends State<TasksScreen>
     _syncingTimer?.cancel();
     unawaited(_focusStatsSub?.cancel());
     _focusStats.dispose();
+    _projectsScroll.dispose();
     for (final timer in _holdTimers.values) {
       timer.cancel();
     }
@@ -257,6 +329,7 @@ class _TasksScreenState extends State<TasksScreen>
     if (widget.accountId != oldWidget.accountId) {
       _panel = null;
       _showConflicts = false;
+      _projectId = null;
     }
     if (widget.accountId != null && widget.accountId != oldWidget.accountId) {
       widget.cubit.load(widget.accountId!);
@@ -335,6 +408,7 @@ class _TasksScreenState extends State<TasksScreen>
     String title = '',
     DateTime? date,
     EisenhowerQuadrant quadrant = TaskDefaults.quadrant,
+    TaskProjectNames? projectNames,
     AppSheetController? handle,
   }) => TaskSheet(
     key: key,
@@ -343,7 +417,7 @@ class _TasksScreenState extends State<TasksScreen>
     accountId: widget.accountId!,
     session: widget.session,
     actions: this,
-    onTurnIntoMap: widget.onTurnIntoMap == null ? null : _turnIntoMap,
+    projectNames: projectNames,
     focusSessionsFor: widget.focusSessionsFor,
     focusDefaults: widget.focusDefaults,
     focusStats: _focusStats,
@@ -365,6 +439,12 @@ class _TasksScreenState extends State<TasksScreen>
     final state = widget.cubit.state;
     final today = state is TasksReady ? state.today : null;
     _returnFocusTo = task?.id;
+    // A project task's sheet names its project and branch.
+    TaskProjectNames? names;
+    if (task != null && task.isProjectTask) {
+      names = await widget.projectsSide?.namesOf(widget.accountId!, task);
+      if (!mounted) return;
+    }
     if (MediaQuery.sizeOf(context).width >= AppLayout.sideBarBreakpoint) {
       if (_panel != null && _panelHandle.isDirty) {
         _panelHandle.requestClose();
@@ -376,6 +456,7 @@ class _TasksScreenState extends State<TasksScreen>
           title: title,
           date: date ?? today,
           quadrant: quadrant,
+          projectNames: names,
         );
         _panelRevision++;
         _panelHandle = AppSheetController();
@@ -391,6 +472,7 @@ class _TasksScreenState extends State<TasksScreen>
         title: title,
         date: date ?? today,
         quadrant: quadrant,
+        projectNames: names,
       ),
     );
     _restoreFocus();
@@ -435,6 +517,9 @@ class _TasksScreenState extends State<TasksScreen>
       _hold(task.id);
       setState(() => _celebrate = true);
     }
+    // Only a tick the person made plays the sound: a reopen, an undo and a
+    // change from sync never come through here.
+    widget.sound?.onUserTicked(task.id);
     toast.show(
       firstAward
           ? l10n.taskToastCompletedXp(kTaskCompletionXp)
@@ -462,6 +547,11 @@ class _TasksScreenState extends State<TasksScreen>
 
   @override
   Future<bool> delete(Task task) async {
+    final projects = widget.projectsSide;
+    if (task.isProjectTask && projects != null) {
+      // A project task goes through Projects, with its undo toast.
+      return projects.deleteTask(context, task);
+    }
     final toast = AppToast.of(context);
     final l10n = _l10n;
     final result = await widget.cubit.deleteTask(task.id);
@@ -514,30 +604,6 @@ class _TasksScreenState extends State<TasksScreen>
     }
   }
 
-  Future<void> _toggleStep(Task task, ChecklistItem step) async {
-    final toast = AppToast.of(context);
-    final l10n = _l10n;
-    final result = await widget.cubit.setChecklistItemCompleted(
-      taskId: task.id,
-      itemId: step.id,
-      completed: !step.completed,
-    );
-    if (result.failureOrNull != null) {
-      toast.show(l10n.taskSaveFailed, icon: AppIcons.alert);
-    }
-  }
-
-  /// Makes a mind map from [task] and opens it; a failure shows a toast.
-  Future<bool> _turnIntoMap(Task task) async {
-    final convert = widget.onTurnIntoMap;
-    if (convert == null) return false;
-    final toast = AppToast.of(context);
-    final l10n = _l10n;
-    final done = await convert(task.id);
-    if (!done) toast.show(l10n.taskTurnIntoMapFailed, icon: AppIcons.alert);
-    return done;
-  }
-
   Future<void> _movePriority(Task task, EisenhowerQuadrant quadrant) async {
     if (quadrant == task.quadrant) return;
     final toast = AppToast.of(context);
@@ -575,6 +641,10 @@ class _TasksScreenState extends State<TasksScreen>
     }
     if (_panel != null) {
       _panelHandle.requestClose();
+      return true;
+    }
+    if (_projectId != null) {
+      _closeProject();
       return true;
     }
     return false;
@@ -697,14 +767,10 @@ class _TasksScreenState extends State<TasksScreen>
     final actions = TaskRowActions(
       onOpen: (task) => _openSheet(task: task),
       onToggleComplete: _toggleComplete,
-      onToggleStep: _toggleStep,
       onMovePriority: _movePriority,
       onRequestDelete: (task) => setState(() => _confirmingDeleteId = task.id),
       onConfirmDelete: _confirmDelete,
       onCancelDelete: () => setState(() => _confirmingDeleteId = null),
-      onTurnIntoMap: widget.onTurnIntoMap == null
-          ? null
-          : (task) => unawaited(_turnIntoMap(task)),
     );
     final bodyPadding = EdgeInsets.fromLTRB(
       sidePadding,
@@ -801,6 +867,73 @@ class _TasksScreenState extends State<TasksScreen>
             onClearCategory: () => widget.cubit.selectCategory(null),
             onShowEarlier: () => widget.cubit.selectFilter(TaskListFilter.all),
           );
+    final projectsSide = matrix ? null : widget.projectsSide;
+    final tasksSide = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        pinned,
+        Expanded(child: body),
+      ],
+    );
+    final Widget content;
+    if (projectsSide == null) {
+      content = tasksSide;
+    } else {
+      final accountId = widget.accountId!;
+      final sideBar = Padding(
+        padding: EdgeInsets.fromLTRB(
+          sidePadding,
+          AppSpacing.s4,
+          sidePadding,
+          0,
+        ),
+        child: TasksSideBar(
+          l10n: l10n,
+          side: _side,
+          onSide: _chooseSide,
+          sound: widget.sound,
+          onAdd: () {
+            if (_side == TasksSide.tasks) {
+              _openSheet(date: state.today);
+            } else {
+              projectsSide.newProject(context, accountId: accountId);
+            }
+          },
+        ),
+      );
+      content = AppCardToPage(
+        open: _projectId != null,
+        origin: _projectOrigin,
+        base: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            sideBar,
+            Expanded(
+              child: TasksSideStack(
+                side: _side,
+                tasks: tasksSide,
+                projects: (context) => projectsSide.buildList(
+                  context,
+                  accountId: accountId,
+                  onOpenProject: _openProject,
+                  controller: _projectsScroll,
+                ),
+              ),
+            ),
+          ],
+        ),
+        pageBuilder: (context) => _ProjectPageHost(
+          onEscape: _closeProject,
+          child: projectsSide.buildPage(
+            context,
+            accountId: accountId,
+            projectId: _shownProjectId!,
+            onBack: _closeProject,
+            onOpenTask: (task) => _openSheet(task: task),
+          ),
+        ),
+      );
+    }
     final main = Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -808,13 +941,7 @@ class _TasksScreenState extends State<TasksScreen>
               ? double.infinity
               : AppLayout.columnMaxWidth + sidePadding * 2,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            pinned,
-            Expanded(child: body),
-          ],
-        ),
+        child: content,
       ),
     );
     final panel = _panel;
@@ -872,5 +999,19 @@ class _TasksScreenState extends State<TasksScreen>
         AppColors.of(context).textPrimary,
       ),
     ),
+  );
+}
+
+/// Esc on a project's page goes back to the list.
+class _ProjectPageHost extends StatelessWidget {
+  const _ProjectPageHost({required this.onEscape, required this.child});
+
+  final VoidCallback onEscape;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {const SingleActivator(LogicalKeyboardKey.escape): onEscape},
+    child: Focus(autofocus: true, skipTraversal: true, child: child),
   );
 }

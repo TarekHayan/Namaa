@@ -191,6 +191,22 @@ import 'package:namma_project/features/prayer/data/supabase_prayer_sync_adapter.
 import 'package:namma_project/features/prayer/data/uuid_prayer_report_identity.dart';
 import 'package:namma_project/features/prayer/data/zoned_prayer_clock.dart';
 import 'package:namma_project/features/prayer/presentation/prayer_cubit.dart';
+import 'package:namma_project/features/projects/application/completion_sound_port.dart';
+import 'package:namma_project/features/projects/application/completion_sound_service.dart';
+import 'package:namma_project/features/projects/application/project_commands.dart';
+import 'package:namma_project/features/projects/application/project_repository.dart';
+import 'package:namma_project/features/projects/application/project_sync_ports.dart';
+import 'package:namma_project/features/projects/application/project_sync_service.dart';
+import 'package:namma_project/features/projects/data/asset_completion_sound.dart';
+import 'package:namma_project/features/projects/data/deleted_project_cleanup.dart';
+import 'package:namma_project/features/projects/data/drift_project_repository.dart';
+import 'package:namma_project/features/projects/data/drift_project_sync_store.dart';
+import 'package:namma_project/features/projects/data/local_completion_sound_preference.dart';
+import 'package:namma_project/features/projects/data/project_reconciler.dart';
+import 'package:namma_project/features/projects/data/supabase_project_reader.dart';
+import 'package:namma_project/features/projects/data/supabase_project_sync_adapter.dart';
+import 'package:namma_project/features/projects/presentation/project_page_cubit.dart';
+import 'package:namma_project/features/projects/presentation/projects_cubit.dart';
 import 'package:namma_project/features/qiyam/application/qiyam_clock_port.dart';
 import 'package:namma_project/features/qiyam/application/qiyam_conflict_reader.dart';
 import 'package:namma_project/features/qiyam/application/qiyam_identity_port.dart';
@@ -414,6 +430,10 @@ Future<void> configureDependencies({
       final habitAdapter = SupabaseHabitSyncAdapter(gateway: habitGateway);
       final mapGateway = SupabaseMapGatewayImpl(cloud.client);
       final mapAdapter = SupabaseMapSyncAdapter(gateway: mapGateway);
+      final projectGateway = SupabaseProjectGatewayImpl(cloud.client);
+      final projectAdapter = SupabaseProjectSyncAdapter(
+        gateway: projectGateway,
+      );
       final prayerGateway = SupabasePrayerGatewayImpl(cloud.client);
       final prayerAdapter = SupabasePrayerSyncAdapter(
         gateway: prayerGateway,
@@ -449,6 +469,7 @@ Future<void> configureDependencies({
       getIt.registerLazySingleton<SupabaseTaskGateway>(() => taskGateway);
       getIt.registerLazySingleton<SupabaseHabitGateway>(() => habitGateway);
       getIt.registerLazySingleton<SupabaseMapGateway>(() => mapGateway);
+      getIt.registerLazySingleton<SupabaseProjectGateway>(() => projectGateway);
       getIt.registerLazySingleton<SupabasePrayerGateway>(() => prayerGateway);
       getIt.registerLazySingleton<CloudSyncPort>(
         () => EntityDispatchRouter(
@@ -457,6 +478,7 @@ Future<void> configureDependencies({
           habitAdapter: habitAdapter,
           habitDayAdapter: habitAdapter,
           mapAdapter: mapAdapter,
+          projectAdapter: projectAdapter,
           prayerAdapter: prayerAdapter,
           adhkarAdapter: adhkarAdapter,
           qiyamAdapter: qiyamAdapter,
@@ -475,6 +497,9 @@ Future<void> configureDependencies({
       getIt.registerLazySingleton<TaskAwardRemoteReaderPort>(() => taskReader);
       getIt.registerLazySingleton<HabitRemoteReaderPort>(
         () => SupabaseHabitReader(gateway: habitGateway),
+      );
+      getIt.registerLazySingleton<ProjectRemoteReaderPort>(
+        () => SupabaseProjectReader(gateway: projectGateway),
       );
       getIt.registerLazySingleton<MapRemoteReaderPort>(
         () => SupabaseMapReader(gateway: mapGateway),
@@ -533,6 +558,15 @@ Future<void> configureDependencies({
 
     getIt.registerLazySingleton<TaskRepository>(
       () => DriftTaskRepository(database: database, codec: taskCodec),
+    );
+    // Projects (011): stored like tasks, in the encrypted local database, in a
+    // debug preview too, so the local trial keeps them.
+    final projectStore = DriftProjectSyncStore(database: database);
+    getIt.registerLazySingleton<ProjectRepository>(
+      () => DriftProjectRepository(
+        database: database,
+        tasks: getIt<TaskRepository>(),
+      ),
     );
     final mapRepository = DriftMapRepository(
       database: database,
@@ -1093,6 +1127,29 @@ Future<void> configureDependencies({
       );
     }
     if (!preview) {
+      getIt.registerLazySingleton<ProjectReconciliationPort>(
+        () => ProjectReconciler(store: projectStore, localStore: localStore),
+      );
+      getIt.registerLazySingleton<DeletedProjectCleanupPort>(
+        () => DeletedProjectCleanup(
+          projects: getIt<ProjectRepository>(),
+          store: projectStore,
+          tasks: getIt<TaskRepository>(),
+          localStore: localStore,
+          encodeTask: const TaskPayloadCodec().encode,
+        ),
+      );
+      getIt.registerLazySingleton<ProjectSyncService>(
+        () => ProjectSyncService(
+          session: session,
+          connectivity: getIt<ConnectivityPort>(),
+          outbound: getIt<PendingSynchronizationEngine>(),
+          remoteReader: getIt<ProjectRemoteReaderPort>(),
+          reconciler: getIt<ProjectReconciliationPort>(),
+          cleanup: getIt<DeletedProjectCleanupPort>(),
+        ),
+        dispose: (service) => service.dispose(),
+      );
       getIt.registerLazySingleton<TaskSyncService>(
         () => TaskSyncService(
           session: session,
@@ -1159,6 +1216,9 @@ void _registerSafeFail(GetIt getIt) {
   getIt.registerLazySingleton<TaskRepository>(
     () => UnconfiguredTaskRepository(),
   );
+  getIt.registerLazySingleton<ProjectRepository>(
+    () => UnconfiguredProjectRepository(),
+  );
   getIt.registerLazySingleton<UnconfiguredAwardLedger>(
     UnconfiguredAwardLedger.new,
   );
@@ -1212,6 +1272,7 @@ void _registerUseCasesAndCubits(
       session: getIt<CloudSessionPort>(),
     ),
   );
+  _registerProjects(getIt, enableSync: enableTaskSync);
   if (getIt.isRegistered<MapRepository>()) {
     getIt.registerLazySingleton<MapTaskLinkPort>(
       () => TasksMapLinkAdapter(
@@ -1268,6 +1329,63 @@ void _registerUseCasesAndCubits(
       awardLedger: getIt<AwardLedgerPort>(),
       localDate: _systemLocalDate,
       syncService: enableTaskSync ? getIt<TaskSyncService>() : null,
+    ),
+  );
+}
+
+/// Projects (011): commands, the completion sound and the two cubits. A debug
+/// preview keeps its projects in the local database and starts no sync.
+void _registerProjects(GetIt getIt, {required bool enableSync}) {
+  getIt.registerLazySingleton<ProjectCommands>(
+    () => ProjectCommands(
+      repository: getIt<ProjectRepository>(),
+      session: getIt<CloudSessionPort>(),
+    ),
+  );
+  getIt.registerLazySingleton<CompletionSoundPort>(AssetCompletionSound.new);
+  getIt.registerLazySingleton<CompletionSoundPreferencePort>(
+    () => LocalCompletionSoundPreference(getIt<LocalStorePort>()),
+  );
+  getIt.registerLazySingleton<CompletionSoundService>(
+    () => CompletionSoundService(
+      sound: getIt<CompletionSoundPort>(),
+      preference: getIt<CompletionSoundPreferencePort>(),
+      treeOfTask: (taskId) async {
+        final context = await getIt<CloudSessionPort>().obtainSyncContext();
+        final owner = context.valueOrNull?.accountId;
+        if (owner == null) return null;
+        final tree = await getIt<ProjectRepository>().treeOfTask(owner, taskId);
+        return tree.valueOrNull;
+      },
+    ),
+  );
+  void afterWrite() {
+    if (enableSync) unawaited(getIt<ProjectSyncService>().synchronize());
+  }
+
+  getIt.registerFactory<ProjectsCubit>(
+    () => ProjectsCubit(
+      repository: getIt<ProjectRepository>(),
+      commands: getIt<ProjectCommands>(),
+      afterWrite: afterWrite,
+    ),
+  );
+  getIt.registerFactory<ProjectPageCubit>(
+    () => ProjectPageCubit(
+      repository: getIt<ProjectRepository>(),
+      commands: getIt<ProjectCommands>(),
+      completeTask: (taskId, {expectedAccountId}) =>
+          getIt<TaskCompletionService>().completeTask(
+            taskId,
+            expectedAccountId: expectedAccountId,
+          ),
+      reopenTask: (taskId, {expectedAccountId}) =>
+          getIt<TaskCompletionService>().reopenTask(
+            taskId,
+            expectedAccountId: expectedAccountId,
+          ),
+      sound: getIt<CompletionSoundService>(),
+      afterWrite: afterWrite,
     ),
   );
 }

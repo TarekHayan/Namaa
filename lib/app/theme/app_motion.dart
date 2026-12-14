@@ -217,6 +217,22 @@ abstract final class AppMotion {
   static const Duration projectFoldOpen = Duration(milliseconds: 200);
   static const Duration projectFoldClose = Duration(milliseconds: 160);
 
+  /// The «مهام | مشاريع» switch: the old side fades out, then the new one
+  /// comes in after a short wait; the tab's indicator slides meanwhile.
+  static const Duration sideOut = Duration(milliseconds: 80);
+  static const Duration sideIn = Duration(milliseconds: 140);
+  static const Duration sideInDelay = Duration(milliseconds: 90);
+  static const Duration sideIndicator = Duration(milliseconds: 160);
+
+  /// How far the new side starts from its place (logical pixels).
+  static const double sideRise = 12;
+
+  /// A project card growing into its page, and the page going back to the
+  /// same card. Reduced motion: a plain fade of [sideReduced].
+  static const Duration projectOpen = Duration(milliseconds: 280);
+  static const Duration projectBack = Duration(milliseconds: 220);
+  static const Duration sideReduced = Duration(milliseconds: 100);
+
   /// The arrow of a branch turning, both ways.
   static const Duration projectArrow = Duration(milliseconds: 160);
 

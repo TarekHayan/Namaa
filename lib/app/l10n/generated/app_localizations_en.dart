@@ -174,18 +174,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get taskReopen => 'Reopen';
 
   @override
-  String get taskChecklistTitle => 'Checklist';
-
-  @override
-  String get taskChecklistAdd => 'Add step';
-
-  @override
-  String get taskChecklistRemove => 'Remove step';
-
-  @override
-  String get taskChecklistTextRequired => 'Step text is required';
-
-  @override
   String taskCompletedAt(String timestamp) {
     return 'Completed $timestamp';
   }
@@ -471,6 +459,27 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get tasksMoreActions => 'More actions';
 
   @override
+  String get tasksSideTasks => 'Tasks';
+
+  @override
+  String get tasksSideProjects => 'Projects';
+
+  @override
+  String get tasksSideLabel => 'Show tasks or projects';
+
+  @override
+  String get tasksNewProject => 'New project';
+
+  @override
+  String get tasksTabMenu => 'Tab options';
+
+  @override
+  String get tasksCompletionSounds => 'Completion sounds';
+
+  @override
+  String get taskNoDate => 'No date';
+
+  @override
   String get taskEditAction => 'Edit';
 
   @override
@@ -506,22 +515,10 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
       'The deadline was cleared because it was before the start. Pick a new one.';
 
   @override
-  String get taskMoreDetailsHint => 'Description, deadline, duration, steps';
-
-  @override
-  String get taskStepCheck => 'Check step';
-
-  @override
-  String get taskStepText => 'Step text';
+  String get taskMoreDetailsHint => 'Description, deadline, duration';
 
   @override
   String get taskDeleteTask => 'Delete task';
-
-  @override
-  String get taskTurnIntoMap => 'Turn into a mind map';
-
-  @override
-  String get taskTurnIntoMapFailed => 'Could not create the map. Try again.';
 
   @override
   String get taskDeleteQuestion => 'Delete this task?';

@@ -87,6 +87,12 @@ abstract final class AppIcons {
   /// Points to the start of the line (an in-page back link).
   static const IconData back = LucideIcons.arrowRightDir;
 
+  /// The back link's arrow in left-to-right text (points left) and in
+  /// right-to-left text (points right): toward where the line starts. Plain
+  /// icons, so they never mirror a second time.
+  static const IconData backLtr = LucideIcons.arrowLeft;
+  static const IconData backRtl = LucideIcons.arrowRight;
+
   // Values and states.
   static const IconData calendar = LucideIcons.calendar;
   static const IconData time = LucideIcons.clock;

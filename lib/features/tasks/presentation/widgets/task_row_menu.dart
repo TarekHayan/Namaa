@@ -9,7 +9,7 @@ import 'package:namma_project/features/tasks/presentation/task_labels.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_priority_mark.dart';
 
-enum _RowAction { edit, movePriority, toggleComplete, turnIntoMap, delete }
+enum _RowAction { edit, movePriority, toggleComplete, delete }
 
 /// The «⋮» menu of a task row: «تعديل», «نقل الأولوية», «إنجاز» or
 /// «إعادة الفتح», and «حذف». Choosing «نقل الأولوية» swaps the menu for the
@@ -25,7 +25,6 @@ class TaskRowMenu extends StatelessWidget {
     required this.onMovePriority,
     required this.onToggleComplete,
     required this.onDelete,
-    this.onTurnIntoMap,
   });
 
   final Task task;
@@ -34,9 +33,6 @@ class TaskRowMenu extends StatelessWidget {
   final ValueChanged<EisenhowerQuadrant> onMovePriority;
   final VoidCallback onToggleComplete;
   final VoidCallback onDelete;
-
-  /// Turns the task into a mind map; null hides the action.
-  final VoidCallback? onTurnIntoMap;
 
   Future<void> _open(BuildContext context) async {
     final colors = AppColors.of(context);
@@ -93,14 +89,6 @@ class TaskRowMenu extends StatelessWidget {
             ? 'task-menu-reopen-${task.id}'
             : 'task-menu-complete-${task.id}',
       ),
-      if (onTurnIntoMap != null)
-        _item(
-          colors,
-          _RowAction.turnIntoMap,
-          AppIcons.mindMaps,
-          l10n.taskTurnIntoMap,
-          'task-turn-into-map-${task.id}',
-        ),
       _item(
         colors,
         _RowAction.delete,
@@ -118,8 +106,6 @@ class TaskRowMenu extends StatelessWidget {
         onEdit();
       case _RowAction.toggleComplete:
         onToggleComplete();
-      case _RowAction.turnIntoMap:
-        onTurnIntoMap?.call();
       case _RowAction.delete:
         onDelete();
       case _RowAction.movePriority:

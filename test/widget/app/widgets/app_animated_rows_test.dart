@@ -9,6 +9,7 @@ Widget _list(
   ValueNotifier<List<String>> rows, {
   ValueNotifier<Object?>? scope,
   bool reduced = false,
+  Duration? closeDuration,
 }) => MaterialApp(
   home: MediaQuery(
     data: MediaQueryData(disableAnimations: reduced),
@@ -17,6 +18,7 @@ Widget _list(
         listenable: Listenable.merge([rows, ?scope]),
         builder: (context, _) => AppAnimatedRows(
           scope: scope?.value,
+          closeDuration: closeDuration,
           items: [
             for (final id in rows.value)
               AppRowItem(
@@ -137,6 +139,25 @@ void main() {
 
     // 240 ms: gone, and the row below is in its place.
     await _ms(tester, 100);
+    expect(find.text('b'), findsNothing);
+    expect(tester.getTopLeft(find.text('c')).dy, _rowHeight);
+  });
+
+  testWidgets('a close duration of 160 ms shortens the whole leave', (
+    tester,
+  ) async {
+    final rows = ValueNotifier(['a', 'b', 'c']);
+    await tester.pumpWidget(
+      _list(rows, closeDuration: AppMotion.projectFoldClose),
+    );
+    rows.value = ['a', 'c'];
+    await tester.pump();
+    expect(find.text('b'), findsOneWidget);
+    // Half way through the leave, the row is partly closed.
+    await _ms(tester, 80);
+    expect(_height(tester, 'b'), lessThan(_rowHeight));
+    expect(find.text('b'), findsOneWidget);
+    await _ms(tester, 81);
     expect(find.text('b'), findsNothing);
     expect(tester.getTopLeft(find.text('c')).dy, _rowHeight);
   });

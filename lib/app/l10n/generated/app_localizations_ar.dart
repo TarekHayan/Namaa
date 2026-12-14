@@ -170,18 +170,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get taskReopen => 'إعادة الفتح';
 
   @override
-  String get taskChecklistTitle => 'قائمة الخطوات';
-
-  @override
-  String get taskChecklistAdd => 'أضف خطوة';
-
-  @override
-  String get taskChecklistRemove => 'إزالة الخطوة';
-
-  @override
-  String get taskChecklistTextRequired => 'نص الخطوة مطلوب';
-
-  @override
   String taskCompletedAt(String timestamp) {
     return 'اكتملت في $timestamp';
   }
@@ -468,6 +456,27 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get tasksMoreActions => 'إجراءات أخرى';
 
   @override
+  String get tasksSideTasks => 'مهام';
+
+  @override
+  String get tasksSideProjects => 'مشاريع';
+
+  @override
+  String get tasksSideLabel => 'عرض المهام أو المشاريع';
+
+  @override
+  String get tasksNewProject => 'مشروع جديد';
+
+  @override
+  String get tasksTabMenu => 'خيارات التبويب';
+
+  @override
+  String get tasksCompletionSounds => 'أصوات الإنجاز';
+
+  @override
+  String get taskNoDate => 'بلا تاريخ';
+
+  @override
   String get taskEditAction => 'تعديل';
 
   @override
@@ -503,22 +512,10 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
       'اتشال الموعد النهائي لأنه بقى قبل البداية، اختار موعد جديد';
 
   @override
-  String get taskMoreDetailsHint => 'الوصف، الموعد، المدة، الخطوات';
-
-  @override
-  String get taskStepCheck => 'تحديد الخطوة';
-
-  @override
-  String get taskStepText => 'نص الخطوة';
+  String get taskMoreDetailsHint => 'الوصف، الموعد، المدة';
 
   @override
   String get taskDeleteTask => 'حذف المهمة';
-
-  @override
-  String get taskTurnIntoMap => 'تحويل لخريطة ذهنية';
-
-  @override
-  String get taskTurnIntoMapFailed => 'تعذر إنشاء الخريطة. حاول مرة أخرى.';
 
   @override
   String get taskDeleteQuestion => 'حذف هذه المهمة؟';

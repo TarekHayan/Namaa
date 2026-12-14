@@ -44,6 +44,7 @@ class ProjectsListView extends StatefulWidget {
     required this.accountId,
     required this.stringsResolver,
     required this.onOpenProject,
+    this.onOpenProjectFrom,
     this.onCreated,
     this.now,
     this.scrollController,
@@ -53,6 +54,10 @@ class ProjectsListView extends StatefulWidget {
   final String accountId;
   final ProjectsStringsResolver stringsResolver;
   final ValueChanged<Project> onOpenProject;
+
+  /// Runs instead of [onOpenProject] when set: the tapped project and the
+  /// card's rectangle on screen, for the card-to-page motion.
+  final void Function(Project project, Rect card)? onOpenProjectFrom;
   final ValueChanged<Project>? onCreated;
 
   /// The clock for «متأخر»; the device clock when null.
@@ -144,7 +149,14 @@ class _ProjectsListViewState extends State<ProjectsListView> {
         summary: summary,
         l10n: l10n,
         today: today,
-        onTap: () => widget.onOpenProject(summary.project),
+        onTap: (card) {
+          final from = widget.onOpenProjectFrom;
+          if (from == null) {
+            widget.onOpenProject(summary.project);
+          } else {
+            from(summary.project, card);
+          }
+        },
       ),
     );
     return _Frame(
@@ -287,7 +299,18 @@ class _ProjectCard extends StatelessWidget {
   final ProjectSummary summary;
   final ProjectsStrings l10n;
   final DateTime today;
-  final VoidCallback onTap;
+
+  /// Called with the card's rectangle on screen.
+  final ValueChanged<Rect> onTap;
+
+  void _tapped(BuildContext context) {
+    final box = context.findRenderObject() as RenderBox?;
+    onTap(
+      box == null || !box.hasSize
+          ? Rect.zero
+          : box.localToGlobal(Offset.zero) & box.size,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -305,9 +328,9 @@ class _ProjectCard extends StatelessWidget {
       button: true,
       label: l10n.cardSemantics(project.name, count.done, count.total),
       excludeSemantics: true,
-      onTap: onTap,
+      onTap: () => _tapped(context),
       child: AppInkSurface(
-        onTap: onTap,
+        onTap: () => _tapped(context),
         color: summary.finished ? colors.accentSoft : colors.surface,
         borderColor: summary.finished ? colors.primary : colors.border,
         padding: const EdgeInsets.all(AppSpacing.s4),

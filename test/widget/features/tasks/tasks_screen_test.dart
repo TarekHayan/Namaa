@@ -513,10 +513,6 @@ void main() {
           description: 'one two three four five six seven eight nine ten ' * 8,
           scheduledTime: DateTime(2026, 10, 8, 9, 30),
           durationMinutes: 45,
-          checklistItems: const <ChecklistItem>[
-            ChecklistItem(id: 's1', text: 'a', completed: true, order: 0),
-            ChecklistItem(id: 's2', text: 'b', completed: false, order: 1),
-          ],
         ),
       ]);
       await harness.pump(tester);
@@ -526,7 +522,6 @@ void main() {
       expect(title.overflow, isNull);
       expect(find.text('09:30'), findsOneWidget);
       expect(find.text('45 min'), findsOneWidget);
-      expect(find.text('1/2'), findsOneWidget);
       expect(find.text('Do First'), findsOneWidget);
       expect(find.text('Work'), findsWidgets);
       final description = tester.widget<Text>(
@@ -535,40 +530,43 @@ void main() {
       expect(description.maxLines, 2);
     });
 
-    taskTest('lists the steps under the title and ticks one from the row', (
+    taskTest(
+      'shows no steps and no step counter, even for a task that has them',
+      (tester) async {
+        harness.repository.replace(<Task>[
+          testTask(
+            id: 'steps',
+            checklistItems: const <ChecklistItem>[
+              ChecklistItem(id: 's1', text: 'Draft', completed: true, order: 0),
+              ChecklistItem(
+                id: 's2',
+                text: 'Review',
+                completed: false,
+                order: 1,
+              ),
+            ],
+          ),
+        ]);
+        await harness.pump(tester);
+
+        expect(find.text('Draft'), findsNothing);
+        expect(find.text('Review'), findsNothing);
+        expect(find.text('1/2'), findsNothing);
+        expect(find.byKey(const ValueKey('task-step-toggle-s2')), findsNothing);
+      },
+    );
+
+    taskTest('the row menu has no way to turn a task into a map', (
       tester,
     ) async {
-      harness.repository.replace(<Task>[
-        testTask(
-          id: 'steps',
-          checklistItems: const <ChecklistItem>[
-            ChecklistItem(id: 's1', text: 'Draft', completed: true, order: 0),
-            ChecklistItem(id: 's2', text: 'Review', completed: false, order: 1),
-          ],
-        ),
-      ]);
+      harness.repository.replace(<Task>[testTask(id: 'plan')]);
       await harness.pump(tester);
-
-      expect(find.text('Draft'), findsOneWidget);
-      expect(find.text('Review'), findsOneWidget);
-      expect(find.text('1/2'), findsOneWidget);
-
-      await tester.tap(find.byKey(const ValueKey('task-step-toggle-s2')));
+      await tester.tap(find.byKey(const ValueKey<String>('task-menu-plan')));
       await tester.pumpAndSettle();
-
-      // The sheet did not open, the counter moved and the step was saved.
-      expect(find.byKey(kTaskSheetKey), findsNothing);
-      expect(find.text('2/2'), findsOneWidget);
-      final saved = harness.repository.task('steps');
-      expect(saved.checklistItems.map((step) => step.completed), [true, true]);
-      expect(saved.isCompleted, isFalse);
-
-      await tester.tap(find.byKey(const ValueKey('task-step-toggle-s1')));
-      await tester.pumpAndSettle();
-      expect(find.text('1/2'), findsOneWidget);
+      expect(find.text('Turn into a mind map'), findsNothing);
       expect(
-        harness.repository.task('steps').checklistItems.first.completed,
-        isFalse,
+        find.byKey(const ValueKey<String>('task-turn-into-map-plan')),
+        findsNothing,
       );
     });
 
@@ -1067,27 +1065,17 @@ void main() {
       );
     });
 
-    taskTest('creates a task with steps, saved together', (tester) async {
+    taskTest('creates a task from the sheet, with no steps in it', (
+      tester,
+    ) async {
       await harness.pump(tester);
       await tester.tap(find.byKey(kTaskAddButtonKey));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Launch plan');
       await tapVisible(tester, find.byKey(kTaskMoreDetailsButtonKey));
-      await tapVisible(tester, find.byKey(kTaskChecklistAddButtonKey));
-      await tester.enterText(
-        find.byKey(const ValueKey('task-checklist-text-new-0')),
-        'Draft',
-      );
-      await tapVisible(tester, find.byKey(kTaskChecklistAddButtonKey));
-      await tester.enterText(
-        find.byKey(const ValueKey('task-checklist-text-new-1')),
-        'Review',
-      );
-      await tapVisible(
-        tester,
-        find.byKey(const ValueKey('task-checklist-toggle-new-1')),
-      );
+      expect(find.text('Add step'), findsNothing);
+      expect(find.text('Checklist'), findsNothing);
       await tester.pumpAndSettle();
       // Nothing is written before «Save».
       expect(harness.repository.tasks, isEmpty);
@@ -1100,19 +1088,12 @@ void main() {
       expect(saved.quadrant, EisenhowerQuadrant.notUrgentImportant);
       expect(saved.category, TaskCategory.other);
       expect(saved.estimatedDurationMinutes, isNull);
-      expect(saved.checklistItems.map((step) => step.text), <String>[
-        'Draft',
-        'Review',
-      ]);
-      expect(saved.checklistItems.map((step) => step.completed), <bool>[
-        false,
-        true,
-      ]);
+      expect(saved.checklistItems, isEmpty);
       expect(saved.isCompleted, isFalse);
       expect(find.byKey(kTaskSheetKey), findsNothing);
     });
 
-    taskTest('edit saves the field and step differences together', (
+    taskTest('edit saves the field differences and leaves steps as they are', (
       tester,
     ) async {
       harness.repository.replace(<Task>[
@@ -1121,33 +1102,16 @@ void main() {
           title: 'Before',
           checklistItems: const <ChecklistItem>[
             ChecklistItem(id: 'keep', text: 'Keep', completed: false, order: 0),
-            ChecklistItem(id: 'edit', text: 'Edit', completed: false, order: 1),
-            ChecklistItem(id: 'drop', text: 'Drop', completed: false, order: 2),
+            ChecklistItem(id: 'edit', text: 'Edit', completed: true, order: 1),
           ],
         ),
       ]);
       await harness.pump(tester);
       await tester.tap(find.byKey(row('diff')));
       await tester.pumpAndSettle();
+      expect(find.text('Keep'), findsNothing);
 
       await tester.enterText(find.byKey(kTaskTitleFieldKey), 'After');
-      await tapVisible(
-        tester,
-        find.byKey(const ValueKey('task-checklist-toggle-keep')),
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey('task-checklist-text-edit')),
-        'Edited',
-      );
-      await tapVisible(
-        tester,
-        find.byKey(const ValueKey('task-checklist-remove-drop')),
-      );
-      await tapVisible(tester, find.byKey(kTaskChecklistAddButtonKey));
-      await tester.enterText(
-        find.byKey(const ValueKey('task-checklist-text-new-0')),
-        'Added',
-      );
       await tapVisible(
         tester,
         find.byKey(
@@ -1163,32 +1127,14 @@ void main() {
       final saved = harness.repository.task('diff');
       expect(saved.title, 'After');
       expect(saved.quadrant, EisenhowerQuadrant.urgentNotImportant);
-      expect(saved.checklistItems.map((step) => step.id), contains('keep'));
-      expect(
-        saved.checklistItems.map((step) => step.id),
-        isNot(contains('drop')),
-      );
-      expect(
-        saved.checklistItems.firstWhere((step) => step.id == 'keep').completed,
-        isTrue,
-      );
-      expect(
-        saved.checklistItems.firstWhere((step) => step.id == 'edit').text,
-        'Edited',
-      );
-      expect(saved.checklistItems.map((step) => step.text), contains('Added'));
+      expect(saved.checklistItems.map((step) => step.id), ['keep', 'edit']);
+      expect(saved.checklistItems.map((step) => step.completed), [false, true]);
       expect(saved.isCompleted, isFalse);
     });
 
-    taskTest('cancel throws every change away, steps included', (tester) async {
+    taskTest('cancel throws every change away', (tester) async {
       harness.repository.replace(<Task>[
-        testTask(
-          id: 'keep-it',
-          title: 'Original',
-          checklistItems: const <ChecklistItem>[
-            ChecklistItem(id: 's', text: 'Step', completed: false, order: 0),
-          ],
-        ),
+        testTask(id: 'keep-it', title: 'Original'),
       ]);
       await harness.pump(tester);
       final before = harness.repository.task('keep-it');
@@ -1196,14 +1142,6 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Changed');
-      await tapVisible(
-        tester,
-        find.byKey(const ValueKey('task-checklist-toggle-s')),
-      );
-      await tapVisible(
-        tester,
-        find.byKey(const ValueKey('task-checklist-remove-s')),
-      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(kTaskCancelButtonKey));
       await tester.pumpAndSettle();
@@ -1293,14 +1231,12 @@ void main() {
       await tester.pumpAndSettle();
       await tapVisible(tester, find.byKey(kTaskMoreDetailsButtonKey));
       await tester.enterText(find.byKey(kTaskDurationFieldKey), '0');
-      await tapVisible(tester, find.byKey(kTaskChecklistAddButtonKey));
 
       await tester.tap(find.byKey(kTaskSaveButtonKey));
       await tester.pumpAndSettle();
 
       expect(find.text('Title is required'), findsOneWidget);
       expect(find.text('Duration must be positive'), findsOneWidget);
-      expect(find.text('Step text is required'), findsOneWidget);
       expect(
         tester
             .widget<TextField>(find.byKey(kTaskTitleFieldKey))
@@ -1339,12 +1275,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Not half saved');
       await tapVisible(tester, find.byKey(kTaskMoreDetailsButtonKey));
-      await tapVisible(tester, find.byKey(kTaskChecklistAddButtonKey));
-      await tester.enterText(
-        find.byKey(const ValueKey('task-checklist-text-new-0')),
-        'Step one',
-      );
-      // The task and its step are one write: when it fails, nothing is saved.
+      // The task is one write: when it fails, nothing is saved.
       harness.repository.failWhen = (request) => true;
 
       await tester.tap(find.byKey(kTaskSaveButtonKey));
@@ -1360,12 +1291,9 @@ void main() {
       await tester.tap(find.byKey(kTaskSaveButtonKey));
       await tester.pumpAndSettle();
 
-      // The retry saved the step on the same task: no duplicate.
+      // The retry saved the same task once: no duplicate.
       final saved = harness.repository.tasks.single;
       expect(saved.title, 'Not half saved');
-      expect(saved.checklistItems.map((step) => step.text), <String>[
-        'Step one',
-      ]);
       expect(find.byKey(kTaskSheetKey), findsNothing);
     });
 

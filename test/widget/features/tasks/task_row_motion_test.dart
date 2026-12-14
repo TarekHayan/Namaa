@@ -52,7 +52,6 @@ Future<ValueNotifier<Task>> _pump(
                   swipeEnabled: false,
                   onOpen: () {},
                   onToggleComplete: () {},
-                  onToggleStep: (_) {},
                   onMovePriority: (_) {},
                   onDelete: () {},
                 ),

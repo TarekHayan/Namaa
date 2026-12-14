@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_layout.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_check_mark.dart';
 import 'package:namma_project/app/widgets/app_complete_transition.dart';
 import 'package:namma_project/app/widgets/app_rising_points.dart';
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_focus_stats.dart';
 import 'package:namma_project/features/tasks/presentation/task_labels.dart';
@@ -18,8 +18,9 @@ import 'package:namma_project/features/tasks/presentation/widgets/task_row_menu.
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
 /// One task in a list: the completion circle, the full title, up to two lines
-/// of description, the reason it is overdue, the steps (each ticked right in
-/// the row), one meta line, and the «⋮» menu.
+/// of description, the reason it is overdue, one meta line, and the «⋮» menu.
+/// On a phone the meta line runs under the whole row (the check, the text and
+/// the menu); from 600 px it stays under the text.
 /// Tapping anywhere opens the task. The row is one keyboard stop: Enter opens
 /// it and Space completes or reopens it. On a phone it also swipes: toward the
 /// reading start completes (or reopens), toward the end asks to delete; both
@@ -38,14 +39,11 @@ class TaskRow extends StatefulWidget {
     required this.swipeEnabled,
     required this.onOpen,
     required this.onToggleComplete,
-    required this.onToggleStep,
     required this.onMovePriority,
     required this.onDelete,
-    this.onTurnIntoMap,
     this.focusStats,
     this.focusNode,
     this.showPriority = true,
-    this.showSteps = true,
   });
 
   final Task task;
@@ -63,13 +61,8 @@ class TaskRow extends StatefulWidget {
   final VoidCallback onOpen;
   final VoidCallback onToggleComplete;
 
-  /// Ticks or unticks one of the steps listed under the title.
-  final ValueChanged<ChecklistItem> onToggleStep;
   final ValueChanged<EisenhowerQuadrant> onMovePriority;
   final VoidCallback onDelete;
-
-  /// Turns the task into a mind map; null hides the menu action.
-  final VoidCallback? onTurnIntoMap;
 
   /// The task's completed focus sessions; null or none shows nothing.
   final TaskFocusStats? focusStats;
@@ -77,10 +70,6 @@ class TaskRow extends StatefulWidget {
 
   /// Shows the row's priority tag.
   final bool showPriority;
-
-  /// Lists the steps under the title, each with its own check; false keeps
-  /// only the «0/1» counter.
-  final bool showSteps;
 
   @override
   State<TaskRow> createState() => _TaskRowState();
@@ -238,6 +227,9 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
     final task = widget.task;
     final done = task.isCompleted;
     final reduced = frame.reduced;
+    final metaBelow =
+        AppLayout.navigationFor(MediaQuery.sizeOf(context).width) ==
+        AppNavigationLayout.bottomBar;
     final surface = frame.amount(
       completeStart: reduced
           ? Duration.zero
@@ -266,6 +258,19 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
       completeCurve: reduced ? Curves.linear : AppMotion.standard,
       undoLength: reduced ? AppMotion.completeFadeReduced : AppMotion.undoLabel,
     );
+    final meta = _MetaLine(
+      task: task,
+      l10n: widget.l10n,
+      today: widget.today,
+      showXp: widget.showXp,
+      showPriority: widget.showPriority,
+      focusStats: widget.focusStats,
+      completedAt: done || frame.undoing
+          ? task.completedAt ?? _lastCompletedAt
+          : null,
+      labelAmount: label,
+      labelMoves: !reduced,
+    );
     return Focus(
       focusNode: widget.focusNode,
       onFocusChange: (focused) => setState(() => _focused = focused),
@@ -278,63 +283,67 @@ class _TaskRowState extends State<TaskRow> with SingleTickerProviderStateMixin {
               key: ValueKey<String>('task-${task.id}'),
               canRequestFocus: false,
               onTap: widget.onOpen,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AppCheckMark(
-                    inkKey: ValueKey<String>(
-                      done
-                          ? 'task-reopen-${task.id}'
-                          : 'task-complete-${task.id}',
-                    ),
-                    done: done,
-                    label: done
-                        ? widget.l10n.taskReopen
-                        : widget.l10n.taskComplete,
-                    emphasized:
-                        task.quadrant == EisenhowerQuadrant.urgentImportant,
-                    quiet: quiet,
-                    onTap: widget.onToggleComplete,
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        top: AppSpacing.s3,
-                        bottom: AppSpacing.s3,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppCheckMark(
+                        inkKey: ValueKey<String>(
+                          done
+                              ? 'task-reopen-${task.id}'
+                              : 'task-complete-${task.id}',
+                        ),
+                        done: done,
+                        label: done
+                            ? widget.l10n.taskReopen
+                            : widget.l10n.taskComplete,
+                        emphasized:
+                            task.quadrant == EisenhowerQuadrant.urgentImportant,
+                        quiet: quiet,
+                        onTap: widget.onToggleComplete,
                       ),
-                      child: _Details(
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            top: AppSpacing.s3,
+                            bottom: metaBelow ? 0 : AppSpacing.s3,
+                          ),
+                          child: _Details(
+                            task: task,
+                            l10n: widget.l10n,
+                            quiet: quiet,
+                            titleColor: Color.lerp(
+                              colors.textPrimary,
+                              colors.textSecondary,
+                              title,
+                            )!,
+                            reason: reason,
+                            meta: metaBelow ? null : meta,
+                          ),
+                        ),
+                      ),
+                      TaskRowMenu(
                         task: task,
                         l10n: widget.l10n,
-                        today: widget.today,
-                        quiet: quiet,
-                        titleColor: Color.lerp(
-                          colors.textPrimary,
-                          colors.textSecondary,
-                          title,
-                        )!,
-                        reason: reason,
-                        showXp: widget.showXp,
-                        showPriority: widget.showPriority,
-                        showSteps: widget.showSteps,
-                        focusStats: widget.focusStats,
-                        onToggleStep: widget.onToggleStep,
-                        completedAt: done || frame.undoing
-                            ? task.completedAt ?? _lastCompletedAt
-                            : null,
-                        labelAmount: label,
-                        labelMoves: !reduced,
+                        onEdit: widget.onOpen,
+                        onMovePriority: widget.onMovePriority,
+                        onToggleComplete: widget.onToggleComplete,
+                        onDelete: widget.onDelete,
                       ),
+                    ],
+                  ),
+                  if (metaBelow)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: AppSizes.completeButton,
+                        end: AppSpacing.s3,
+                        top: AppSpacing.s1,
+                        bottom: AppSpacing.s3,
+                      ),
+                      child: meta,
                     ),
-                  ),
-                  TaskRowMenu(
-                    task: task,
-                    l10n: widget.l10n,
-                    onEdit: widget.onOpen,
-                    onMovePriority: widget.onMovePriority,
-                    onToggleComplete: widget.onToggleComplete,
-                    onDelete: widget.onDelete,
-                    onTurnIntoMap: widget.onTurnIntoMap,
-                  ),
                 ],
               ),
             ),
@@ -421,56 +430,33 @@ class _SwipeBackground extends StatelessWidget {
   }
 }
 
-/// The text of a row: title, description, overdue reason and the meta line.
+/// The text of a row: title, description, overdue reason and, when [meta] is
+/// given, the meta line under them.
 class _Details extends StatelessWidget {
   const _Details({
     required this.task,
     required this.l10n,
-    required this.today,
     required this.quiet,
     required this.titleColor,
     required this.reason,
-    required this.showXp,
-    required this.showPriority,
-    required this.showSteps,
-    required this.focusStats,
-    required this.onToggleStep,
-    required this.completedAt,
-    required this.labelAmount,
-    required this.labelMoves,
+    required this.meta,
   });
 
   final Task task;
   final TasksStrings l10n;
-  final DateTime today;
   final bool quiet;
 
   /// The title's color, easing from the main text color to the quiet one as
   /// the row settles.
   final Color titleColor;
   final String? reason;
-  final bool showXp;
-  final bool showPriority;
-  final bool showSteps;
-  final TaskFocusStats? focusStats;
-  final ValueChanged<ChecklistItem> onToggleStep;
-
-  /// The completion time to show in the «completed» label, if any.
-  final DateTime? completedAt;
-
-  /// How much of the label shows, 0 to 1; it also rises into place when
-  /// [labelMoves].
-  final double labelAmount;
-  final bool labelMoves;
+  final Widget? meta;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final ambient = Directionality.of(context);
     final description = task.description;
-    final steps = task.checklistItems;
-    final deadline = TaskLabels.deadlineMeta(task, today: today, l10n: l10n);
-    final doneSteps = steps.where((step) => step.completed).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -501,124 +487,95 @@ class _Details extends StatelessWidget {
             color: colors.warningText,
           ),
         ],
-        if (showSteps && steps.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.s1),
-          for (final step in steps)
-            _StepLine(
-              key: ValueKey<String>('task-step-${task.id}-${step.id}'),
-              step: step,
-              l10n: l10n,
-              onToggle: () => onToggleStep(step),
-            ),
-        ],
-        const SizedBox(height: AppSpacing.s2),
-        Wrap(
-          spacing: AppSpacing.s3,
-          runSpacing: AppSpacing.s1,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (showPriority)
-              TaskPriorityTag(quadrant: task.quadrant, l10n: l10n),
-            if (completedAt != null)
-              Opacity(
-                opacity: labelAmount,
-                child: Transform.translate(
-                  offset: Offset(
-                    0,
-                    labelMoves
-                        ? AppMotion.completeLabelRise * (1 - labelAmount)
-                        : 0,
-                  ),
-                  child: _Meta(
-                    key: ValueKey<String>('task-completed-at-${task.id}'),
-                    icon: AppIcons.check,
-                    text: TaskLabels.completedAt(completedAt!, l10n),
-                  ),
-                ),
-              ),
-            if (task.scheduledTime != null)
-              _Meta(
-                icon: AppIcons.time,
-                text: l10n.formatTime(task.scheduledTime!),
-              ),
-            if (task.estimatedDurationMinutes != null)
-              _Meta(
-                icon: AppIcons.duration,
-                text: l10n.taskMinutesShort(task.estimatedDurationMinutes!),
-              ),
-            _Meta(
-              icon: AppIcons.category,
-              text: TaskLabels.category(task.category, l10n),
-            ),
-            if (steps.isNotEmpty)
-              _Meta(
-                icon: AppIcons.list,
-                text: '$doneSteps/${steps.length}',
-                semantics: l10n.taskChecklistTitle,
-              ),
-            if (focusStats != null && focusStats!.sessions > 0)
-              _Meta(
-                key: ValueKey<String>('task-focus-${task.id}'),
-                icon: AppIcons.focus,
-                text: l10n.taskFocusStatsMeta(
-                  focusStats!.sessions,
-                  focusStats!.minutes,
-                ),
-                semantics: l10n.taskFocusStatsTitle,
-              ),
-            if (deadline != null)
-              _Meta(icon: AppIcons.deadline, text: deadline),
-            if (showXp)
-              _XpBadge(key: ValueKey<String>('task-xp-${task.id}'), l10n: l10n),
-          ],
-        ),
+        if (meta != null) ...[const SizedBox(height: AppSpacing.s2), meta!],
       ],
     );
   }
 }
 
-/// One step under a task's title: a small check and its text. Ticking it
-/// never opens the task; a done step shows ticked and dimmed.
-class _StepLine extends StatelessWidget {
-  const _StepLine({
-    super.key,
-    required this.step,
+/// The meta line of a row: priority, completion time, time of day, duration,
+/// category, focus, deadline and the points badge.
+class _MetaLine extends StatelessWidget {
+  const _MetaLine({
+    required this.task,
     required this.l10n,
-    required this.onToggle,
+    required this.today,
+    required this.showXp,
+    required this.showPriority,
+    required this.focusStats,
+    required this.completedAt,
+    required this.labelAmount,
+    required this.labelMoves,
   });
 
-  final ChecklistItem step;
+  final Task task;
   final TasksStrings l10n;
-  final VoidCallback onToggle;
+  final DateTime today;
+  final bool showXp;
+  final bool showPriority;
+  final TaskFocusStats? focusStats;
+
+  /// The completion time to show in the «completed» label, if any.
+  final DateTime? completedAt;
+
+  /// How much of the label shows, 0 to 1; it also rises into place when
+  /// [labelMoves].
+  final double labelAmount;
+  final bool labelMoves;
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final done = step.completed;
-    return Row(
+    final deadline = TaskLabels.deadlineMeta(task, today: today, l10n: l10n);
+    return Wrap(
+      spacing: AppSpacing.s3,
+      runSpacing: AppSpacing.s1,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        AppCheckMark(
-          inkKey: ValueKey<String>('task-step-toggle-${step.id}'),
-          small: true,
-          done: done,
-          quiet: done,
-          label: '${l10n.taskStepCheck}, ${step.text}',
-          onTap: onToggle,
-        ),
-        const SizedBox(width: AppSpacing.s1),
-        Expanded(
-          child: Text(
-            step.text,
-            textDirection: AppTypography.directionFor(
-              step.text,
-              Directionality.of(context),
+        if (showPriority) TaskPriorityTag(quadrant: task.quadrant, l10n: l10n),
+        if (completedAt != null)
+          Opacity(
+            opacity: labelAmount,
+            child: Transform.translate(
+              offset: Offset(
+                0,
+                labelMoves
+                    ? AppMotion.completeLabelRise * (1 - labelAmount)
+                    : 0,
+              ),
+              child: _Meta(
+                key: ValueKey<String>('task-completed-at-${task.id}'),
+                icon: AppIcons.check,
+                text: TaskLabels.completedAt(completedAt!, l10n),
+              ),
             ),
-            style: AppTypography.role(
-              AppTextRole.label,
-              done ? colors.textMuted : colors.textPrimary,
-            ).copyWith(decoration: done ? TextDecoration.lineThrough : null),
           ),
+        if (task.scheduledTime != null)
+          _Meta(
+            icon: AppIcons.time,
+            text: l10n.formatTime(task.scheduledTime!),
+          ),
+        if (task.estimatedDurationMinutes != null)
+          _Meta(
+            icon: AppIcons.duration,
+            text: l10n.taskMinutesShort(task.estimatedDurationMinutes!),
+          ),
+        _Meta(
+          icon: AppIcons.category,
+          text: TaskLabels.category(task.category, l10n),
         ),
+        if (focusStats != null && focusStats!.sessions > 0)
+          _Meta(
+            key: ValueKey<String>('task-focus-${task.id}'),
+            icon: AppIcons.focus,
+            text: l10n.taskFocusStatsMeta(
+              focusStats!.sessions,
+              focusStats!.minutes,
+            ),
+            semantics: l10n.taskFocusStatsTitle,
+          ),
+        if (deadline != null) _Meta(icon: AppIcons.deadline, text: deadline),
+        if (showXp)
+          _XpBadge(key: ValueKey<String>('task-xp-${task.id}'), l10n: l10n),
       ],
     );
   }

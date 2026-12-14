@@ -12,6 +12,11 @@ import 'package:namma_project/core/application/synchronization_engine.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/foundation/presentation/state/foundation_state.dart';
+import 'package:namma_project/features/projects/application/project_names_port.dart';
+import 'package:namma_project/features/projects/application/project_repository.dart';
+import 'package:namma_project/features/projects/domain/project.dart';
+import 'package:namma_project/features/projects/domain/project_item.dart';
+import 'package:namma_project/features/projects/domain/project_tree.dart';
 import 'package:namma_project/features/tasks/application/task_completion_unit_of_work.dart';
 import 'package:namma_project/features/tasks/application/task_reconciliation.dart';
 import 'package:namma_project/features/tasks/application/task_remote_reader.dart';
@@ -182,6 +187,65 @@ class UnconfiguredTaskRepository implements TaskRepository {
   @override
   Stream<List<TaskConflictRecord>> watchConflicts(String accountId) =>
       Stream<List<TaskConflictRecord>>.error(_unconfiguredFailure());
+}
+
+class UnconfiguredProjectRepository implements ProjectRepository {
+  @override
+  Stream<List<Project>> watchProjects(String ownerId) =>
+      Stream<List<Project>>.error(_unconfiguredFailure());
+
+  @override
+  Stream<ProjectTree?> watchTree(String ownerId, String projectId) =>
+      Stream<ProjectTree?>.error(_unconfiguredFailure());
+
+  @override
+  Stream<List<ProjectTree>> watchTrees(String ownerId) =>
+      Stream<List<ProjectTree>>.error(_unconfiguredFailure());
+
+  @override
+  Stream<ProjectNameIndex> watchNameIndex(String ownerId) =>
+      Stream<ProjectNameIndex>.error(_unconfiguredFailure());
+
+  @override
+  Future<AppResult<ProjectNameIndex>> readNameIndex(String ownerId) async =>
+      AppResult<ProjectNameIndex>.failure(_unconfiguredFailure());
+
+  @override
+  Future<AppResult<ProjectTree?>> readTree(
+    String ownerId,
+    String projectId,
+  ) async => AppResult<ProjectTree?>.failure(_unconfiguredFailure());
+
+  @override
+  Future<AppResult<Project?>> readProject(
+    String ownerId,
+    String projectId,
+  ) async => AppResult<Project?>.failure(_unconfiguredFailure());
+
+  @override
+  Future<AppResult<ProjectItem?>> readItem(
+    String ownerId,
+    String itemId,
+  ) async => AppResult<ProjectItem?>.failure(_unconfiguredFailure());
+
+  @override
+  Future<AppResult<Task?>> readTask(String ownerId, String taskId) async =>
+      AppResult<Task?>.failure(_unconfiguredFailure());
+
+  @override
+  Future<AppResult<ProjectTree?>> treeOfTask(
+    String ownerId,
+    String taskId,
+  ) async => AppResult<ProjectTree?>.failure(_unconfiguredFailure());
+
+  @override
+  Future<AppResult<void>> commit(ProjectWriteBatch batch) async =>
+      AppResult<void>.failure(_unconfiguredFailure());
+
+  @override
+  Future<AppResult<T>> runInTransaction<T>(
+    Future<AppResult<T>> Function() action,
+  ) async => AppResult<T>.failure(_unconfiguredFailure());
 }
 
 class UnconfiguredTaskRemoteReader

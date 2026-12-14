@@ -49,6 +49,7 @@ final class EditTaskInput {
     this.description,
     this.clearDescription = false,
     this.scheduledDate,
+    this.clearScheduledDate = false,
     this.scheduledTime,
     this.clearScheduledTime = false,
     this.targetDeadline,
@@ -67,6 +68,10 @@ final class EditTaskInput {
   final String? description;
   final bool clearDescription;
   final DateTime? scheduledDate;
+
+  /// Removes the date (and with it the time of day). Valid only for a task
+  /// that sits in a project; a standalone task always has a date.
+  final bool clearScheduledDate;
   final DateTime? scheduledTime;
   final bool clearScheduledTime;
   final DateTime? targetDeadline;
@@ -258,8 +263,16 @@ final class TaskCommands {
   }
 
   Task _applyEdit(Task task, EditTaskInput input, DateTime now) {
+    if (input.clearScheduledDate &&
+        (task.placement == null || input.scheduledDate != null)) {
+      throw ArgumentError.value(
+        input.clearScheduledDate,
+        'clearScheduledDate',
+        'is valid only for a placed task, without a new date',
+      );
+    }
     final scheduledDate = input.scheduledDate;
-    var scheduledTime = input.clearScheduledTime
+    var scheduledTime = input.clearScheduledTime || input.clearScheduledDate
         ? null
         : input.scheduledTime ?? task.scheduledTime;
     if (scheduledDate != null &&
@@ -277,7 +290,9 @@ final class TaskCommands {
     final deadline = input.clearTargetDeadline
         ? null
         : input.targetDeadline ?? task.targetDeadline;
-    final effectiveDate = scheduledDate ?? task.scheduledDate;
+    final effectiveDate = input.clearScheduledDate
+        ? null
+        : scheduledDate ?? task.scheduledDate;
     final unchanged =
         effectiveDate == task.scheduledDate &&
         scheduledTime == task.scheduledTime &&
@@ -310,7 +325,7 @@ final class TaskCommands {
       description: input.clearDescription
           ? null
           : input.description ?? task.description,
-      scheduledDate: scheduledDate ?? task.scheduledDate,
+      scheduledDate: effectiveDate,
       scheduledTime: scheduledTime,
       targetDeadline: input.clearTargetDeadline
           ? null

@@ -273,17 +273,19 @@ final class _AppTasksStrings implements TasksStrings {
   @override
   String get taskDurationInvalid => _l10n.taskDurationInvalid;
   @override
-  String get taskChecklistTitle => _l10n.taskChecklistTitle;
+  String get tasksSideTasks => _l10n.tasksSideTasks;
   @override
-  String get taskChecklistAdd => _l10n.taskChecklistAdd;
+  String get tasksSideProjects => _l10n.tasksSideProjects;
   @override
-  String get taskChecklistRemove => _l10n.taskChecklistRemove;
+  String get tasksSideLabel => _l10n.tasksSideLabel;
   @override
-  String get taskChecklistTextRequired => _l10n.taskChecklistTextRequired;
+  String get tasksNewProject => _l10n.tasksNewProject;
   @override
-  String get taskStepCheck => _l10n.taskStepCheck;
+  String get tasksTabMenu => _l10n.tasksTabMenu;
   @override
-  String get taskStepText => _l10n.taskStepText;
+  String get tasksCompletionSounds => _l10n.tasksCompletionSounds;
+  @override
+  String get taskNoDate => _l10n.taskNoDate;
   @override
   String get taskCompleteAction => _l10n.taskCompleteAction;
   @override
@@ -292,10 +294,6 @@ final class _AppTasksStrings implements TasksStrings {
   String get taskChangedElsewhere => _l10n.taskChangedElsewhere;
   @override
   String get taskDeleteTask => _l10n.taskDeleteTask;
-  @override
-  String get taskTurnIntoMap => _l10n.taskTurnIntoMap;
-  @override
-  String get taskTurnIntoMapFailed => _l10n.taskTurnIntoMapFailed;
   @override
   String get taskDiscardQuestion => _l10n.taskDiscardQuestion;
   @override

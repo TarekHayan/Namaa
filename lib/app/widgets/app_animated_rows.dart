@@ -17,10 +17,11 @@ final class AppRowItem {
 /// A row as the builder of [AppAnimatedRows] sees it: a live row or one that
 /// is leaving. Call [build] to get its widget for the layout.
 final class AppRowEntry {
-  const AppRowEntry._(this._slot, this._onGone);
+  const AppRowEntry._(this._slot, this._onGone, this._closeDuration);
 
   final _Slot _slot;
   final void Function(Object id) _onGone;
+  final Duration? _closeDuration;
 
   Object get id => _slot.id;
   Object? get group => _slot.group;
@@ -34,6 +35,7 @@ final class AppRowEntry {
   Widget build({Widget? leading, double gap = 0}) => _AnimatedRow(
     key: ValueKey<Object>(_slot.id),
     phase: _slot.phase,
+    closeDuration: _closeDuration,
     leading: leading,
     gap: gap,
     onEntered: () {
@@ -60,6 +62,7 @@ class AppAnimatedRows extends StatefulWidget {
     required this.items,
     required this.builder,
     this.scope,
+    this.closeDuration,
   });
 
   final List<AppRowItem> items;
@@ -68,6 +71,11 @@ class AppAnimatedRows extends StatefulWidget {
 
   /// What the list shows; a change of scope applies the new rows silently.
   final Object? scope;
+
+  /// How long a row that leaves takes to fade and close its gap; null keeps
+  /// [AppMotion.rowRemoveTotal]. Read when a row starts to leave, so the
+  /// caller can pass a shorter time for the rows of a branch that folds.
+  final Duration? closeDuration;
 
   @override
   State<AppAnimatedRows> createState() => _AppAnimatedRowsState();
@@ -143,7 +151,7 @@ class _AppAnimatedRowsState extends State<AppAnimatedRows> {
 
   @override
   Widget build(BuildContext context) => widget.builder(context, [
-    for (final slot in _slots) AppRowEntry._(slot, _gone),
+    for (final slot in _slots) AppRowEntry._(slot, _gone, widget.closeDuration),
   ]);
 }
 
@@ -155,11 +163,13 @@ class _AnimatedRow extends StatefulWidget {
     required this.child,
     required this.onEntered,
     required this.onGone,
+    this.closeDuration,
     this.leading,
     this.gap = 0,
   });
 
   final _Phase phase;
+  final Duration? closeDuration;
   final Widget child;
   final Widget? leading;
   final double gap;
@@ -178,6 +188,9 @@ class _AnimatedRowState extends State<_AnimatedRow>
 
   /// The phase being played; null once an entrance has finished.
   _Phase? _playing;
+
+  /// The close time of the leave being played, fixed when it started.
+  Duration _closeTotal = AppMotion.rowRemoveTotal;
   bool _reduced = false;
   bool _started = false;
 
@@ -210,7 +223,7 @@ class _AnimatedRowState extends State<_AnimatedRow>
   Duration get _total {
     final playing = _playing;
     if (playing == _Phase.leaving) {
-      return _reduced ? AppMotion.rowFadeOutReduced : AppMotion.rowRemoveTotal;
+      return _reduced ? AppMotion.rowFadeOutReduced : _closeTotal;
     }
     return _reduced ? AppMotion.rowEnterReduced : AppMotion.rowAddTotal;
   }
@@ -223,6 +236,7 @@ class _AnimatedRowState extends State<_AnimatedRow>
       return;
     }
     _playing = phase;
+    _closeTotal = widget.closeDuration ?? AppMotion.rowRemoveTotal;
     _controller
       ..duration = _total
       ..forward(from: 0);
@@ -336,16 +350,21 @@ class _AnimatedRowState extends State<_AnimatedRow>
         0,
       );
     }
+    // A shorter close time shrinks every step by the same share.
+    final share =
+        _closeTotal.inMicroseconds / AppMotion.rowRemoveTotal.inMicroseconds;
+    Duration scaled(Duration d) =>
+        Duration(microseconds: (d.inMicroseconds * share).round());
     final fade = _step(
       elapsed,
       Duration.zero,
-      AppMotion.rowFadeOut,
+      scaled(AppMotion.rowFadeOut),
       AppMotion.accelerate,
     );
     final collapse = _step(
       elapsed,
-      AppMotion.rowCollapseDelay,
-      AppMotion.rowCollapse,
+      scaled(AppMotion.rowCollapseDelay),
+      scaled(AppMotion.rowCollapse),
       AppMotion.standard,
     );
     return (1 - fade, 1 - collapse, 0);

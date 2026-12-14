@@ -5,7 +5,8 @@ import '../theme/app_icons.dart';
 import '../theme/app_shape.dart';
 import '../theme/app_typography.dart';
 
-/// An accent text link with a back arrow, for returning one level inside a
+/// An accent text link with a back arrow that points toward the start of the
+/// line (right in Arabic, left in English), for returning one level inside a
 /// page (there is no app-bar back arrow). Callers pass the translated label.
 class AppBackLink extends StatelessWidget {
   const AppBackLink({super.key, required this.label, required this.onTap});
@@ -27,7 +28,9 @@ class AppBackLink extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                AppIcons.back,
+                Directionality.of(context) == TextDirection.rtl
+                    ? AppIcons.backRtl
+                    : AppIcons.backLtr,
                 size: AppSizes.iconMd,
                 color: colors.accentStrong,
               ),

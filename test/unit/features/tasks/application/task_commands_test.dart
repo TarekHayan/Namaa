@@ -140,6 +140,82 @@ void main() {
     );
   });
 
+  group('clearing the date (011)', () {
+    Task placed({DateTime? date, DateTime? time}) => Task.create(
+      id: 'placed',
+      accountId: kTasksTestAccountA,
+      title: 'In a project',
+      scheduledDate: date,
+      scheduledTime: time,
+      placement: const TaskPlacement(projectId: 'p1', sortKey: 1),
+      createdAt: clock.utcNow(),
+    );
+
+    test('a project task loses its date and its time of day', () async {
+      repository.seed(
+        placed(date: DateTime(2026, 10, 8), time: DateTime(2026, 10, 8, 9)),
+      );
+      clock.advance(const Duration(minutes: 1));
+      final result = await commands.editTask(
+        const EditTaskInput(taskId: 'placed', clearScheduledDate: true),
+      );
+      final task = result.valueOrNull!;
+      expect(task.scheduledDate, isNull);
+      expect(task.scheduledTime, isNull);
+      expect(task.placement, isNotNull);
+      expect(repository.commits.single.task.scheduledDate, isNull);
+    });
+
+    test('a task without a date can be given one again', () async {
+      repository.seed(placed());
+      clock.advance(const Duration(minutes: 1));
+      final result = await commands.editTask(
+        EditTaskInput(taskId: 'placed', scheduledDate: DateTime(2026, 11, 2)),
+      );
+      expect(result.valueOrNull?.scheduledDate, DateTime(2026, 11, 2));
+    });
+
+    test('clearing a date that is already empty is fine', () async {
+      repository.seed(placed());
+      clock.advance(const Duration(minutes: 1));
+      final result = await commands.editTask(
+        const EditTaskInput(taskId: 'placed', clearScheduledDate: true),
+      );
+      expect(result.valueOrNull?.scheduledDate, isNull);
+    });
+
+    test('a standalone task can never lose its date', () async {
+      final created = (await commands.createTask(
+        const CreateTaskInput(title: 'Alone'),
+      )).valueOrNull!;
+      clock.advance(const Duration(minutes: 1));
+      final result = await commands.editTask(
+        EditTaskInput(taskId: created.id, clearScheduledDate: true),
+      );
+      expect(result.failureOrNull, isNotNull);
+      expect(repository.commits, hasLength(1));
+      expect(
+        (await commands.editTask(
+          EditTaskInput(taskId: created.id, title: 'x'),
+        )).valueOrNull?.scheduledDate,
+        isNotNull,
+      );
+    });
+
+    test('clearing and setting a date in one edit is refused', () async {
+      repository.seed(placed(date: DateTime(2026, 10, 8)));
+      clock.advance(const Duration(minutes: 1));
+      final result = await commands.editTask(
+        EditTaskInput(
+          taskId: 'placed',
+          clearScheduledDate: true,
+          scheduledDate: DateTime(2026, 11, 2),
+        ),
+      );
+      expect(result.failureOrNull, isNotNull);
+    });
+  });
+
   group('account-scoped Task commands', () {
     test(
       'create applies defaults locally and queues one account change',

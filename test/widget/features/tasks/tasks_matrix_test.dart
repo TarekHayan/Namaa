@@ -138,7 +138,7 @@ void main() {
       expect(find.byKey(kTasksTodayFilterKey), findsNothing);
     });
 
-    matrixTest('rows keep the steps counter and list no steps', (tester) async {
+    matrixTest('rows show no steps and no steps counter', (tester) async {
       harness.repository.replace(<Task>[
         testTask(
           id: 'with-steps',
@@ -156,7 +156,7 @@ void main() {
       await openQuadrant(tester, _doFirst);
 
       expect(row('with-steps'), findsOneWidget);
-      expect(find.text('0/1'), findsOneWidget);
+      expect(find.text('0/1'), findsNothing);
       expect(find.text('Only inline'), findsNothing);
       expect(find.byKey(const ValueKey('task-step-toggle-s1')), findsNothing);
     });
