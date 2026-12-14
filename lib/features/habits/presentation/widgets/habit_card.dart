@@ -52,7 +52,6 @@ class HabitCard extends StatefulWidget {
 
 class _HabitCardState extends State<HabitCard> {
   bool _focused = false;
-  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) =>
@@ -70,8 +69,6 @@ class _HabitCardState extends State<HabitCard> {
         ? colors.habitSelectedSurface
         : done
         ? colors.habitDoneSurface
-        : _hovered
-        ? colors.habitHoverSurface
         : colors.surface;
     final borderColor = widget.selected
         ? colors.primary
@@ -150,8 +147,6 @@ class _HabitCardState extends State<HabitCard> {
     );
     final background = widget.selected
         ? colors.habitSelectedSurface
-        : _hovered
-        ? colors.habitHoverSurface
         : colors.clear;
     final borderColor = widget.selected ? colors.primary : colors.border;
 
@@ -226,7 +221,6 @@ class _HabitCardState extends State<HabitCard> {
           ),
         },
         onShowFocusHighlight: (focused) => setState(() => _focused = focused),
-        onShowHoverHighlight: (hovered) => setState(() => _hovered = hovered),
         child: AnimatedContainer(
           duration: reduced ? Duration.zero : AppMotion.matrixHover,
           curve: AppMotion.standard,
@@ -234,8 +228,19 @@ class _HabitCardState extends State<HabitCard> {
             color: background,
             borderRadius: AppRadii.habitCardAll,
             border: Border.all(color: borderColor),
-            boxShadow: _focused ? colors.focusRing : null,
           ),
+          // A border, not [AppColors.focusRing]: a shadow would fill the card
+          // through its translucent backgrounds.
+          foregroundDecoration: _focused
+              ? BoxDecoration(
+                  borderRadius: AppRadii.habitCardAll,
+                  border: Border.all(
+                    color: colors.primary,
+                    width: AppSizes.dotRingThin,
+                    strokeAlign: BorderSide.strokeAlignOutside,
+                  ),
+                )
+              : null,
           child: Material(
             color: colors.clear,
             child: InkWell(
