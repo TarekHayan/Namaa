@@ -3834,6 +3834,12 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get projectsNoteMenu => 'خيارات الملاحظة';
 
   @override
+  String get projectsNoteShow => 'عرض الملاحظة';
+
+  @override
+  String get projectsNoteHide => 'إخفاء الملاحظة';
+
+  @override
   String get projectsMenuEditNote => 'تعديل الملاحظة';
 
   @override
@@ -3856,9 +3862,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get projectsAddKindBranch => 'مهمة فرعية';
-
-  @override
-  String get projectsAddKindNote => 'ملاحظة';
 
   @override
   String get projectsAddSubmit => 'إضافة';

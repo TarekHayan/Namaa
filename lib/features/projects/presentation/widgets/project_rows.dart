@@ -18,7 +18,7 @@ import 'package:namma_project/features/projects/presentation/widgets/project_par
 import 'package:namma_project/features/tasks/domain/task.dart';
 
 /// What a row's «⋮» can ask for.
-enum ProjectRowAction { edit, add, move, delete }
+enum ProjectRowAction { edit, add, note, move, delete }
 
 /// Shows [builder]'s `shown` true [delay] after [value] turned true (the
 /// finishing chain: the task first, then its branch, then the project) and
@@ -320,8 +320,9 @@ class ProjectBranchRow extends StatelessWidget {
   }
 }
 
-/// A task of the project: the check, the title, a meta line under the whole
-/// row, and «⋮». Tapping the title opens the task's sheet.
+/// A task of the project: the check, the title, a note icon when it has a note
+/// (tapping it shows or hides the note), a meta line under the whole row, and
+/// «⋮». Tapping the title opens the task's sheet.
 class ProjectTaskRow extends StatelessWidget {
   const ProjectTaskRow({
     super.key,
@@ -332,8 +333,12 @@ class ProjectTaskRow extends StatelessWidget {
     required this.onOpen,
     required this.onTick,
     required this.onAction,
+    this.noteOpen = false,
+    this.onToggleNote,
   });
 
+  final bool noteOpen;
+  final VoidCallback? onToggleNote;
   final Task task;
   final DateTime today;
   final bool dateHint;
@@ -413,6 +418,7 @@ class ProjectTaskRow extends StatelessWidget {
     final colors = AppColors.of(context);
     final done = task.isCompleted;
     final meta = _meta(context);
+    final hasNote = task.description?.trim().isNotEmpty ?? false;
     return DecoratedBox(
       key: taskRowKey(task.id),
       decoration: BoxDecoration(
@@ -470,6 +476,22 @@ class ProjectTaskRow extends StatelessWidget {
                   ),
                 ),
               ),
+              if (hasNote)
+                IconButton(
+                  key: taskNoteIconKey(task.id),
+                  onPressed: onToggleNote,
+                  tooltip: noteOpen ? l10n.noteHide : l10n.noteShow,
+                  isSelected: noteOpen,
+                  constraints: const BoxConstraints.tightFor(
+                    width: AppSizes.touchTarget,
+                    height: AppSizes.touchTarget,
+                  ),
+                  icon: Icon(
+                    AppIcons.note,
+                    size: AppSizes.iconMd,
+                    color: noteOpen ? colors.accentText : colors.textSecondary,
+                  ),
+                ),
               _RowMenu<ProjectRowAction>(
                 key: taskMenuKey(task.id),
                 tooltip: l10n.taskMenu,
@@ -480,6 +502,12 @@ class ProjectTaskRow extends StatelessWidget {
                     value: ProjectRowAction.edit,
                     label: l10n.menuEditTask,
                     icon: AppIcons.edit,
+                  ),
+                  AppMenuEntry(
+                    key: taskMenuNoteKey(task.id),
+                    value: ProjectRowAction.note,
+                    label: hasNote ? l10n.menuEditNote : l10n.menuAddNote,
+                    icon: AppIcons.note,
                   ),
                   AppMenuEntry(
                     key: taskMenuMoveKey(task.id),
@@ -517,17 +545,24 @@ class ProjectTaskRow extends StatelessWidget {
   }
 }
 
-/// A note: quiet text with an accent edge, and «⋮».
+/// A note: quiet text with an accent edge, and «⋮». It is a task's note under
+/// its row, or an item a mind map's note became.
 class ProjectNoteRow extends StatelessWidget {
   const ProjectNoteRow({
     super.key,
-    required this.note,
+    required this.id,
+    required this.text,
     required this.l10n,
     required this.onOpen,
     required this.onAction,
+    this.canMove = true,
   });
 
-  final ProjectItem note;
+  final String id;
+  final String text;
+
+  /// A task's note stays with its task.
+  final bool canMove;
   final ProjectsStrings l10n;
   final VoidCallback onOpen;
   final ValueChanged<ProjectRowAction> onAction;
@@ -536,7 +571,7 @@ class ProjectNoteRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return DecoratedBox(
-      key: noteRowKey(note.id),
+      key: noteRowKey(id),
       decoration: BoxDecoration(
         color: colors.surfaceSecondary,
         borderRadius: AppRadii.mdAll,
@@ -562,8 +597,8 @@ class ProjectNoteRow extends StatelessWidget {
                       bottom: AppSpacing.s3,
                     ),
                     child: Text(
-                      note.title,
-                      textDirection: _dirOf(context, note.title),
+                      text,
+                      textDirection: _dirOf(context, text),
                       style: AppTypography.role(
                         AppTextRole.label,
                         colors.textSecondary,
@@ -575,23 +610,24 @@ class ProjectNoteRow extends StatelessWidget {
             ),
           ),
           _RowMenu<ProjectRowAction>(
-            key: noteMenuKey(note.id),
+            key: noteMenuKey(id),
             tooltip: l10n.noteMenu,
             onSelected: onAction,
             entries: [
               AppMenuEntry(
-                key: noteMenuEditKey(note.id),
+                key: noteMenuEditKey(id),
                 value: ProjectRowAction.edit,
                 label: l10n.menuEditNote,
                 icon: AppIcons.edit,
               ),
+              if (canMove)
+                AppMenuEntry(
+                  value: ProjectRowAction.move,
+                  label: l10n.menuMoveTo,
+                  icon: AppIcons.moveInto,
+                ),
               AppMenuEntry(
-                value: ProjectRowAction.move,
-                label: l10n.menuMoveTo,
-                icon: AppIcons.moveInto,
-              ),
-              AppMenuEntry(
-                key: noteMenuDeleteKey(note.id),
+                key: noteMenuDeleteKey(id),
                 value: ProjectRowAction.delete,
                 label: l10n.menuDelete,
                 icon: AppIcons.delete,

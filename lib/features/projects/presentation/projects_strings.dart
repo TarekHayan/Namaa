@@ -75,6 +75,8 @@ abstract interface class ProjectsStrings {
   String taskMinutes(int minutes);
   String get menuEditTask;
   String get noteMenu;
+  String get noteShow;
+  String get noteHide;
   String get menuEditNote;
 
   // Adding in place.
@@ -85,7 +87,6 @@ abstract interface class ProjectsStrings {
   String get addNoteHint;
   String get addKindTask;
   String get addKindBranch;
-  String get addKindNote;
   String get addSubmit;
   String get addKindGroup;
 

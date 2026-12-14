@@ -146,6 +146,10 @@ final class _AppProjectsStrings implements ProjectsStrings {
   @override
   String get noteMenu => _l10n.projectsNoteMenu;
   @override
+  String get noteShow => _l10n.projectsNoteShow;
+  @override
+  String get noteHide => _l10n.projectsNoteHide;
+  @override
   String get menuEditNote => _l10n.projectsMenuEditNote;
   @override
   String get addTask => _l10n.projectsAddTask;
@@ -161,8 +165,6 @@ final class _AppProjectsStrings implements ProjectsStrings {
   String get addKindTask => _l10n.projectsAddKindTask;
   @override
   String get addKindBranch => _l10n.projectsAddKindBranch;
-  @override
-  String get addKindNote => _l10n.projectsAddKindNote;
   @override
   String get addSubmit => _l10n.projectsAddSubmit;
   @override

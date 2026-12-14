@@ -232,7 +232,8 @@ class _ProjectFormSheetState extends State<ProjectFormSheet> {
       widget.editing ? _l10n.projectSheetEdit : _l10n.projectSheetNew,
     ProjectFormKind.branch =>
       widget.editing ? _l10n.branchSheetEdit : _l10n.branchSheetNew,
-    ProjectFormKind.note => _l10n.noteSheetEdit,
+    ProjectFormKind.note =>
+      widget.editing ? _l10n.noteSheetEdit : _l10n.menuAddNote,
   };
 
   String get _nameLabel => switch (widget.kind) {

@@ -151,7 +151,7 @@ Standalone tasks no longer offer anything about mind maps.
 - **FR-008**: Progress MUST be finished tasks out of all tasks at any depth. Branches and notes MUST NOT count.
 - **FR-009**: Every deadline MUST be after its own item's start. A date inside a project that falls after the project's deadline MUST be allowed with a visible hint.
 - **FR-010**: Users MUST be able to reorder items and move a task or branch to another place in the same project. A branch MUST NOT be moved under itself.
-- **FR-011**: A note MUST hold text only, and MUST NOT have a check, dates or anything under it.
+- **FR-011**: A note MUST hold text only, and MUST NOT have a check, dates or anything under it. In a project the user writes a note on a task only, not on a branch or the project: the task row shows a note icon, and tapping it shows the note (owner, 2026-12-14). It is the task's description. Notes that came from a mind map's branches stay as rows and can be edited, moved and deleted.
 
 **The list view**
 

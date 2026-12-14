@@ -1491,6 +1491,15 @@ void _registerProjects(GetIt getIt, {required bool enableSync}) {
             taskId,
             expectedAccountId: expectedAccountId,
           ),
+      editTaskNote: (taskId, note, {expectedAccountId}) =>
+          getIt<TaskCommands>().editTask(
+            EditTaskInput(
+              taskId: taskId,
+              description: note,
+              clearDescription: note == null,
+            ),
+            expectedAccountId: expectedAccountId,
+          ),
       sound: getIt<CompletionSoundService>(),
       afterWrite: afterWrite,
     ),

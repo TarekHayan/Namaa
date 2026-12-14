@@ -21,7 +21,7 @@ import 'package:namma_project/features/today/presentation/today_dashboard_view.d
 import '../test/support/projects_app_harness.dart';
 
 /// Projects US1 end to end on the real app and a real encrypted database
-/// (quickstart scenarios 1 to 7): a project with branches, tasks and a note
+/// (quickstart scenarios 1 to 7): a project with branches and tasks
 /// made by hand, finished and reopened by ticking, a move, a delete with undo,
 /// a date cleared in the task sheet, a restart that keeps everything, a dated
 /// project task on Home and under «اليوم», one XP award, and the task in the
@@ -48,7 +48,7 @@ void main() {
     () => GetIt.instance<ProjectRepository>().watchProjects(owner).first,
   );
 
-  testWidgets('create, branch, tasks and note; tick to finish branch and '
+  testWidgets('create, branch and tasks; tick to finish branch and '
       'project; move; delete with undo; date cleared; restart keeps all', (
     tester,
   ) async {
@@ -65,7 +65,7 @@ void main() {
     await h.tap(tester, find.byKey(projectCardKey(projectId)));
     await h.pumpUntil(tester, find.byKey(kProjectPageKey), 'project page');
 
-    // Two branches, then tasks and a note, all typed in place.
+    // Two branches, then tasks, all typed in place.
     await h.tap(tester, find.byKey(addLineKey(null)));
     await h.tap(tester, find.byKey(addKindKey('branch')));
     await h.type(tester, find.byKey(kProjectAddFieldKey), 'التصميم');
@@ -99,7 +99,6 @@ void main() {
     // The first unfinished branch starts open; open the second as well.
     await h.pumpUntil(tester, find.byKey(addLineKey(design)), 'design open');
     await addIn(design, 'task', ['رسم الشاشات', 'اختيار الألوان']);
-    await addIn(design, 'note', ['نذكّر الفريق بالموعد']);
     if (find.byKey(addLineKey(code)).evaluate().isEmpty) {
       await h.tap(tester, find.byKey(branchRowKey(code)));
     }
@@ -113,7 +112,6 @@ void main() {
     final t1 = tasks['رسم الشاشات']!;
     final t2 = tasks['اختيار الألوان']!;
     final t3 = tasks['بناء الشاشة الأولى']!;
-    expect(tree.notesIn(design).single.title, 'نذكّر الفريق بالموعد');
 
     // Ticking the last task of a branch finishes it, then the project.
     await h.tap(tester, find.byKey(taskCheckKey(t1)));
@@ -210,10 +208,6 @@ void main() {
       {for (final t in before.allTasks) t.id: t.title},
     );
     expect(after.parentOf(t3), design);
-    expect(
-      after.notesIn(design).map((n) => n.id),
-      before.notesIn(design).map((n) => n.id),
-    );
     await h.tap(tester, find.byKey(projectCardKey(projectId)));
     await h.pumpUntil(tester, find.byKey(kProjectPageKey), 'page again');
     if (find.byKey(taskRowKey(dated.id)).evaluate().isEmpty) {

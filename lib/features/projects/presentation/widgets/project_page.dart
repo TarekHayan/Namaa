@@ -46,7 +46,8 @@ export 'project_parts.dart'
         kProjectAddSubmitKey,
         kProjectMenuEditKey,
         kProjectMenuMapKey,
-        kProjectMenuNoteKey,
+        taskNoteIconKey,
+        taskMenuNoteKey,
         kProjectMenuDeleteKey,
         kProjectDeleteConfirmKey,
         kProjectUndoKey,
@@ -69,7 +70,7 @@ export 'project_parts.dart'
         noteMenuDeleteKey,
         moveOptionKey;
 
-enum _HeaderAction { edit, map, note, delete }
+enum _HeaderAction { edit, map, delete }
 
 /// One project: header (back, name, «⋮», description, count, deadline, one
 /// progress ring), then its branches, tasks and notes, with the add-in-place
@@ -127,6 +128,9 @@ class _ProjectPageState extends State<ProjectPage> {
   /// The branches that were open at the last build, to tell a fold from a
   /// deletion.
   Set<String>? _lastOpen;
+
+  /// The tasks whose note is shown under them.
+  final Set<String> _openNotes = {};
   int _announced = 0;
 
   ProjectPageCubit get _cubit => widget.cubit;
@@ -283,6 +287,41 @@ class _ProjectPageState extends State<ProjectPage> {
         _asObject(await _cubit.editNote(note.id, values.name)),
   );
 
+  Future<void> _editTaskNote(Task task) {
+    final note = task.description?.trim() ?? '';
+    return showProjectFormSheet(
+      context,
+      kind: ProjectFormKind.note,
+      strings: _l10n,
+      editing: note.isNotEmpty,
+      initialName: note,
+      onSubmit: (values) async =>
+          _asObject(await _cubit.editTaskNote(task.id, values.name)),
+    );
+  }
+
+  Future<void> _deleteTaskNote(Task task) async {
+    final toast = AppToast.of(context);
+    final l10n = _l10n;
+    final result = await _cubit.editTaskNote(task.id, null);
+    if (!mounted) return;
+    if (result.failureOrNull != null) {
+      _failure(result);
+      return;
+    }
+    toast.show(
+      l10n.noteDeletedToast,
+      icon: AppIcons.delete,
+      actionLabel: l10n.undo,
+      actionKey: kProjectUndoKey,
+      duration: AppMotion.undoToast,
+      onAction: () async {
+        final undone = await _cubit.editTaskNote(task.id, task.description);
+        if (mounted) _failure(undone);
+      },
+    );
+  }
+
   Future<void> _openMove(ProjectTree tree, String id) {
     final isBranch = tree.branchById(id) != null;
     final excluded = <String>{
@@ -387,6 +426,8 @@ class _ProjectPageState extends State<ProjectPage> {
         _editBranch(branch);
       case ProjectRowAction.add:
         _cubit.openAdd(branchId: branch.id);
+      case ProjectRowAction.note:
+        break;
       case ProjectRowAction.move:
         _openMove(tree, branch.id);
       case ProjectRowAction.delete:
@@ -398,6 +439,8 @@ class _ProjectPageState extends State<ProjectPage> {
     switch (action) {
       case ProjectRowAction.edit:
         widget.onOpenTask(task);
+      case ProjectRowAction.note:
+        _editTaskNote(task);
       case ProjectRowAction.add:
         break;
       case ProjectRowAction.move:
@@ -419,6 +462,7 @@ class _ProjectPageState extends State<ProjectPage> {
       case ProjectRowAction.edit:
         _editNote(note);
       case ProjectRowAction.add:
+      case ProjectRowAction.note:
         break;
       case ProjectRowAction.move:
         _openMove(tree, note.id);
@@ -440,8 +484,6 @@ class _ProjectPageState extends State<ProjectPage> {
         } else {
           widget.onConvertToMap?.call(project);
         }
-      case _HeaderAction.note:
-        _cubit.openAdd(kind: ProjectAddKind.note);
       case _HeaderAction.delete:
         _deleteProject(project);
     }
@@ -693,11 +735,43 @@ class _ProjectPageState extends State<ProjectPage> {
                       onOpen: () => widget.onOpenTask(task),
                       onTick: () => _tick(task.id),
                       onAction: (a) => _taskAction(tree, task, a),
+                      noteOpen: _openNotes.contains(task.id),
+                      onToggleNote: () => setState(() {
+                        if (!_openNotes.remove(task.id)) {
+                          _openNotes.add(task.id);
+                        }
+                      }),
                     ),
                   ),
                 ),
               ),
             );
+            final taskNote = task.description?.trim() ?? '';
+            if (taskNote.isNotEmpty && _openNotes.contains(task.id)) {
+              items.add(
+                AppRowItem(
+                  id: 'tn:${task.id}',
+                  child: ProjectGuides(
+                    depth: guides,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: AppSpacing.s4,
+                      ),
+                      child: ProjectNoteRow(
+                        id: task.id,
+                        text: taskNote,
+                        l10n: l10n,
+                        canMove: false,
+                        onOpen: () => _editTaskNote(task),
+                        onAction: (a) => a == ProjectRowAction.delete
+                            ? _deleteTaskNote(task)
+                            : _editTaskNote(task),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
           case ProjectNodeKind.note:
             final note = node.item!;
             items.add(
@@ -709,7 +783,8 @@ class _ProjectPageState extends State<ProjectPage> {
                     id: note.id,
                     title: note.title,
                     child: ProjectNoteRow(
-                      note: note,
+                      id: note.id,
+                      text: note.title,
                       l10n: l10n,
                       onOpen: () => _editNote(note),
                       onAction: (a) => _noteAction(tree, note, a),
@@ -877,12 +952,6 @@ class _Header extends StatelessWidget {
                     label: linked ? l10n.menuOpenMap : l10n.menuConvertToMap,
                     icon: AppIcons.mindMaps,
                   ),
-                AppMenuEntry(
-                  key: kProjectMenuNoteKey,
-                  value: _HeaderAction.note,
-                  label: l10n.menuAddNote,
-                  icon: AppIcons.note,
-                ),
                 AppMenuEntry(
                   key: kProjectMenuDeleteKey,
                   value: _HeaderAction.delete,

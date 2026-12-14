@@ -101,12 +101,9 @@ void main() {
     await settle();
     expect(ready().tree.tasksIn(a).map((t) => t.title), ['First']);
     expect(ready().adding?.branchId, a);
-    cubit.setAddKind(ProjectAddKind.note);
-    await cubit.submitAdd('remember');
     cubit.setAddKind(ProjectAddKind.branch);
     await cubit.submitAdd('Inner');
     await settle();
-    expect(ready().tree.notesIn(a).map((n) => n.title), ['remember']);
     final inner = ready().tree.branchesIn(a).single;
     expect(inner.title, 'Inner');
     expect(ready().isOpen(inner.id), isTrue);
@@ -312,6 +309,7 @@ void main() {
         ),
       ),
       reopenTask: env.reopenTask,
+      editTaskNote: env.editTaskNote,
       sound: CompletionSoundService(
         sound: sound,
         preference: _Pref(),

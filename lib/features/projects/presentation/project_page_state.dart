@@ -3,7 +3,7 @@ import 'package:namma_project/features/projects/domain/project_progress.dart';
 import 'package:namma_project/features/projects/domain/project_tree.dart';
 
 /// What the add-in-place field creates.
-enum ProjectAddKind { task, branch, note }
+enum ProjectAddKind { task, branch }
 
 /// Where the open add field sits: under [branchId], or at the project's own
 /// level when null.

@@ -21,7 +21,7 @@ Approved design: the owner's Claude Design canvas
 
 ## Project page
 
-- Header: back, name, «⋮» (edit, map, add a note, delete), description, count, deadline, one
+- Header: back, name, «⋮» (edit, map, delete), description, count, deadline, one
   progress display.
 - Branch: name, count, thin progress line, arrow, «⋮». No check. Tapping opens or closes it. Deep
   levels are indented little.

@@ -164,7 +164,6 @@ class _AddFieldState extends State<_AddField> {
   String get _hint => switch (widget.kind) {
     ProjectAddKind.task => widget.l10n.addTaskHint,
     ProjectAddKind.branch => widget.l10n.addBranchHint,
-    ProjectAddKind.note => widget.l10n.addNoteHint,
   };
 
   @override
@@ -236,7 +235,6 @@ class _AddFieldState extends State<_AddField> {
                       label: switch (kind) {
                         ProjectAddKind.task => l10n.addKindTask,
                         ProjectAddKind.branch => l10n.addKindBranch,
-                        ProjectAddKind.note => l10n.addKindNote,
                       },
                       selected: widget.kind == kind,
                       onTap: () {

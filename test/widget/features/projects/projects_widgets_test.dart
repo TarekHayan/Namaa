@@ -166,9 +166,9 @@ void main() {
       expect(find.byKey(kProjectAddFieldKey), findsOneWidget);
       expect((cubit.state as ProjectPageReady).adding?.branchId, s.design);
       // A kind button changes what Enter adds.
-      await tester.tap(find.byKey(addKindKey('note')));
-      await typeAndSubmit(tester, 'ملاحظة داخل التصميم');
-      expect(find.text('ملاحظة داخل التصميم'), findsOneWidget);
+      await tester.tap(find.byKey(addKindKey('branch')));
+      await typeAndSubmit(tester, 'فرع داخل التصميم');
+      expect(find.text('فرع داخل التصميم'), findsOneWidget);
       // Empty Enter closes the field, and only one field is ever open.
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
@@ -194,7 +194,7 @@ void main() {
         await tester.tap(find.byKey(addLineKey(s.design)));
         await tester.pumpAndSettle();
         final mouse = await tester.startGesture(
-          tester.getCenter(find.byKey(addKindKey('note'))),
+          tester.getCenter(find.byKey(addKindKey('branch'))),
           kind: PointerDeviceKind.mouse,
         );
         await tester.pump();
@@ -203,16 +203,46 @@ void main() {
         expect(find.byKey(kProjectAddFieldKey), findsOneWidget);
         expect(
           (cubit.state as ProjectPageReady).adding?.kind,
-          ProjectAddKind.note,
+          ProjectAddKind.branch,
         );
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
     });
 
-    testWidgets('the project menu lists edit, map, note and delete', (
-      tester,
-    ) async {
+    testWidgets(
+      'a note belongs to a task: an icon on its row shows and hides it',
+      (tester) async {
+        final p = await env.project('مشروع');
+        final t = await env.task(p, 'مهمة');
+        await pumpProjectPage(tester, env, p);
+        expect(find.byKey(taskNoteIconKey(t)), findsNothing);
+        await tester.tap(find.byKey(taskMenuKey(t)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(taskMenuNoteKey(t)));
+        await tester.pumpAndSettle();
+        expect(find.text('إضافة ملاحظة'), findsOneWidget);
+        await env.editTaskNote(t, 'اتصل قبلها');
+        await tester.pumpAndSettle();
+        expect(find.byKey(taskNoteIconKey(t)), findsOneWidget);
+        expect(find.byKey(noteRowKey(t)), findsNothing);
+      },
+    );
+
+    testWidgets('the note icon opens the note under the task', (tester) async {
+      final p = await env.project('مشروع');
+      final t = await env.task(p, 'مهمة');
+      await env.editTaskNote(t, 'اتصل قبلها');
+      await pumpProjectPage(tester, env, p);
+      await tester.tap(find.byKey(taskNoteIconKey(t)));
+      await tester.pumpAndSettle();
+      expect(find.text('اتصل قبلها'), findsOneWidget);
+      await tester.tap(find.byKey(taskNoteIconKey(t)));
+      await tester.pumpAndSettle();
+      expect(find.text('اتصل قبلها'), findsNothing);
+    });
+
+    testWidgets('the project menu lists edit, map and delete', (tester) async {
       final s = await _seed(env);
       final log = ProjectsWidgetLog();
       await pumpProjectPage(tester, env, s.project, log: log);
@@ -223,11 +253,6 @@ void main() {
       await tester.tap(find.byKey(kProjectMenuMapKey));
       await tester.pumpAndSettle();
       expect(log.maps, ['convert:${s.project}']);
-      await tester.tap(find.byKey(kProjectMenuKey));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(kProjectMenuNoteKey));
-      await tester.pumpAndSettle();
-      expect(find.byKey(kProjectAddFieldKey), findsOneWidget);
     });
 
     testWidgets('no map entry without a callback', (tester) async {

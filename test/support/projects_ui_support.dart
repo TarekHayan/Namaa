@@ -224,6 +224,18 @@ final class ProjectsUiEnv {
     return AppResult.success(open);
   }
 
+  Future<AppResult<Task>> editTaskNote(
+    String taskId,
+    String? note, {
+    String? expectedAccountId,
+  }) async {
+    final task = repository.tasks[taskId]!;
+    final edited = task.copyWith(description: note, updatedAt: _nowAfter(task));
+    repository.tasks[taskId] = edited;
+    repository.changed();
+    return AppResult.success(edited);
+  }
+
   DateTime _nowAfter(Task task) {
     final now = _now();
     return now.isAfter(task.updatedAt)
@@ -244,6 +256,7 @@ final class ProjectsUiEnv {
         commands: commands,
         completeTask: completeTask,
         reopenTask: reopenTask,
+        editTaskNote: editTaskNote,
         afterWrite: () => writes += 1,
       );
 

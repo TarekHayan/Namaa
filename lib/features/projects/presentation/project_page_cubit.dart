@@ -22,6 +22,14 @@ typedef ProjectTaskCompletion =
       String? expectedAccountId,
     });
 
+/// Saves a task's note (its description); null removes it.
+typedef ProjectTaskNoteEdit =
+    Future<AppResult<Task>> Function(
+      String taskId,
+      String? note, {
+      String? expectedAccountId,
+    });
+
 /// One project page: its tree with the progress, which branches are open, the
 /// one open add field, and every write the page offers.
 final class ProjectPageCubit extends Cubit<ProjectPageState> {
@@ -30,12 +38,14 @@ final class ProjectPageCubit extends Cubit<ProjectPageState> {
     required ProjectCommands commands,
     required ProjectTaskCompletion completeTask,
     required ProjectTaskCompletion reopenTask,
+    required ProjectTaskNoteEdit editTaskNote,
     CompletionSoundService? sound,
     ProjectsAfterWrite? afterWrite,
   }) : _repository = repository,
        _commands = commands,
        _completeTask = completeTask,
        _reopenTask = reopenTask,
+       _editTaskNote = editTaskNote,
        _sound = sound,
        _afterWrite = afterWrite,
        super(const ProjectPageInitial());
@@ -44,6 +54,7 @@ final class ProjectPageCubit extends Cubit<ProjectPageState> {
   final ProjectCommands _commands;
   final ProjectTaskCompletion _completeTask;
   final ProjectTaskCompletion _reopenTask;
+  final ProjectTaskNoteEdit _editTaskNote;
   final CompletionSoundService? _sound;
   final ProjectsAfterWrite? _afterWrite;
 
@@ -239,16 +250,6 @@ final class ProjectPageCubit extends Cubit<ProjectPageState> {
         target.branchId,
         value,
       ),
-      ProjectAddKind.note => _voided(
-        await _write(
-          _commands.addNote(
-            projectId: projectId,
-            parentBranchId: target.branchId,
-            text: value,
-            expectedAccountId: _accountId,
-          ),
-        ),
-      ),
     };
     return result;
   }
@@ -368,6 +369,10 @@ final class ProjectPageCubit extends Cubit<ProjectPageState> {
       expectedAccountId: _accountId,
     ),
   );
+
+  /// A task's note; null removes it.
+  Future<AppResult<Task>> editTaskNote(String taskId, String? note) =>
+      _write(_editTaskNote(taskId, note, expectedAccountId: _accountId));
 
   Future<AppResult<ProjectItem>> editNote(String noteId, String text) => _write(
     _commands.editNote(

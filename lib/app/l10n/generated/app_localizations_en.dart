@@ -3787,6 +3787,12 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get projectsNoteMenu => 'Note options';
 
   @override
+  String get projectsNoteShow => 'Show the note';
+
+  @override
+  String get projectsNoteHide => 'Hide the note';
+
+  @override
   String get projectsMenuEditNote => 'Edit note';
 
   @override
@@ -3809,9 +3815,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get projectsAddKindBranch => 'Sub-task';
-
-  @override
-  String get projectsAddKindNote => 'Note';
 
   @override
   String get projectsAddSubmit => 'Add';

@@ -6453,6 +6453,18 @@ abstract class FoundationLocalizations {
   /// **'Note options'**
   String get projectsNoteMenu;
 
+  /// No description provided for @projectsNoteShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the note'**
+  String get projectsNoteShow;
+
+  /// No description provided for @projectsNoteHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the note'**
+  String get projectsNoteHide;
+
   /// No description provided for @projectsMenuEditNote.
   ///
   /// In en, this message translates to:
@@ -6500,12 +6512,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Sub-task'**
   String get projectsAddKindBranch;
-
-  /// No description provided for @projectsAddKindNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Note'**
-  String get projectsAddKindNote;
 
   /// No description provided for @projectsAddSubmit.
   ///
