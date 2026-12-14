@@ -817,60 +817,64 @@ class _MapLibraryScreenState extends State<MapLibraryScreen>
   /// Expands the editor from the tapped library card's rect over 240 ms
   /// (radius 24 -> 0, opacity 0.4 -> 1), or fades in cleanly when the card rect
   /// is unavailable or reduced motion is active.
+  ///
+  /// The wrappers stay the same from the first frame to the last: changing them
+  /// would build the editor again, and its session stream can be heard once.
   Widget _buildOpenTransition(BuildContext context, Widget child) {
-    return AnimatedBuilder(
-      animation: _openCtrl,
-      builder: (context, inner) {
-        if (_openCtrl.isCompleted) return inner!;
-        final reduced = AppMotion.reduced(context);
-        final raw = _openCtrl.value.clamp(0.0, 1.0);
-        final t = reduced ? raw : AppMotion.standard.transform(raw);
-        final rect = _openSourceRect;
-        if (rect == null || reduced) {
-          return Opacity(opacity: t, child: inner);
-        }
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final full = constraints.biggest;
-            if (full.isEmpty || rect.width <= 0 || rect.height <= 0) {
-              return Opacity(opacity: t, child: inner);
-            }
-            final box = context.findRenderObject();
+    return LayoutBuilder(
+      builder: (layoutContext, constraints) => AnimatedBuilder(
+        animation: _openCtrl,
+        builder: (context, inner) {
+          final reduced = AppMotion.reduced(context);
+          final raw = _openCtrl.value.clamp(0.0, 1.0);
+          final t = reduced ? raw : AppMotion.standard.transform(raw);
+          final full = constraints.biggest;
+          final rect = _openSourceRect;
+          final grows =
+              t < 1 &&
+              !reduced &&
+              rect != null &&
+              !full.isEmpty &&
+              rect.width > 0 &&
+              rect.height > 0;
+          var opacity = t;
+          var offset = Offset.zero;
+          var sx = 1.0;
+          var sy = 1.0;
+          if (grows) {
+            final box = layoutContext.findRenderObject();
             final origin = box is RenderBox && box.hasSize
                 ? box.localToGlobal(Offset.zero)
                 : Offset.zero;
-            final localLeft = rect.left - origin.dx;
-            final localTop = rect.top - origin.dy;
-            final sx =
-                rect.width / full.width + (1 - rect.width / full.width) * t;
-            final sy =
+            final from = rect.center - origin - full.center(Offset.zero);
+            offset = from * (1 - t);
+            sx = rect.width / full.width + (1 - rect.width / full.width) * t;
+            sy =
                 rect.height / full.height + (1 - rect.height / full.height) * t;
-            final fromCenterX = localLeft + rect.width / 2;
-            final fromCenterY = localTop + rect.height / 2;
-            final dx = (fromCenterX - full.width / 2) * (1 - t);
-            final dy = (fromCenterY - full.height / 2) * (1 - t);
-            final radius = AppMotion.mapOpenCardFromRadius * (1 - t);
-            final opacity =
+            opacity =
                 AppMotion.mapOpenCardFromOpacity +
                 (1 - AppMotion.mapOpenCardFromOpacity) * t;
-            return Opacity(
-              opacity: opacity.clamp(0.0, 1.0),
-              child: Transform.translate(
-                offset: Offset(dx, dy),
-                child: Transform.scale(
-                  scaleX: sx.clamp(0.05, 1.0),
-                  scaleY: sy.clamp(0.05, 1.0),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(radius),
-                    child: inner,
+          }
+          return Opacity(
+            opacity: opacity.clamp(0.0, 1.0),
+            child: Transform.translate(
+              offset: offset,
+              child: Transform.scale(
+                scaleX: sx.clamp(0.05, 1.0),
+                scaleY: sy.clamp(0.05, 1.0),
+                child: ClipRRect(
+                  clipBehavior: grows ? Clip.antiAlias : Clip.none,
+                  borderRadius: BorderRadius.circular(
+                    grows ? AppMotion.mapOpenCardFromRadius * (1 - t) : 0,
                   ),
+                  child: inner,
                 ),
               ),
-            );
-          },
-        );
-      },
-      child: child,
+            ),
+          );
+        },
+        child: child,
+      ),
     );
   }
 }

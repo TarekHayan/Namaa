@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
+import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_screen.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_state.dart';
@@ -117,4 +118,33 @@ void main() {
     expect(opacityOf(tester, id), 1);
     expect(tester.getSize(slot(id)).height, greaterThan(40));
   });
+
+  // The signed-in session of a trial run is a stream that can be heard once, so
+  // building the editor a second time while it opens stops the app.
+  for (final reduced in [false, true]) {
+    testWidgets('opening a map builds its editor once, reduced: $reduced', (
+      tester,
+    ) async {
+      if (reduced) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+      await mount(tester);
+      for (var round = 0; round < 2; round++) {
+        await tester.tap(card(idOf('Two')));
+        await tester.pump();
+        await ms(tester, 60);
+        final editor = tester.state(find.byType(MapEditorScreen));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tester.state(find.byType(MapEditorScreen)), same(editor));
+        await tester.tap(find.byKey(kMindMapBackKey));
+        await tester.pumpAndSettle();
+        expect(find.byType(MapEditorScreen), findsNothing);
+      }
+    });
+  }
 }
