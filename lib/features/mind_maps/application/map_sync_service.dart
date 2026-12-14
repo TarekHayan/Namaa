@@ -21,6 +21,10 @@ final class MapSyncSummary {
   final MapReconciliationSummary inbound;
 }
 
+/// A step that may run only after a complete pass (the linked pair
+/// reconciler, 011); a failure fails the pass.
+typedef MapCompletePassHook = Future<AppResult<void>> Function(String owner);
+
 /// Stable outbox first, then one complete owner snapshot. Every await that can
 /// touch owner data is followed by a session check.
 final class MapSyncService {
@@ -30,11 +34,13 @@ final class MapSyncService {
     required PendingSynchronizationEngine outbound,
     required MapRemoteReaderPort remoteReader,
     required MapReconciliationPort reconciler,
+    List<MapCompletePassHook> completePassHooks = const [],
   }) : _session = session,
        _connectivity = connectivity,
        _outbound = outbound,
        _remoteReader = remoteReader,
-       _reconciler = reconciler {
+       _reconciler = reconciler,
+       _hooks = List.unmodifiable(completePassHooks) {
     _connectivitySubscription = _connectivity.changes.listen((status) {
       if (status == ConnectivityStatus.online) unawaited(synchronize());
     });
@@ -58,6 +64,7 @@ final class MapSyncService {
   final PendingSynchronizationEngine _outbound;
   final MapRemoteReaderPort _remoteReader;
   final MapReconciliationPort _reconciler;
+  final List<MapCompletePassHook> _hooks;
   final StreamController<MapSyncSnapshot> _snapshots =
       StreamController.broadcast(sync: true);
   late final StreamSubscription<ConnectivityStatus> _connectivitySubscription;
@@ -128,6 +135,13 @@ final class MapSyncService {
         summary.equalTimestampConflicts > 0 ||
         inbound.valueOrNull!.equalTimestampConflicts > 0) {
       return _fail(_failure(AppFailureCategory.cloud));
+    }
+    for (final hook in _hooks) {
+      final result = await hook(owner);
+      if (!await _stillOwner(owner)) {
+        return _fail(_failure(AppFailureCategory.authorization));
+      }
+      if (result.failureOrNull case final failure?) return _fail(failure);
     }
     _emit(const MapSyncSnapshot(status: MapSyncStatus.ready));
     return AppResult.success(

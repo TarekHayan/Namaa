@@ -18,7 +18,7 @@ library;
 
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' show Locale;
+import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode, visibleForTesting;
@@ -192,6 +192,13 @@ import 'package:namma_project/features/prayer/data/supabase_prayer_sync_adapter.
 import 'package:namma_project/features/prayer/data/uuid_prayer_report_identity.dart';
 import 'package:namma_project/features/prayer/data/zoned_prayer_clock.dart';
 import 'package:namma_project/features/prayer/presentation/prayer_cubit.dart';
+import 'package:namma_project/features/project_map/application/linked_pair_reconciler.dart';
+import 'package:namma_project/features/project_map/application/mirroring_map_repository.dart';
+import 'package:namma_project/features/project_map/application/mirroring_project_repository.dart';
+import 'package:namma_project/features/project_map/application/mirroring_task_repository.dart';
+import 'package:namma_project/features/project_map/application/pair_store.dart';
+import 'package:namma_project/features/project_map/application/project_map_converter.dart';
+import 'package:namma_project/features/project_map/application/project_map_links.dart';
 import 'package:namma_project/features/projects/application/completion_sound_port.dart';
 import 'package:namma_project/features/projects/application/completion_sound_service.dart';
 import 'package:namma_project/features/projects/application/project_commands.dart';
@@ -228,6 +235,8 @@ import 'package:namma_project/features/qiyam/data/supabase_qiyam_sync_adapter.da
 import 'package:namma_project/features/qiyam/data/system_qiyam_clock.dart';
 import 'package:namma_project/features/qiyam/data/uuid_qiyam_identity.dart';
 import 'package:namma_project/features/qiyam/presentation/qiyam_cubit.dart';
+import 'package:namma_project/features/tasks/application/task_command_support.dart'
+    show newUuidV4;
 import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_completion_service.dart';
 import 'package:namma_project/features/tasks/application/task_completion_unit_of_work.dart';
@@ -560,24 +569,80 @@ Future<void> configureDependencies({
             ),
     );
 
-    getIt.registerLazySingleton<TaskRepository>(
-      () => DriftTaskRepository(database: database, codec: taskCodec),
+    // The pair bridge (011): the user-facing task, project and map stores are
+    // the mirroring decorators over the inner Drift stores; sync reconcilers
+    // and the project/map store of the bridge itself use the inner ones.
+    final innerTasks = DriftTaskRepository(
+      database: database,
+      codec: taskCodec,
     );
     // Projects (011): stored like tasks, in the encrypted local database, in a
     // debug preview too, so the local trial keeps them.
     final projectStore = DriftProjectSyncStore(database: database);
-    getIt.registerLazySingleton<ProjectRepository>(
-      () => DriftProjectRepository(
-        database: database,
-        tasks: getIt<TaskRepository>(),
-      ),
+    final innerProjects = DriftProjectRepository(
+      database: database,
+      tasks: innerTasks,
     );
-    _registerProjectNames(getIt);
     final mapRepository = DriftMapRepository(
       database: database,
       codec: const MapPayloadCodec(),
     );
-    getIt.registerLazySingleton<MapRepository>(() => mapRepository);
+    bool pairRtl() => PlatformDispatcher.instance.locale.languageCode == 'ar';
+    getIt.registerLazySingleton<PairStore>(
+      () => PairStore(
+        maps: mapRepository,
+        mapReader: mapRepository,
+        projects: innerProjects,
+        projectRecords: innerProjects,
+        taskRecords: innerTasks,
+        completions: DriftTaskCompletionUnitOfWork(
+          database: database,
+          tasks: innerTasks,
+          awardLedger: getIt<AwardLedgerPort>(),
+        ),
+        session: session,
+        transaction: innerTasks.runInTransaction,
+      ),
+    );
+    getIt.registerLazySingleton<TaskRepository>(
+      () => MirroringTaskRepository(
+        inner: innerTasks,
+        store: getIt<PairStore>(),
+        nextId: newUuidV4,
+        rtl: pairRtl,
+      ),
+    );
+    getIt.registerLazySingleton<ProjectRepository>(
+      () => MirroringProjectRepository(
+        inner: innerProjects,
+        store: getIt<PairStore>(),
+        nextId: newUuidV4,
+        rtl: pairRtl,
+      ),
+    );
+    _registerProjectNames(getIt);
+    getIt.registerLazySingleton<MapRepository>(
+      () => MirroringMapRepository(
+        inner: mapRepository,
+        store: getIt<PairStore>(),
+        nextId: newUuidV4,
+      ),
+    );
+    getIt.registerLazySingleton<ProjectMapConverter>(
+      () => ProjectMapConverter(store: getIt<PairStore>()),
+    );
+    getIt.registerLazySingleton<ProjectMapLinks>(
+      () => ProjectMapLinks(projects: innerProjects, maps: mapRepository),
+    );
+    getIt.registerLazySingleton<LinkedPairReconciler>(
+      () => LinkedPairReconciler(
+        store: getIt<PairStore>(),
+        links: getIt<ProjectMapLinks>(),
+      ),
+    );
+    getIt.registerLazySingleton<LinkedPairPassGate>(
+      () => LinkedPairPassGate(getIt<LinkedPairReconciler>()),
+    );
     getIt.registerLazySingleton<MapReconciliationStorePort>(
       () => mapRepository,
     );
@@ -1010,7 +1075,7 @@ Future<void> configureDependencies({
     );
     getIt.registerLazySingleton<TaskReconciliationPort>(
       () => TaskReconciler(
-        repository: getIt<TaskRepository>(),
+        repository: innerTasks,
         localStore: localStore,
         codec: taskCodec,
       ),
@@ -1114,6 +1179,9 @@ Future<void> configureDependencies({
           outbound: getIt<PendingSynchronizationEngine>(),
           remoteReader: getIt<MapRemoteReaderPort>(),
           reconciler: getIt<MapReconciliationPort>(),
+          completePassHooks: [
+            getIt<LinkedPairPassGate>().hook(PairPassSource.maps),
+          ],
         ),
         dispose: (service) => service.dispose(),
       );
@@ -1140,9 +1208,9 @@ Future<void> configureDependencies({
       );
       getIt.registerLazySingleton<DeletedProjectCleanupPort>(
         () => DeletedProjectCleanup(
-          projects: getIt<ProjectRepository>(),
+          projects: innerProjects,
           store: projectStore,
-          tasks: getIt<TaskRepository>(),
+          tasks: innerTasks,
           localStore: localStore,
           encodeTask: const TaskPayloadCodec().encode,
         ),
@@ -1155,6 +1223,9 @@ Future<void> configureDependencies({
           remoteReader: getIt<ProjectRemoteReaderPort>(),
           reconciler: getIt<ProjectReconciliationPort>(),
           cleanup: getIt<DeletedProjectCleanupPort>(),
+          completePassHooks: [
+            getIt<LinkedPairPassGate>().hook(PairPassSource.projects),
+          ],
         ),
         dispose: (service) => service.dispose(),
       );
@@ -1167,6 +1238,9 @@ Future<void> configureDependencies({
           reconciler: getIt<TaskReconciliationPort>(),
           awardReader: getIt<TaskAwardRemoteReaderPort>(),
           awardLedger: getIt<AwardLedgerPort>(),
+          completePassHooks: [
+            getIt<LinkedPairPassGate>().hook(PairPassSource.tasks),
+          ],
         ),
         dispose: (service) => service.dispose(),
       );

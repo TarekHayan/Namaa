@@ -19,3 +19,8 @@
 - T020, T024, T025, T028 to T031, T033 to T035: unit, widget and architecture tests of Tasks, Projects and the app: 1109 passed and 1 failed; the failing new test was fixed and its group passed again (642). Arabic renders at 390 and 1280 px were looked at.
 - `flutter build windows --debug` passes from a short path (`N:\011`, a `subst` of the worktree folder); from the long worktree path it fails on the Windows path limit. The app started on the owner's PC and upgraded the real local database to schema 15 without an error. The owner's trial is open (T060).
 - T037 to T043: unit and architecture 929 passed. Widget 805 passed and 1 failed (a shared test fake); fixed, and that file passed again with the new rows test (29). `flutter analyze`: no issues.
+
+## Phase 6 core: the project and map pair (2026-12-15, Windows)
+
+- T044 to T049: 32 new tests (mirroring 17, converter 9, reconciler 6) pass on a real encrypted database. Features, app, architecture and Mind Maps widget tests: 1877 run, 2 failed (composition assertions that named the undecorated types), fixed and their file passed again (14). `test/unit/core`: 181 passed on a rerun; an earlier run had 2 failures in `interrupted_migration_test.dart` that did not repeat.
+- Known gap when this was recorded: converting a map again after its project was deleted is refused; fixed next.

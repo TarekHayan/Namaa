@@ -26,6 +26,10 @@ final class TaskSyncSummary {
   final TaskReconciliationSummary inbound;
 }
 
+/// A step that may run only after a complete pass (the linked pair
+/// reconciler, 011); a failure fails the pass.
+typedef TaskCompletePassHook = Future<AppResult<void>> Function(String owner);
+
 /// Coordinates an outbound outbox pass followed by a complete authenticated
 /// inbound Task snapshot on sign-in, reconnect, or Tasks entry.
 final class TaskSyncService {
@@ -37,13 +41,15 @@ final class TaskSyncService {
     required TaskReconciliationPort reconciler,
     required TaskAwardRemoteReaderPort awardReader,
     required AwardLedgerPort awardLedger,
+    List<TaskCompletePassHook> completePassHooks = const [],
   }) : _session = session,
        _connectivity = connectivity,
        _outbound = outbound,
        _remoteReader = remoteReader,
        _reconciler = reconciler,
        _awardReader = awardReader,
-       _awardLedger = awardLedger {
+       _awardLedger = awardLedger,
+       _hooks = List.unmodifiable(completePassHooks) {
     _connectivitySubscription = _connectivity.changes.listen((status) {
       if (status == ConnectivityStatus.online) {
         unawaited(synchronize());
@@ -72,6 +78,7 @@ final class TaskSyncService {
   final TaskReconciliationPort _reconciler;
   final TaskAwardRemoteReaderPort _awardReader;
   final AwardLedgerPort _awardLedger;
+  final List<TaskCompletePassHook> _hooks;
   final StreamController<TaskSyncSnapshot> _snapshots =
       StreamController<TaskSyncSnapshot>.broadcast(sync: true);
 
@@ -234,6 +241,19 @@ final class TaskSyncService {
     final hasOutstandingChanges =
         outboundSummary.recoverableFailures > 0 ||
         outboundSummary.equalTimestampConflicts > 0;
+    if (!hasOutstandingChanges) {
+      for (final hook in _hooks) {
+        final hooked = await hook(accountId);
+        if (!await _stillCurrentAccount(accountId)) {
+          return _accountChanged();
+        }
+        final hookFailure = hooked.failureOrNull;
+        if (hookFailure != null) {
+          _emitFailure(hookFailure);
+          return AppResult<TaskSyncSummary>.failure(hookFailure);
+        }
+      }
+    }
     _emit(
       TaskSyncSnapshot(
         status: TaskInitialSyncStatus.ready,

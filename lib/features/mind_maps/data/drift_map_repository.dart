@@ -8,6 +8,7 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/mind_maps/application/map_reconciliation.dart';
 import 'package:namma_project/features/mind_maps/application/map_repository.dart';
+import 'package:namma_project/features/mind_maps/application/map_stored_reader.dart';
 import 'package:namma_project/features/mind_maps/domain/map_connection.dart';
 import 'package:namma_project/features/mind_maps/domain/map_graph_rules.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map.dart';
@@ -21,7 +22,8 @@ final class DriftMapRepository
     implements
         MapRepository,
         MapReconciliationStorePort,
-        MapConflictReaderPort {
+        MapConflictReaderPort,
+        MapStoredReaderPort {
   DriftMapRepository({
     required FoundationDatabase database,
     required MapPayloadCodec codec,
@@ -301,6 +303,49 @@ final class DriftMapRepository
         return const AppResult.success(null);
       }
       return AppResult.success(await _graphFor(_mapFromRow(row)));
+    } catch (error) {
+      return AppResult.failure(_failure(error));
+    }
+  }
+
+  @override
+  Future<AppResult<MapGraph?>> readStoredGraph({
+    required String ownerId,
+    required String mapId,
+  }) async {
+    try {
+      final row =
+          await (_db.select(_db.mindMapRecords)..where(
+                (t) => t.accountId.equals(ownerId) & t.mapId.equals(mapId),
+              ))
+              .getSingleOrNull();
+      if (row == null) return const AppResult.success(null);
+      final nodes =
+          (await (_db.select(_db.mindMapNodeRecords)..where(
+                    (t) => t.accountId.equals(ownerId) & t.mapId.equals(mapId),
+                  ))
+                  .get())
+              .map(_nodeFromRow);
+      final slots =
+          (await (_db.select(_db.mindMapParentSlots)..where(
+                    (t) => t.accountId.equals(ownerId) & t.mapId.equals(mapId),
+                  ))
+                  .get())
+              .map(_slotFromRow);
+      final links =
+          (await (_db.select(_db.mindMapSideLinks)..where(
+                    (t) => t.accountId.equals(ownerId) & t.mapId.equals(mapId),
+                  ))
+                  .get())
+              .map(_linkFromRow);
+      return AppResult.success(
+        MapGraph(
+          map: _mapFromRow(row),
+          nodes: nodes,
+          parentSlots: slots,
+          sideLinks: links,
+        ),
+      );
     } catch (error) {
       return AppResult.failure(_failure(error));
     }

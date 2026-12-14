@@ -54,9 +54,10 @@ import 'package:namma_project/features/foundation/presentation/state/foundation_
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
 import 'package:namma_project/features/mind_maps/application/map_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_repository.dart';
-import 'package:namma_project/features/mind_maps/data/drift_map_repository.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_state.dart';
+import 'package:namma_project/features/project_map/application/mirroring_map_repository.dart';
+import 'package:namma_project/features/project_map/application/mirroring_task_repository.dart';
 import 'package:namma_project/features/qiyam/application/qiyam_conflict_reader.dart';
 import 'package:namma_project/features/qiyam/presentation/qiyam_cubit.dart';
 import 'package:namma_project/features/tasks/application/task_commands.dart';
@@ -65,7 +66,6 @@ import 'package:namma_project/features/tasks/application/task_completion_unit_of
 import 'package:namma_project/features/tasks/application/task_remote_reader.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/application/task_sync_service.dart';
-import 'package:namma_project/features/tasks/data/drift_task_repository.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
 import 'package:namma_project/features/today/application/today_calendar_port.dart';
@@ -256,7 +256,7 @@ void main() {
           secureStoreOverride: secureStore,
           databasePathOverride: dbPath,
         );
-        expect(getIt<MapRepository>(), isA<DriftMapRepository>());
+        expect(getIt<MapRepository>(), isA<MirroringMapRepository>());
         final created = await getIt<MapCommands>().createMap(
           title: 'Preview map',
         );
@@ -484,7 +484,7 @@ void main() {
       expect(getIt.isRegistered<TodayCubit>(), isTrue);
       expect(await getIt<TodayScopeResolver>().resolveInitial(), isNull);
       expect(getIt<CloudSyncPort>(), isA<EntityDispatchRouter>());
-      expect(getIt<TaskRepository>(), isA<DriftTaskRepository>());
+      expect(getIt<TaskRepository>(), isA<MirroringTaskRepository>());
       expect(getIt<TaskCommands>(), isA<TaskCommands>());
       expect(getIt<AwardLedgerPort>(), isA<DriftAwardLedger>());
       expect(

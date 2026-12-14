@@ -4,6 +4,7 @@ import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/projects/application/project_names_port.dart';
+import 'package:namma_project/features/projects/application/project_records_port.dart';
 import 'package:namma_project/features/projects/application/project_repository.dart';
 import 'package:namma_project/features/projects/data/project_payload_codec.dart';
 import 'package:namma_project/features/projects/domain/project.dart';
@@ -15,7 +16,8 @@ import 'package:namma_project/features/tasks/domain/task.dart';
 /// Encrypted Drift store of projects, branches and notes. Task records of a
 /// batch go through the injected [TaskRepository]; a batch and every outbox
 /// row commit or roll back together.
-final class DriftProjectRepository implements ProjectRepository {
+final class DriftProjectRepository
+    implements ProjectRepository, ProjectRecordsPort {
   DriftProjectRepository({
     required FoundationDatabase database,
     required TaskRepository tasks,
@@ -192,6 +194,41 @@ final class DriftProjectRepository implements ProjectRepository {
                 .getSingleOrNull();
         return row == null ? null : _itemOf(row);
       });
+
+  @override
+  Future<AppResult<List<ProjectItem>>> readItemsOf(
+    String ownerId,
+    String projectId,
+  ) => _guard(() async {
+    final rows =
+        await (_db.select(_db.projectItems)..where(
+              (t) =>
+                  t.accountId.equals(ownerId) & t.projectId.equals(projectId),
+            ))
+            .get();
+    return List<ProjectItem>.unmodifiable(_items(rows));
+  });
+
+  @override
+  Future<AppResult<List<Project>>> readLiveProjectsLinkedTo(
+    String ownerId,
+    String mapId,
+  ) => _guard(() async {
+    final rows =
+        await (_db.select(_db.projects)
+              ..where(
+                (t) =>
+                    t.accountId.equals(ownerId) &
+                    t.deletedAt.isNull() &
+                    t.linkedMapId.equals(mapId),
+              )
+              ..orderBy([
+                (t) => OrderingTerm.asc(t.createdAt),
+                (t) => OrderingTerm.asc(t.projectId),
+              ]))
+            .get();
+    return List<Project>.unmodifiable(_projects(rows));
+  });
 
   @override
   Future<AppResult<Task?>> readTask(String ownerId, String taskId) =>

@@ -48,6 +48,27 @@ final class TaskCompletionCommit {
     }
   }
 
+  /// The commit of a version [task] that was just completed or reopened: a
+  /// completion carries the award of its first completion (the ledger keeps
+  /// only one per task, so repeating it earns nothing), a reopening none. The
+  /// version time is the commit time. Used by the project/map bridge, which
+  /// may not import the XP feature.
+  factory TaskCompletionCommit.of(Task task, {required String operationId}) =>
+      TaskCompletionCommit(
+        task: task,
+        operationId: operationId,
+        queuedAt: task.updatedAt,
+        firstAward: task.isCompleted
+            ? TaskCompletionAward(
+                accountId: task.accountId,
+                source: kTaskDoneAwardSource,
+                sourceId: task.id,
+                amount: kTaskCompletionXp,
+                awardedAt: task.completedAt!,
+              )
+            : null,
+      );
+
   final Task task;
   final TaskCompletionAward? firstAward;
   final String operationId;
