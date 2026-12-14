@@ -147,6 +147,7 @@ class _MapSheetState extends State<MapSheet> {
       placement: widget.placement,
       onRequestClose: _requestClose,
       canPop: !_dirty && !_saving,
+      sizeToContent: true,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

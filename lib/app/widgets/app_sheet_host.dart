@@ -54,6 +54,7 @@ Future<void> showAppSheetHost(
   BuildContext context,
   AppSheetBuilder builder, {
   double heightFactor = AppLayout.tallSheetHeightFactor,
+  bool sizeToContent = false,
 }) {
   if (AppLayout.isWide(context)) {
     return showAppDialog<void>(
@@ -65,16 +66,19 @@ Future<void> showAppSheetHost(
           MediaQuery.sizeOf(dialogContext).height - AppLayout.dialogInset * 2,
           AppLayout.sheetDialogMaxHeight,
         );
-        return SizedBox(
-          height: height,
-          child: AppSheetPanel(
-            fullyRounded: true,
-            child: builder(
-              AppSheetPlacement.dialog,
-              () => Navigator.of(dialogContext).pop(),
-            ),
+        final panel = AppSheetPanel(
+          fullyRounded: true,
+          child: builder(
+            AppSheetPlacement.dialog,
+            () => Navigator.of(dialogContext).pop(),
           ),
         );
+        return sizeToContent
+            ? ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: height),
+                child: panel,
+              )
+            : SizedBox(height: height, child: panel);
       },
     );
   }
@@ -82,19 +86,25 @@ Future<void> showAppSheetHost(
     context: context,
     useSafeArea: true,
     enableDrag: false,
-    builder: (sheetContext) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-      ),
-      child: FractionallySizedBox(
-        heightFactor: heightFactor,
-        child: AppSheetPanel(
-          child: builder(
-            AppSheetPlacement.bottomSheet,
-            () => Navigator.of(sheetContext).pop(),
-          ),
+    builder: (sheetContext) {
+      final maxHeight = MediaQuery.sizeOf(sheetContext).height * heightFactor;
+      final panel = AppSheetPanel(
+        child: builder(
+          AppSheetPlacement.bottomSheet,
+          () => Navigator.of(sheetContext).pop(),
         ),
-      ),
-    ),
+      );
+      return Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+        ),
+        child: sizeToContent
+            ? ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxHeight),
+                child: panel,
+              )
+            : FractionallySizedBox(heightFactor: heightFactor, child: panel),
+      );
+    },
   );
 }

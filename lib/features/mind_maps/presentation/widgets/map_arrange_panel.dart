@@ -71,6 +71,7 @@ class MapArrangePanel extends StatefulWidget {
     this.onLayoutApplied,
     this.maxHeight,
     this.sheetPlacement,
+    this.includeKey = true,
   });
 
   final MapEditorCubit cubit;
@@ -82,6 +83,7 @@ class MapArrangePanel extends StatefulWidget {
   final VoidCallback? onLayoutApplied;
   final double? maxHeight;
   final AppSheetPlacement? sheetPlacement;
+  final bool includeKey;
 
   @override
   State<MapArrangePanel> createState() => _MapArrangePanelState();
@@ -281,7 +283,7 @@ class _MapArrangePanelState extends State<MapArrangePanel> {
         }
 
         return Container(
-          key: kMindMapArrangePanelKey,
+          key: widget.includeKey ? kMindMapArrangePanelKey : null,
           width: AppMapSizes.arrangePanelWidth,
           constraints: widget.maxHeight == null
               ? null

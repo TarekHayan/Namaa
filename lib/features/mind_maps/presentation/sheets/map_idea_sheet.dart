@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_back_link.dart';
@@ -347,6 +348,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
   Widget build(BuildContext context) {
     final node = _find(widget.nodeId) ?? _saved;
     _saved = node;
+    final compact = widget.placement == AppSheetPlacement.panel;
     return AppSheetFrame(
       sheetKey: kMindMapIdeaSheetKey,
       closeKey: kMindMapIdeaCloseKey,
@@ -356,12 +358,20 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
       onRequestClose: _requestClose,
       canPop: _page == _Page.main && !_dirty && !_saving && !_busy,
       sizeToContent: true,
-      bodyPadding: const EdgeInsets.fromLTRB(
-        AppSpacing.s4,
-        AppSpacing.s1,
-        AppSpacing.s4,
-        AppSpacing.s3,
-      ),
+      compact: compact,
+      bodyPadding: compact
+          ? const EdgeInsets.fromLTRB(
+              AppSpacing.s4,
+              AppSpacing.s1,
+              AppSpacing.s4,
+              AppSpacing.s2,
+            )
+          : const EdgeInsets.fromLTRB(
+              AppSpacing.s4,
+              AppSpacing.s1,
+              AppSpacing.s4,
+              AppSpacing.s3,
+            ),
       body: switch (_page) {
         _Page.main => _main(context),
         _Page.parent => _parentPage(context),
@@ -382,6 +392,10 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
             _afterDiscard = null;
           }),
           failure: _failed ? _s.saveFailed : null,
+          compact: compact,
+          buttonMinHeight: compact
+              ? AppMapSizes.ideaPopoverControlHeight
+              : null,
           saveKey: kMindMapNodeSaveKey,
           cancelKey: kMindMapIdeaCancelKey,
           discardKey: kMindMapIdeaDiscardKey,
@@ -393,14 +407,23 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     );
   }
 
-  Widget _section(String label, Widget child, {String? hint}) => Column(
+  Widget _section(
+    String label,
+    Widget child, {
+    String? hint,
+    bool compact = false,
+  }) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       AppFieldLabel(label),
-      const SizedBox(height: AppSpacing.s2),
+      SizedBox(
+        height: compact ? AppMapSizes.ideaPopoverLabelGap : AppSpacing.s2,
+      ),
       child,
       if (hint != null) ...[
-        const SizedBox(height: AppSpacing.s2),
+        SizedBox(
+          height: compact ? AppMapSizes.ideaPopoverLabelGap : AppSpacing.s2,
+        ),
         Text(
           hint,
           style: AppTypography.role(
@@ -419,6 +442,22 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     final node = _saved;
     final graph = ready?.graph;
     final rules = graph == null ? null : MapGraphRules(graph);
+    final compact = widget.placement == AppSheetPlacement.panel;
+    final labelGap = compact ? AppMapSizes.ideaPopoverLabelGap : AppSpacing.s2;
+    final sectionGap = compact
+        ? AppMapSizes.ideaPopoverSectionGap
+        : AppSpacing.s3;
+    final segHeight = compact ? AppMapSizes.ideaPopoverControlHeight : null;
+    final baseDecoration = appFilledFieldDecoration(colors, error: _titleError);
+    final titleDecoration = compact
+        ? baseDecoration.copyWith(
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s3,
+              vertical: AppSpacing.s2 + 2,
+            ),
+          )
+        : baseDecoration;
     final children = <Widget>[
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -450,7 +489,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.s2),
+          SizedBox(height: labelGap),
           TextField(
             key: kMindMapIdeaTitleFieldKey,
             controller: _title,
@@ -462,7 +501,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
               AppTextRole.bodyStrong,
               colors.textPrimary,
             ),
-            decoration: appFilledFieldDecoration(colors, error: _titleError),
+            decoration: titleDecoration,
             onChanged: (_) {
               if (_titleError) setState(() => _titleError = false);
             },
@@ -498,12 +537,14 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
               AppFieldHelp(_s.statusFollowsBranchTasks),
             ],
           ),
+          compact: compact,
         )
       else if (node.kind != MindMapNodeKind.note)
         _section(
           _s.statusLabel,
           AppSegmentedControl(
             compact: true,
+            segmentMinHeight: segHeight,
             selectedIndex: _status.index,
             onChanged: (index) =>
                 setState(() => _status = MindMapNodeStatus.values[index]),
@@ -515,12 +556,14 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
                 ),
             ],
           ),
+          compact: compact,
         ),
       if (node.kind != MindMapNodeKind.note)
         _section(
           _s.priorityLabel,
           AppSegmentedControl(
             compact: true,
+            segmentMinHeight: segHeight,
             selectedIndex: _priority.index,
             onChanged: (index) =>
                 setState(() => _priority = MindMapNodePriority.values[index]),
@@ -532,14 +575,15 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
                 ),
             ],
           ),
+          compact: compact,
         ),
-      _moreSection(colors, node, rules, direction),
+      _moreSection(colors, node, rules, direction, compact: compact),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.s3),
+          if (i > 0) SizedBox(height: sectionGap),
           children[i],
         ],
       ],
@@ -550,11 +594,12 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     AppColors colors,
     MindMapNode node,
     MapGraphRules? rules,
-    TextDirection direction,
-  ) {
+    TextDirection direction, {
+    bool compact = false,
+  }) {
     final open = _moreOpen;
     return Container(
-      padding: const EdgeInsets.only(top: AppSpacing.s2),
+      padding: EdgeInsets.only(top: compact ? AppSpacing.s1 : AppSpacing.s2),
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: colors.border)),
       ),
@@ -572,8 +617,10 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
               onTap: () => setState(() => _moreOpen = !open),
               borderRadius: AppRadii.mdAll,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: AppSizes.touchTarget,
+                constraints: BoxConstraints(
+                  minHeight: compact
+                      ? AppMapSizes.ideaPopoverControlHeight
+                      : AppSizes.touchTarget,
                 ),
                 child: Row(
                   children: [

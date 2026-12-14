@@ -93,6 +93,7 @@ extension _MapEditorQuickAdd on _MapEditorScreenState {
       return;
     }
     final slot = _quickSlot() ?? const MapPoint(0, 0);
+    unawaited(HapticFeedback.selectionClick());
     _adding = true;
     final added = await _cubit.addNode(
       kind: quick.kind,

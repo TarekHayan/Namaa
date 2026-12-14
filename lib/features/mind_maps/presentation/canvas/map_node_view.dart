@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_map_tokens.dart';
+import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/theme/namaa_theme.dart';
@@ -105,10 +107,16 @@ class MapNodeView extends StatelessWidget {
     this.dropLabel,
     this.highlighted = false,
     this.hovered = false,
+    this.hoverAmount = 0,
+    this.pressed = false,
     this.focused = false,
     this.lowZoom = false,
     this.familyColor,
     this.taskCount,
+    this.prevTaskCount,
+    this.progressAnim,
+    this.checkAnim,
+    this.haloAnim,
     this.centralProgressText,
     this.centralNoTasksText,
     this.noteTailSide,
@@ -144,6 +152,10 @@ class MapNodeView extends StatelessWidget {
   /// The existing link of a tapped, already linked idea, shown for a moment.
   final bool highlighted;
   final bool hovered;
+
+  /// Animated hover tint fraction (0..1) over 120 ms.
+  final double hoverAmount;
+  final bool pressed;
   final bool focused;
   final bool lowZoom;
 
@@ -152,6 +164,10 @@ class MapNodeView extends StatelessWidget {
 
   /// Done/total count of task descendants (or whole map on central).
   final ({int done, int total})? taskCount;
+  final ({int done, int total})? prevTaskCount;
+  final ValueListenable<double>? progressAnim;
+  final ValueListenable<double>? checkAnim;
+  final ValueListenable<double>? haloAnim;
   final String? centralProgressText;
   final String? centralNoTasksText;
   final MapNoteTailSide? noteTailSide;
@@ -328,6 +344,9 @@ class MapNodeView extends StatelessWidget {
                 diameter: AppMapSizes.centralRingSize * scale,
                 done: doneCount,
                 total: totalCount,
+                prevDone: prevTaskCount?.done,
+                prevTotal: prevTaskCount?.total,
+                progressAnim: progressAnim,
                 ink: centralInk,
                 scaler: metrics.scaler,
               ),
@@ -367,6 +386,9 @@ class MapNodeView extends StatelessWidget {
                 _CounterPill(
                   done: counts.done,
                   total: counts.total,
+                  prevDone: prevTaskCount?.done,
+                  prevTotal: prevTaskCount?.total,
+                  progressAnim: progressAnim,
                   accent: palette.accent,
                   style: metrics.counterStyle,
                 ),
@@ -392,6 +414,7 @@ class MapNodeView extends StatelessWidget {
               label: statusLabel,
               onTap: onStatusTap,
               tapKey: statusKey,
+              checkAnim: checkAnim,
             )
           : null;
       final startEdge = branch
@@ -414,6 +437,9 @@ class MapNodeView extends StatelessWidget {
               _CounterPill(
                 done: counts.done,
                 total: counts.total,
+                prevDone: prevTaskCount?.done,
+                prevTotal: prevTaskCount?.total,
+                progressAnim: progressAnim,
                 accent: palette.accent,
                 style: metrics.counterStyle,
               ),
@@ -529,15 +555,19 @@ class MapNodeView extends StatelessWidget {
     // so they never show through a translucent card fill.
     final Color? outerRingColor;
     final double outerRingWidth;
+    final hoverFrac = hovered && hoverAmount <= 0
+        ? 1.0
+        : hoverAmount.clamp(0.0, 1.0);
     if (focused) {
       outerRingColor = mapPalette.focusRing;
       outerRingWidth = AppMapSizes.focusRingWidth;
     } else if (selected || highlighted) {
       outerRingColor = note ? mapPalette.noteSelected : colors.secondary;
       outerRingWidth = AppMapSizes.selectionRingWidth;
-    } else if (hovered && dragState == MapNodeDragState.none) {
+    } else if ((hovered || hoverFrac > 0) &&
+        dragState == MapNodeDragState.none) {
       outerRingColor = mapPalette.focusRing.withValues(
-        alpha: AppMapSizes.hoverRingOpacity,
+        alpha: AppMapSizes.hoverRingOpacity * hoverFrac,
       );
       outerRingWidth = AppMapSizes.hoverRingWidth;
     } else {
@@ -565,6 +595,48 @@ class MapNodeView extends StatelessWidget {
             Positioned.fill(
               child: Opacity(opacity: opacity, child: card),
             ),
+            if (haloAnim != null)
+              ListenableBuilder(
+                listenable: haloAnim!,
+                builder: (context, _) {
+                  final raw = haloAnim!.value.clamp(0.0, 1.0);
+                  if (raw <= 0 || raw >= 1) return const SizedBox.shrink();
+                  final reduced = AppMotion.reduced(context);
+                  final t = AppMotion.standard.transform(raw);
+                  final alphaShare = t < 0.3 ? t / 0.3 : (1.0 - t) / 0.7;
+                  final alpha = (AppMotion.mapBranchHaloAlpha * alphaShare)
+                      .clamp(0.0, 1.0);
+                  final spread = reduced
+                      ? (AppMotion.mapBranchHaloFrom +
+                                AppMotion.mapBranchHaloTo) /
+                            2
+                      : AppMotion.mapBranchHaloFrom +
+                            (AppMotion.mapBranchHaloTo -
+                                    AppMotion.mapBranchHaloFrom) *
+                                t;
+                  return Positioned(
+                    left: -spread / 2,
+                    right: -spread / 2,
+                    top: -spread / 2,
+                    bottom: -spread / 2,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(
+                            radius + spread / 2,
+                          ),
+                          border: Border.all(
+                            color: colors.mapNodes[AppMapColors.green]
+                                .withValues(alpha: alpha),
+                            width: 3,
+                            strokeAlign: BorderSide.strokeAlignOutside,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
             if (!dropping && outerRingColor != null)
               Positioned(
                 left: -AppMapSizes.ringOffset,
@@ -659,17 +731,23 @@ class _CounterPill extends StatelessWidget {
     required this.total,
     required this.accent,
     required this.style,
+    this.prevDone,
+    this.prevTotal,
+    this.progressAnim,
   });
 
   final int done;
   final int total;
+  final int? prevDone;
+  final int? prevTotal;
+  final ValueListenable<double>? progressAnim;
   final Color accent;
   final TextStyle style;
 
   @override
   Widget build(BuildContext context) {
     final label = '$done/$total';
-    return Container(
+    final pill = Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppMapSizes.counterHorizontalPadding,
         vertical: AppMapSizes.counterVerticalPadding,
@@ -686,6 +764,20 @@ class _CounterPill extends StatelessWidget {
         style: style.copyWith(color: accent),
       ),
     );
+    final changed =
+        progressAnim != null &&
+        prevDone != null &&
+        prevTotal != null &&
+        (prevDone != done || prevTotal != total);
+    if (!changed) return pill;
+    return ListenableBuilder(
+      listenable: progressAnim!,
+      builder: (context, child) {
+        final t = AppMotion.standard.transform(progressAnim!.value);
+        return Opacity(opacity: 0.4 + 0.6 * t, child: child);
+      },
+      child: pill,
+    );
   }
 }
 
@@ -696,47 +788,74 @@ class _CentralProgressRing extends StatelessWidget {
     required this.total,
     required this.ink,
     required this.scaler,
+    this.prevDone,
+    this.prevTotal,
+    this.progressAnim,
   });
 
   final double diameter;
   final int done;
   final int total;
+  final int? prevDone;
+  final int? prevTotal;
+  final ValueListenable<double>? progressAnim;
   final Color ink;
   final TextScaler scaler;
 
   @override
   Widget build(BuildContext context) {
-    final ratio = total <= 0 ? 0.0 : (done / total).clamp(0.0, 1.0);
-    final percent = total <= 0 ? 0 : (ratio * 100).round();
-    final label = total <= 0 ? '' : '$percent%';
+    final targetRatio = total <= 0 ? 0.0 : (done / total).clamp(0.0, 1.0);
+    final prevRatio = (prevTotal == null || prevTotal! <= 0)
+        ? targetRatio
+        : ((prevDone ?? 0) / prevTotal!).clamp(0.0, 1.0);
     final stroke = diameter * AppMapSizes.centralRingStrokeRatio;
-    return SizedBox(
-      width: diameter,
-      height: diameter,
-      child: CustomPaint(
-        painter: _RingPainter(
-          progress: ratio,
-          strokeWidth: stroke,
-          trackColor: ink.withValues(
-            alpha: AppMapSizes.centralRingTrackOpacity,
+
+    Widget buildRing(double ratio) {
+      final percent = total <= 0 ? 0 : (ratio * 100).round();
+      final label = total <= 0 ? '' : '$percent%';
+      return SizedBox(
+        width: diameter,
+        height: diameter,
+        child: CustomPaint(
+          painter: _RingPainter(
+            progress: ratio,
+            strokeWidth: stroke,
+            trackColor: ink.withValues(
+              alpha: AppMapSizes.centralRingTrackOpacity,
+            ),
+            progressColor: ink,
           ),
-          progressColor: ink,
-        ),
-        child: Center(
-          child: Text(
-            label,
-            maxLines: 1,
-            softWrap: false,
-            textScaler: scaler,
-            textDirection: TextDirection.ltr,
-            style: AppTypography.role(AppTextRole.captionStrong, ink).copyWith(
-              fontSize: AppMapSizes.centralRingTextSize,
-              fontWeight: FontWeight.w700,
-              height: 1.0,
+          child: Center(
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              textScaler: scaler,
+              textDirection: TextDirection.ltr,
+              style: AppTypography.role(AppTextRole.captionStrong, ink)
+                  .copyWith(
+                    fontSize: AppMapSizes.centralRingTextSize,
+                    fontWeight: FontWeight.w700,
+                    height: 1.0,
+                  ),
             ),
           ),
         ),
-      ),
+      );
+    }
+
+    if (progressAnim == null || (prevRatio - targetRatio).abs() < 0.001) {
+      return buildRing(targetRatio);
+    }
+    return ListenableBuilder(
+      listenable: progressAnim!,
+      builder: (context, _) {
+        final t = AppMotion.reduced(context)
+            ? 1.0
+            : AppMotion.standard.transform(progressAnim!.value);
+        final ratio = prevRatio + (targetRatio - prevRatio) * t;
+        return buildRing(ratio);
+      },
     );
   }
 }
@@ -1049,6 +1168,7 @@ class _StatusMark extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.tapKey,
+    this.checkAnim,
   });
 
   final MindMapNodeStatus? status;
@@ -1057,11 +1177,46 @@ class _StatusMark extends StatelessWidget {
   final String? label;
   final VoidCallback? onTap;
   final Key? tapKey;
+  final ValueListenable<double>? checkAnim;
 
   @override
   Widget build(BuildContext context) {
     final done = status == MindMapNodeStatus.completed;
     final started = status == MindMapNodeStatus.inProgress;
+    final checkIcon = Icon(
+      AppIcons.check,
+      size: AppMapSizes.statusCheckIcon,
+      color: colors.onAccentStrong,
+    );
+    final Widget? animatedCheck;
+    if (!done) {
+      animatedCheck = null;
+    } else if (checkAnim == null) {
+      animatedCheck = checkIcon;
+    } else {
+      animatedCheck = ListenableBuilder(
+        listenable: checkAnim!,
+        builder: (context, child) {
+          final reduced = AppMotion.reduced(context);
+          final t = reduced
+              ? checkAnim!.value
+              : AppMotion.standard.transform(checkAnim!.value);
+          return Opacity(
+            opacity: t,
+            child: reduced
+                ? child
+                : Transform.scale(
+                    scale:
+                        AppMotion.mapCheckFromScale +
+                        (1 - AppMotion.mapCheckFromScale) * t,
+                    child: child,
+                  ),
+          );
+        },
+        child: checkIcon,
+      );
+    }
+
     final mark = Container(
       width: AppMapSizes.statusCircle,
       height: AppMapSizes.statusCircle,
@@ -1088,13 +1243,7 @@ class _StatusMark extends StatelessWidget {
                 width: AppMapSizes.statusCircleStroke,
               ),
       ),
-      child: done
-          ? Icon(
-              AppIcons.check,
-              size: AppMapSizes.statusCheckIcon,
-              color: colors.onAccentStrong,
-            )
-          : null,
+      child: animatedCheck,
     );
     if (onTap == null) return mark;
     // Semantics/tap overlay on branch/task covers >= 48 px; when mark itself is

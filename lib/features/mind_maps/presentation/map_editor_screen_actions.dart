@@ -15,6 +15,11 @@ extension _MapEditorActions on _MapEditorScreenState {
       MindMapNodeStatus.inProgress => MindMapNodeStatus.completed,
       MindMapNodeStatus.completed => MindMapNodeStatus.notStarted,
     };
+    if (node.kind == MindMapNodeKind.task &&
+        next == MindMapNodeStatus.completed) {
+      widget.sound?.playTaskCompleted();
+      unawaited(HapticFeedback.lightImpact());
+    }
     await _cubit.editNode(nodeId: node.id, status: next);
   }
 

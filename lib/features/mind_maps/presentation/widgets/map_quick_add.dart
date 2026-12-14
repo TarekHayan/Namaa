@@ -391,6 +391,7 @@ class MapQuickAddDock extends StatelessWidget {
     required this.onKind,
     required this.onSubmit,
     required this.onClose,
+    this.includeKey = true,
   });
 
   final MindMapsStrings strings;
@@ -398,12 +399,13 @@ class MapQuickAddDock extends StatelessWidget {
   final ValueChanged<MindMapNodeKind> onKind;
   final VoidCallback onSubmit;
   final VoidCallback onClose;
+  final bool includeKey;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Material(
-      key: kMindMapQuickAddDockKey,
+      key: includeKey ? kMindMapQuickAddDockKey : null,
       color: colors.surfaceTertiary,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppMapSizes.topBarRadius),
@@ -436,6 +438,7 @@ class MapQuickAddCard extends StatelessWidget {
     required this.onSubmit,
     required this.onClose,
     this.anchor,
+    this.includeKey = true,
   });
 
   final MindMapsStrings strings;
@@ -444,40 +447,36 @@ class MapQuickAddCard extends StatelessWidget {
   final ValueChanged<MindMapNodeKind> onKind;
   final VoidCallback onSubmit;
   final VoidCallback onClose;
+  final bool includeKey;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Positioned(
-      left: AppMapSizes.quickAddEdge,
-      right: AppMapSizes.quickAddEdge,
-      bottom: AppMapSizes.quickAddDesktopBottom,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: math.min(
-              AppMapSizes.quickAddWidth,
-              MediaQuery.sizeOf(context).width - 2 * AppMapSizes.quickAddEdge,
-            ),
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: math.min(
+            AppMapSizes.quickAddWidth,
+            MediaQuery.sizeOf(context).width - 2 * AppMapSizes.quickAddEdge,
           ),
-          child: Material(
-            key: kMindMapQuickAddCardKey,
-            color: colors.surfaceTertiary,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppMapSizes.topBarRadius),
-              side: BorderSide(color: colors.borderStrong),
-            ),
-            elevation: 8,
-            shadowColor: colors.overlayShadow.first.color,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.s3),
-              child: _QuickAddBody(
-                strings: strings,
-                quick: quick,
-                onKind: onKind,
-                onSubmit: onSubmit,
-                onClose: onClose,
-              ),
+        ),
+        child: Material(
+          key: includeKey ? kMindMapQuickAddCardKey : null,
+          color: colors.surfaceTertiary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppMapSizes.topBarRadius),
+            side: BorderSide(color: colors.borderStrong),
+          ),
+          elevation: 8,
+          shadowColor: colors.overlayShadow.first.color,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.s3),
+            child: _QuickAddBody(
+              strings: strings,
+              quick: quick,
+              onKind: onKind,
+              onSubmit: onSubmit,
+              onClose: onClose,
             ),
           ),
         ),

@@ -16,6 +16,7 @@ import 'package:namma_project/app/composition/focus_preview_adapters.dart';
 import 'package:namma_project/app/composition/habits_preview_adapters.dart';
 import 'package:namma_project/app/composition/habits_sound_control.dart';
 import 'package:namma_project/app/composition/map_task_details.dart';
+import 'package:namma_project/app/composition/mind_maps_sound_control.dart';
 import 'package:namma_project/app/composition/prayer_preview_adapters.dart';
 import 'package:namma_project/app/composition/qiyam_preview_adapters.dart';
 import 'package:namma_project/app/composition/tasks_projects_side.dart';
@@ -77,6 +78,7 @@ import 'package:namma_project/features/prayer/domain/prayer_conflict_evidence.da
 import 'package:namma_project/features/prayer/presentation/prayer_cubit.dart';
 import 'package:namma_project/features/prayer/presentation/prayer_screen.dart';
 import 'package:namma_project/features/project_map/application/project_map_converter.dart';
+import 'package:namma_project/features/projects/application/completion_sound_port.dart';
 import 'package:namma_project/features/projects/application/completion_sound_service.dart';
 import 'package:namma_project/features/projects/application/project_commands.dart';
 import 'package:namma_project/features/projects/application/project_repository.dart';
@@ -1050,6 +1052,14 @@ class _MindMapsRouteScope extends StatefulWidget {
 
 class _MindMapsRouteScopeState extends State<_MindMapsRouteScope> {
   late final MapLibraryCubit _cubit = GetIt.instance<MapLibraryCubit>();
+  late final AppMindMapSound? _sound =
+      GetIt.instance.isRegistered<CompletionSoundPort>() &&
+          GetIt.instance.isRegistered<CompletionSoundPreferencePort>()
+      ? AppMindMapSound(
+          sound: GetIt.instance<CompletionSoundPort>(),
+          preference: GetIt.instance<CompletionSoundPreferencePort>(),
+        )
+      : null;
 
   @override
   void dispose() {
@@ -1063,6 +1073,7 @@ class _MindMapsRouteScopeState extends State<_MindMapsRouteScope> {
     ownerId: widget.accountId,
     stringsResolver: resolveMindMapsStrings,
     openLatest: OwnerEntryIntentScope.mapRequestOf(context),
+    sound: _sound,
     project: GetIt.instance.isRegistered<MapProjectPort>()
         ? GetIt.instance<MapProjectPort>()
         : null,

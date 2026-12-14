@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
@@ -21,6 +22,7 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import '../application/map_graph_commands.dart' show copyMapNode, copyMindMap;
 import '../application/map_placement.dart';
 import '../application/map_repository.dart' show MapGraph;
+import '../application/map_sound_port.dart';
 import '../application/map_sync_service.dart';
 import '../domain/map_graph_rules.dart';
 import '../domain/map_layout.dart';
@@ -91,6 +93,7 @@ class MapEditorScreen extends StatefulWidget {
     this.taskDetails,
     this.onOpenTask,
     this.returnsToProject = false,
+    this.sound,
   });
 
   final MapEditorCubit cubit;
@@ -110,6 +113,9 @@ class MapEditorScreen extends StatefulWidget {
   /// The map was opened from its project's page: Esc and device back go back
   /// there, as [onBack] does.
   final bool returnsToProject;
+
+  /// Plays the task completion sound immediately when a task is completed.
+  final MapSoundPort? sound;
 
   @override
   State<MapEditorScreen> createState() => _MapEditorScreenState();
@@ -158,9 +164,18 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
   @override
   void initState() {
     super.initState();
+    widget.sound?.prepare();
     // The map arranges itself after an add or a delete with the sizes drawn
     // here.
     _cubit.arrangeContext = () => (rtl: mounted && _rtl, sizeOf: _sizeOf);
+  }
+
+  @override
+  void didUpdateWidget(MapEditorScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.sound, widget.sound)) {
+      widget.sound?.prepare();
+    }
   }
 
   @override
@@ -584,10 +599,10 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
         topBarApprox +
         (banners.isEmpty ? 0 : banners.length * 54);
     final viewPadding = EdgeInsets.fromLTRB(
-      16,
+      width < 600 ? 8 : 16,
       topClearance,
-      16,
-      wide ? 40 : 100,
+      width < 600 ? 8 : 16,
+      wide ? 40 : 88,
     );
 
     final linkSource = _node(_linkSource);
@@ -611,6 +626,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
             child: MapCanvas(
               controller: _canvas,
               graph: graph,
+              changeKind: state.changeKind,
               strings: strings,
               selectedId: selected,
               rules: state.rules,
@@ -702,7 +718,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
               ],
             ),
           ),
-          if (wide && _arrangeOpen) ...[
+          if (wide && _arrangeOpen)
             Positioned.fill(
               child: GestureDetector(
                 key: kMindMapArrangeBarrierKey,
@@ -710,78 +726,94 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
                 onTap: () => setState(() => _arrangeOpen = false),
               ),
             ),
-            Positioned(
-              top:
-                  topPad +
-                  AppMapSizes.topBarMargin +
-                  topBarApprox +
-                  AppMapSizes.arrangePanelGap,
-              left: AppMapSizes.topBarMargin,
-              right: AppMapSizes.topBarMargin,
+          Positioned(
+            top:
+                topPad +
+                AppMapSizes.topBarMargin +
+                topBarApprox +
+                AppMapSizes.arrangePanelGap,
+            left: AppMapSizes.topBarMargin,
+            right: AppMapSizes.topBarMargin,
+            child: IgnorePointer(
+              ignoring: !(wide && _arrangeOpen),
               child: Center(
-                child: MapArrangePanel(
-                  cubit: _cubit,
-                  strings: strings,
-                  rtl: _rtl,
-                  sizeOf: _sizeOf,
-                  maxHeight: math.max(
-                    220,
-                    screenSize.height - (topPad + topBarApprox + 28),
-                  ),
-                  onClose: () => setState(() => _arrangeOpen = false),
-                  onSpacingPreview: (double? spacing) {
-                    if (_spacingPreview != spacing) {
-                      setState(() => _spacingPreview = spacing);
-                    }
-                  },
-                  onLayoutApplied: _canvas.fit,
-                ),
-              ),
-            ),
-          ],
-          if (!wide && quick != null)
-            Positioned(
-              left: AppMapSizes.quickAddEdge,
-              right: AppMapSizes.quickAddEdge,
-              bottom:
-                  AppMapSizes.quickAddEdge +
-                  MediaQuery.viewInsetsOf(context).bottom,
-              child: SafeArea(
-                top: false,
-                child: MapQuickAddDock(
-                  strings: strings,
-                  quick: quick,
-                  onKind: (kind) => setState(() => quick.kind = kind),
-                  onSubmit: () => unawaited(_submitQuick()),
-                  onClose: _closeQuick,
-                ),
-              ),
-            )
-          else if (showPhoneCapsule)
-            Positioned(
-              left: AppMapSizes.topBarMargin,
-              right: AppMapSizes.topBarMargin,
-              bottom: AppMapSizes.toolsCapsuleBottom,
-              child: SafeArea(
-                top: false,
-                child: Center(
-                  child: MapSelectionBar(
+                child: _MapAnimatedPresence(
+                  visible: wide && _arrangeOpen,
+                  builder: (closing) => MapArrangePanel(
+                    cubit: _cubit,
                     strings: strings,
-                    canAdd: canAdd,
-                    canLink: canLink,
-                    confirmingDelete: _confirmDelete,
-                    deleteTitle: _deleteTitle(state, selected),
-                    deleteBody: _deleteBody(state, selected),
-                    onAdd: _addFromSelection,
-                    onEdit: () => unawaited(_openSheet(selected)),
-                    onLink: () => _enterLink(selected),
-                    onConfirmDelete: () => unawaited(_deleteSelected()),
-                    onCancelDelete: () =>
-                        setState(() => _confirmDelete = false),
+                    rtl: _rtl,
+                    sizeOf: _sizeOf,
+                    includeKey: !closing,
+                    maxHeight: math.max(
+                      220,
+                      screenSize.height - (topPad + topBarApprox + 28),
+                    ),
+                    onClose: () => setState(() => _arrangeOpen = false),
+                    onSpacingPreview: (double? spacing) {
+                      if (_spacingPreview != spacing) {
+                        setState(() => _spacingPreview = spacing);
+                      }
+                    },
+                    onLayoutApplied: _canvas.fit,
                   ),
                 ),
               ),
             ),
+          ),
+          Positioned(
+            left: AppMapSizes.quickAddEdge,
+            right: AppMapSizes.quickAddEdge,
+            bottom:
+                AppMapSizes.quickAddEdge +
+                MediaQuery.viewInsetsOf(context).bottom,
+            child: SafeArea(
+              top: false,
+              child: _MapAnimatedPresence(
+                visible: !wide && quick != null,
+                builder: (closing) => quick == null
+                    ? const SizedBox.shrink()
+                    : MapQuickAddDock(
+                        strings: strings,
+                        quick: quick,
+                        includeKey: !closing,
+                        onKind: (kind) => setState(() => quick.kind = kind),
+                        onSubmit: () => unawaited(_submitQuick()),
+                        onClose: _closeQuick,
+                      ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: AppMapSizes.topBarMargin,
+            right: AppMapSizes.topBarMargin,
+            bottom: AppMapSizes.toolsCapsuleBottom,
+            child: SafeArea(
+              top: false,
+              child: Center(
+                child: _MapAnimatedPresence(
+                  visible: showPhoneCapsule && !(!wide && quick != null),
+                  builder: (closing) => selected == null
+                      ? const SizedBox.shrink()
+                      : MapSelectionBar(
+                          strings: strings,
+                          includeKey: !closing,
+                          canAdd: canAdd,
+                          canLink: canLink,
+                          confirmingDelete: _confirmDelete,
+                          deleteTitle: _deleteTitle(state, selected),
+                          deleteBody: _deleteBody(state, selected),
+                          onAdd: _addFromSelection,
+                          onEdit: () => unawaited(_openSheet(selected)),
+                          onLink: () => _enterLink(selected),
+                          onConfirmDelete: () => unawaited(_deleteSelected()),
+                          onCancelDelete: () =>
+                              setState(() => _confirmDelete = false),
+                        ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -811,6 +843,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     final showToolbar =
         wide &&
         anchor != null &&
+        !geometry.dragging &&
         quick == null &&
         _renamingId == null &&
         _linkSource == null &&
@@ -859,87 +892,114 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
             ),
           ),
         if (showToolbar) ...[
-          MapFloatingToolbar(
-            strings: strings,
-            anchor: anchor,
-            canAdd: canAdd,
-            canLink: canLink,
-            confirmingDelete: _confirmDelete,
-            deleteTitle: _deleteTitle(state, selected),
-            deleteBody: _deleteBody(state, selected),
-            topClearance: topClearance,
-            onAdd: _addFromSelection,
-            onEdit: () => unawaited(_openSheet(selected!)),
-            onLink: () => _enterLink(selected!),
-            onConfirmDelete: () => unawaited(_deleteSelected()),
-            onCancelDelete: () => setState(() => _confirmDelete = false),
-          ),
-          if (!_confirmDelete && canAdd)
-            MapAddHandle(
+          _MapAnimatedPresence(
+            visible: true,
+            builder: (closing) => MapFloatingToolbar(
+              strings: strings,
+              includeKey: !closing,
               anchor: anchor,
-              label: addLabel,
-              onTap: _addFromSelection,
-            ),
-        ],
-        if (wide && quick != null)
-          MapQuickAddCard(
-            strings: strings,
-            quick: quick,
-            anchor: slot == null
-                ? null
-                : geometry.viewportOf(Offset(slot.x, slot.y)),
-            onKind: (kind) => setState(() => quick.kind = kind),
-            onSubmit: () => unawaited(_submitQuick()),
-            onClose: _closeQuick,
-          ),
-        if (popover && _panelNodeId != null)
-          CustomSingleChildLayout(
-            delegate: _IdeaPopoverLayout(
-              anchor: popoverAnchor,
+              canAdd: canAdd,
+              canLink: canLink,
+              confirmingDelete: _confirmDelete,
+              deleteTitle: _deleteTitle(state, selected),
+              deleteBody: _deleteBody(state, selected),
               topClearance: topClearance,
-              rtl: _rtl,
+              onAdd: _addFromSelection,
+              onEdit: () => unawaited(_openSheet(selected!)),
+              onLink: () => _enterLink(selected!),
+              onConfirmDelete: () => unawaited(_deleteSelected()),
+              onCancelDelete: () => setState(() => _confirmDelete = false),
             ),
-            child: Material(
-              key: kMindMapIdeaPanelKey,
-              color: colors.surfaceTertiary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppMapSizes.topBarRadius),
-                side: BorderSide(color: colors.borderStrong),
+          ),
+          if (!_confirmDelete && canAdd && selected != null)
+            if (_addHandleDirection(state.graph, geometry, selected)
+                case final direction?)
+              MapAddHandle(
+                anchor: anchor,
+                direction: direction,
+                label: addLabel,
+                onTap: _addFromSelection,
               ),
-              elevation: 8,
-              shadowColor: colors.overlayShadow.first.color,
-              clipBehavior: Clip.antiAlias,
-              child: SizedBox(
-                width: AppMapSizes.ideaPopoverWidth,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: math.min(
-                      AppMapSizes.ideaPopoverMaxHeight,
-                      math.max(
-                        240,
-                        geometry.viewport.height - topClearance - 20,
+        ],
+        Positioned(
+          left: AppMapSizes.quickAddEdge,
+          right: AppMapSizes.quickAddEdge,
+          bottom: AppMapSizes.quickAddDesktopBottom,
+          child: _MapAnimatedPresence(
+            visible: wide && quick != null,
+            builder: (closing) => quick == null
+                ? const SizedBox.shrink()
+                : MapQuickAddCard(
+                    strings: strings,
+                    quick: quick,
+                    includeKey: !closing,
+                    anchor: slot == null
+                        ? null
+                        : geometry.viewportOf(Offset(slot.x, slot.y)),
+                    onKind: (kind) => setState(() => quick.kind = kind),
+                    onSubmit: () => unawaited(_submitQuick()),
+                    onClose: _closeQuick,
+                  ),
+          ),
+        ),
+        CustomSingleChildLayout(
+          delegate: _IdeaPopoverLayout(
+            anchor: popoverAnchor,
+            topClearance: topClearance,
+            rtl: _rtl,
+          ),
+          child: _MapAnimatedPresence(
+            visible: popover && _panelNodeId != null,
+            builder: (closing) => _panelNodeId == null
+                ? const SizedBox.shrink()
+                : Material(
+                    key: closing ? null : kMindMapIdeaPanelKey,
+                    color: colors.surfaceTertiary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        AppMapSizes.topBarRadius,
+                      ),
+                      side: BorderSide(color: colors.borderStrong),
+                    ),
+                    elevation: 8,
+                    shadowColor: colors.overlayShadow.first.color,
+                    clipBehavior: Clip.antiAlias,
+                    child: SizedBox(
+                      width: AppMapSizes.ideaPopoverWidth,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: math.min(
+                            AppMapSizes.ideaPopoverMaxHeight,
+                            math.max(
+                              240,
+                              geometry.viewport.height - topClearance - 20,
+                            ),
+                          ),
+                        ),
+                        child: MapIdeaSheet(
+                          key: ValueKey<String>(
+                            '$_panelRevision-$_panelNodeId',
+                          ),
+                          cubit: _cubit,
+                          strings: strings,
+                          nodeId: _panelNodeId!,
+                          placement: AppSheetPlacement.panel,
+                          handle: _panelHandle,
+                          onClose: _closePanel,
+                          onAddLink: (source) {
+                            _closePanel();
+                            _enterLink(source);
+                          },
+                          taskDetails: widget.taskDetails,
+                          onOpenTask: widget.onOpenTask == null
+                              ? null
+                              : _openTask,
+                        ),
                       ),
                     ),
                   ),
-                  child: MapIdeaSheet(
-                    key: ValueKey<String>('$_panelRevision-$_panelNodeId'),
-                    cubit: _cubit,
-                    strings: strings,
-                    nodeId: _panelNodeId!,
-                    placement: AppSheetPlacement.panel,
-                    handle: _panelHandle,
-                    onClose: _closePanel,
-                    onAddLink: (source) {
-                      _closePanel();
-                      _enterLink(source);
-                    },
-                    taskDetails: widget.taskDetails,
-                    onOpenTask: widget.onOpenTask == null ? null : _openTask,
-                  ),
-                ),
-              ),
-            ),
           ),
+        ),
         PositionedDirectional(
           bottom: wide
               ? AppMapSizes.zoomDesktopEdge
@@ -1084,4 +1144,212 @@ class _IdeaPopoverLayout extends SingleChildLayoutDelegate {
       old.anchor != anchor ||
       old.topClearance != topClearance ||
       old.rtl != rtl;
+}
+
+extension _MapAddHandleDirection on _MapEditorScreenState {
+  /// Picks the cardinal side for the desktop "+" handle on [selected]: prefers
+  /// the outer side opposite the incoming line, falling back to a free cross
+  /// side if a note or child line occupies it — never the incoming side. Null
+  /// when the handle would cover another idea on every side (the toolbar still
+  /// has the add button).
+  Offset? _addHandleDirection(
+    MapGraph graph,
+    MapCanvasGeometry geometry,
+    String selected,
+  ) {
+    final selectedRect = geometry.rectOf(selected);
+    if (selectedRect == null) return Offset(_rtl ? -1 : 1, 0);
+    final center = selectedRect.center;
+
+    Offset cardinalOf(Offset delta) {
+      if (delta.dx.abs() >= delta.dy.abs()) {
+        return Offset(delta.dx >= 0 ? 1 : -1, 0);
+      }
+      return Offset(0, delta.dy >= 0 ? 1 : -1);
+    }
+
+    String? parentId;
+    final childIds = <String>[];
+    for (final slot in graph.parentSlots) {
+      if (slot.isDeleted) continue;
+      if (slot.childNodeId == selected) {
+        parentId = slot.parentNodeId;
+      } else if (slot.parentNodeId == selected) {
+        childIds.add(slot.childNodeId);
+      }
+    }
+
+    Offset? incoming;
+    if (parentId != null) {
+      final parentRect = geometry.rectOf(parentId);
+      if (parentRect != null) {
+        incoming = cardinalOf(parentRect.center - center);
+      }
+    }
+
+    final occupiedByNote = <Offset>{};
+    final occupiedByChild = <Offset>{};
+    final byId = {
+      for (final node in graph.nodes)
+        if (!node.isDeleted) node.id: node,
+    };
+    for (final childId in childIds) {
+      final childRect = geometry.rectOf(childId);
+      final childNode = byId[childId];
+      if (childRect == null || childNode == null) continue;
+      final dir = cardinalOf(childRect.center - center);
+      if (childNode.kind == MindMapNodeKind.note) {
+        occupiedByNote.add(dir);
+      } else {
+        occupiedByChild.add(dir);
+      }
+    }
+
+    final outer = incoming == null
+        ? Offset(_rtl ? -1 : 1, 0)
+        : Offset(-incoming.dx, -incoming.dy);
+    final crossA = outer.dx != 0
+        ? const Offset(0, 1)
+        : Offset(_rtl ? -1 : 1, 0);
+    final crossB = Offset(-crossA.dx, -crossA.dy);
+
+    bool covers(Offset dir) {
+      const half = AppMapSizes.handleArea / 2;
+      final disc = Rect.fromCircle(
+        center:
+            center +
+            Offset(
+              dir.dx * (selectedRect.width / 2 + half),
+              dir.dy * (selectedRect.height / 2 + half),
+            ),
+        radius: AppMapSizes.handleDisc / 2,
+      );
+      return byId.keys.any(
+        (id) =>
+            id != selected && (geometry.rectOf(id)?.overlaps(disc) ?? false),
+      );
+    }
+
+    final candidates = <Offset>[
+      outer,
+      crossA,
+      crossB,
+      // The toolbar sits above the idea.
+    ].where((dir) => dir.dy >= 0 && !covers(dir)).toList();
+    for (final c in candidates) {
+      if (!occupiedByNote.contains(c) && !occupiedByChild.contains(c)) {
+        return c;
+      }
+    }
+    for (final c in candidates) {
+      if (!occupiedByNote.contains(c)) return c;
+    }
+    return null;
+  }
+}
+
+/// Opens with a 160 ms fade + 8 px upward rise ([AppMotion.standard]) and
+/// closes with a 120 ms fade ([AppMotion.accelerate]). Reduced motion uses a
+/// <= 100 ms fade only.
+class _MapAnimatedPresence extends StatefulWidget {
+  const _MapAnimatedPresence({required this.visible, required this.builder});
+
+  final bool visible;
+  final Widget Function(bool closing) builder;
+
+  @override
+  State<_MapAnimatedPresence> createState() => _MapAnimatedPresenceState();
+}
+
+class _MapAnimatedPresenceState extends State<_MapAnimatedPresence>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  Widget? _closingSnapshot;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller =
+        AnimationController(
+          vsync: this,
+          duration: AppMotion.mapOverlayOpen,
+          reverseDuration: AppMotion.mapOverlayClose,
+          value: widget.visible ? 1 : 0,
+          animationBehavior: AnimationBehavior.preserve,
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.dismissed && mounted) {
+            setState(() => _closingSnapshot = null);
+          }
+        });
+    if (widget.visible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !widget.visible) return;
+        final reduced = AppMotion.reduced(context);
+        _controller
+          ..duration = reduced
+              ? AppMotion.mapReducedFade
+              : AppMotion.mapOverlayOpen
+          ..forward(from: 0);
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(_MapAnimatedPresence oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final reduced = AppMotion.reduced(context);
+    if (!oldWidget.visible && widget.visible) {
+      _closingSnapshot = null;
+      _controller
+        ..duration = reduced
+            ? AppMotion.mapReducedFade
+            : AppMotion.mapOverlayOpen
+        ..forward(from: 0);
+    } else if (oldWidget.visible && !widget.visible) {
+      _closingSnapshot = oldWidget.builder(true);
+      _controller
+        ..reverseDuration = reduced
+            ? AppMotion.mapReducedFade
+            : AppMotion.mapOverlayClose
+        ..reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.visible && _controller.isDismissed) {
+      return const SizedBox.shrink();
+    }
+    final closing = !widget.visible;
+    final child = closing
+        ? IgnorePointer(
+            child: ExcludeSemantics(
+              child: _closingSnapshot ?? const SizedBox.shrink(),
+            ),
+          )
+        : widget.builder(false);
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, built) {
+        final reduced = AppMotion.reduced(context);
+        final raw = _controller.value;
+        final curve = closing ? AppMotion.accelerate : AppMotion.standard;
+        final t = reduced ? raw : curve.transform(raw);
+        final dy = closing || reduced
+            ? 0.0
+            : AppMotion.mapOverlayRise * (1.0 - t);
+        return Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.translate(offset: Offset(0, dy), child: built),
+        );
+      },
+      child: child,
+    );
+  }
 }

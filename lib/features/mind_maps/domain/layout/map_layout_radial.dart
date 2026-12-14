@@ -121,9 +121,15 @@ abstract final class MapRadialLayout {
   ) {
     var count = 0;
     final rects = <(String ownerId, MapPoint center, MapNodeBox box)>[];
-    for (final entry in placed.entries) {
-      final id = entry.key;
-      final center = entry.value;
+    final obstacles = <(MapPoint center, MapNodeBox box)>[
+      for (final entry in placed.entries) (entry.value, f.box[entry.key]!),
+    ];
+    final edgeSegments = <(MapPoint, MapPoint)>[
+      for (final (from, to) in edges) (placed[from]!, placed[to]!),
+    ];
+    final orderedIds = placed.keys.toList()..sort();
+    for (final id in orderedIds) {
+      final center = placed[id]!;
       rects.add((id, center, f.box[id]!));
       final ns = f.notes[id] ?? const [];
       if (ns.isNotEmpty) {
@@ -137,9 +143,12 @@ abstract final class MapRadialLayout {
           layout: MapLayout.radial,
           rtl: false,
           hasChildren: f.kids[id]!.isNotEmpty,
+          edges: edgeSegments,
+          obstacles: obstacles,
         );
         for (var i = 0; i < placements.length; i++) {
           rects.add((id, placements[i].center, ns[i]));
+          obstacles.add((placements[i].center, ns[i]));
         }
       }
     }

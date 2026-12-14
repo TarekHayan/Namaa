@@ -113,6 +113,10 @@ final class MapNoteAttachments {
   /// line from [grandParentCenter], according to [layout] and [rtl]. When
   /// [hasChildren] is true, notes sit on the cross side instead so they never
   /// lie across the outgoing lines to children.
+  ///
+  /// For radial layouts, passing [edges] and [obstacles] evaluates cardinal
+  /// sides and corners around the parent and chooses a stable placement that
+  /// crosses no line, idea, or other note.
   static List<MapNotePlacement> placeForParent({
     required MapNodeBox parentSize,
     required MapPoint parentCenter,
@@ -121,8 +125,23 @@ final class MapNoteAttachments {
     required MapLayout layout,
     required bool rtl,
     bool hasChildren = false,
+    List<(MapPoint, MapPoint)> edges = const [],
+    List<(MapPoint center, MapNodeBox box)> obstacles = const [],
   }) {
     if (notes.isEmpty) return const [];
+    if (layout == MapLayout.radial &&
+        (edges.isNotEmpty || obstacles.isNotEmpty)) {
+      return _placeRadialBest(
+        parentSize: parentSize,
+        parentCenter: parentCenter,
+        grandParentCenter: grandParentCenter,
+        notes: notes,
+        rtl: rtl,
+        hasChildren: hasChildren,
+        edges: edges,
+        obstacles: obstacles,
+      );
+    }
     final bool vertical;
     final double sign;
     switch (layout) {
@@ -266,6 +285,237 @@ final class MapNoteAttachments {
       cursorBottom -= note.height + stackGap;
     }
     return result;
+  }
+
+  /// Evaluates cardinal sides and corner positions around [parentCenter] in a
+  /// radial layout, picking a deterministic candidate that avoids crossing
+  /// lines and colliding with ideas or other notes.
+  static List<MapNotePlacement> _placeRadialBest({
+    required MapNodeBox parentSize,
+    required MapPoint parentCenter,
+    required MapPoint? grandParentCenter,
+    required List<MapNodeBox> notes,
+    required bool rtl,
+    required bool hasChildren,
+    required List<(MapPoint, MapPoint)> edges,
+    required List<(MapPoint center, MapNodeBox box)> obstacles,
+  }) {
+    final hx = parentSize.width / 2;
+    final hy = parentSize.height / 2;
+    final nw = widestNote(notes);
+    final nh = stackHeight(notes);
+    final first = notes.first;
+
+    // Outgoing spoke direction from grandparent toward parent.
+    double outX = rtl ? -1.0 : 1.0;
+    double outY = 0.0;
+    if (grandParentCenter != null) {
+      final dx = parentCenter.x - grandParentCenter.x;
+      final dy = parentCenter.y - grandParentCenter.y;
+      final len = math.sqrt(dx * dx + dy * dy);
+      if (len > 1e-3) {
+        outX = dx / len;
+        outY = dy / len;
+      }
+    }
+
+    // Generate 12 clean candidates covering the 4 sides + 4 corners (two tails
+    // per corner) so notes stay attached cleanly without hitting edges/boxes.
+    final rawCandidates =
+        <
+          ({
+            double dx,
+            double dy,
+            double anchorX,
+            double anchorY,
+            MapNoteTailSide tail,
+          })
+        >[
+          // Cardinal right, left, bottom, top.
+          (
+            dx: 1,
+            dy: 0,
+            anchorX: parentCenter.x + hx + gap + nw / 2,
+            anchorY: notes.length == 1
+                ? parentCenter.y + hy - horizontalBottomInset - first.height / 2
+                : parentCenter.y,
+            tail: MapNoteTailSide.left,
+          ),
+          (
+            dx: -1,
+            dy: 0,
+            anchorX: parentCenter.x - hx - gap - nw / 2,
+            anchorY: notes.length == 1
+                ? parentCenter.y + hy - horizontalBottomInset - first.height / 2
+                : parentCenter.y,
+            tail: MapNoteTailSide.right,
+          ),
+          (
+            dx: 0,
+            dy: 1,
+            anchorX: parentCenter.x,
+            anchorY: parentCenter.y + hy + gap + nh / 2,
+            tail: MapNoteTailSide.top,
+          ),
+          (
+            dx: 0,
+            dy: -1,
+            anchorX: parentCenter.x,
+            anchorY: parentCenter.y - hy - gap - nh / 2,
+            tail: MapNoteTailSide.bottom,
+          ),
+          // 8 corner offsets (horizontal-side corners & vertical-side corners).
+          (
+            dx: 0.707,
+            dy: 0.707,
+            anchorX: parentCenter.x + hx + gap + nw / 2,
+            anchorY: parentCenter.y + hy + gap / 2,
+            tail: MapNoteTailSide.left,
+          ),
+          (
+            dx: 0.707,
+            dy: -0.707,
+            anchorX: parentCenter.x + hx + gap + nw / 2,
+            anchorY: parentCenter.y - hy - gap / 2,
+            tail: MapNoteTailSide.left,
+          ),
+          (
+            dx: -0.707,
+            dy: 0.707,
+            anchorX: parentCenter.x - hx - gap - nw / 2,
+            anchorY: parentCenter.y + hy + gap / 2,
+            tail: MapNoteTailSide.right,
+          ),
+          (
+            dx: -0.707,
+            dy: -0.707,
+            anchorX: parentCenter.x - hx - gap - nw / 2,
+            anchorY: parentCenter.y - hy - gap / 2,
+            tail: MapNoteTailSide.right,
+          ),
+          (
+            dx: 0.707,
+            dy: 0.707,
+            anchorX: parentCenter.x + hx + gap / 2,
+            anchorY: parentCenter.y + hy + gap + nh / 2,
+            tail: MapNoteTailSide.top,
+          ),
+          (
+            dx: -0.707,
+            dy: 0.707,
+            anchorX: parentCenter.x - hx - gap / 2,
+            anchorY: parentCenter.y + hy + gap + nh / 2,
+            tail: MapNoteTailSide.top,
+          ),
+          (
+            dx: 0.707,
+            dy: -0.707,
+            anchorX: parentCenter.x + hx + gap / 2,
+            anchorY: parentCenter.y - hy - gap - nh / 2,
+            tail: MapNoteTailSide.bottom,
+          ),
+          (
+            dx: -0.707,
+            dy: -0.707,
+            anchorX: parentCenter.x - hx - gap / 2,
+            anchorY: parentCenter.y - hy - gap - nh / 2,
+            tail: MapNoteTailSide.bottom,
+          ),
+        ];
+
+    double preferenceScore(({double dx, double dy, MapNoteTailSide tail}) c) {
+      final dot = c.dx * outX + c.dy * outY;
+      // When parent has children, prefer cross sides (|dot| near 0) over
+      // outgoing (+1) and strongly avoid incoming (-1). When parent is a leaf,
+      // prefer outgoing (+1) then cross (0) and avoid incoming (-1).
+      if (hasChildren) {
+        return (dot < -0.5 ? 4.0 : 0.0) + dot.abs();
+      }
+      return -dot;
+    }
+
+    final indexed =
+        [for (var i = 0; i < rawCandidates.length; i++) (i, rawCandidates[i])]
+          ..sort((a, b) {
+            final cmp =
+                preferenceScore((
+                  dx: a.$2.dx,
+                  dy: a.$2.dy,
+                  tail: a.$2.tail,
+                )).compareTo(
+                  preferenceScore((dx: b.$2.dx, dy: b.$2.dy, tail: b.$2.tail)),
+                );
+            return cmp != 0 ? cmp : a.$1.compareTo(b.$1);
+          });
+
+    List<MapNotePlacement> stackAt(
+      double anchorX,
+      double anchorY,
+      MapNoteTailSide tail,
+    ) {
+      if (notes.length == 1) {
+        return [
+          MapNotePlacement(center: MapPoint(anchorX, anchorY), tailSide: tail),
+        ];
+      }
+      final list = <MapNotePlacement>[];
+      var y = anchorY - nh / 2;
+      for (final note in notes) {
+        list.add(
+          MapNotePlacement(
+            center: MapPoint(anchorX, y + note.height / 2),
+            tailSide: tail,
+          ),
+        );
+        y += note.height + stackGap;
+      }
+      return list;
+    }
+
+    List<MapNotePlacement>? bestPlacements;
+    var bestCost = 1 << 30;
+    for (final (_, c) in indexed) {
+      final candidate = stackAt(c.anchorX, c.anchorY, c.tail);
+      var edgeHits = 0;
+      var boxHits = 0;
+      const edgePad = 4.0;
+      const obsPad = 8.0;
+      for (var i = 0; i < candidate.length; i++) {
+        final p = candidate[i].center;
+        final b = notes[i];
+        final left = p.x - b.width / 2 - edgePad;
+        final top = p.y - b.height / 2 - edgePad;
+        final right = p.x + b.width / 2 + edgePad;
+        final bottom = p.y + b.height / 2 + edgePad;
+        for (final (ea, eb) in edges) {
+          if (MapLayoutCore.segmentCrossesBox(
+            ea.x,
+            ea.y,
+            eb.x,
+            eb.y,
+            left,
+            top,
+            right,
+            bottom,
+          )) {
+            edgeHits++;
+          }
+        }
+        for (final (oc, ob) in obstacles) {
+          if ((p.x - oc.x).abs() < (b.width + ob.width) / 2 + obsPad &&
+              (p.y - oc.y).abs() < (b.height + ob.height) / 2 + obsPad) {
+            boxHits++;
+          }
+        }
+      }
+      final cost = edgeHits * 1000 + boxHits * 20;
+      if (cost < bestCost) {
+        bestCost = cost;
+        bestPlacements = candidate;
+        if (cost == 0) break;
+      }
+    }
+    return bestPlacements!;
   }
 
   /// Symmetric bounding box for generic callers.

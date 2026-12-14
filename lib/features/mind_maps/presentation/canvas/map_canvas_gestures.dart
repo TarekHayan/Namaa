@@ -4,10 +4,30 @@ part of 'map_canvas.dart';
 extension _MapCanvasGestures on _MapCanvasState {
   void _clearDrag() {
     _draggingId = null;
+    _dragLifted = false;
+    _dragSubtree = const {};
     _dragDelta = Offset.zero;
     _dropTarget = null;
     _dropTargetId = null;
     _verdict = MapDropVerdict.none;
+  }
+
+  Set<String> _subtreeWithNotes(MapGraph graph, String rootId) {
+    final children = <String, List<String>>{};
+    for (final slot in graph.parentSlots) {
+      if (!slot.isDeleted) {
+        (children[slot.parentNodeId] ??= []).add(slot.childNodeId);
+      }
+    }
+    final result = <String>{rootId};
+    final queue = <String>[rootId];
+    while (queue.isNotEmpty) {
+      final current = queue.removeLast();
+      for (final child in children[current] ?? const <String>[]) {
+        if (result.add(child)) queue.add(child);
+      }
+    }
+    return result;
   }
 
   void _tap(MindMapNode node) {
@@ -30,6 +50,9 @@ extension _MapCanvasGestures on _MapCanvasState {
     widget.onSelect(node.id);
     _update(() {
       _draggingId = node.id;
+      _dragLifted = false;
+      _pressedId = null;
+      _dragSubtree = _subtreeWithNotes(widget.graph, node.id);
       _dragDelta = Offset.zero;
       _dropTarget = null;
       _dropTargetId = null;
@@ -39,7 +62,14 @@ extension _MapCanvasGestures on _MapCanvasState {
   }
 
   void _dragUpdate(MindMapNode node, DragUpdateDetails details) {
-    final change = details.delta / _scale;
+    // Already in the canvas's own space: the gesture sits inside the zoom.
+    final change = details.delta;
+    final nextDelta = _dragDelta + change;
+    final liftedNow =
+        !_dragLifted && nextDelta.distance > AppMotion.mapDragThreshold;
+    if (liftedNow) {
+      unawaited(HapticFeedback.selectionClick());
+    }
     final pointer = _pointer + change;
     final target = _scene.hit(
       pointer,
@@ -54,7 +84,8 @@ extension _MapCanvasGestures on _MapCanvasState {
     );
     _update(() {
       _pointer = pointer;
-      _dragDelta += change;
+      _dragDelta = nextDelta;
+      if (liftedNow) _dragLifted = true;
       _dropTargetId = verdict == MapDropVerdict.none ? null : target?.id;
       _verdict = verdict;
     });
@@ -65,21 +96,30 @@ extension _MapCanvasGestures on _MapCanvasState {
     final verdict = _verdict;
     final targetId = _dropTargetId;
     if (verdict == MapDropVerdict.valid && targetId != null) {
+      unawaited(HapticFeedback.lightImpact());
+      final live = {
+        for (final n in widget.graph.nodes)
+          if (!n.isDeleted && _dragSubtree.contains(n.id))
+            n.id: Offset(n.x, n.y) + delta,
+      };
+      _droppedFrom = live;
       _update(_clearDrag);
       widget.onReparent(node.id, targetId);
       return;
     }
-    if (verdict != MapDropVerdict.none || delta.distanceSquared <= 1) {
+    if (delta.distanceSquared <= 1) {
       _update(_clearDrag);
       return;
     }
     final settings = widget.graph.map.settings;
-    if (settings.autoArrange && settings.layout != MapLayout.freeform) {
-      // The map arranges itself: nothing is saved, the idea glides back.
+    // Refused drop or auto-arrange empty drop glides smoothly back (240 ms).
+    if (verdict != MapDropVerdict.none ||
+        (settings.autoArrange && settings.layout != MapLayout.freeform)) {
       if (AppMotion.reduced(context)) {
         _update(_clearDrag);
         return;
       }
+      _update(() => _dropTargetId = null);
       _snapFrom = delta;
       unawaited(_snap.forward(from: 0));
       return;

@@ -315,30 +315,94 @@ abstract final class AppMotion {
   static const double toastRise = 24;
   static const Duration toastEnterReduced = Duration(milliseconds: 100);
 
-  // Mind map ideas (Claude Design, Achieve motion, 2026-12-09).
+  // Mind maps v2 (MapsSpec «جدول الحركة», MapsApp).
 
-  /// A new idea grows from [mapIdeaFromScale] and opacity 0 at its parent's
-  /// centre to its place over [mapIdeaEnter] from [mapIdeaEnterDelay]; its
-  /// line is drawn from the parent over [mapLineDraw].
-  static const Duration mapIdeaEnter = Duration(milliseconds: 200);
-  static const Duration mapIdeaEnterDelay = Duration(milliseconds: 40);
-  static const Duration mapLineDraw = Duration(milliseconds: 200);
-  static const double mapIdeaFromScale = 0.4;
+  /// Reduced-motion fade shared across all map transitions.
+  static const Duration mapReducedFade = Duration(milliseconds: 100);
 
-  /// A deleted idea shrinks to [mapIdeaFromScale] and fades toward its
-  /// parent's centre over [mapIdeaExit] on the accelerate curve; its line is
-  /// erased in reverse over the same time.
-  static const Duration mapIdeaExit = Duration(milliseconds: 160);
+  /// Opening a map: central scales from [mapOpenFromScale] over [mapOpenCentral];
+  /// ideas (level >= 1) stagger by min(level, [mapOpenLevelCap]) *
+  /// [mapOpenLevelStep] + (sibling % [mapOpenSiblingMod]) *
+  /// [mapOpenSiblingStep] over [mapOpenNode]; parent lines draw over
+  /// [mapOpenLine] from (level - 1) * [mapOpenLevelStep] + [mapOpenLineDelay].
+  /// Total duration stays <= 655 ms even for 45+ ideas.
+  static const Duration mapOpenCentral = Duration(milliseconds: 190);
+  static const Duration mapOpenNode = Duration(milliseconds: 190);
+  static const Duration mapOpenLine = Duration(milliseconds: 260);
+  static const Duration mapOpenLevelStep = Duration(milliseconds: 105);
+  static const Duration mapOpenSiblingStep = Duration(milliseconds: 9);
+  static const Duration mapOpenLineDelay = Duration(milliseconds: 70);
+  static const int mapOpenLevelCap = 4;
+  static const int mapOpenSiblingMod = 6;
+  static const double mapOpenFromScale = 0.88;
 
-  /// Ideas whose place changed (a new arrangement, or the layout reacting to
-  /// an added or deleted idea) glide to it over [mapMove].
-  static const Duration mapMove = Duration(milliseconds: 320);
+  /// Opening from a library card: grows from card rect over [mapOpenFromCard],
+  /// opacity [mapOpenCardFromOpacity] -> 1, radius [mapOpenCardFromRadius] -> 0.
+  static const Duration mapOpenFromCard = Duration(milliseconds: 240);
+  static const double mapOpenCardFromOpacity = 0.4;
+  static const double mapOpenCardFromRadius = 24;
 
-  /// Reduced motion: a new idea and its line fade in place over
-  /// [mapIdeaEnterReduced]; a deleted one over [mapIdeaExitReduced]; ideas
-  /// that change place jump.
-  static const Duration mapIdeaEnterReduced = Duration(milliseconds: 100);
-  static const Duration mapIdeaExitReduced = Duration(milliseconds: 80);
+  /// Adding an idea: line draws over [mapAddLine]; idea glides from parent
+  /// over [mapAddSlide] (scaling [mapAddSlideFromScale] -> 1) while card
+  /// grows [mapAddFromScale] -> 1 over [mapAddIdea] from [mapAddIdeaDelay].
+  static const Duration mapAddLine = Duration(milliseconds: 240);
+  static const Duration mapAddIdea = Duration(milliseconds: 260);
+  static const Duration mapAddIdeaDelay = Duration(milliseconds: 120);
+  static const Duration mapAddSlide = Duration(milliseconds: 340);
+  static const double mapAddFromScale = 0.82;
+  static const double mapAddSlideFromScale = 0.7;
+
+  /// Adding a note: drops vertically from [mapNoteDropDistance] px above and
+  /// scales [mapNoteFromScale] -> 1 over [mapAddNote] while layout slides over
+  /// [mapAddSlide].
+  static const Duration mapAddNote = Duration(milliseconds: 220);
+  static const double mapNoteFromScale = 1.08;
+  static const double mapNoteDropDistance = 14;
+
+  /// Deleting an idea and its subtree: folds toward parent over
+  /// [mapDeleteFold] (scaling to [mapDeleteToScale]), then siblings close the
+  /// gap over [mapDeleteCloseGap]. Undo restores over [mapUndoRestore].
+  static const Duration mapDeleteFold = Duration(milliseconds: 200);
+  static const Duration mapDeleteCloseGap = Duration(milliseconds: 260);
+  static const Duration mapUndoRestore = Duration(milliseconds: 300);
+  static const double mapDeleteToScale = 0.6;
+
+  /// Checking a task & branch celebration: task mark scales
+  /// [mapCheckFromScale] -> 1 over [mapCheckMark]; branch counter and central
+  /// ring animate over [mapProgressChange]; completing a branch pulses one
+  /// green halo once over [mapBranchHalo] (alpha 0 -> [mapBranchHaloAlpha] -> 0,
+  /// expanding [mapBranchHaloFrom] -> [mapBranchHaloTo] px).
+  static const Duration mapCheckMark = Duration(milliseconds: 240);
+  static const double mapCheckFromScale = 0.4;
+  static const Duration mapProgressChange = Duration(milliseconds: 320);
+  static const Duration mapBranchHalo = Duration(milliseconds: 600);
+  static const double mapBranchHaloAlpha = 0.28;
+  static const double mapBranchHaloFrom = 6;
+  static const double mapBranchHaloTo = 14;
+
+  /// Dragging: lifted card scales to [mapDragLiftScale]; valid settle and
+  /// refused return both animate over [mapDragSettle].
+  static const double mapDragLiftScale = 1.04;
+  static const Duration mapDragSettle = Duration(milliseconds: 240);
+  static const double mapDragThreshold = 6;
+
+  /// Arrangement and spacing changes.
+  static const Duration mapArrangeMove = Duration(milliseconds: 420);
+  static const Duration mapSpacingMove = Duration(milliseconds: 140);
+
+  /// Selecting an idea ([mapSelectFromScale] -> 1) and tools rise.
+  static const Duration mapSelect = Duration(milliseconds: 160);
+  static const double mapSelectFromScale = 0.96;
+
+  /// Arrange panel, desktop idea popover and quick add open/close transitions.
+  static const Duration mapOverlayOpen = Duration(milliseconds: 160);
+  static const Duration mapOverlayClose = Duration(milliseconds: 120);
+  static const double mapOverlayRise = 8;
+
+  /// Canvas fit, zoom buttons and desktop hover/press.
+  static const Duration mapFit = Duration(milliseconds: 320);
+  static const Duration mapZoom = Duration(milliseconds: 200);
+  static const Duration mapHover = Duration(milliseconds: 120);
 
   /// How far content slides in when a world opens.
   static const double entranceOffset = 8;

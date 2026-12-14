@@ -158,6 +158,8 @@ final class _ThumbScene {
 
     final parentOf = <String, String>{};
     final hasWorkChildren = <String>{};
+    final edgeSegments = <(MapPoint, MapPoint)>[];
+    final obstacles = <(MapPoint, MapNodeBox)>[];
     for (final slot in graph.parentSlots) {
       if (slot.isDeleted) continue;
       final child = live[slot.childNodeId];
@@ -165,6 +167,9 @@ final class _ThumbScene {
       parentOf.putIfAbsent(slot.childNodeId, () => slot.parentNodeId);
       if (child.kind != MindMapNodeKind.note) {
         hasWorkChildren.add(slot.parentNodeId);
+        final p = positions[slot.parentNodeId] ?? const MapPoint(0, 0);
+        final c = positions[slot.childNodeId] ?? const MapPoint(0, 0);
+        edgeSegments.add((p, c));
       }
     }
 
@@ -174,6 +179,7 @@ final class _ThumbScene {
       if (notes.isAttached(node.id)) continue;
       final center = positions[node.id] ?? MapPoint(node.x, node.y);
       final box = MapNodeSizing.estimate(node, levels[node.id] ?? 1);
+      obstacles.add((center, box));
       final rect = Rect.fromCenter(
         center: Offset(center.x, center.y),
         width: box.width,
@@ -198,23 +204,26 @@ final class _ThumbScene {
         continue;
       }
       final grandParentId = parentOf[parent.id];
+      final noteBoxes = [
+        for (final noteId in attachedIds)
+          MapNodeSizing.estimate(live[noteId]!, 2),
+      ];
       final placements = MapNoteAttachments.placeForParent(
         parentSize: MapNodeBox(parentRect.width, parentRect.height),
         parentCenter: parentCenter,
         grandParentCenter: grandParentId == null
             ? null
             : positions[grandParentId],
-        notes: [
-          for (final noteId in attachedIds)
-            MapNodeSizing.estimate(live[noteId]!, 2),
-        ],
+        notes: noteBoxes,
         layout: layout,
         rtl: rtl,
         hasChildren: hasWorkChildren.contains(parent.id),
+        edges: edgeSegments,
+        obstacles: obstacles,
       );
       for (var i = 0; i < attachedIds.length; i++) {
-        final noteNode = live[attachedIds[i]]!;
-        final box = MapNodeSizing.estimate(noteNode, 2);
+        final box = noteBoxes[i];
+        obstacles.add((placements[i].center, box));
         final rect = Rect.fromCenter(
           center: Offset(placements[i].center.x, placements[i].center.y),
           width: box.width,
@@ -307,7 +316,10 @@ final class _ThumbPainter extends CustomPainter {
     final b = data.bounds;
     final bw = math.max(1.0, b.width);
     final bh = math.max(1.0, b.height);
-    final scale = math.min(availW / bw, availH / bh);
+    final maxScale =
+        AppMapSizes.thumbMaxScale *
+        (size.width / AppMapSizes.thumbReferenceWidth);
+    final scale = math.min(maxScale, math.min(availW / bw, availH / bh));
 
     final tx = size.width / 2 - b.center.dx * scale;
     final ty = size.height / 2 - b.center.dy * scale;

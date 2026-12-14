@@ -19,8 +19,10 @@ import '../../domain/map_connection.dart';
 import '../../domain/map_graph.dart';
 import '../../domain/map_layout.dart';
 import '../../domain/map_level_look.dart';
+import '../../domain/map_note_attachments.dart';
 import '../../domain/mind_map.dart' show MapLayout;
 import '../../domain/mind_map_node.dart';
+import '../map_editor_state.dart' show MapChangeKind;
 import '../map_labels.dart';
 import '../mind_maps_strings.dart';
 import 'map_color_family.dart';
@@ -59,6 +61,7 @@ final class MapCanvasGeometry {
     required Map<String, Rect> rects,
     required this.origin,
     required this.transform,
+    this.dragging = false,
   }) : _rects = rects;
 
   final Size viewport;
@@ -66,6 +69,10 @@ final class MapCanvasGeometry {
   final Offset origin;
   final Matrix4 transform;
   final Map<String, Rect> _rects;
+
+  /// Whether an idea is being dragged (its tools hide, so they do not cover
+  /// the place it goes to).
+  final bool dragging;
 
   /// The box of an idea on the viewport, or null for an unknown id.
   Rect? rectOf(String id) => _rects[id];
@@ -126,6 +133,7 @@ class MapCanvas extends StatefulWidget {
     this.overlayBuilder,
     this.rules,
     this.viewPadding = EdgeInsets.zero,
+    this.changeKind = MapChangeKind.sync,
   });
 
   final MapCanvasController controller;
@@ -162,6 +170,9 @@ class MapCanvas extends StatefulWidget {
   /// when fitting or ensuring a saved point is visible.
   final EdgeInsets viewPadding;
 
+  /// Reason the current graph changed, controlling entrance/halo/sync glide.
+  final MapChangeKind changeKind;
+
   @override
   State<MapCanvas> createState() => _MapCanvasState();
 }
@@ -175,7 +186,12 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
   bool _detail = true;
   bool _lowZoom = false;
   String? _hoveredId;
+  String? _exitingHoverId;
+  String? _pressedId;
   String? _draggingId;
+  bool _dragLifted = false;
+  Set<String> _dragSubtree = const {};
+  Map<String, Offset>? _droppedFrom;
   Offset _dragDelta = Offset.zero;
   Offset _pointer = Offset.zero;
   Offset? _dropTarget;
@@ -184,13 +200,42 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
   String? _lastTapId;
   Timer? _doubleTapTimer;
 
-  /// Plays the motion of a changed map (ideas coming, going or gliding).
+  String? _openedMapId;
+
+  /// Plays the motion of a changed map (opening, adding, deleting, gliding).
   late final AnimationController _motion;
   _MapMotion? _plan;
 
-  /// Glides a dragged idea back to its place when the map arranges itself.
+  /// Glides a dragged idea (and its subtree) back after a refused/empty drop.
   late final AnimationController _snap;
   Offset _snapFrom = Offset.zero;
+
+  /// Smooth camera transitions for fit (320/420 ms) and zoom buttons (200 ms).
+  late final AnimationController _viewAnim;
+  Matrix4 _viewFrom = Matrix4.identity();
+  Matrix4 _viewTo = Matrix4.identity();
+
+  /// Pop animation on newly selected idea (160 ms, 0.96 -> 1).
+  late final AnimationController _selectAnim;
+
+  /// Check mark draw animation on newly completed task (240 ms, 0.4 -> 1).
+  late final AnimationController _checkAnim;
+  Set<String> _checkingIds = const {};
+
+  /// Central ring and branch counter progress animation (320 ms).
+  late final AnimationController _progressAnim;
+  Map<String, ({int done, int total})> _prevTaskCounts = const {};
+
+  /// Single green halo on newly completed branch/main idea (600 ms, once).
+  late final AnimationController _haloAnim;
+  Set<String> _haloIds = const {};
+  final Set<String> _celebratedBranches = {};
+
+  /// Desktop hover ring fade (120 ms) shared across canvas without per-node tickers.
+  late final AnimationController _hoverAnim;
+
+  /// Pending animated fit duration after an arrangement change.
+  Duration? _pendingFitDuration;
 
   MapGraph? _sizedGraph;
   LinkedMapRules? _sizedRules;
@@ -227,9 +272,57 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
           ..addStatusListener(_onMotionStatus);
     _snap = AnimationController(
       vsync: this,
-      duration: AppMotion.mapMove,
+      duration: AppMotion.mapDragSettle,
       animationBehavior: AnimationBehavior.preserve,
     )..addListener(_onSnapTick);
+    _viewAnim = AnimationController(
+      vsync: this,
+      duration: AppMotion.mapFit,
+      animationBehavior: AnimationBehavior.preserve,
+    )..addListener(_onViewTick);
+    _selectAnim = AnimationController(
+      vsync: this,
+      duration: AppMotion.mapSelect,
+      value: 1,
+      animationBehavior: AnimationBehavior.preserve,
+    );
+    _checkAnim =
+        AnimationController(
+          vsync: this,
+          duration: AppMotion.mapCheckMark,
+          value: 1,
+          animationBehavior: AnimationBehavior.preserve,
+        )..addStatusListener((s) {
+          if (s == AnimationStatus.completed && mounted) {
+            setState(() => _checkingIds = const {});
+          }
+        });
+    _progressAnim = AnimationController(
+      vsync: this,
+      duration: AppMotion.mapProgressChange,
+      value: 1,
+      animationBehavior: AnimationBehavior.preserve,
+    );
+    _haloAnim =
+        AnimationController(
+          vsync: this,
+          duration: AppMotion.mapBranchHalo,
+          value: 1,
+          animationBehavior: AnimationBehavior.preserve,
+        )..addStatusListener((s) {
+          if (s == AnimationStatus.completed && mounted) {
+            setState(() => _haloIds = const {});
+          }
+        });
+    _hoverAnim =
+        AnimationController(
+          vsync: this,
+          duration: AppMotion.mapHover,
+          value: 1,
+          animationBehavior: AnimationBehavior.preserve,
+        )..addListener(() {
+          if (mounted) setState(() {});
+        });
     widget.controller._state = this;
     _transform.addListener(_onTransform);
     _focus.addListener(_onFocus);
@@ -241,6 +334,12 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
     _doubleTapTimer?.cancel();
     _motion.dispose();
     _snap.dispose();
+    _viewAnim.dispose();
+    _selectAnim.dispose();
+    _checkAnim.dispose();
+    _progressAnim.dispose();
+    _haloAnim.dispose();
+    _hoverAnim.dispose();
     _transform.dispose();
     _focus.dispose();
     super.dispose();
@@ -392,14 +491,25 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
       oldWidget.controller._state = null;
       widget.controller._state = this;
     }
+    final reduced = AppMotion.reduced(context);
+    if (widget.selectedId != oldWidget.selectedId &&
+        widget.selectedId != null) {
+      _selectAnim
+        ..duration = reduced ? AppMotion.mapReducedFade : AppMotion.mapSelect
+        ..forward(from: 0);
+    }
+
     final draggingId = _draggingId;
     final dropTarget = _dropTarget;
+    final prevCounts = Map<String, ({int done, int total})>.from(_taskCounts);
     _planMotion(
       oldWidget,
       movedByHand: draggingId,
+      droppedFrom: _droppedFrom,
       oldSizes: _nodeSizes,
       oldMetrics: _textMetrics,
     );
+    _droppedFrom = null;
     if (draggingId != null && dropTarget != null) {
       for (final node in widget.graph.nodes) {
         if (node.id == draggingId &&
@@ -416,10 +526,101 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
     final shift = oldOrigin - next.origin;
     if (_positioned && shift != Offset.zero) _pan(shift * _scale);
     _scene = next;
+    _detectProgressAndHalo(oldWidget, prevCounts, reduced);
     final before = oldWidget.graph.map.settings;
     final after = widget.graph.map.settings;
-    if (before.layout != after.layout) {
-      _positioned = false;
+    if (before.layout != after.layout ||
+        widget.changeKind == MapChangeKind.arrange) {
+      if (_positioned) {
+        _pendingFitDuration = AppMotion.mapArrangeMove;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final dur = _pendingFitDuration;
+          _pendingFitDuration = null;
+          if (mounted && dur != null) _fit(duration: dur);
+        });
+      }
+    }
+  }
+
+  void _detectProgressAndHalo(
+    MapCanvas oldWidget,
+    Map<String, ({int done, int total})> prevCounts,
+    bool reduced,
+  ) {
+    if (oldWidget.graph.map.id != widget.graph.map.id) {
+      _celebratedBranches.clear();
+      _checkingIds = const {};
+      _haloIds = const {};
+      return;
+    }
+    final kind = widget.changeKind;
+    final isUserEdit =
+        kind != MapChangeKind.sync &&
+        kind != MapChangeKind.undo &&
+        kind != MapChangeKind.redo &&
+        kind != MapChangeKind.initial;
+
+    // Task completion check animation + branch celebration detection.
+    final oldNodes = {
+      for (final n in oldWidget.graph.nodes)
+        if (!n.isDeleted) n.id: n,
+    };
+    final newChecked = <String>{};
+    for (final n in widget.graph.nodes) {
+      if (n.isDeleted || n.kind != MindMapNodeKind.task) continue;
+      final prev = oldNodes[n.id];
+      if (prev != null &&
+          prev.status != MindMapNodeStatus.completed &&
+          n.status == MindMapNodeStatus.completed &&
+          isUserEdit) {
+        newChecked.add(n.id);
+      }
+    }
+    if (newChecked.isNotEmpty) {
+      _checkingIds = newChecked;
+      _checkAnim
+        ..duration = reduced ? AppMotion.mapReducedFade : AppMotion.mapCheckMark
+        ..forward(from: 0);
+    }
+
+    // Compare task counts to drive central ring & branch counters + branch halo.
+    var anyCountChanged = false;
+    final finishedNow = <String>{};
+    for (final node in widget.graph.nodes) {
+      if (node.isDeleted) continue;
+      final prev = prevCounts[node.id];
+      final cur = _taskCounts[node.id];
+      if (prev != cur) anyCountChanged = true;
+      if (node.kind == MindMapNodeKind.branch ||
+          node.kind == MindMapNodeKind.mainIdea) {
+        final wasDone =
+            prev != null && prev.total > 0 && prev.done == prev.total;
+        final isDone = cur != null && cur.total > 0 && cur.done == cur.total;
+        if (!isDone) {
+          _celebratedBranches.remove(node.id);
+        } else if (isUserEdit &&
+            !wasDone &&
+            prev != null &&
+            _celebratedBranches.add(node.id)) {
+          finishedNow.add(node.id);
+        }
+      }
+    }
+    if (anyCountChanged) {
+      _prevTaskCounts = prevCounts;
+      _progressAnim
+        ..duration = reduced
+            ? AppMotion.mapReducedFade
+            : AppMotion.mapProgressChange
+        ..forward(from: 0);
+    }
+    if (finishedNow.isNotEmpty) {
+      _haloIds = finishedNow;
+      _haloAnim
+        ..duration = reduced
+            ? AppMotion.mapReducedFade
+            : AppMotion.mapBranchHalo
+        ..forward(from: 0);
     }
   }
 
@@ -428,25 +629,63 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
   Matrix4 _matrix(double scale, double tx, double ty) =>
       Matrix4.diagonal3Values(scale, scale, 1)..setTranslationRaw(tx, ty, 0);
 
-  void _fit() {
+  void _onViewTick() {
+    if (!mounted) return;
+    final t = AppMotion.standard.transform(_viewAnim.value);
+    final s =
+        _viewFrom.entry(0, 0) +
+        (_viewTo.entry(0, 0) - _viewFrom.entry(0, 0)) * t;
+    final tx =
+        _viewFrom.entry(0, 3) +
+        (_viewTo.entry(0, 3) - _viewFrom.entry(0, 3)) * t;
+    final ty =
+        _viewFrom.entry(1, 3) +
+        (_viewTo.entry(1, 3) - _viewFrom.entry(1, 3)) * t;
+    _transform.value = _matrix(s, tx, ty);
+  }
+
+  void _animateToMatrix(Matrix4 target, Duration duration) {
+    _viewAnim.stop();
+    if (AppMotion.reduced(context) || duration <= Duration.zero) {
+      _transform.value = target;
+      return;
+    }
+    _viewFrom = _transform.value.clone();
+    _viewTo = target;
+    _viewAnim
+      ..duration = duration
+      ..forward(from: 0);
+  }
+
+  void _fit({Duration? duration, bool animate = true}) {
     if (_viewport.isEmpty) return;
     final safe = widget.viewPadding.deflateRect(Offset.zero & _viewport);
     final usable = safe.width > 40 && safe.height > 40
         ? safe
         : (Offset.zero & _viewport);
-    final content = _scene.content.inflate(AppMapSizes.fitMargin);
+    final margin = usable.width < 600
+        ? AppMapSizes.fitMarginNarrow
+        : AppMapSizes.fitMargin;
+    final content = _scene.content.inflate(margin);
     final scale = math
         .min(usable.width / content.width, usable.height / content.height)
-        .clamp(AppMapSizes.minZoom, AppMapSizes.fitMaxZoom)
+        .clamp(AppMapSizes.fitMinZoom, AppMapSizes.fitMaxZoom)
         .toDouble();
-    _transform.value = _matrix(
+    final target = _matrix(
       scale,
       usable.center.dx - content.center.dx * scale,
       usable.center.dy - content.center.dy * scale,
     );
+    if (!animate) {
+      _viewAnim.stop();
+      _transform.value = target;
+      return;
+    }
+    _animateToMatrix(target, duration ?? AppMotion.mapFit);
   }
 
   void _center() {
+    _viewAnim.stop();
     final center = _scene.content.center;
     _transform.value = _matrix(
       _scale,
@@ -456,16 +695,18 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
   }
 
   void _zoom(double factor) {
-    final next = (_scale * factor)
-        .clamp(AppMapSizes.minZoom, AppMapSizes.maxZoom)
-        .toDouble();
+    final lower = factor < 1
+        ? math.min(_scale, AppMapSizes.minZoom)
+        : AppMapSizes.fitMinZoom;
+    final next = (_scale * factor).clamp(lower, AppMapSizes.maxZoom).toDouble();
     final focal = Offset(_viewport.width / 2, _viewport.height / 2);
     final world = _transform.toScene(focal);
-    _transform.value = _matrix(
+    final target = _matrix(
       next,
       focal.dx - world.dx * next,
       focal.dy - world.dy * next,
     );
+    _animateToMatrix(target, AppMotion.mapZoom);
   }
 
   void _pan(Offset delta) {
@@ -579,18 +820,70 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
     final motion = _plan;
     final leaving = motion?.exits.containsKey(node.id) ?? false;
     final visual = motion?.visualOf(node.id, _elapsed);
-    Widget animated(Widget view) => visual == null
-        ? view
-        : Opacity(
-            opacity: visual.opacity,
-            child: Transform.scale(scale: visual.scale, child: view),
-          );
+    final selected = node.id == widget.selectedId;
+    final hovered = !leaving && _hoveredId == node.id;
+    final exitingHover = !leaving && _exitingHoverId == node.id;
+    final hoverAmount = hovered
+        ? _hoverAnim.value
+        : exitingHover
+        ? 1.0 - _hoverAnim.value
+        : 0.0;
+    final pressed = !leaving && _pressedId == node.id;
+    final draggedLift =
+        _dragLifted && node.id == _draggingId && !AppMotion.reduced(context);
+    final selectingPop = selected && !_selectAnim.isCompleted;
+    Widget animated(Widget view) {
+      var out = view;
+      if (draggedLift) {
+        out = Transform.scale(scale: AppMotion.mapDragLiftScale, child: out);
+      } else if (pressed && !AppMotion.reduced(context)) {
+        out = Transform.scale(scale: AppMotion.matrixPressScale, child: out);
+      }
+      if (selectingPop) {
+        out = ListenableBuilder(
+          listenable: _selectAnim,
+          builder: (context, child) {
+            final reduced = AppMotion.reduced(context);
+            final t = reduced
+                ? _selectAnim.value
+                : AppMotion.standard.transform(_selectAnim.value);
+            return reduced
+                ? Opacity(opacity: 0.6 + 0.4 * t, child: child)
+                : Transform.scale(
+                    scale:
+                        AppMotion.mapSelectFromScale +
+                        (1 - AppMotion.mapSelectFromScale) * t,
+                    child: child,
+                  );
+          },
+          child: out,
+        );
+      }
+      if (visual != null) {
+        out = Opacity(
+          opacity: visual.opacity,
+          child: Transform.scale(scale: visual.scale, child: out),
+        );
+      }
+      return out;
+    }
+
     // A note follows its parent and is not dragged by itself.
     final draggable = renaming == null && !scene.notes.isAttached(node.id);
-    final selected = node.id == widget.selectedId;
     final detector = GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => _tap(node),
+      onTapDown: (_) {
+        if (!leaving && _pressedId != node.id) {
+          setState(() => _pressedId = node.id);
+        }
+      },
+      onTapCancel: () {
+        if (_pressedId == node.id) setState(() => _pressedId = null);
+      },
+      onTap: () {
+        if (_pressedId == node.id) setState(() => _pressedId = null);
+        _tap(node);
+      },
       onPanStart: draggable ? (d) => _dragStart(node, d) : null,
       onPanUpdate: draggable ? (d) => _dragUpdate(node, d) : null,
       onPanEnd: draggable ? (_) => unawaited(_dragEnd(node)) : null,
@@ -606,12 +899,18 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
             level: level,
             selected: selected,
             highlighted: node.id == widget.highlightedNode,
-            hovered: !leaving && _hoveredId == node.id,
+            hovered: hovered || exitingHover,
+            hoverAmount: hoverAmount,
+            pressed: pressed,
             focused: canvasFocused && selected,
             lowZoom: _lowZoom,
             detail: _detail,
             familyColor: familyColor,
             taskCount: taskCount,
+            prevTaskCount: _prevTaskCounts[node.id],
+            progressAnim: _progressAnim.isAnimating ? _progressAnim : null,
+            checkAnim: _checkingIds.contains(node.id) ? _checkAnim : null,
+            haloAnim: _haloIds.contains(node.id) ? _haloAnim : null,
             centralProgressText:
                 central && taskCount != null && taskCount.total > 0
                 ? strings.centralProgress(taskCount.done, taskCount.total)
@@ -649,12 +948,28 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
           : MouseRegion(
               onEnter: (_) {
                 if (_hoveredId != node.id) {
-                  setState(() => _hoveredId = node.id);
+                  setState(() {
+                    _exitingHoverId = _hoveredId;
+                    _hoveredId = node.id;
+                  });
+                  _hoverAnim
+                    ..duration = AppMotion.reduced(context)
+                        ? Duration.zero
+                        : AppMotion.mapHover
+                    ..forward(from: 0);
                 }
               },
               onExit: (_) {
                 if (_hoveredId == node.id) {
-                  setState(() => _hoveredId = null);
+                  setState(() {
+                    _exitingHoverId = node.id;
+                    _hoveredId = null;
+                  });
+                  _hoverAnim
+                    ..duration = AppMotion.reduced(context)
+                        ? Duration.zero
+                        : AppMotion.mapHover
+                    ..forward(from: 0);
                 }
               },
               child: detector,
@@ -739,19 +1054,47 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
             constraints.maxHeight.isFinite) {
           _positioned = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _fit();
+            if (mounted) _fit(animate: false);
           });
         }
-        // While ideas move, the lines and ideas are laid out from where they
-        // are drawn now; the view keeps the final map's frame.
+        if (_openedMapId != widget.graph.map.id &&
+            widget.graph.nodes.isNotEmpty &&
+            widget.changeKind == MapChangeKind.initial) {
+          _openedMapId = widget.graph.map.id;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _plan == null) {
+              setState(() => _planOpenMotion(widget.graph));
+            }
+          });
+        }
+        // While ideas move or drag, lines and ideas are laid out from where
+        // they are drawn right now; the view keeps the final map's frame.
         final motion = _plan;
         final displayGraph = motion?.displayGraph(widget.graph) ?? widget.graph;
-        final scene = motion == null
+        Map<String, Offset>? activePositions = motion?.positionsAt(
+          _elapsed,
+          widget.graph,
+        );
+        if (_draggingId != null && _dragDelta != Offset.zero) {
+          final dragged = <String, Offset>{
+            if (activePositions != null)
+              ...activePositions
+            else
+              for (final node in displayGraph.nodes)
+                if (!node.isDeleted) node.id: Offset(node.x, node.y),
+          };
+          for (final id in _dragSubtree) {
+            final base = dragged[id];
+            if (base != null) dragged[id] = base + _dragDelta;
+          }
+          activePositions = dragged;
+        }
+        final scene = motion == null && activePositions == null
             ? _scene
             : MapScene(
                 displayGraph,
-                {..._nodeSizes, ...motion.exitSizes},
-                positions: motion.positionsAt(_elapsed, widget.graph),
+                {..._nodeSizes, ...?motion?.exitSizes},
+                positions: activePositions,
                 frame: _scene,
                 rtl: _rtl,
               );
@@ -807,8 +1150,9 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
                             transformationController: _transform,
                             constrained: false,
                             boundaryMargin: const EdgeInsets.all(100000),
-                            minScale: AppMapSizes.minZoom,
+                            minScale: AppMapSizes.fitMinZoom,
                             maxScale: AppMapSizes.maxZoom,
+                            onInteractionStart: (_) => _viewAnim.stop(),
                             child: SizedBox(
                               width: scene.size.width,
                               height: scene.size.height,
@@ -916,6 +1260,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
                         return builder(
                           context,
                           MapCanvasGeometry(
+                            dragging: _draggingId != null,
                             viewport: _viewport,
                             zoom: _scale,
                             origin: scene.origin,

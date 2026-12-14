@@ -80,7 +80,12 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
             if (graph == null) {
               emit(const MapEditorUnavailable(null));
             } else {
+              final firstLoad = _graph == null;
               _graph = graph;
+              if (!firstLoad && !_updatingLocally) {
+                _changeKind = MapChangeKind.sync;
+                _graphVersion++;
+              }
               if (!graph.nodes.any((n) => n.id == _selectedId)) {
                 _selectedId = null;
               }
@@ -122,6 +127,9 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
   AppFailure? _lastFailure;
   bool _busy = false;
   bool _unavailable = false;
+  bool _updatingLocally = false;
+  MapChangeKind _changeKind = MapChangeKind.initial;
+  int _graphVersion = 0;
 
   /// The map is no longer reachable (signed out or another account): stop
   /// listening so a later emission cannot bring the editor back to Ready.
@@ -173,6 +181,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
         arrange: arrangeContext?.call(),
         expectedOwnerId: ownerId,
       ),
+      kind: MapChangeKind.add,
       selectNew: true,
     );
   }
@@ -236,6 +245,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
       y: y,
       expectedOwnerId: ownerId,
     ),
+    kind: MapChangeKind.edit,
   );
 
   Future<bool> deleteNode(String id) => _perform(
@@ -248,6 +258,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
       arrange: arrangeContext?.call(),
       expectedOwnerId: ownerId,
     ),
+    kind: MapChangeKind.delete,
   );
 
   Future<bool> setParent(String child, String? parent) {
@@ -263,6 +274,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
         arrange: arrangeContext?.call(),
         expectedOwnerId: ownerId,
       ),
+      kind: MapChangeKind.edit,
     );
   }
 
@@ -274,6 +286,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
       connected: connected,
       expectedOwnerId: ownerId,
     ),
+    kind: MapChangeKind.edit,
   );
 
   Future<bool> updateSettings(MindMapSettings settings) => _perform(
@@ -282,6 +295,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
       settings: settings,
       expectedOwnerId: ownerId,
     ),
+    kind: MapChangeKind.edit,
   );
 
   Future<bool> saveSettings(
@@ -292,11 +306,12 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     final commands = _settingsCommands;
     final graph = _graph;
     if (commands == null || graph == null) return Future.value(false);
-    final layoutChanged =
-        settings.layout != graph.map.settings.layout ||
-        settings.spacing != graph.map.settings.spacing;
+    final layoutChanged = settings.layout != graph.map.settings.layout;
+    final spacingChanged = settings.spacing != graph.map.settings.spacing;
     return _perform(
-      () => layoutChanged && settings.layout != MapLayout.freeform
+      () =>
+          (layoutChanged || spacingChanged) &&
+              settings.layout != MapLayout.freeform
           ? commands.applyLayout(
               mapId: mapId,
               layout: settings.layout,
@@ -310,6 +325,11 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
               settings: settings,
               expectedOwnerId: ownerId,
             ),
+      kind: layoutChanged
+          ? MapChangeKind.arrange
+          : spacingChanged
+          ? MapChangeKind.spacing
+          : MapChangeKind.edit,
     );
   }
 
@@ -325,6 +345,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
         arrange: arrangeContext?.call(),
         expectedOwnerId: ownerId,
       ),
+      kind: value ? MapChangeKind.arrange : MapChangeKind.edit,
     );
   }
 
@@ -337,6 +358,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
         lineStyle: style,
         expectedOwnerId: ownerId,
       ),
+      kind: MapChangeKind.edit,
     );
   }
 
@@ -357,23 +379,29 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
         sizeOf: sizeOf,
         expectedOwnerId: ownerId,
       ),
+      kind: MapChangeKind.arrange,
     );
   }
 
-  Future<bool> undo() => _historyAction(_history.undo);
-  Future<bool> redo() => _historyAction(_history.redo);
+  Future<bool> undo() =>
+      _historyAction(_history.undo, kind: MapChangeKind.undo);
+  Future<bool> redo() =>
+      _historyAction(_history.redo, kind: MapChangeKind.redo);
 
   Future<bool> _perform(
     Future<AppResult<GraphEdit>> Function() action, {
+    required MapChangeKind kind,
     bool selectNew = false,
   }) async {
     if (_busy) return false;
     _busy = true;
+    _updatingLocally = true;
     _emitReady();
     final AppResult<GraphEdit> result;
     try {
       result = await action();
     } catch (_) {
+      _updatingLocally = false;
       return _fail();
     } finally {
       _busy = false;
@@ -384,30 +412,41 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
       if (selectNew && edit.nodes.isNotEmpty) {
         _selectedId = edit.nodes.first.after.id;
       }
+      _changeKind = kind;
+      _graphVersion++;
       await _refreshConfirmedGraph();
       if (_syncService != null) unawaited(_syncService.synchronize());
     }
+    _updatingLocally = false;
     _emitReady();
     return result.failureOrNull == null;
   }
 
-  Future<bool> _historyAction(Future<AppResult<void>> Function() action) async {
+  Future<bool> _historyAction(
+    Future<AppResult<void>> Function() action, {
+    required MapChangeKind kind,
+  }) async {
     if (_busy) return false;
     _busy = true;
+    _updatingLocally = true;
     _emitReady();
     final AppResult<void> result;
     try {
       result = await action();
     } catch (_) {
+      _updatingLocally = false;
       return _fail();
     } finally {
       _busy = false;
     }
     _lastFailure = result.failureOrNull;
     if (result.failureOrNull == null) {
+      _changeKind = kind;
+      _graphVersion++;
       await _refreshConfirmedGraph();
       if (_syncService != null) unawaited(_syncService.synchronize());
     }
+    _updatingLocally = false;
     _emitReady();
     return result.failureOrNull == null;
   }
@@ -492,6 +531,8 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
         syncStatus: _syncService?.snapshot.status ?? MapSyncStatus.idle,
         conflicts: _conflicts,
         rules: _rules(),
+        changeKind: _changeKind,
+        graphVersion: _graphVersion,
       ),
     );
   }

@@ -53,7 +53,17 @@ final class MapScene {
     if (!notes.isEmpty) {
       final parentOf = <String, String>{};
       final hasChildren = <String>{};
+      final edges = <(MapPoint, MapPoint)>[];
+      final obstacles = <(MapPoint, MapNodeBox)>[];
       final byId = {for (final n in nodes) n.id: n};
+      MapNodeBox box(String id) =>
+          MapNodeBox(sizes[id]!.width, sizes[id]!.height);
+      for (final node in nodes) {
+        if (!notes.isAttached(node.id)) {
+          final c = centers[node.id]!;
+          obstacles.add((MapPoint(c.dx, c.dy), box(node.id)));
+        }
+      }
       for (final slot in graph.parentSlots) {
         if (!slot.isDeleted &&
             centers.containsKey(slot.childNodeId) &&
@@ -61,11 +71,12 @@ final class MapScene {
           parentOf.putIfAbsent(slot.childNodeId, () => slot.parentNodeId);
           if (byId[slot.childNodeId]!.kind != MindMapNodeKind.note) {
             hasChildren.add(slot.parentNodeId);
+            final p = centers[slot.parentNodeId]!;
+            final c = centers[slot.childNodeId]!;
+            edges.add((MapPoint(p.dx, p.dy), MapPoint(c.dx, c.dy)));
           }
         }
       }
-      MapNodeBox box(String id) =>
-          MapNodeBox(sizes[id]!.width, sizes[id]!.height);
       for (final node in nodes) {
         final ids = [
           for (final id in notes.notesOf(node.id))
@@ -75,16 +86,19 @@ final class MapScene {
         final parentCenter = centers[node.id]!;
         final gpId = parentOf[node.id];
         final gpCenter = gpId == null ? null : centers[gpId];
+        final noteBoxes = [for (final id in ids) box(id)];
         final placements = MapNoteAttachments.placeForParent(
           parentSize: box(node.id),
           parentCenter: MapPoint(parentCenter.dx, parentCenter.dy),
           grandParentCenter: gpCenter == null
               ? null
               : MapPoint(gpCenter.dx, gpCenter.dy),
-          notes: [for (final id in ids) box(id)],
+          notes: noteBoxes,
           layout: graph.map.settings.layout,
           rtl: rtl,
           hasChildren: hasChildren.contains(node.id),
+          edges: edges,
+          obstacles: obstacles,
         );
         for (var i = 0; i < ids.length; i++) {
           centers[ids[i]] = Offset(
@@ -92,6 +106,7 @@ final class MapScene {
             placements[i].center.y,
           );
           noteTails[ids[i]] = placements[i].tailSide;
+          obstacles.add((placements[i].center, noteBoxes[i]));
         }
       }
     }

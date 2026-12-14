@@ -24,23 +24,20 @@ extension _MapEditorSheets on _MapEditorScreenState {
     final strings = _s;
     await showAppSheetHost(
       context,
-      (placement, close) => ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: size.height * AppMapSizes.ideaPhoneMaxHeightFactor,
-        ),
-        child: MapIdeaSheet(
-          cubit: _cubit,
-          strings: strings,
-          nodeId: id,
-          placement: placement,
-          onClose: close,
-          onAddLink: (source) =>
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) _enterLink(source);
-              }),
-          taskDetails: widget.taskDetails,
-          onOpenTask: widget.onOpenTask == null ? null : _openTask,
-        ),
+      heightFactor: AppMapSizes.phoneSheetMaxHeightFactor,
+      sizeToContent: true,
+      (placement, close) => MapIdeaSheet(
+        cubit: _cubit,
+        strings: strings,
+        nodeId: id,
+        placement: placement,
+        onClose: close,
+        onAddLink: (source) =>
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _enterLink(source);
+            }),
+        taskDetails: widget.taskDetails,
+        onOpenTask: widget.onOpenTask == null ? null : _openTask,
       ),
     );
   }
@@ -64,6 +61,8 @@ extension _MapEditorSheets on _MapEditorScreenState {
     try {
       await showAppSheetHost(
         context,
+        heightFactor: AppMapSizes.phoneSheetMaxHeightFactor,
+        sizeToContent: true,
         (placement, close) => MapArrangePanel(
           cubit: _cubit,
           strings: strings,
@@ -91,6 +90,8 @@ extension _MapEditorSheets on _MapEditorScreenState {
     final strings = _s;
     await showAppSheetHost(
       context,
+      heightFactor: AppMapSizes.phoneSheetMaxHeightFactor,
+      sizeToContent: true,
       (placement, close) => MapSheet(
         strings: strings,
         placement: placement,

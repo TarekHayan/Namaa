@@ -31,6 +31,7 @@ class MapFloatingToolbar extends StatelessWidget {
     required this.onConfirmDelete,
     required this.onCancelDelete,
     this.topClearance = 0,
+    this.includeKey = true,
   });
 
   final MindMapsStrings strings;
@@ -46,6 +47,7 @@ class MapFloatingToolbar extends StatelessWidget {
   final VoidCallback onConfirmDelete;
   final VoidCallback onCancelDelete;
   final double topClearance;
+  final bool includeKey;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +55,7 @@ class MapFloatingToolbar extends StatelessWidget {
     return CustomSingleChildLayout(
       delegate: _ToolbarLayout(anchor, topClearance),
       child: Material(
-        key: kMindMapToolbarKey,
+        key: includeKey ? kMindMapToolbarKey : null,
         color: colors.surface.withValues(alpha: AppMapSizes.toolsCapsuleAlpha),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppMapSizes.toolsCapsuleRadius),
@@ -83,19 +85,19 @@ class MapFloatingToolbar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _ToolbarButton(
-                      key: kMindMapAddNodeKey,
+                      key: includeKey ? kMindMapAddNodeKey : null,
                       icon: AppIcons.add,
                       label: strings.add,
                       onTap: canAdd ? onAdd : null,
                     ),
                     _ToolbarButton(
-                      key: kMindMapEditKey,
+                      key: includeKey ? kMindMapEditKey : null,
                       icon: AppIcons.edit,
                       label: strings.edit,
                       onTap: onEdit,
                     ),
                     _ToolbarButton(
-                      key: kMindMapLinkKey,
+                      key: includeKey ? kMindMapLinkKey : null,
                       icon: AppIcons.link,
                       label: strings.link,
                       onTap: canLink ? onLink : null,
@@ -211,22 +213,29 @@ class MapAddHandle extends StatelessWidget {
     required this.anchor,
     required this.label,
     required this.onTap,
+    this.direction,
   });
 
   final Rect anchor;
   final String label;
   final VoidCallback onTap;
 
+  /// Cardinal offset direction ((-1,0), (1,0), (0,1), (0,-1)) where the
+  /// round handle sits outside [anchor]. Defaults to the reading end side.
+  final Offset? direction;
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    const size = AppSizes.touchTarget;
-    const disc = 32.0;
-    final dx = rtl ? -anchor.width / 2 - size / 2 : anchor.width / 2 + size / 2;
+    const size = AppMapSizes.handleArea;
+    const disc = AppMapSizes.handleDisc;
+    final dir = direction ?? Offset(rtl ? -1 : 1, 0);
+    final dx = dir.dx * (anchor.width / 2 + size / 2);
+    final dy = dir.dy * (anchor.height / 2 + size / 2);
     return Positioned(
       left: anchor.center.dx + dx - size / 2,
-      top: anchor.center.dy - size / 2,
+      top: anchor.center.dy + dy - size / 2,
       width: size,
       height: size,
       child: Semantics(

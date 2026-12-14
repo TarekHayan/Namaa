@@ -34,6 +34,7 @@ class AppSheetFrame extends StatefulWidget {
     this.footer,
     this.bodyPadding,
     this.sizeToContent = false,
+    this.compact = false,
     this.closeKey,
     this.sheetKey,
   });
@@ -47,6 +48,7 @@ class AppSheetFrame extends StatefulWidget {
   final Widget? footer;
   final EdgeInsetsGeometry? bodyPadding;
   final bool sizeToContent;
+  final bool compact;
   final Key? closeKey;
 
   /// The key of the sheet's semantics container (the one tests look for).
@@ -110,11 +112,11 @@ class _AppSheetFrameState extends State<AppSheetFrame> {
   Widget _header(BuildContext context) {
     final colors = AppColors.of(context);
     final bar = Padding(
-      padding: const EdgeInsetsDirectional.only(
-        start: AppSpacing.s5,
-        end: AppSpacing.s2,
-        top: AppSpacing.s2,
-        bottom: AppSpacing.s1,
+      padding: EdgeInsetsDirectional.only(
+        start: widget.compact ? AppSpacing.s4 : AppSpacing.s5,
+        end: widget.compact ? AppSpacing.s1 : AppSpacing.s2,
+        top: widget.compact ? AppSpacing.s1 : AppSpacing.s2,
+        bottom: widget.compact ? 0 : AppSpacing.s1,
       ),
       child: Row(
         children: [
@@ -122,7 +124,7 @@ class _AppSheetFrameState extends State<AppSheetFrame> {
             child: Text(
               widget.title,
               style: AppTypography.role(
-                AppTextRole.heading,
+                widget.compact ? AppTextRole.bodyStrong : AppTextRole.heading,
                 colors.textPrimary,
               ),
             ),
@@ -131,9 +133,9 @@ class _AppSheetFrameState extends State<AppSheetFrame> {
             key: widget.closeKey,
             tooltip: widget.closeLabel,
             onPressed: widget.onRequestClose,
-            constraints: const BoxConstraints(
-              minWidth: AppSizes.touchTarget,
-              minHeight: AppSizes.touchTarget,
+            constraints: BoxConstraints(
+              minWidth: widget.compact ? 44 : AppSizes.touchTarget,
+              minHeight: widget.compact ? 44 : AppSizes.touchTarget,
             ),
             icon: Icon(
               AppIcons.close,
@@ -192,6 +194,8 @@ class AppSheetFooter extends StatelessWidget {
     this.discardKey,
     this.keepEditingKey,
     this.failureKey,
+    this.compact = false,
+    this.buttonMinHeight,
   });
 
   final bool confirmingDiscard;
@@ -212,10 +216,15 @@ class AppSheetFooter extends StatelessWidget {
   final Key? discardKey;
   final Key? keepEditingKey;
   final Key? failureKey;
+  final bool compact;
+  final double? buttonMinHeight;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final tuning = buttonMinHeight == null
+        ? null
+        : AppButtonTuning(minHeight: buttonMinHeight);
     final Widget actions;
     if (confirmingDiscard) {
       actions = Column(
@@ -231,19 +240,21 @@ class AppSheetFooter extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.s3),
+          SizedBox(height: compact ? AppSpacing.s2 : AppSpacing.s3),
           AppButtonPair(
             primary: AppButton(
               key: discardKey,
               label: discardLabel,
               look: AppButtonLook.refined,
               variant: AppButtonVariant.secondary,
+              tuning: tuning,
               onPressed: onDiscard,
             ),
             secondary: AppButton(
               key: keepEditingKey,
               label: keepEditingLabel,
               look: AppButtonLook.refined,
+              tuning: tuning,
               onPressed: onKeepEditing,
             ),
           ),
@@ -255,6 +266,7 @@ class AppSheetFooter extends StatelessWidget {
           key: saveKey,
           label: saveLabel,
           look: AppButtonLook.refined,
+          tuning: tuning,
           onPressed: onSave,
         ),
         secondary: AppButton(
@@ -262,17 +274,25 @@ class AppSheetFooter extends StatelessWidget {
           label: cancelLabel,
           look: AppButtonLook.refined,
           variant: AppButtonVariant.secondary,
+          tuning: tuning,
           onPressed: onCancel,
         ),
       );
     }
     return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.s5,
-        AppSpacing.s3,
-        AppSpacing.s5,
-        AppSpacing.s5,
-      ),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(
+              AppSpacing.s4,
+              AppSpacing.s2,
+              AppSpacing.s4,
+              AppSpacing.s3,
+            )
+          : const EdgeInsets.fromLTRB(
+              AppSpacing.s5,
+              AppSpacing.s3,
+              AppSpacing.s5,
+              AppSpacing.s5,
+            ),
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: colors.border)),
       ),

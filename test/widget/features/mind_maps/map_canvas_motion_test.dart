@@ -75,7 +75,7 @@ void main() {
       // The first frame: at the parent's centre, small and invisible.
       expect((centerOf(tester, ads) - parent).distance, lessThan(1));
       expect(opacityOf(tester, ads), closeTo(0, 0.001));
-      expect(scaleOf(tester, ads), closeTo(AppMotion.mapIdeaFromScale, 0.001));
+      expect(scaleOf(tester, ads), closeTo(AppMotion.mapAddFromScale, 0.001));
       expect(lines(tester)[ads]!.draw, closeTo(0, 0.001));
 
       // 40 ms: the delay is over, the idea has not started; the line has.
@@ -91,7 +91,7 @@ void main() {
       expect(
         scaleOf(tester, ads),
         closeTo(
-          AppMotion.mapIdeaFromScale + (1 - AppMotion.mapIdeaFromScale) * half,
+          AppMotion.mapAddFromScale + (1 - AppMotion.mapAddFromScale) * half,
           0.01,
         ),
       );
@@ -157,7 +157,7 @@ void main() {
       expect(opacityOf(tester, home), closeTo(1 - half, 0.01));
       expect(
         scaleOf(tester, home),
-        closeTo(1 - (1 - AppMotion.mapIdeaFromScale) * half, 0.01),
+        closeTo(1 - (1 - AppMotion.mapDeleteToScale) * half, 0.01),
       );
       expect(
         (centerOf(tester, home) - Offset.lerp(from, parent, half)!).distance,

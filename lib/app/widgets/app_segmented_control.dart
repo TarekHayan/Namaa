@@ -33,6 +33,7 @@ class AppSegmentedControl extends StatelessWidget {
     this.semanticLabel,
     this.radioGroup = false,
     this.compact = false,
+    this.segmentMinHeight,
   });
 
   final List<AppSegment> segments;
@@ -42,6 +43,7 @@ class AppSegmentedControl extends StatelessWidget {
   final String? semanticLabel;
   final bool radioGroup;
   final bool compact;
+  final double? segmentMinHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +63,7 @@ class AppSegmentedControl extends StatelessWidget {
           radioGroup: radioGroup,
           expand: !vertical,
           compact: compact,
+          minHeight: segmentMinHeight,
           onTap: enabled ? () => onChanged!(i) : null,
         ),
       ],
@@ -95,6 +98,7 @@ final class _Segment extends StatelessWidget {
     required this.radioGroup,
     required this.expand,
     required this.compact,
+    required this.minHeight,
     required this.onTap,
   });
 
@@ -103,6 +107,7 @@ final class _Segment extends StatelessWidget {
   final bool radioGroup;
   final bool expand;
   final bool compact;
+  final double? minHeight;
   final VoidCallback? onTap;
 
   @override
@@ -127,7 +132,7 @@ final class _Segment extends StatelessWidget {
       borderColor: selected
           ? (enabled ? colors.primary : colors.border)
           : Colors.transparent,
-      minHeight: AppSizes.touchTarget,
+      minHeight: minHeight ?? AppSizes.touchTarget,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       onTap: onTap,
       child: Center(

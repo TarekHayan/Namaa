@@ -61,6 +61,7 @@ class MapSelectionBar extends StatelessWidget {
     required this.onLink,
     required this.onConfirmDelete,
     required this.onCancelDelete,
+    this.includeKey = true,
   });
 
   final MindMapsStrings strings;
@@ -74,12 +75,13 @@ class MapSelectionBar extends StatelessWidget {
   final VoidCallback onLink;
   final VoidCallback onConfirmDelete;
   final VoidCallback onCancelDelete;
+  final bool includeKey;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Material(
-      key: kMindMapSelectionBarKey,
+      key: includeKey ? kMindMapSelectionBarKey : null,
       color: colors.surface.withValues(alpha: AppMapSizes.toolsCapsuleAlpha),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppMapSizes.toolsCapsuleRadius),
@@ -109,19 +111,19 @@ class MapSelectionBar extends StatelessWidget {
                 spacing: AppSpacing.s1,
                 children: [
                   _CapsuleAction(
-                    key: kMindMapAddNodeKey,
+                    key: includeKey ? kMindMapAddNodeKey : null,
                     icon: AppIcons.add,
                     label: strings.add,
                     onTap: canAdd ? onAdd : null,
                   ),
                   _CapsuleAction(
-                    key: kMindMapEditKey,
+                    key: includeKey ? kMindMapEditKey : null,
                     icon: AppIcons.edit,
                     label: strings.edit,
                     onTap: onEdit,
                   ),
                   _CapsuleAction(
-                    key: kMindMapLinkKey,
+                    key: includeKey ? kMindMapLinkKey : null,
                     icon: AppIcons.link,
                     label: strings.link,
                     onTap: canLink ? onLink : null,

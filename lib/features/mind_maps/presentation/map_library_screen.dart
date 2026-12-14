@@ -24,6 +24,7 @@ import 'package:namma_project/features/mind_maps/application/map_graph_commands.
 import 'package:namma_project/features/mind_maps/application/map_project_port.dart';
 import 'package:namma_project/features/mind_maps/application/map_queries.dart';
 import 'package:namma_project/features/mind_maps/application/map_settings_commands.dart';
+import 'package:namma_project/features/mind_maps/application/map_sound_port.dart';
 import 'package:namma_project/features/mind_maps/application/map_sync_service.dart';
 
 import 'map_editor_cubit.dart';
@@ -90,6 +91,7 @@ class MapLibraryScreen extends StatefulWidget {
     this.taskDetails,
     this.onOpenTask,
     this.onReturnToProject,
+    this.sound,
   });
 
   final MapLibraryCubit cubit;
@@ -115,11 +117,15 @@ class MapLibraryScreen extends StatefulWidget {
   /// page had, when the editor's back, Esc or device back is used.
   final void Function(String projectId, double scroll)? onReturnToProject;
 
+  /// Task completion sound forwarded to the editor.
+  final MapSoundPort? sound;
+
   @override
   State<MapLibraryScreen> createState() => _MapLibraryScreenState();
 }
 
-class _MapLibraryScreenState extends State<MapLibraryScreen> {
+class _MapLibraryScreenState extends State<MapLibraryScreen>
+    with SingleTickerProviderStateMixin {
   MapEditorCubit? _editor;
   Stream<CloudSessionSnapshot>? _editorSession;
   bool _editorRevoked = false;
@@ -134,12 +140,20 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
   StreamSubscription<Set<String>>? _linkedSub;
   final TextEditingController _search = TextEditingController();
   final GlobalKey _newButtonKey = GlobalKey();
+  late final AnimationController _openCtrl;
+  Rect? _openSourceRect;
 
   MindMapsStrings get _strings => widget.stringsResolver(context);
 
   @override
   void initState() {
     super.initState();
+    _openCtrl = AnimationController(
+      vsync: this,
+      duration: AppMotion.mapOpenFromCard,
+      value: 1,
+      animationBehavior: AnimationBehavior.preserve,
+    );
     widget.cubit.load(widget.ownerId);
     _watchLinked();
     _consumeRequest(widget.cubit.state);
@@ -193,6 +207,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
     if (editor != null && !editor.isClosed) unawaited(editor.close());
     _syncingTimer?.cancel();
     unawaited(_linkedSub?.cancel());
+    _openCtrl.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -212,7 +227,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
 
   // The editor -------------------------------------------------------------
 
-  void _openMap(String mapId, {OpenLatestMapRequest? from}) {
+  void _openMap(String mapId, {OpenLatestMapRequest? from, Rect? sourceRect}) {
     final session = widget.cubit.session;
     if (session == null) return;
     final repository = widget.cubit.repository;
@@ -236,12 +251,19 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
       ownerId: widget.ownerId,
       mapId: mapId,
     );
+    final reduced = AppMotion.reduced(context);
     setState(() {
       _editor = editor;
       _openedFrom = from?.fromProjectId == null ? null : from;
       _editorSession = session.observeSession();
       _editorRevoked = false;
+      _openSourceRect = sourceRect;
     });
+    _openCtrl
+      ..duration = reduced
+          ? AppMotion.mapReducedFade
+          : AppMotion.mapOpenFromCard
+      ..forward(from: 0);
   }
 
   /// The editor's back: the library, or the project the map was opened from.
@@ -287,6 +309,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
           onOpenTask: widget.onOpenTask,
           onSubmitMap: (title, description) =>
               _submitEditorMap(editor.mapId, title, description),
+          sound: widget.sound,
           ownsCubit: false,
         );
       },
@@ -396,6 +419,8 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
     final toast = AppToast.of(context);
     await showAppSheetHost(
       context,
+      heightFactor: AppMapSizes.phoneSheetMaxHeightFactor,
+      sizeToContent: true,
       (placement, close) => MapSheet(
         strings: strings,
         placement: placement,
@@ -557,7 +582,12 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
         ),
         if (editor != null)
           Positioned.fill(
-            child: AppFullScreen(child: _editorLayer(editor, strings)),
+            child: AppFullScreen(
+              child: _buildOpenTransition(
+                context,
+                _editorLayer(editor, strings),
+              ),
+            ),
           ),
       ],
     );
@@ -643,6 +673,8 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
                         now: now,
                         localeName: localeName,
                         onOpen: () => _openMap(summary.map.id),
+                        onOpenRect: (rect) =>
+                            _openMap(summary.map.id, sourceRect: rect),
                         onRename: () => _showSheet(
                           mapId: summary.map.id,
                           title: summary.map.title,
@@ -781,4 +813,64 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
       ),
     ),
   );
+
+  /// Expands the editor from the tapped library card's rect over 240 ms
+  /// (radius 24 -> 0, opacity 0.4 -> 1), or fades in cleanly when the card rect
+  /// is unavailable or reduced motion is active.
+  Widget _buildOpenTransition(BuildContext context, Widget child) {
+    return AnimatedBuilder(
+      animation: _openCtrl,
+      builder: (context, inner) {
+        if (_openCtrl.isCompleted) return inner!;
+        final reduced = AppMotion.reduced(context);
+        final raw = _openCtrl.value.clamp(0.0, 1.0);
+        final t = reduced ? raw : AppMotion.standard.transform(raw);
+        final rect = _openSourceRect;
+        if (rect == null || reduced) {
+          return Opacity(opacity: t, child: inner);
+        }
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final full = constraints.biggest;
+            if (full.isEmpty || rect.width <= 0 || rect.height <= 0) {
+              return Opacity(opacity: t, child: inner);
+            }
+            final box = context.findRenderObject();
+            final origin = box is RenderBox && box.hasSize
+                ? box.localToGlobal(Offset.zero)
+                : Offset.zero;
+            final localLeft = rect.left - origin.dx;
+            final localTop = rect.top - origin.dy;
+            final sx =
+                rect.width / full.width + (1 - rect.width / full.width) * t;
+            final sy =
+                rect.height / full.height + (1 - rect.height / full.height) * t;
+            final fromCenterX = localLeft + rect.width / 2;
+            final fromCenterY = localTop + rect.height / 2;
+            final dx = (fromCenterX - full.width / 2) * (1 - t);
+            final dy = (fromCenterY - full.height / 2) * (1 - t);
+            final radius = AppMotion.mapOpenCardFromRadius * (1 - t);
+            final opacity =
+                AppMotion.mapOpenCardFromOpacity +
+                (1 - AppMotion.mapOpenCardFromOpacity) * t;
+            return Opacity(
+              opacity: opacity.clamp(0.0, 1.0),
+              child: Transform.translate(
+                offset: Offset(dx, dy),
+                child: Transform.scale(
+                  scaleX: sx.clamp(0.05, 1.0),
+                  scaleY: sy.clamp(0.05, 1.0),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(radius),
+                    child: inner,
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+      child: child,
+    );
+  }
 }

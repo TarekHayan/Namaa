@@ -312,9 +312,11 @@ abstract final class AppMapSizes {
   /// How far a side link bows, in canvas units.
   static const double sideBow = 70;
 
-  /// The canvas zoom: smallest, largest, a step of the buttons and keys,
-  /// the zoom below which descriptions are hidden, and low-zoom 1-line mode.
+  /// The canvas zoom: smallest manual zoom, smallest fit zoom, largest, a step
+  /// of the buttons and keys, the zoom below which descriptions are hidden, and
+  /// low-zoom 1-line mode.
   static const double minZoom = 0.2;
+  static const double fitMinZoom = 0.1;
   static const double maxZoom = 3;
   static const double zoomStep = 1.25;
   static const double detailZoom = 0.6;
@@ -322,6 +324,7 @@ abstract final class AppMapSizes {
 
   /// The room kept around the map when it is fitted, and the largest fit zoom.
   static const double fitMargin = 100;
+  static const double fitMarginNarrow = 24;
   static const double fitMaxZoom = 1;
 
   /// A key press pans the view this far, and Alt with an arrow moves the
@@ -394,9 +397,12 @@ abstract final class AppMapSizes {
   /// Idea editor desktop popover and phone bottom sheet.
   static const double ideaPopoverWidth = 320;
   static const double ideaPopoverMaxHeight = 460;
+  static const double ideaPopoverControlHeight = 44;
+  static const double ideaPopoverSectionGap = 10;
+  static const double ideaPopoverLabelGap = 4;
   static const double ideaPopoverGap = 14;
   static const double ideaPopoverEdge = 12;
-  static const double ideaPhoneMaxHeightFactor = 0.78;
+  static const double phoneSheetMaxHeightFactor = 0.88;
 
   /// Quick add bar (400 px desktop, full width phone) and shape chips.
   static const double quickAddWidth = 400;
@@ -420,6 +426,8 @@ abstract final class AppMapSizes {
   static const double cardProgress = 3;
   static const double thumbAspect = 160 / 96;
   static const double thumbRadius = 12;
+  static const double thumbMaxScale = 0.30;
+  static const double thumbReferenceWidth = 160;
   static const double newMapMenuWidth = 236;
   static const double newMapMenuItemMinHeight = 52;
   static const double libraryMaxWidth = 1240;

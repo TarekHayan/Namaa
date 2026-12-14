@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
@@ -81,11 +83,15 @@ class MapViewControls extends StatelessWidget {
                     color: colors.accentText,
                   ),
                   const SizedBox(width: AppSpacing.s1),
-                  Text(
-                    strings.fit,
-                    style: AppTypography.role(
-                      AppTextRole.captionStrong,
-                      colors.accentText,
+                  Flexible(
+                    child: Text(
+                      strings.fit,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.role(
+                        AppTextRole.captionStrong,
+                        colors.accentText,
+                      ),
                     ),
                   ),
                 ],
@@ -126,12 +132,17 @@ class MapViewControls extends StatelessWidget {
       ],
     );
 
+    final viewportWidth = MediaQuery.sizeOf(context).width;
+    final largeText = MediaQuery.textScalerOf(context).scale(12) > 16;
+    final maxWrapWidth = compactWrap
+        ? math.min(
+            viewportWidth - 2 * AppMapSizes.zoomPhoneStart,
+            largeText ? 240.0 : AppMapSizes.zoomSmallWrapMaxWidth,
+          )
+        : double.infinity;
+
     return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: compactWrap
-            ? AppMapSizes.zoomSmallWrapMaxWidth
-            : double.infinity,
-      ),
+      constraints: BoxConstraints(maxWidth: maxWrapWidth),
       child: Material(
         color: colors.surface.withValues(alpha: AppMapSizes.topBarAlpha),
         shape: RoundedRectangleBorder(

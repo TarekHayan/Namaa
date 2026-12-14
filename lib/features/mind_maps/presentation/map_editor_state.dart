@@ -6,6 +6,20 @@ import '../application/map_reconciliation.dart';
 import '../application/map_repository.dart';
 import '../application/map_sync_service.dart';
 
+/// Why the current map graph changed, so the canvas chooses the right motion
+/// (sync changes glide quietly without entrance/halo/haptic/sound).
+enum MapChangeKind {
+  initial,
+  add,
+  delete,
+  arrange,
+  spacing,
+  undo,
+  redo,
+  edit,
+  sync,
+}
+
 sealed class MapEditorState {
   const MapEditorState();
 }
@@ -30,6 +44,8 @@ final class MapEditorReady extends MapEditorState {
     this.syncStatus = MapSyncStatus.idle,
     this.conflicts = const [],
     this.rules,
+    this.changeKind = MapChangeKind.sync,
+    this.graphVersion = 0,
   }) : summary = MapQueries.summary(graph, taskIds: rules?.link.tickable);
 
   final MapGraph graph;
@@ -48,4 +64,6 @@ final class MapEditorReady extends MapEditorState {
 
   /// The rules of the project that holds this map; null on a free map.
   final LinkedMapRules? rules;
+  final MapChangeKind changeKind;
+  final int graphVersion;
 }
