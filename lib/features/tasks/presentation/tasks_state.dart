@@ -55,6 +55,7 @@ final class TasksReady extends TasksState {
     List<TaskConflictView> conflicts = const <TaskConflictView>[],
     List<TaskCompletionAward> taskCompletionAwards =
         const <TaskCompletionAward>[],
+    List<Task> projectTasks = const <Task>[],
     Map<String, TaskProjectNames> projectTaskNames =
         const <String, TaskProjectNames>{},
     this.lastFailure,
@@ -68,6 +69,7 @@ final class TasksReady extends TasksState {
        taskCompletionAwards = List<TaskCompletionAward>.unmodifiable(
          taskCompletionAwards,
        ),
+       projectTasks = List<Task>.unmodifiable(projectTasks),
        projectTaskNames = Map<String, TaskProjectNames>.unmodifiable(
          projectTaskNames,
        );
@@ -96,10 +98,28 @@ final class TasksReady extends TasksState {
   final List<TaskCompletionAward> taskCompletionAwards;
   final AppFailure? lastFailure;
 
-  /// The project and branch names of the project tasks in [visibleTasks]
-  /// (011): under «اليوم» the list also holds the project tasks due today or
-  /// late, and these tasks show «المشروع › المهمة الفرعية». Empty for any
-  /// other filter.
+  /// The dated tasks of live projects (011): they show in the lists by their
+  /// day and in the [matrix] beside the standalone tasks of [allTasks]. An
+  /// undated one stays in its project.
+  final List<Task> projectTasks;
+
+  /// Every task the lists and the matrix may show, by day.
+  late final List<Task> shownTasks = projectTasks.isEmpty
+      ? allTasks
+      : List<Task>.unmodifiable(
+          <Task>[...allTasks, ...projectTasks]..sort(_byDay),
+        );
+
+  static int _byDay(Task a, Task b) {
+    final far = DateTime(9999);
+    final day = (a.scheduledDate ?? far).compareTo(b.scheduledDate ?? far);
+    if (day != 0) return day;
+    final created = a.createdAt.compareTo(b.createdAt);
+    return created != 0 ? created : a.id.compareTo(b.id);
+  }
+
+  /// The project and branch names of [projectTasks], by task: their rows show
+  /// «المشروع › الفرع».
   final Map<String, TaskProjectNames> projectTaskNames;
 
   /// Task XP is always derived from the shared immutable ledger query.
@@ -129,6 +149,7 @@ final class TasksReady extends TasksState {
     TasksSyncStatus? syncStatus,
     List<TaskConflictView>? conflicts,
     List<TaskCompletionAward>? taskCompletionAwards,
+    List<Task>? projectTasks,
     Map<String, TaskProjectNames>? projectTaskNames,
     Object? lastFailure = _unchanged,
   }) => TasksReady(
@@ -147,6 +168,7 @@ final class TasksReady extends TasksState {
     syncStatus: syncStatus ?? this.syncStatus,
     conflicts: conflicts ?? this.conflicts,
     taskCompletionAwards: taskCompletionAwards ?? this.taskCompletionAwards,
+    projectTasks: projectTasks ?? this.projectTasks,
     projectTaskNames: projectTaskNames ?? this.projectTaskNames,
     lastFailure: identical(lastFailure, _unchanged)
         ? this.lastFailure

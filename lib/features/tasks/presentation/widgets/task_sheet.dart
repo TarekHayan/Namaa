@@ -300,7 +300,7 @@ class _TaskSheetState extends State<TaskSheet> {
           state is! TasksReady) {
         return;
       }
-      for (final latest in state.allTasks) {
+      for (final latest in state.shownTasks) {
         if (latest.id == current.id &&
             latest.accountId == widget.accountId &&
             !latest.isDeleted &&

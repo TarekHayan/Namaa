@@ -537,14 +537,21 @@ class _ProjectLine extends StatelessWidget {
     final colors = AppColors.of(context);
     final branch = names.branch;
     final text = branch == null ? names.project : '${names.project} › $branch';
-    final label = Text(
-      text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: AppTypography.role(
-        AppTextRole.captionStrong,
-        onTap == null ? colors.textSecondary : colors.accentText,
-      ),
+    final color = onTap == null ? colors.textSecondary : colors.accentText;
+    final label = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(AppIcons.project, size: AppSizes.iconSm, color: color),
+        const SizedBox(width: AppSpacing.s1),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.role(AppTextRole.captionStrong, color),
+          ),
+        ),
+      ],
     );
     if (onTap == null) return label;
     return Semantics(

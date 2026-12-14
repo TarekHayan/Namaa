@@ -190,15 +190,34 @@ class _PreviewLine extends StatelessWidget {
       dragging: env.dragging,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
-        child: Text(
-          task.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textDirection: AppTypography.directionFor(
-            task.title,
-            Directionality.of(context),
-          ),
-          style: AppTypography.role(AppTextRole.caption, colors.textPrimary),
+        child: Row(
+          children: [
+            // A task of a project: its name shows once the priority is open.
+            if (env.state.projectTaskNames[task.id] case final names?) ...[
+              Icon(
+                AppIcons.project,
+                size: AppSizes.iconSm,
+                color: colors.textSecondary,
+                semanticLabel: names.project,
+              ),
+              const SizedBox(width: AppSpacing.s1),
+            ],
+            Expanded(
+              child: Text(
+                task.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textDirection: AppTypography.directionFor(
+                  task.title,
+                  Directionality.of(context),
+                ),
+                style: AppTypography.role(
+                  AppTextRole.caption,
+                  colors.textPrimary,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

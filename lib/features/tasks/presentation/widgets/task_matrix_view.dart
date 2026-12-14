@@ -81,10 +81,11 @@ class _TaskMatrixViewState extends State<TaskMatrixView> {
     if (held.isEmpty) return state.matrix;
     final category = state.selectedCategory;
     final order = <String, int>{
-      for (var i = 0; i < state.allTasks.length; i++) state.allTasks[i].id: i,
+      for (var i = 0; i < state.shownTasks.length; i++)
+        state.shownTasks[i].id: i,
     };
     final heldTasks = [
-      for (final task in state.allTasks)
+      for (final task in state.shownTasks)
         if (held.contains(task.id) &&
             task.isCompleted &&
             !task.isDeleted &&

@@ -30,13 +30,13 @@ Answered by the owner:
 - Q: How does a project finish? → A: When all its sub-tasks and all its direct tasks are finished.
 - Q: Does every map belong to a project? → A: No. Each can be made alone, and each can be turned into the other.
 - Q: Do a project and a map stay linked after turning one into the other? → A: Yes. Checks, additions, deletions and new names show on both.
-- Q: Where do project tasks show? → A: In the project, and in «اليوم» with the project name when due today. Other lists stay for standalone tasks.
+- Q: Where do project tasks show? → A: In the project, and in «اليوم» with the project name when due today. Dated ones also show in the other lists and the matrix (owner, 2026-12-14).
 - Q: What can Focus run on? → A: A standalone task or one project task, never a whole project.
 - Q: Are standalone tasks still linked to mind maps? → A: No.
 - Q: Where do projects live? → A: In the same «المهام» tab, which keeps its name and gets two sides: «مهام» and «مشاريع». There is no seventh tab.
 - Q: What does the design cover? → A: Both sides together, look and motion, so the Tasks section can be closed.
 - Q: Does finishing a task make a sound? → A: Yes, an exciting one; the marimba family from the prototype.
-- Q: Do project tasks show on the «مهام» side? → A: Only under its «اليوم» filter, when due today, with the project's name.
+- Q: Do project tasks show on the «مهام» side? → A: Yes, when they have a date: by their day in the lists and by priority in the matrix, with the project's name (owner, 2026-12-14; before: only under «اليوم»).
 - Q: How does a project open? → A: Its card grows into the page, and shrinks back to its place.
 - Q: Is the add area of the project page right? → A: No, too crowded; it changes in the second design round.
 - Q: May a task have steps inside it? → A: No. A task is one thing. Anything with parts is a project. This goes for standalone and project tasks.
@@ -81,7 +81,7 @@ A project task due today shows in «اليوم» with its project's name, and ca
 
 **Acceptance Scenarios**:
 
-1. **Given** a project task dated today, **When** Today opens, **Then** the task shows with its project's name there and under the «اليوم» filter of the «مهام» side, and not under «الكل».
+1. **Given** a project task dated today, **When** Today opens, **Then** the task shows with its project's name there and under the «اليوم» filter of the «مهام» side. Under «الكل» and in the matrix it shows by its day with the project's name.
 2. **Given** that task, **When** it is ticked in Today, **Then** it is finished in the project and its branch is recalculated.
 3. **Given** the Focus task picker, **When** it opens, **Then** open project tasks are listed under their project's name and no project or branch can be picked.
 4. **Given** a project task linked in Focus, **When** a session completes, **Then** the session counts for that task under the same rules as a standalone task.
@@ -165,7 +165,7 @@ Standalone tasks no longer offer anything about mind maps.
 
 **Today, Focus and XP**
 
-- **FR-017**: A project task MUST show in Today under the same date rules as a standalone task, with its project's name: on the Home «اليوم» and under the «اليوم» filter of the «مهام» side. It MUST NOT show under «الكل» or «المكتملة», or in the matrix.
+- **FR-017**: A project task MUST show in Today under the same date rules as a standalone task, with its project's name: on the Home «اليوم» and under the «اليوم» filter of the «مهام» side. A dated project task MUST also show under «الكل» and «المكتملة» by its day, and in the matrix by its priority, always marked with its project's name; an undated one shows only in its project (owner, 2026-12-14).
 - **FR-018**: The Focus picker MUST offer open project tasks under their project's name and MUST NOT offer projects or branches.
 - **FR-019**: Focus counts, the focus setup and the «المهمة خلصت؟» question MUST work for a project task as they do for a standalone task.
 - **FR-020**: Finishing a project task MUST award the configured task XP once in its lifetime, whichever place it was ticked from. Reopening, converting and syncing MUST NOT award it again. Finishing a branch or project MUST NOT award XP of its own.

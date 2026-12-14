@@ -382,7 +382,7 @@ class _TasksScreenState extends State<TasksScreen>
       _syncingTimer = null;
       if (_syncingVisible) setState(() => _syncingVisible = false);
     }
-    final known = {for (final task in state.allTasks) task.id};
+    final known = {for (final task in state.shownTasks) task.id};
     final gone = [
       for (final id in _rowNodes.keys)
         if (!known.contains(id)) id,

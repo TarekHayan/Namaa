@@ -143,15 +143,28 @@ void main() {
     expect(ready().completedTodayCount, 1);
   });
 
-  test('project tasks are in no other filter nor in the matrix', () async {
-    await emit(inProjects: [projectTask('due', date: today)]);
+  test('dated project tasks are in «الكل», «المكتملة» and the matrix with '
+      'their names; an undated one is in none', () async {
+    await emit(
+      solo: [standalone('s', DateTime(2026, 12, 20))],
+      inProjects: [
+        projectTask('due', date: today),
+        projectTask('done', date: today, done: true),
+        projectTask('undated'),
+      ],
+    );
 
-    for (final filter in [TaskListFilter.all, TaskListFilter.completed]) {
-      cubit.selectFilter(filter);
-      expect(ready().visibleTasks, isEmpty);
-      expect(ready().projectTaskNames, isEmpty);
-    }
-    expect(ready().matrix.values.expand((tasks) => tasks), isEmpty);
-    expect(ready().allTasks, isEmpty);
+    cubit.selectFilter(TaskListFilter.all);
+    final all = ready().visibleTasks.map((t) => t.id).toList();
+    expect(all, unorderedEquals(['due', 'done', 's']));
+    expect(all.last, 's', reason: 'by day');
+    cubit.selectFilter(TaskListFilter.completed);
+    expect(ready().visibleTasks.map((t) => t.id), ['done']);
+    expect(ready().matrix.values.expand((tasks) => tasks).map((t) => t.id), [
+      'due',
+      's',
+    ]);
+    expect(ready().projectTaskNames['due']?.project, 'Alpha');
+    expect(ready().allTasks.map((t) => t.id), ['s']);
   });
 }

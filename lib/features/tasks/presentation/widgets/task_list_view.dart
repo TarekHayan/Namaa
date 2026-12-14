@@ -244,7 +244,7 @@ class TaskListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final everything = state.allTasks.where((task) => !task.isDeleted);
+    final everything = state.shownTasks.where((task) => !task.isDeleted);
     if (everything.isEmpty &&
         state.visibleTasks.isEmpty &&
         state.selectedCategory == null) {

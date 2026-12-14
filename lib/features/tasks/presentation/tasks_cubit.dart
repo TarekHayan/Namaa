@@ -206,7 +206,7 @@ final class TasksCubit extends Cubit<TasksState> {
     if (current is TasksReady) {
       // One pass for the nearest open deadline still ahead of now.
       DateTime? nearest;
-      for (final task in current.allTasks) {
+      for (final task in current.shownTasks) {
         final deadline = task.targetDeadline?.toUtc();
         if (task.isCompleted ||
             task.isDeleted ||
@@ -328,76 +328,68 @@ final class TasksCubit extends Cubit<TasksState> {
     if (current is TasksReady) _emitProjection(current);
   }
 
-  /// The project tasks the «اليوم» filter adds (011): dated for today, or
-  /// open and late, of a live project, in the chosen category. Undated ones
-  /// never show here.
-  List<({Task task, TaskPlacementNames names})> _projectToday(
-    DateTime today,
-    DateTime nowUtc,
-    TaskCategory? category,
-  ) {
-    final scoped = _projectTasks.where(
-      (task) =>
-          !task.isDeleted &&
-          task.scheduledDate != null &&
-          (category == null || task.category == category),
-    );
-    final late = TaskReviewQueries.overdue(
-      scoped,
-      localDate: today,
-      nowUtc: nowUtc,
-    ).map((task) => task.id).toSet();
-    final onToday = TaskRules.scheduledOn(scoped, today).map((t) => t.id);
-    final shown = {...onToday, ...late};
-    return [
-      for (final task in scoped)
-        if (shown.contains(task.id) && task.placement != null)
-          if (_names.forPlacement(task.placement!) case final names?)
-            (task: task, names: names),
-    ];
-  }
-
   void _emitProjection(TasksReady base) {
     final today = _day(_localDate());
     final nowUtc = _nowUtc();
     final category = base.selectedCategory;
-    final scoped = category == null
-        ? base.allTasks
-        : base.allTasks.where((task) => task.category == category);
-    final scheduledToday = TaskRules.scheduledOn(scoped, today);
-    final projectToday = base.filter == TaskListFilter.today
-        ? _projectToday(today, nowUtc, category)
-        : const <({Task task, TaskPlacementNames names})>[];
-    final projectDueToday = projectToday.where(
-      (entry) => TaskRules.scheduledOn([entry.task], today).isNotEmpty,
+    bool inCategory(Task task) => category == null || task.category == category;
+
+    // The dated tasks of live projects stand beside the standalone ones; an
+    // undated one shows only in its project (011 FR-017).
+    final projectTasks = <Task>[];
+    final projectNames = <String, TaskProjectNames>{};
+    for (final task in _projectTasks) {
+      final placement = task.placement;
+      if (task.isDeleted || task.scheduledDate == null || placement == null) {
+        continue;
+      }
+      final names = _names.forPlacement(placement);
+      if (names == null) continue;
+      projectTasks.add(task);
+      projectNames[task.id] = TaskProjectNames(
+        project: names.project,
+        branch: names.branch,
+        projectId: names.projectId,
+      );
+    }
+    final next = base.copyWith(
+      projectTasks: projectTasks,
+      projectTaskNames: projectNames,
     );
+    final scoped = next.shownTasks.where(inCategory).toList(growable: false);
+    final standalone = base.allTasks.where(inCategory);
+    final scopedProject = projectTasks.where(inCategory);
+    final scheduledToday = TaskRules.scheduledOn(standalone, today);
+    final projectDueToday = TaskRules.scheduledOn(scopedProject, today);
+    // «اليوم» also keeps the late project tasks.
+    final projectShownToday = {
+      for (final task in projectDueToday) task.id,
+      for (final task in TaskReviewQueries.overdue(
+        scopedProject,
+        localDate: today,
+        nowUtc: nowUtc,
+      ))
+        task.id,
+    };
     final visible = switch (base.filter) {
       TaskListFilter.today => [
         ...scheduledToday,
-        for (final entry in projectToday) entry.task,
+        ...scopedProject.where((task) => projectShownToday.contains(task.id)),
       ],
       TaskListFilter.all => TaskRules.all(scoped),
       TaskListFilter.completed => TaskReviewQueries.completedHistory(scoped),
     };
     emit(
-      base.copyWith(
+      next.copyWith(
         visibleTasks: visible,
         matrix: TaskRules.matrix(scoped),
         today: today,
         nowUtc: nowUtc,
-        earlierCount: TaskRules.openBefore(scoped, today).length,
+        earlierCount: TaskRules.openBefore(standalone, today).length,
         scheduledTodayCount: scheduledToday.length + projectDueToday.length,
         completedTodayCount:
             scheduledToday.where((task) => task.isCompleted).length +
-            projectDueToday.where((entry) => entry.task.isCompleted).length,
-        projectTaskNames: {
-          for (final entry in projectToday)
-            entry.task.id: TaskProjectNames(
-              project: entry.names.project,
-              branch: entry.names.branch,
-              projectId: entry.names.projectId,
-            ),
-        },
+            projectDueToday.where((task) => task.isCompleted).length,
       ),
     );
   }
