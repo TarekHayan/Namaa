@@ -33,6 +33,8 @@ extension _MapEditorSheets on _MapEditorScreenState {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) _enterLink(source);
             }),
+        taskDetails: widget.taskDetails,
+        onOpenTask: widget.onOpenTask == null ? null : _openTask,
       ),
     );
   }

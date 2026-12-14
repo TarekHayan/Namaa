@@ -43,6 +43,15 @@ const Key kMindMapSheetDeleteConfirmKey = Key('mind_map_sheet_delete_confirm');
 const Key kMindMapSheetDeleteCancelKey = Key('mind_map_sheet_delete_cancel');
 const Key kMindMapSheetBackKey = Key('mind_map_sheet_back');
 
+/// Draws the dates of the task an idea stands for (Mind Maps does not know
+/// Tasks: the app supplies it); [onEdit] opens the task's own sheet.
+typedef MapTaskDetailsBuilder =
+    Widget Function(String ownerId, String taskId, VoidCallback onEdit);
+
+/// Opens the sheet of a project task over [context].
+typedef MapTaskOpener =
+    void Function(BuildContext context, String ownerId, String taskId);
+
 enum _Page { main, parent }
 
 /// The one sheet of an idea: its content, status, priority, links and
@@ -58,6 +67,8 @@ class MapIdeaSheet extends StatefulWidget {
     required this.placement,
     required this.onClose,
     required this.onAddLink,
+    this.taskDetails,
+    this.onOpenTask,
     this.handle,
   });
 
@@ -67,6 +78,11 @@ class MapIdeaSheet extends StatefulWidget {
   final AppSheetPlacement placement;
   final VoidCallback onClose;
   final ValueChanged<String> onAddLink;
+
+  /// On a project's map, the dates of a task idea and the way to change them.
+  /// Both null on a free map or where the app has no Tasks.
+  final MapTaskDetailsBuilder? taskDetails;
+  final ValueChanged<String>? onOpenTask;
   final AppSheetController? handle;
 
   @override
@@ -306,6 +322,21 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     widget.onAddLink(_saved.id);
   }
 
+  /// Opens the task's own sheet in place of this one.
+  void _openTask() {
+    void open() => widget.onOpenTask!(_saved.id);
+    if (_saving || _busy) return;
+    if (_dirty) {
+      setState(() {
+        _confirmDiscard = true;
+        _afterDiscard = open;
+      });
+      return;
+    }
+    _close();
+    open();
+  }
+
   // Building ----------------------------------------------------------------
 
   String get _frameTitle => switch (_page) {
@@ -461,6 +492,11 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
           ),
         ],
       ),
+      // The task's dates, as its project shows them.
+      if (widget.taskDetails != null &&
+          widget.onOpenTask != null &&
+          (ready?.rules?.canTick(node.id) ?? false))
+        widget.taskDetails!(_saved.ownerId, _saved.id, _openTask),
       // On a map a project holds, a branch's state is worked out from its
       // tasks and only shown.
       if (node.kind != MindMapNodeKind.note &&

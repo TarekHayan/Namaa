@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:namma_project/app/composition/adhkar_preview_adapters.dart';
 import 'package:namma_project/app/composition/focus_preview_adapters.dart';
 import 'package:namma_project/app/composition/habits_preview_adapters.dart';
+import 'package:namma_project/app/composition/map_task_details.dart';
 import 'package:namma_project/app/composition/prayer_preview_adapters.dart';
 import 'package:namma_project/app/composition/qiyam_preview_adapters.dart';
 import 'package:namma_project/app/composition/tasks_projects_side.dart';
@@ -52,8 +53,6 @@ import 'package:namma_project/features/focus/application/focus_sync_service.dart
 import 'package:namma_project/features/focus/application/focus_task_plan_coordinator.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
-import 'package:namma_project/features/focus/domain/focus_lengths.dart';
-import 'package:namma_project/features/focus/domain/focus_task_sessions.dart';
 import 'package:namma_project/features/focus/presentation/focus_cubit.dart';
 import 'package:namma_project/features/focus/presentation/focus_floating_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
@@ -86,7 +85,6 @@ import 'package:namma_project/features/qiyam/application/qiyam_sync_service.dart
 import 'package:namma_project/features/qiyam/domain/qiyam_conflict_evidence.dart';
 import 'package:namma_project/features/qiyam/presentation/qiyam_cubit.dart';
 import 'package:namma_project/features/qiyam/presentation/qiyam_screen.dart';
-import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/tasks/presentation/task_focus_stats.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
@@ -968,26 +966,8 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
       view: entryIntent == OwnerEntryIntent.taskMatrix
           ? TasksView.matrix
           : TasksView.list,
-      // «≈ N جلسات تركيز»: Tasks does not know Focus, so the app splits the
-      // estimate by the user's current focus length.
-      focusSessionsFor: (minutes) => focusSessionsNeeded(
-        estimatedMinutes: minutes,
-        focusMinutes: getIt.isRegistered<FocusTimerService>()
-            ? getIt<FocusTimerService>().current.timer.lengths.focusMinutes
-            : FocusPreset.defaultPreset.lengths!.focusMinutes,
-      ),
-      // «إعداد التركيز»: a task starts with the user's current Focus lengths
-      // and a long break after every fourth session.
-      focusDefaults: () {
-        final lengths = getIt.isRegistered<FocusTimerService>()
-            ? getIt<FocusTimerService>().current.timer.lengths
-            : FocusPreset.defaultPreset.lengths!;
-        return TaskFocusPlan(
-          focusMinutes: lengths.focusMinutes,
-          shortBreakMinutes: lengths.shortBreakMinutes,
-          longBreakMinutes: lengths.longBreakMinutes,
-        );
-      },
+      focusSessionsFor: taskFocusSessionsFor,
+      focusDefaults: taskFocusDefaults,
       // What a task has had in focus: Tasks does not know Focus, so the app
       // maps the Focus history to plain numbers.
       focusStats: getIt.isRegistered<FocusSessionRepository>()
@@ -1068,6 +1048,14 @@ class _MindMapsRouteScopeState extends State<_MindMapsRouteScope> {
     openLatest: OwnerEntryIntentScope.mapRequestOf(context),
     project: GetIt.instance.isRegistered<MapProjectPort>()
         ? GetIt.instance<MapProjectPort>()
+        : null,
+    taskDetails: GetIt.instance.isRegistered<TasksCubit>()
+        ? (ownerId, taskId, onEdit) =>
+              MapTaskDetails(accountId: ownerId, taskId: taskId, onEdit: onEdit)
+        : null,
+    onOpenTask: GetIt.instance.isRegistered<TasksCubit>()
+        ? (context, ownerId, taskId) =>
+              unawaited(openMapTaskSheet(context, ownerId, taskId))
         : null,
     onOpenProject: (projectId) => GoRouter.of(
       context,

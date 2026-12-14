@@ -92,6 +92,8 @@ class MapEditorScreen extends StatefulWidget {
     this.onSubmitMap,
     this.ownsCubit = true,
     this.onOpenProject,
+    this.taskDetails,
+    this.onOpenTask,
     this.returnsToProject = false,
   });
 
@@ -104,6 +106,10 @@ class MapEditorScreen extends StatefulWidget {
   /// Shows the project entry of the menu and the linked strip's button; gets
   /// the id of the project to show (011 T052).
   final ValueChanged<String>? onOpenProject;
+
+  /// The dates of a project task in its idea's sheet, and the task's own sheet.
+  final MapTaskDetailsBuilder? taskDetails;
+  final MapTaskOpener? onOpenTask;
 
   /// The map was opened from its project's page: Esc and device back go back
   /// there, as [onBack] does.
@@ -353,6 +359,11 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
       _deletesBelow(state, id)
       ? _s.deleteLinkedBody(state.rules!.tasksBelow(id!))
       : null;
+
+  void _openTask(String taskId) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onOpenTask?.call(context, _cubit.ownerId, taskId);
+      });
 
   Future<void> _openProject() async {
     final open = widget.onOpenProject;
@@ -611,6 +622,8 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
                         _closePanel();
                         _enterLink(source);
                       },
+                      taskDetails: widget.taskDetails,
+                      onOpenTask: widget.onOpenTask == null ? null : _openTask,
                     ),
                   ),
                 ),

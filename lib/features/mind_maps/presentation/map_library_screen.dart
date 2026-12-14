@@ -87,6 +87,8 @@ class MapLibraryScreen extends StatefulWidget {
     this.openLatest,
     this.project,
     this.onOpenProject,
+    this.taskDetails,
+    this.onOpenTask,
     this.onReturnToProject,
   });
 
@@ -104,6 +106,10 @@ class MapLibraryScreen extends StatefulWidget {
 
   /// Shows the project with this id (the strip, the menus).
   final ValueChanged<String>? onOpenProject;
+
+  /// Handed to the editor: see [MapEditorScreen.taskDetails].
+  final MapTaskDetailsBuilder? taskDetails;
+  final MapTaskOpener? onOpenTask;
 
   /// A map opened from a project's page goes back there, at the scroll the
   /// page had, when the editor's back, Esc or device back is used.
@@ -276,6 +282,8 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
           onBack: _editorBack,
           returnsToProject: _openedFrom != null,
           onOpenProject: widget.project == null ? null : widget.onOpenProject,
+          taskDetails: widget.taskDetails,
+          onOpenTask: widget.onOpenTask,
           onSubmitMap: (title, description) =>
               _submitEditorMap(editor.mapId, title, description),
           ownsCubit: false,
