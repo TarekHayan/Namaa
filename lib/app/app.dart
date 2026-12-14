@@ -996,7 +996,7 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
       projectsSide: _projectsSide,
       sideStore: LocalTasksSideStore(getIt<LocalStorePort>()),
       sound: getIt.isRegistered<CompletionSoundService>()
-          ? AppTasksSoundControl(getIt<CompletionSoundService>())
+          ? AppTasksSoundControl(getIt<CompletionSoundService>()..prepare())
           : null,
     );
   }

@@ -420,7 +420,11 @@ class _TaskMatrixViewState extends State<TaskMatrixView>
     final lists = _lists();
     _trackEmptied(lists);
     final total = lists.values.fold<int>(0, (sum, tasks) => sum + tasks.length);
-    if (total == 0 && state.selectedCategory == null) {
+    // Only an account with no task at all gets the invitation card. Once
+    // there is one, the four parts stay, so finishing the last open task
+    // leaves them in place with their quiet line.
+    if (state.selectedCategory == null &&
+        state.shownTasks.every((task) => task.isDeleted)) {
       return ListView(
         padding: widget.padding,
         children: [
@@ -456,7 +460,7 @@ class _TaskMatrixViewState extends State<TaskMatrixView>
     _env = env;
     // A category with nothing in it leaves every priority empty: show them
     // all, with the way to clear the category.
-    final clear = total == 0
+    final clear = total == 0 && state.selectedCategory != null
         ? Padding(
             padding: const EdgeInsets.only(top: AppSpacing.s4),
             child: Center(
@@ -485,7 +489,7 @@ class _TaskMatrixViewState extends State<TaskMatrixView>
         ],
       );
     }
-    if (total == 0 || !_pageOpen) {
+    if (!_pageOpen) {
       return ListView(
         controller: _overviewScroll,
         padding: widget.padding,

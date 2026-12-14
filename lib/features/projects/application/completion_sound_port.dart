@@ -7,6 +7,10 @@ enum CompletionSound { task, branch, project }
 /// every platform error.
 abstract interface class CompletionSoundPort {
   Future<void> play(CompletionSound sound);
+
+  /// Loads the task sound ahead of the first tick, so it is heard with the
+  /// tick and not after it. Safe to call more than once.
+  Future<void> prepare();
 }
 
 /// Whether completion sounds are on. A device choice: it is not part of any

@@ -12,6 +12,12 @@ final class _Player implements CompletionSoundPlayer {
   Object? playError;
 
   @override
+  Future<void> prepareAsset(
+    String path, {
+    required AudioContext context,
+  }) async => log.add('prepare');
+
+  @override
   Future<void> stop() async => log.add('stop');
 
   @override

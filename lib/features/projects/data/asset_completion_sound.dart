@@ -7,6 +7,9 @@ abstract interface class CompletionSoundPlayer {
   Future<void> stop();
 
   Future<void> playAsset(String path, {required AudioContext context});
+
+  /// Loads [path] without playing it.
+  Future<void> prepareAsset(String path, {required AudioContext context});
 }
 
 final class _AudioPlayersSoundPlayer implements CompletionSoundPlayer {
@@ -14,12 +17,32 @@ final class _AudioPlayersSoundPlayer implements CompletionSoundPlayer {
 
   final AudioPlayer _player;
 
+  /// The asset the player holds, ready to start.
+  String? _loaded;
+
   @override
   Future<void> stop() => _player.stop();
 
   @override
-  Future<void> playAsset(String path, {required AudioContext context}) =>
-      _player.play(AssetSource(path), ctx: context);
+  Future<void> playAsset(String path, {required AudioContext context}) async {
+    await prepareAsset(path, context: context);
+    await _player.resume();
+  }
+
+  @override
+  Future<void> prepareAsset(
+    String path, {
+    required AudioContext context,
+  }) async {
+    if (_loaded == path) return;
+    if (_loaded == null) {
+      // Keep the sound loaded when it ends: the next tick starts at once.
+      await _player.setReleaseMode(ReleaseMode.stop);
+      await _player.setAudioContext(context);
+    }
+    await _player.setSource(AssetSource(path));
+    _loaded = path;
+  }
 }
 
 /// Plays the bundled completion sounds over `audioplayers` with a
@@ -47,6 +70,20 @@ final class AssetCompletionSound implements CompletionSoundPort {
     ),
     iOS: AudioContextIOS(category: AVAudioSessionCategory.ambient),
   );
+
+  @override
+  Future<void> prepare() async {
+    if (_player != null) return;
+    try {
+      final player = _player = _playerFactory();
+      await player.prepareAsset(
+        assetPaths[CompletionSound.task]!,
+        context: _audioContext(),
+      );
+    } catch (_) {
+      // The first sound then loads when it plays.
+    }
+  }
 
   @override
   Future<void> play(CompletionSound sound) async {

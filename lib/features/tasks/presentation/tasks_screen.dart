@@ -537,6 +537,11 @@ class _TasksScreenState extends State<TasksScreen>
     // Marked before the save: its new state can arrive before the result does,
     // and the row must not leave in between.
     setState(() => _justCompleted.add(task.id));
+    // Only a tick the person made plays the sound: a reopen, an undo and a
+    // change from sync never come through here. A standalone task is heard
+    // with the tick; a project task waits for the save, which decides whether
+    // a branch or the whole project was finished.
+    if (!task.isProjectTask) widget.sound?.onUserTicked(task.id);
     final result = await widget.cubit.completeTask(task.id);
     final failure = result.failureOrNull;
     if (failure != null) {
@@ -553,9 +558,7 @@ class _TasksScreenState extends State<TasksScreen>
       _hold(task.id);
       setState(() => _celebrate = true);
     }
-    // Only a tick the person made plays the sound: a reopen, an undo and a
-    // change from sync never come through here.
-    widget.sound?.onUserTicked(task.id);
+    if (task.isProjectTask) widget.sound?.onUserTicked(task.id);
     toast.show(
       firstAward
           ? l10n.taskToastCompletedXp(kTaskCompletionXp)

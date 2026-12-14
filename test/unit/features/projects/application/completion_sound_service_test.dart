@@ -12,6 +12,9 @@ final class _Sound implements CompletionSoundPort {
   Object? error;
 
   @override
+  Future<void> prepare() async {}
+
+  @override
   Future<void> play(CompletionSound sound) async {
     if (error != null) throw error!;
     played.add(sound);

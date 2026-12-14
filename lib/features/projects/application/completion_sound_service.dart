@@ -8,8 +8,9 @@ typedef ProjectTreeOfTask = Future<ProjectTree?> Function(String taskId);
 
 /// Chooses and plays the one completion sound of a user tick (011 FR-012b).
 ///
-/// Only presentation calls [onUserFinished], and only after the user ticked a
-/// task. Reopening, undo and changes from another device never call it.
+/// Only presentation calls [onUserFinished], and only when the user ticked a
+/// task: after the save for a project task (its tree must hold the tick), at
+/// once for a standalone one. Reopening, undo and changes from another device never call it.
 final class CompletionSoundService {
   CompletionSoundService({
     required CompletionSoundPort sound,
@@ -36,6 +37,15 @@ final class CompletionSoundService {
       await _preference.setEnabled(enabled: enabled);
     } catch (_) {
       // The choice then lasts for this run only, in the adapter's memory.
+    }
+  }
+
+  /// Gets the sounds ready when they are on. Never throws.
+  Future<void> prepare() async {
+    try {
+      if (await isEnabled()) await _sound.prepare();
+    } catch (_) {
+      // The first sound then loads when it plays.
     }
   }
 

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_strings.dart';
@@ -47,6 +50,7 @@ class _TaskQuickAddState extends State<TaskQuickAdd> {
   final FocusNode _focus = FocusNode();
   bool _focused = false;
   bool _busy = false;
+  Timer? _closing;
 
   @override
   void initState() {
@@ -57,13 +61,19 @@ class _TaskQuickAddState extends State<TaskQuickAdd> {
 
   void _onFocusChange() {
     setState(() => _focused = _focus.hasFocus);
-    if (!_focus.hasFocus && _controller.text.trim().isEmpty && !_busy) {
-      widget.onClose?.call();
-    }
+    _closing?.cancel();
+    if (widget.onClose == null || _focus.hasFocus) return;
+    // The press that took the focus may be on a row under the field: let it
+    // finish before the rows move up, or it misses its target.
+    _closing = Timer(AppMotion.quickAddClose, () {
+      if (!mounted || _focus.hasFocus || _busy) return;
+      if (_controller.text.trim().isEmpty) widget.onClose?.call();
+    });
   }
 
   @override
   void dispose() {
+    _closing?.cancel();
     _focus.removeListener(_onFocusChange);
     _controller.dispose();
     _focus.dispose();

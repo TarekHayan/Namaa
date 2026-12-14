@@ -359,6 +359,9 @@ abstract final class AppMotion {
   /// A sync must last this long before its «جارٍ المزامنة…» note appears.
   static const Duration syncNoteDelay = Duration(seconds: 2);
 
+  /// How long an empty add field that lost the focus waits before it closes.
+  static const Duration quickAddClose = Duration(milliseconds: 250);
+
   /// How long a completed row stays in place before it moves down.
   static const Duration completedRowHold = Duration(milliseconds: 1500);
 
