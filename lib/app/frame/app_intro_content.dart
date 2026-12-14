@@ -126,7 +126,7 @@ abstract final class AppIntroContent {
     cards: {
       kTasksRoute: (l) => _card(l.tabTasks, l.introTasksLead, [
         (AppIcons.add, l.introTasksPoint1),
-        (AppIcons.list, l.introTasksPoint2),
+        (AppIcons.project, l.introTasksPoint2),
         (AppIcons.sparkle, l.introTasksPoint3),
       ]),
       kMatrixRoute: (l) => _card(l.tabMatrix, l.introMatrixLead, [

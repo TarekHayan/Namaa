@@ -2994,7 +2994,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get introAchieveWelcome1Line =>
-      'مكان هادئ لمهامك وعاداتك وأفكارك الكبيرة، نعرّفك به في دقيقة.';
+      'مكان هادئ لمهامك ومشاريعك وعاداتك وأفكارك الكبيرة، نعرّفك به في دقيقة.';
 
   @override
   String get introAchieveWelcome2Title => 'فكرة «إنجاز»';
@@ -3007,7 +3007,8 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get introAchieveLineOverview => 'نجمع يومك في نظرة واحدة.';
 
   @override
-  String get introAchieveLineTasks => 'نكتب ما تريد إنجازه ونتابعه.';
+  String get introAchieveLineTasks =>
+      'نكتب ما تريد إنجازه، ونجمع الكبير منه في مشاريع.';
 
   @override
   String get introAchieveLineMatrix => 'نفرّق بين الأهم والأعجل.';
@@ -3016,7 +3017,8 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get introAchieveLineHabits => 'نبني الأشياء الصغيرة التي تتكرر.';
 
   @override
-  String get introAchieveLineMaps => 'نفتح الفكرة الكبيرة إلى فروع.';
+  String get introAchieveLineMaps =>
+      'نفتح الفكرة الكبيرة إلى فروع، ونحوّلها إلى مشروع.';
 
   @override
   String get introAchieveLineFocus =>
@@ -3036,15 +3038,15 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
       'اختر «لا تعرض هذا مرة أخرى» فلا يظهر هذا التعريف ثانية.';
 
   @override
-  String get introTasksLead => 'هنا نحوّل ما في رأسك إلى مهام واضحة.';
+  String get introTasksLead => 'هنا نحوّل ما في رأسك إلى مهام ومشاريع واضحة.';
 
   @override
   String get introTasksPoint1 =>
-      'المهمة تُضاف بسطر واحد، وتفاصيلها يمكن أن تنتظر.';
+      'المهمة شيء واحد تنجزه: تُضاف بسطر واحد، وتفاصيلها يمكن أن تنتظر.';
 
   @override
   String get introTasksPoint2 =>
-      'لكل مهمة تاريخ ووقت وتصنيف ومهام فرعية، ومكانها في المصفوفة.';
+      'المشروع هدف أكبر: فروع ومهام، ويكتمل كلما أنجزت مهامه.';
 
   @override
   String get introTasksPoint3 =>
@@ -3090,7 +3092,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get introMapsPoint3 =>
-      'ويمكن تحويل الخريطة إلى مشروع، والمشروع إلى خريطة.';
+      'تتحوّل الخريطة إلى مشروع والمشروع إلى خريطة، وما تغيّره في أحدهما يظهر في الآخر.';
 
   @override
   String get introFocusLead =>
@@ -3100,7 +3102,8 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get introFocusPoint1 => 'اختر 25/5 أو 50/10، أو عدّل الدقائق بنفسك.';
 
   @override
-  String get introFocusPoint2 => 'اربط الجلسة بمهمة مفتوحة، أو ابدأ بدون مهمة.';
+  String get introFocusPoint2 =>
+      'اربط الجلسة بمهمة مفتوحة، ولو كانت داخل مشروع، أو ابدأ بدون مهمة.';
 
   @override
   String get introFocusPoint3 =>

@@ -2973,7 +2973,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get introAchieveWelcome1Line =>
-      'A calm place for your tasks, your habits and your big ideas. Here it is in a minute.';
+      'A calm place for your tasks, projects, habits and big ideas. Here it is in a minute.';
 
   @override
   String get introAchieveWelcome2Title => 'The idea of Achieve';
@@ -2987,7 +2987,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get introAchieveLineTasks =>
-      'We write down what you want done and follow it.';
+      'We write down what you want done, and gather the bigger things into projects.';
 
   @override
   String get introAchieveLineMatrix => 'We tell the important from the urgent.';
@@ -2996,7 +2996,8 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get introAchieveLineHabits => 'We build the small things that repeat.';
 
   @override
-  String get introAchieveLineMaps => 'We open a big idea into branches.';
+  String get introAchieveLineMaps =>
+      'We open a big idea into branches, and turn it into a project.';
 
   @override
   String get introAchieveLineFocus =>
@@ -3018,15 +3019,15 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get introTasksLead =>
-      'Here we turn what’s in your head into clear tasks.';
+      'Here we turn what’s in your head into clear tasks and projects.';
 
   @override
   String get introTasksPoint1 =>
-      'A task takes one line to add, and its details can wait.';
+      'A task is one thing to get done: it takes one line to add, and its details can wait.';
 
   @override
   String get introTasksPoint2 =>
-      'Each task has a date, time, category and subtasks, and its place in the matrix.';
+      'A project is a bigger goal: branches and tasks, and it fills up as you finish them.';
 
   @override
   String get introTasksPoint3 =>
@@ -3074,7 +3075,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get introMapsPoint3 =>
-      'A map can become a project, and a project can become a map.';
+      'A map can become a project and a project a map, and a change in one shows in the other.';
 
   @override
   String get introFocusLead =>
@@ -3086,7 +3087,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get introFocusPoint2 =>
-      'Link the session to an open task, or start without one.';
+      'Link the session to an open task, even one inside a project, or start without one.';
 
   @override
   String get introFocusPoint3 =>

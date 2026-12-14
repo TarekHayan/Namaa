@@ -5215,7 +5215,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @introAchieveWelcome1Line.
   ///
   /// In en, this message translates to:
-  /// **'A calm place for your tasks, your habits and your big ideas. Here it is in a minute.'**
+  /// **'A calm place for your tasks, projects, habits and big ideas. Here it is in a minute.'**
   String get introAchieveWelcome1Line;
 
   /// No description provided for @introAchieveWelcome2Title.
@@ -5239,7 +5239,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @introAchieveLineTasks.
   ///
   /// In en, this message translates to:
-  /// **'We write down what you want done and follow it.'**
+  /// **'We write down what you want done, and gather the bigger things into projects.'**
   String get introAchieveLineTasks;
 
   /// No description provided for @introAchieveLineMatrix.
@@ -5257,7 +5257,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @introAchieveLineMaps.
   ///
   /// In en, this message translates to:
-  /// **'We open a big idea into branches.'**
+  /// **'We open a big idea into branches, and turn it into a project.'**
   String get introAchieveLineMaps;
 
   /// No description provided for @introAchieveLineFocus.
@@ -5293,19 +5293,19 @@ abstract class FoundationLocalizations {
   /// No description provided for @introTasksLead.
   ///
   /// In en, this message translates to:
-  /// **'Here we turn what’s in your head into clear tasks.'**
+  /// **'Here we turn what’s in your head into clear tasks and projects.'**
   String get introTasksLead;
 
   /// No description provided for @introTasksPoint1.
   ///
   /// In en, this message translates to:
-  /// **'A task takes one line to add, and its details can wait.'**
+  /// **'A task is one thing to get done: it takes one line to add, and its details can wait.'**
   String get introTasksPoint1;
 
   /// No description provided for @introTasksPoint2.
   ///
   /// In en, this message translates to:
-  /// **'Each task has a date, time, category and subtasks, and its place in the matrix.'**
+  /// **'A project is a bigger goal: branches and tasks, and it fills up as you finish them.'**
   String get introTasksPoint2;
 
   /// No description provided for @introTasksPoint3.
@@ -5383,7 +5383,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @introMapsPoint3.
   ///
   /// In en, this message translates to:
-  /// **'A map can become a project, and a project can become a map.'**
+  /// **'A map can become a project and a project a map, and a change in one shows in the other.'**
   String get introMapsPoint3;
 
   /// No description provided for @introFocusLead.
@@ -5401,7 +5401,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @introFocusPoint2.
   ///
   /// In en, this message translates to:
-  /// **'Link the session to an open task, or start without one.'**
+  /// **'Link the session to an open task, even one inside a project, or start without one.'**
   String get introFocusPoint2;
 
   /// No description provided for @introFocusPoint3.
