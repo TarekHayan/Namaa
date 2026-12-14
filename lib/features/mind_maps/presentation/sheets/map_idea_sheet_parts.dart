@@ -6,7 +6,9 @@ import 'package:namma_project/app/theme/app_typography.dart';
 
 const Key kMindMapIdeaDerivedStatusKey = Key('mind_map_idea_derived_status');
 const Key kMindMapParentPickerKey = Key('mind_map_parent_picker');
-const Key kMindMapAddLinkKey = Key('mind_map_add_link');
+const Key kMindMapTaskStartKey = Key('mind_map_task_start');
+const Key kMindMapTaskEndKey = Key('mind_map_task_end');
+const Key kMindMapTaskConvertKey = Key('mind_map_task_convert');
 
 /// One option of a [MapChoiceList].
 final class MapChoice {

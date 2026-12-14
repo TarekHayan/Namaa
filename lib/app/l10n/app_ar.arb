@@ -554,7 +554,9 @@
     }
   },
   "mindMapDeleteMapBody": "ستُحذف الخريطة وكل أفكارها.",
-  "mindMapDeleteLinkedMapBody": "ستُحذف الخريطة، ويبقى المشروع بكل مهامه كما هو.",
+  "mindMapDeleteLinkedMapBody": "الخريطة مرتبطة بمشروع. يمكنك حذفها وحدها ويبقى المشروع بكل مهامه، أو حذف الاثنين معًا.",
+  "mindMapDeleteLinkedMapBoth": "حذف الخريطة والمشروع",
+  "mindMapDeleteLinkedMapOnly": "حذف الخريطة فقط",
   "mindMapCancel": "إلغاء",
   "mindMapSyncing": "جارٍ المزامنة…",
   "mindMapSyncFailed": "تعذّرت المزامنة؛ تغييراتك محفوظة على هذا الجهاز وستُعاد المحاولة تلقائيًا.",
@@ -681,9 +683,6 @@
   "mindMapStatusNotStarted": "لم تبدأ",
   "mindMapStatusInProgress": "قيد التنفيذ",
   "mindMapStatusCompleted": "مكتملة",
-  "mindMapPriorityLow": "منخفضة",
-  "mindMapPriorityMedium": "متوسطة",
-  "mindMapPriorityHigh": "مرتفعة",
   "mindMapNodeParent": "الأم: {parent}",
   "@mindMapNodeParent": {
     "placeholders": {
@@ -704,7 +703,9 @@
   "mindMapIdeaTitleLabel": "العنوان",
   "mindMapIdeaDescriptionHint": "وصف قصير (اختياري)",
   "mindMapStatusLabel": "الحالة",
-  "mindMapPriorityLabel": "الأولوية",
+  "mindMapTaskStart": "تاريخ البداية",
+  "mindMapTaskEnd": "تاريخ النهاية",
+  "mindMapDatesNeedProject": "تواريخ المهمة وأولويتها تُحفظ في مشروع. حوّل الخريطة إلى مشروع لتحددها هنا، وتظهر المهمة في «اليوم» والمصفوفة.",
   "mindMapBack": "رجوع",
   "mindMapNewTitle": "خريطة جديدة",
   "mindMapNewFromScratch": "من الصفر",
@@ -719,7 +720,6 @@
   "mindMapParentIdea": "العقدة الأم",
   "mindMapIndependent": "مستقلة",
   "mindMapUnlinkSide": "فصل الرابط",
-  "mindMapAddLink": "إضافة رابط",
   "mindMapAppearanceLabel": "المظهر",
   "mindMapColorLabel": "اللون",
   "mindMapLineShape": "شكل الخطوط",
@@ -1632,7 +1632,9 @@
   "@projectsDeleteProjectBody": {
     "placeholders": {"tasks": {"type": "int"}}
   },
-  "projectsDeleteProjectLinkedNote": "الخريطة المرتبطة تبقى كما هي.",
+  "projectsDeleteProjectLinkedNote": "للمشروع خريطة مرتبطة. يمكنك إبقاؤها أو حذفها معه.",
+  "projectsDeleteProjectBoth": "حذف المشروع والخريطة",
+  "projectsDeleteProjectOnly": "حذف المشروع فقط",
   "projectsDeleteBranchTitle": "حذف المهمة الفرعية؟",
   "projectsDeleteBranchBody": "ستُحذف المهمة الفرعية وكل ما فيها ({tasks, plural, zero{لا مهام} one{مهمة واحدة} two{مهمتان} few{{tasks} مهام} many{{tasks} مهمة} other{{tasks} مهمة}}).",
   "@projectsDeleteBranchBody": {

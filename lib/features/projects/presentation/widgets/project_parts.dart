@@ -29,6 +29,7 @@ const Key kProjectAddSubmitKey = Key('project_add_submit');
 const Key kProjectMenuEditKey = Key('project_menu_edit');
 const Key kProjectMenuMapKey = Key('project_menu_map');
 const Key kProjectMenuDeleteKey = Key('project_menu_delete');
+const Key kProjectDeleteBothKey = Key('project_delete_both');
 const Key kProjectDeleteConfirmKey = Key('project_delete_confirm');
 const Key kProjectUndoKey = Key('project_undo');
 

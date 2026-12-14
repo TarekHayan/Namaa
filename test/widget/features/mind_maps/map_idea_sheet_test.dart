@@ -53,7 +53,6 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('mind_map_status_inProgress')),
       );
-      await tester.tap(find.byKey(const ValueKey('mind_map_priority_high')));
       await tester.pumpAndSettle();
       // Nothing is saved before «حفظ».
       expect(saved(fx.site.designId).title, 'Design');
@@ -63,7 +62,6 @@ void main() {
       expect(node.title, 'Visual design');
       expect(node.description, 'Colors and type');
       expect(node.status, MindMapNodeStatus.inProgress);
-      expect(node.priority, MindMapNodePriority.high);
     });
 
     testWidgets('a blank title is refused', (tester) async {
@@ -109,7 +107,6 @@ void main() {
     ) async {
       await fx.mount(tester);
       await openSheet(tester, fx.site.centralId);
-      await tester.ensureVisible(find.byKey(kMindMapAddLinkKey));
       expect(find.byKey(kMindMapParentPickerKey), findsNothing);
       expect(find.byKey(kMindMapSheetDeleteKey), findsNothing);
       expect(find.text('Central idea'), findsOneWidget);
@@ -197,16 +194,6 @@ void main() {
       expect(fx.state.graph.sideLinks, hasLength(1));
       await save(tester);
       expect(fx.state.graph.sideLinks, isEmpty);
-    });
-
-    testWidgets('«إضافة رابط» closes the sheet into link mode', (tester) async {
-      await fx.mount(tester);
-      await openSheet(tester, fx.site.designId);
-      await tester.ensureVisible(find.byKey(kMindMapAddLinkKey));
-      await tester.tap(find.byKey(kMindMapAddLinkKey));
-      await tester.pumpAndSettle();
-      expect(find.byKey(kMindMapIdeaSheetKey), findsNothing);
-      expect(find.byKey(kMindMapLinkHintKey), findsOneWidget);
     });
   });
 

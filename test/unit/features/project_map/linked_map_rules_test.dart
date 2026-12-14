@@ -17,6 +17,7 @@ void main() {
       projects: env.projects,
       links: env.links,
       converter: env.converter,
+      commands: env.projectCommands,
     );
   });
   tearDown(() => env.close());

@@ -490,9 +490,18 @@ class _MapLibraryScreenState extends State<MapLibraryScreen>
     }
   }
 
-  Future<void> _delete(String mapId) async {
+  /// Deletes a map, and first the project that holds it when [withProject]:
+  /// if the project stays, so does the map.
+  Future<void> _delete(String mapId, {bool withProject = false}) async {
     final toast = AppToast.of(context);
     final strings = _strings;
+    if (withProject) {
+      final gone = await widget.project!.deleteProjectOf(widget.ownerId, mapId);
+      if (gone.failureOrNull != null) {
+        toast.show(strings.saveFailed, icon: AppIcons.alert);
+        return;
+      }
+    }
     final result = await widget.cubit.delete(mapId, confirmed: true);
     if (result.failureOrNull != null) {
       toast.show(strings.saveFailed, icon: AppIcons.alert);
@@ -688,6 +697,9 @@ class _MapLibraryScreenState extends State<MapLibraryScreen>
                         ),
                         onDuplicate: () => _duplicate(summary.map.id),
                         onDelete: () => _delete(summary.map.id),
+                        onDeleteWithProject: widget.project == null
+                            ? null
+                            : () => _delete(summary.map.id, withProject: true),
                         linked: _linkedMaps.contains(summary.map.id),
                         onProject:
                             widget.project == null ||

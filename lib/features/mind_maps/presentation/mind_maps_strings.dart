@@ -30,6 +30,8 @@ abstract interface class MindMapsStrings {
 
   /// The same question for a map a project holds: the project stays.
   String get deleteLinkedMapBody;
+  String get deleteLinkedMapBoth;
+  String get deleteLinkedMapOnly;
   String get cancel;
   String get syncing;
   String get syncFailed;
@@ -124,9 +126,6 @@ abstract interface class MindMapsStrings {
   String get statusNotStarted;
   String get statusInProgress;
   String get statusCompleted;
-  String get priorityLow;
-  String get priorityMedium;
-  String get priorityHigh;
   String nodeParent(String parent);
   String get nodeIndependent;
   String nodeAnnouncement(
@@ -139,7 +138,10 @@ abstract interface class MindMapsStrings {
   String get ideaTitleLabel;
   String get ideaDescriptionHint;
   String get statusLabel;
-  String get priorityLabel;
+  String get taskStart;
+  String get taskEnd;
+  String get taskNoDate;
+  String get datesNeedProject;
   String get back;
   String get newMapTitle;
   String get newFromScratch;
@@ -154,7 +156,6 @@ abstract interface class MindMapsStrings {
   String get parentIdea;
   String get independent;
   String get unlinkSide;
-  String get addLink;
   String get appearanceLabel;
   String get colorLabel;
   String get lineShape;

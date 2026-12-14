@@ -18,6 +18,7 @@ import 'map_library_thumbnail.dart';
 
 const Key kMapLibraryConfirmDeleteKey = Key('mind_map_confirm_delete');
 const Key kMapLibraryCancelDeleteKey = Key('mind_map_cancel_delete');
+const Key kMapLibraryDeleteMapOnlyKey = Key('mind_map_delete_map_only');
 
 /// What a card's menu can do; the screen runs them.
 enum MapCardAction { rename, describe, duplicate, project, delete }
@@ -38,6 +39,7 @@ class MapLibraryCard extends StatefulWidget {
     required this.onDescribe,
     required this.onDuplicate,
     required this.onDelete,
+    this.onDeleteWithProject,
     this.onOpenRect,
     this.linked = false,
     this.onProject,
@@ -56,6 +58,9 @@ class MapLibraryCard extends StatefulWidget {
   final VoidCallback onDescribe;
   final VoidCallback onDuplicate;
   final VoidCallback onDelete;
+
+  /// Deletes the map and the project that holds it; asked on a [linked] map.
+  final VoidCallback? onDeleteWithProject;
 
   /// A live project holds this map: the card says so.
   final bool linked;
@@ -155,16 +160,22 @@ class _MapLibraryCardState extends State<MapLibraryCard>
     final map = widget.summary.map;
     final id = map.id;
     if (_confirming) {
+      final both = widget.linked ? widget.onDeleteWithProject : null;
       return AppInlineConfirmation(
         title: strings.deleteMapQuestion(map.title),
         body: widget.linked
             ? strings.deleteLinkedMapBody
             : strings.deleteMapBody,
-        confirmLabel: strings.delete,
+        confirmLabel: both == null
+            ? strings.delete
+            : strings.deleteLinkedMapBoth,
+        alternateLabel: strings.deleteLinkedMapOnly,
+        alternateKey: kMapLibraryDeleteMapOnlyKey,
+        onAlternate: both == null ? null : widget.onDelete,
         cancelLabel: strings.cancel,
         confirmKey: kMapLibraryConfirmDeleteKey,
         cancelKey: kMapLibraryCancelDeleteKey,
-        onConfirm: widget.onDelete,
+        onConfirm: both ?? widget.onDelete,
         onCancel: () => setState(() => _confirming = false),
       );
     }

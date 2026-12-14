@@ -21,6 +21,7 @@ class MapFloatingToolbar extends StatelessWidget {
     required this.strings,
     required this.anchor,
     this.canAdd = true,
+    this.showAdd = true,
     this.canLink = true,
     required this.confirmingDelete,
     this.deleteBody,
@@ -36,6 +37,7 @@ class MapFloatingToolbar extends StatelessWidget {
   final MindMapsStrings strings;
   final Rect anchor;
   final bool canAdd;
+  final bool showAdd;
   final bool canLink;
   final bool confirmingDelete;
   final String? deleteBody;
@@ -84,12 +86,13 @@ class MapFloatingToolbar extends StatelessWidget {
               : Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _ToolbarButton(
-                      key: kMindMapAddNodeKey,
-                      icon: AppIcons.add,
-                      label: strings.add,
-                      onTap: canAdd ? onAdd : null,
-                    ),
+                    if (showAdd)
+                      _ToolbarButton(
+                        key: kMindMapAddNodeKey,
+                        icon: AppIcons.add,
+                        label: strings.add,
+                        onTap: canAdd ? onAdd : null,
+                      ),
                     _ToolbarButton(
                       key: kMindMapEditKey,
                       icon: AppIcons.edit,

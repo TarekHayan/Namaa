@@ -554,7 +554,9 @@
     }
   },
   "mindMapDeleteMapBody": "The map and all its ideas will be deleted.",
-  "mindMapDeleteLinkedMapBody": "The map will be deleted. The project and all its tasks stay as they are.",
+  "mindMapDeleteLinkedMapBody": "This map belongs to a project. Delete it alone and the project keeps all its tasks, or delete both.",
+  "mindMapDeleteLinkedMapBoth": "Delete map and project",
+  "mindMapDeleteLinkedMapOnly": "Delete map only",
   "mindMapCancel": "Cancel",
   "mindMapSyncing": "Syncing…",
   "mindMapSyncFailed": "Sync failed; your changes are saved on this device and will retry automatically.",
@@ -681,9 +683,6 @@
   "mindMapStatusNotStarted": "Not started",
   "mindMapStatusInProgress": "In progress",
   "mindMapStatusCompleted": "Done",
-  "mindMapPriorityLow": "Low",
-  "mindMapPriorityMedium": "Medium",
-  "mindMapPriorityHigh": "High",
   "mindMapNodeParent": "parent: {parent}",
   "@mindMapNodeParent": {
     "placeholders": {
@@ -704,7 +703,9 @@
   "mindMapIdeaTitleLabel": "Title",
   "mindMapIdeaDescriptionHint": "Short description (optional)",
   "mindMapStatusLabel": "Status",
-  "mindMapPriorityLabel": "Priority",
+  "mindMapTaskStart": "Start date",
+  "mindMapTaskEnd": "End date",
+  "mindMapDatesNeedProject": "A task's dates and priority are kept in a project. Turn the map into a project to set them here, and the task shows in Today and the matrix.",
   "mindMapBack": "Back",
   "mindMapNewTitle": "New mind map",
   "mindMapNewFromScratch": "From scratch",
@@ -719,7 +720,6 @@
   "mindMapParentIdea": "Parent idea",
   "mindMapIndependent": "Independent",
   "mindMapUnlinkSide": "Remove link",
-  "mindMapAddLink": "Add link",
   "mindMapAppearanceLabel": "Appearance",
   "mindMapColorLabel": "Color",
   "mindMapLineShape": "Line shape",
@@ -1650,7 +1650,9 @@
   "@projectsDeleteProjectBody": {
     "placeholders": {"tasks": {"type": "int"}}
   },
-  "projectsDeleteProjectLinkedNote": "The linked map stays as it is.",
+  "projectsDeleteProjectLinkedNote": "The project has a linked map. You can keep it or delete it too.",
+  "projectsDeleteProjectBoth": "Delete project and map",
+  "projectsDeleteProjectOnly": "Delete project only",
   "projectsDeleteBranchTitle": "Delete this sub-task?",
   "projectsDeleteBranchBody": "The sub-task and everything in it will be deleted ({tasks, plural, =0{no tasks} =1{1 task} other{{tasks} tasks}}).",
   "@projectsDeleteBranchBody": {

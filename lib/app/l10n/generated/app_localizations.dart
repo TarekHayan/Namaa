@@ -1952,8 +1952,20 @@ abstract class FoundationLocalizations {
   /// No description provided for @mindMapDeleteLinkedMapBody.
   ///
   /// In en, this message translates to:
-  /// **'The map will be deleted. The project and all its tasks stay as they are.'**
+  /// **'This map belongs to a project. Delete it alone and the project keeps all its tasks, or delete both.'**
   String get mindMapDeleteLinkedMapBody;
+
+  /// No description provided for @mindMapDeleteLinkedMapBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete map and project'**
+  String get mindMapDeleteLinkedMapBoth;
+
+  /// No description provided for @mindMapDeleteLinkedMapOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete map only'**
+  String get mindMapDeleteLinkedMapOnly;
 
   /// No description provided for @mindMapCancel.
   ///
@@ -2507,24 +2519,6 @@ abstract class FoundationLocalizations {
   /// **'Done'**
   String get mindMapStatusCompleted;
 
-  /// No description provided for @mindMapPriorityLow.
-  ///
-  /// In en, this message translates to:
-  /// **'Low'**
-  String get mindMapPriorityLow;
-
-  /// No description provided for @mindMapPriorityMedium.
-  ///
-  /// In en, this message translates to:
-  /// **'Medium'**
-  String get mindMapPriorityMedium;
-
-  /// No description provided for @mindMapPriorityHigh.
-  ///
-  /// In en, this message translates to:
-  /// **'High'**
-  String get mindMapPriorityHigh;
-
   /// No description provided for @mindMapNodeParent.
   ///
   /// In en, this message translates to:
@@ -2572,11 +2566,23 @@ abstract class FoundationLocalizations {
   /// **'Status'**
   String get mindMapStatusLabel;
 
-  /// No description provided for @mindMapPriorityLabel.
+  /// No description provided for @mindMapTaskStart.
   ///
   /// In en, this message translates to:
-  /// **'Priority'**
-  String get mindMapPriorityLabel;
+  /// **'Start date'**
+  String get mindMapTaskStart;
+
+  /// No description provided for @mindMapTaskEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End date'**
+  String get mindMapTaskEnd;
+
+  /// No description provided for @mindMapDatesNeedProject.
+  ///
+  /// In en, this message translates to:
+  /// **'A task\'s dates and priority are kept in a project. Turn the map into a project to set them here, and the task shows in Today and the matrix.'**
+  String get mindMapDatesNeedProject;
 
   /// No description provided for @mindMapBack.
   ///
@@ -2661,12 +2667,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Remove link'**
   String get mindMapUnlinkSide;
-
-  /// No description provided for @mindMapAddLink.
-  ///
-  /// In en, this message translates to:
-  /// **'Add link'**
-  String get mindMapAddLink;
 
   /// No description provided for @mindMapAppearanceLabel.
   ///
@@ -6750,8 +6750,20 @@ abstract class FoundationLocalizations {
   /// No description provided for @projectsDeleteProjectLinkedNote.
   ///
   /// In en, this message translates to:
-  /// **'The linked map stays as it is.'**
+  /// **'The project has a linked map. You can keep it or delete it too.'**
   String get projectsDeleteProjectLinkedNote;
+
+  /// No description provided for @projectsDeleteProjectBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete project and map'**
+  String get projectsDeleteProjectBoth;
+
+  /// No description provided for @projectsDeleteProjectOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete project only'**
+  String get projectsDeleteProjectOnly;
 
   /// No description provided for @projectsDeleteBranchTitle.
   ///

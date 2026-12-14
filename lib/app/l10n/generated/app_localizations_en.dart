@@ -1120,7 +1120,13 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get mindMapDeleteLinkedMapBody =>
-      'The map will be deleted. The project and all its tasks stay as they are.';
+      'This map belongs to a project. Delete it alone and the project keeps all its tasks, or delete both.';
+
+  @override
+  String get mindMapDeleteLinkedMapBoth => 'Delete map and project';
+
+  @override
+  String get mindMapDeleteLinkedMapOnly => 'Delete map only';
 
   @override
   String get mindMapCancel => 'Cancel';
@@ -1432,15 +1438,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapStatusCompleted => 'Done';
 
   @override
-  String get mindMapPriorityLow => 'Low';
-
-  @override
-  String get mindMapPriorityMedium => 'Medium';
-
-  @override
-  String get mindMapPriorityHigh => 'High';
-
-  @override
   String mindMapNodeParent(String parent) {
     return 'parent: $parent';
   }
@@ -1471,7 +1468,14 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapStatusLabel => 'Status';
 
   @override
-  String get mindMapPriorityLabel => 'Priority';
+  String get mindMapTaskStart => 'Start date';
+
+  @override
+  String get mindMapTaskEnd => 'End date';
+
+  @override
+  String get mindMapDatesNeedProject =>
+      'A task\'s dates and priority are kept in a project. Turn the map into a project to set them here, and the task shows in Today and the matrix.';
 
   @override
   String get mindMapBack => 'Back';
@@ -1516,9 +1520,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get mindMapUnlinkSide => 'Remove link';
-
-  @override
-  String get mindMapAddLink => 'Add link';
 
   @override
   String get mindMapAppearanceLabel => 'Appearance';
@@ -3942,7 +3943,13 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get projectsDeleteProjectLinkedNote =>
-      'The linked map stays as it is.';
+      'The project has a linked map. You can keep it or delete it too.';
+
+  @override
+  String get projectsDeleteProjectBoth => 'Delete project and map';
+
+  @override
+  String get projectsDeleteProjectOnly => 'Delete project only';
 
   @override
   String get projectsDeleteBranchTitle => 'Delete this sub-task?';

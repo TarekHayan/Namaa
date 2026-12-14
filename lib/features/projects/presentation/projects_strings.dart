@@ -102,6 +102,8 @@ abstract interface class ProjectsStrings {
   String get deleteProjectTitle;
   String deleteProjectBody(int tasks);
   String get deleteProjectLinkedNote;
+  String get deleteProjectBoth;
+  String get deleteProjectOnly;
   String get deleteBranchTitle;
   String deleteBranchBody(int tasks);
   String get deleteConfirm;

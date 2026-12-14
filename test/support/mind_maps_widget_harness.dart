@@ -435,4 +435,13 @@ final class FakeMapProject implements MapProjectPort {
     opened++;
     return AppResult.success(projectId);
   }
+
+  /// The maps whose project was deleted with them.
+  final List<String> deletedWithMap = [];
+
+  @override
+  Future<AppResult<void>> deleteProjectOf(String ownerId, String mapId) async {
+    deletedWithMap.add(mapId);
+    return const AppResult.success(null);
+  }
 }

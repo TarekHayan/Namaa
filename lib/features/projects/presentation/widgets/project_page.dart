@@ -12,11 +12,13 @@ import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_animated_rows.dart';
 import 'package:namma_project/app/widgets/app_back_link.dart';
 import 'package:namma_project/app/widgets/app_button.dart';
+import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/app/widgets/app_confirmation.dart';
 import 'package:namma_project/app/widgets/app_empty_state.dart';
 import 'package:namma_project/app/widgets/app_list_skeleton.dart';
 import 'package:namma_project/app/widgets/app_menu_button.dart';
 import 'package:namma_project/app/widgets/app_pill.dart';
+import 'package:namma_project/app/widgets/app_sheets.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
@@ -92,6 +94,8 @@ class ProjectPage extends StatefulWidget {
     required this.onOpenTask,
     this.onOpenMap,
     this.onConvertToMap,
+    this.liveMapOf,
+    this.onDeleteMap,
     this.initialScroll = 0,
     this.onScroll,
     this.now,
@@ -105,6 +109,11 @@ class ProjectPage extends StatefulWidget {
   final ValueChanged<Task> onOpenTask;
   final ValueChanged<Project>? onOpenMap;
   final ValueChanged<Project>? onConvertToMap;
+
+  /// The live map linked to the project, read when it is about to be deleted,
+  /// and deleting that map too. [onDeleteMap] tells whether it worked.
+  final Future<String?> Function(Project project)? liveMapOf;
+  final Future<bool> Function(String mapId)? onDeleteMap;
 
   /// Where the page starts scrolled (a return from the project's map), and a
   /// listener told where it is scrolled to, so a return can start there.
@@ -348,24 +357,64 @@ class _ProjectPageState extends State<ProjectPage> {
     final counted = await _cubit.countTasksUnder(project.id);
     if (!mounted) return;
     final tasks = counted.valueOrNull ?? 0;
-    final confirmed = await showAppConfirmDialog(
-      context: context,
-      title: l10n.deleteProjectTitle,
-      body: project.linkedMapId == null
-          ? l10n.deleteProjectBody(tasks)
-          : '${l10n.deleteProjectBody(tasks)} ${l10n.deleteProjectLinkedNote}',
-      cancelLabel: l10n.cancel,
-      confirmLabel: l10n.deleteConfirm,
-      confirmKey: kProjectDeleteConfirmKey,
-    );
-    if (confirmed != true || !mounted) return;
-    final result = await _cubit.deleteProject();
+    final mapId = widget.onDeleteMap == null
+        ? null
+        : await widget.liveMapOf?.call(project);
     if (!mounted) return;
-    if (result.failureOrNull == null) {
-      widget.onBack();
+    var withMap = false;
+    if (mapId == null) {
+      final confirmed = await showAppConfirmDialog(
+        context: context,
+        title: l10n.deleteProjectTitle,
+        body: l10n.deleteProjectBody(tasks),
+        cancelLabel: l10n.cancel,
+        confirmLabel: l10n.deleteConfirm,
+        confirmKey: kProjectDeleteConfirmKey,
+      );
+      if (confirmed != true || !mounted) return;
     } else {
-      _failure(result);
+      final choice = await showAppDialog<bool>(
+        context: context,
+        builder: (dialog) => AppCard(
+          padding: EdgeInsets.zero,
+          elevated: true,
+          child: SingleChildScrollView(
+            child: AppInlineConfirmation(
+              title: l10n.deleteProjectTitle,
+              body:
+                  '${l10n.deleteProjectBody(tasks)} '
+                  '${l10n.deleteProjectLinkedNote}',
+              confirmLabel: l10n.deleteProjectBoth,
+              alternateLabel: l10n.deleteProjectOnly,
+              cancelLabel: l10n.cancel,
+              confirmKey: kProjectDeleteBothKey,
+              alternateKey: kProjectDeleteConfirmKey,
+              onConfirm: () => Navigator.of(dialog).pop(true),
+              onAlternate: () => Navigator.of(dialog).pop(false),
+              onCancel: () => Navigator.of(dialog).pop(),
+            ),
+          ),
+        ),
+      );
+      if (choice == null || !mounted) return;
+      withMap = choice;
     }
+    // The page may close as soon as its project is gone, so what the map needs
+    // is taken first.
+    final toast = AppToast.of(context);
+    final deleteMap = widget.onDeleteMap;
+    final result = await _cubit.deleteProject();
+    if (result.failureOrNull != null) {
+      if (mounted) _failure(result);
+      return;
+    }
+    if (withMap && !await deleteMap!(mapId!)) {
+      toast.show(
+        l10n.failureMessage('projects.error.unknown'),
+        icon: AppIcons.alert,
+      );
+    }
+    if (mounted) widget.onBack();
   }
 
   Future<void> _deleteBranch(ProjectTree tree, ProjectItem branch) async {

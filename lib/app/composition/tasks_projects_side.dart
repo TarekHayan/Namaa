@@ -9,7 +9,10 @@ import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
 import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
+import 'package:namma_project/features/mind_maps/application/map_commands.dart';
+import 'package:namma_project/features/mind_maps/application/map_sync_service.dart';
 import 'package:namma_project/features/project_map/application/project_map_converter.dart';
+import 'package:namma_project/features/project_map/application/project_map_links.dart';
 import 'package:namma_project/features/projects/application/completion_sound_service.dart';
 import 'package:namma_project/features/projects/application/project_commands.dart';
 import 'package:namma_project/features/projects/application/project_repository.dart';
@@ -65,6 +68,27 @@ Future<void> openProjectMap(
   );
 }
 
+/// The live map of [project], or null: a link to a deleted map does not count.
+Future<String?> liveMapOfProject(Project project) async =>
+    (await GetIt.instance<ProjectMapLinks>().readLinks(
+      project.accountId,
+    ))[project.id];
+
+/// Deletes a project's map with it («حذف المشروع والخريطة»).
+Future<bool> deleteProjectMap(String accountId, String mapId) async {
+  final getIt = GetIt.instance;
+  final result = await getIt<MapCommands>().deleteMap(
+    mapId: mapId,
+    confirmed: true,
+    expectedOwnerId: accountId,
+  );
+  final deleted = result.failureOrNull == null;
+  if (deleted && getIt.isRegistered<MapSyncService>()) {
+    unawaited(getIt<MapSyncService>().synchronize());
+  }
+  return deleted;
+}
+
 /// The «مشاريع» half of the Tasks tab, built by the composition root so that
 /// Tasks never imports Projects. One instance serves one visit of the tab: it
 /// owns the list's cubit and closes it with [close].
@@ -75,9 +99,13 @@ final class AppTasksProjectsSide implements TasksProjectsSide {
     required ProjectsCubit Function() newListCubit,
     required ProjectPageCubit Function() newPageCubit,
     ProjectMapOpener? openMap,
+    Future<String?> Function(Project project)? liveMapOf,
+    Future<bool> Function(String accountId, String mapId)? deleteMap,
     ProjectsAfterWrite? afterWrite,
   }) : _repository = repository,
        _openMap = openMap,
+       _liveMapOf = liveMapOf,
+       _deleteMap = deleteMap,
        _commands = commands,
        _newPageCubit = newPageCubit,
        _afterWrite = afterWrite,
@@ -92,6 +120,8 @@ final class AppTasksProjectsSide implements TasksProjectsSide {
   final ProjectsCubit _list;
   final ProjectsAfterWrite? _afterWrite;
   final ProjectMapOpener? _openMap;
+  final Future<String?> Function(Project project)? _liveMapOf;
+  final Future<bool> Function(String accountId, String mapId)? _deleteMap;
 
   /// Where a project page starts scrolled, by project (a return from its map).
   final Map<String, double> _scrolls = {};
@@ -134,6 +164,8 @@ final class AppTasksProjectsSide implements TasksProjectsSide {
     onBack: onBack,
     onOpenTask: onOpenTask,
     openMap: _openMap,
+    liveMapOf: _liveMapOf,
+    deleteMap: _deleteMap,
     initialScroll: _scrolls.remove(projectId) ?? 0,
   );
 
@@ -211,10 +243,14 @@ class _ProjectPageScope extends StatefulWidget {
     required this.onBack,
     required this.onOpenTask,
     required this.openMap,
+    required this.liveMapOf,
+    required this.deleteMap,
     required this.initialScroll,
   });
 
   final ProjectMapOpener? openMap;
+  final Future<String?> Function(Project project)? liveMapOf;
+  final Future<bool> Function(String accountId, String mapId)? deleteMap;
   final double initialScroll;
   final ProjectPageCubit Function() create;
   final String accountId;
@@ -246,6 +282,10 @@ class _ProjectPageScopeState extends State<_ProjectPageScope> {
     onOpenTask: widget.onOpenTask,
     initialScroll: widget.initialScroll,
     onScroll: (offset) => _scroll = offset,
+    liveMapOf: widget.liveMapOf,
+    onDeleteMap: widget.deleteMap == null
+        ? null
+        : (mapId) => widget.deleteMap!(widget.accountId, mapId),
     onOpenMap: widget.openMap == null
         ? null
         : (project) => unawaited(widget.openMap!(context, project, _scroll)),

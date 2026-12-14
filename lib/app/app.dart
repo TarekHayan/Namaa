@@ -67,6 +67,7 @@ import 'package:namma_project/features/habits/application/habit_sound_service.da
 import 'package:namma_project/features/habits/presentation/habit_sound_control.dart';
 import 'package:namma_project/features/habits/presentation/habits_cubit.dart';
 import 'package:namma_project/features/habits/presentation/habits_screen.dart';
+import 'package:namma_project/features/mind_maps/application/map_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_project_port.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_screen.dart';
@@ -78,6 +79,7 @@ import 'package:namma_project/features/prayer/domain/prayer_conflict_evidence.da
 import 'package:namma_project/features/prayer/presentation/prayer_cubit.dart';
 import 'package:namma_project/features/prayer/presentation/prayer_screen.dart';
 import 'package:namma_project/features/project_map/application/project_map_converter.dart';
+import 'package:namma_project/features/project_map/application/project_map_links.dart';
 import 'package:namma_project/features/projects/application/completion_sound_port.dart';
 import 'package:namma_project/features/projects/application/completion_sound_service.dart';
 import 'package:namma_project/features/projects/application/project_commands.dart';
@@ -940,6 +942,12 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
           newPageCubit: () => GetIt.instance<ProjectPageCubit>(),
           openMap: GetIt.instance.isRegistered<ProjectMapConverter>()
               ? openProjectMap
+              : null,
+          liveMapOf: GetIt.instance.isRegistered<ProjectMapLinks>()
+              ? liveMapOfProject
+              : null,
+          deleteMap: GetIt.instance.isRegistered<MapCommands>()
+              ? deleteProjectMap
               : null,
           afterWrite: GetIt.instance.isRegistered<ProjectSyncService>()
               ? () => unawaited(

@@ -492,6 +492,9 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     return false;
   }
 
+  /// Whether this map can be turned into a project.
+  bool get canHaveProject => _project != null;
+
   /// The project of this map: the live linked one, or a new one made from it
   /// (all or nothing). Null when it failed; the failure is shown.
   Future<String?> openProject() async {

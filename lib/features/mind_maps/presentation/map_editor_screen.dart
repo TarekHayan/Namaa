@@ -842,6 +842,9 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     final onlyCentral =
         state.graph.nodes.where((node) => !node.isDeleted).length == 1;
     final centralRect = geometry.rectOf(state.graph.map.centralNodeId);
+    final handleDirection = canAdd && selected != null
+        ? _addHandleDirection(state.graph, geometry, selected)
+        : null;
     final showToolbar =
         wide &&
         anchor != null &&
@@ -897,6 +900,9 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
           _MapAnimatedPresence(
             visible: true,
             builder: () => MapFloatingToolbar(
+              // The «+» beside the idea adds; the bar does only when there is
+              // no room for it.
+              showAdd: canAdd && handleDirection == null,
               strings: strings,
               anchor: anchor,
               canAdd: canAdd,
@@ -917,15 +923,13 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
               onCancelDelete: () => setState(() => _confirmDelete = false),
             ),
           ),
-          if (!_confirmDelete && canAdd && selected != null)
-            if (_addHandleDirection(state.graph, geometry, selected)
-                case final direction?)
-              MapAddHandle(
-                anchor: anchor,
-                direction: direction,
-                label: addLabel,
-                onTap: _addFromSelection,
-              ),
+          if (!_confirmDelete && handleDirection != null)
+            MapAddHandle(
+              anchor: anchor,
+              direction: handleDirection,
+              label: addLabel,
+              onTap: _addFromSelection,
+            ),
         ],
         Positioned(
           left: AppMapSizes.quickAddEdge,
@@ -991,10 +995,6 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
                           placement: AppSheetPlacement.panel,
                           handle: _panelHandle,
                           onClose: _closePanel,
-                          onAddLink: (source) {
-                            _closePanel();
-                            _enterLink(source);
-                          },
                           taskDetails: widget.taskDetails,
                           onOpenTask: widget.onOpenTask == null
                               ? null

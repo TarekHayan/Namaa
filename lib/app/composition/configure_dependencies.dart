@@ -642,6 +642,12 @@ Future<void> configureDependencies({
         projects: getIt<ProjectRepository>(),
         links: getIt<ProjectMapLinks>(),
         converter: getIt<ProjectMapConverter>(),
+        commands: getIt<ProjectCommands>(),
+        afterWrite: () {
+          if (getIt.isRegistered<ProjectSyncService>()) {
+            unawaited(getIt<ProjectSyncService>().synchronize());
+          }
+        },
       ),
     );
     getIt.registerLazySingleton<LinkedPairReconciler>(

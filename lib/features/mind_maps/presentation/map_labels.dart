@@ -35,12 +35,6 @@ extension MapLabels on MindMapsStrings {
     MindMapNodeStatus.completed => statusCompleted,
   };
 
-  String priorityName(MindMapNodePriority priority) => switch (priority) {
-    MindMapNodePriority.low => priorityLow,
-    MindMapNodePriority.medium => priorityMedium,
-    MindMapNodePriority.high => priorityHigh,
-  };
-
   String lineShapeName(MapLineStyle style) => switch (style) {
     MapLineStyle.curved => lineShapeCurved,
     MapLineStyle.straight => lineShapeStraight,

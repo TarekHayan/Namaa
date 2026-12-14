@@ -161,7 +161,7 @@ Standalone tasks no longer offer anything about mind maps.
 - **FR-013**: The projects list MUST show each project's name, progress and deadline when set, and MUST keep finished projects reviewable.
 - **FR-014**: A project MUST open as a list whose branches open and close with an arrow, and each closed branch MUST still show its progress.
 - **FR-015**: Adding a task to a branch MUST need only a title.
-- **FR-016**: Deleting a project or a non-empty branch MUST ask first and say how many tasks will go.
+- **FR-016**: Deleting a project or a non-empty branch MUST ask first and say how many tasks will go. When the project has a live map, the question MUST offer deleting the project only or the project and its map (owner, 2026-12-15).
 
 **Today, Focus and XP**
 
@@ -177,9 +177,9 @@ Standalone tasks no longer offer anything about mind maps.
 - **FR-023**: The two sides MUST match as follows: project and central idea; branch and main idea or branch; project task and task idea; project note and note. The edge cases above give the two exceptions.
 - **FR-024**: A project MUST be linked to at most one map and a map to at most one project. A linked side MUST offer opening the other one. A project's map MUST open in the Mind Maps editor, and no map is drawn inside a project.
 - **FR-025**: On a linked pair, finishing, reopening, adding, renaming, moving to another parent and deleting an item MUST show on both sides, offline too.
-- **FR-026**: Dates, durations and focus setup MUST stay with the project. Positions, colors, line style, side links and the in-progress state MUST stay with the map.
+- **FR-026**: Dates, durations and focus setup MUST stay with the project. Positions, colors, line style, side links and the in-progress state MUST stay with the map. A project task's idea MUST show its matrix priority, start date, time, end date, duration and description from the project: the priority is set there at once, the rest opens the task's own sheet. Ideas have no low/medium/high priority. On a map with no project, a task's dates MUST offer turning the map into a project (owner, 2026-12-15).
 - **FR-027**: On a linked map a branch's finished state MUST follow FR-005 and MUST NOT be set by hand. Free maps MUST keep their current behavior.
-- **FR-028**: Deleting one whole side MUST leave the other side complete and unlinked.
+- **FR-028**: Deleting one whole side MUST leave the other side complete and unlinked. On a linked pair the question MUST offer deleting this side only or both sides (owner, 2026-12-15).
 
 **Standalone tasks**
 

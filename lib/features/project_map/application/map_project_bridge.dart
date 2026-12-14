@@ -2,6 +2,7 @@ import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/mind_maps/application/map_project_port.dart';
 import 'package:namma_project/features/project_map/application/project_map_converter.dart';
 import 'package:namma_project/features/project_map/application/project_map_links.dart';
+import 'package:namma_project/features/projects/application/project_commands.dart';
 import 'package:namma_project/features/projects/application/project_repository.dart';
 
 /// Mind Maps' [MapProjectPort], answered from the pair: the link of a map is
@@ -12,13 +13,19 @@ final class MapProjectBridge implements MapProjectPort {
     required ProjectRepository projects,
     required ProjectMapLinks links,
     required ProjectMapConverter converter,
+    required ProjectCommands commands,
+    void Function()? afterWrite,
   }) : _projects = projects,
        _links = links,
-       _converter = converter;
+       _converter = converter,
+       _commands = commands,
+       _afterWrite = afterWrite;
 
   final ProjectRepository _projects;
   final ProjectMapLinks _links;
   final ProjectMapConverter _converter;
+  final ProjectCommands _commands;
+  final void Function()? _afterWrite;
 
   @override
   Stream<MapProjectLink?> watch(String ownerId, String mapId) =>
@@ -96,4 +103,18 @@ final class MapProjectBridge implements MapProjectPort {
   @override
   Future<AppResult<String>> projectOf(String ownerId, String mapId) =>
       _converter.projectFromMap(mapId, expectedOwnerId: ownerId);
+
+  @override
+  Future<AppResult<void>> deleteProjectOf(String ownerId, String mapId) async {
+    for (final link in (await _links.readLinks(ownerId)).entries) {
+      if (link.value != mapId) continue;
+      final result = await _commands.delete(
+        link.key,
+        expectedAccountId: ownerId,
+      );
+      if (result.failureOrNull == null) _afterWrite?.call();
+      return result;
+    }
+    return const AppResult.success(null);
+  }
 }

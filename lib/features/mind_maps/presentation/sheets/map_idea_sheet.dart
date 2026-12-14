@@ -7,6 +7,7 @@ import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_back_link.dart';
+import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_confirmation.dart';
 import 'package:namma_project/app/widgets/app_form_field.dart';
 import 'package:namma_project/app/widgets/app_segmented_control.dart';
@@ -58,7 +59,6 @@ enum _Page { main, parent }
 /// The one sheet of an idea: its content, status, priority, links and
 /// appearance. «حفظ» saves the content, status, priority, parent, removed side
 /// links and appearance together; deleting happens at once.
-/// [onAddLink] closes the sheet into link mode.
 class MapIdeaSheet extends StatefulWidget {
   const MapIdeaSheet({
     super.key,
@@ -67,7 +67,6 @@ class MapIdeaSheet extends StatefulWidget {
     required this.nodeId,
     required this.placement,
     required this.onClose,
-    required this.onAddLink,
     this.taskDetails,
     this.onOpenTask,
     this.handle,
@@ -78,7 +77,6 @@ class MapIdeaSheet extends StatefulWidget {
   final String nodeId;
   final AppSheetPlacement placement;
   final VoidCallback onClose;
-  final ValueChanged<String> onAddLink;
 
   /// On a project's map, the dates of a task idea and the way to change them.
   /// Both null on a free map or where the app has no Tasks.
@@ -96,7 +94,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
   final FocusNode _titleFocus = FocusNode();
   late MindMapNode _saved;
   late MindMapNodeStatus _status;
-  late MindMapNodePriority _priority;
   late MapNodeAppearance _appearance;
   late String? _parentId;
   final Set<String> _removedLinks = {};
@@ -108,6 +105,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
   bool _confirmDelete = false;
   bool _titleError = false;
   bool _failed = false;
+  bool _askProject = false;
   String? _pickedParent;
   VoidCallback? _afterDiscard;
   StreamSubscription<MapEditorState>? _states;
@@ -167,7 +165,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     _title.text = node.title;
     _description.text = node.description ?? '';
     _status = node.status;
-    _priority = node.priority;
     _appearance = node.appearance;
     _parentId = _parentOf(node.id);
     _removedLinks.clear();
@@ -209,7 +206,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
       _title.text.trim() != _saved.title ||
       _description.text.trim() != (_saved.description ?? '').trim() ||
       _status != _saved.status ||
-      _priority != _saved.priority ||
       _parentId != _parentOf(_saved.id) ||
       _removedLinks.isNotEmpty ||
       _appearanceChanged;
@@ -246,6 +242,25 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     after?.call();
   }
 
+  /// Saves what was written in the sheet, when something was.
+  Future<bool> _saveContent() async {
+    final node = _saved;
+    final changed =
+        _title.text.trim() != node.title ||
+        _description.text.trim() != (node.description ?? '').trim() ||
+        _appearanceChanged ||
+        _status != node.status;
+    if (!changed) return true;
+    return widget.cubit.editNode(
+      nodeId: node.id,
+      title: _title.text.trim(),
+      description: _description.text.trim(),
+      editDescription: true,
+      appearance: _appearance,
+      status: _status,
+    );
+  }
+
   Future<void> _save() async {
     if (_saving || _busy) return;
     if (_title.text.trim().isEmpty) {
@@ -260,24 +275,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     });
     final cubit = widget.cubit;
     final node = _saved;
-    final content =
-        _title.text.trim() != node.title ||
-        _description.text.trim() != (node.description ?? '').trim() ||
-        _priority != node.priority ||
-        _appearanceChanged ||
-        _status != node.status;
-    var ok = true;
-    if (content) {
-      ok = await cubit.editNode(
-        nodeId: node.id,
-        title: _title.text.trim(),
-        description: _description.text.trim(),
-        editDescription: true,
-        priority: _priority,
-        appearance: _appearance,
-        status: _status,
-      );
-    }
+    var ok = await _saveContent();
     if (ok && _parentId != _parentOf(node.id)) {
       ok = await cubit.setParent(node.id, _parentId);
     }
@@ -314,16 +312,28 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     }
   }
 
-  void _addLink() {
-    if (_dirty) {
-      setState(() {
-        _confirmDiscard = true;
-        _afterDiscard = () => widget.onAddLink(_saved.id);
-      });
+  /// «تحويل لمشروع» from a free task: its dates and priority live in a project.
+  /// The map stays open and the sheet then shows the task's own values.
+  Future<void> _convert() async {
+    if (_busy || _saving) return;
+    if (_title.text.trim().isEmpty) {
+      setState(() => _titleError = true);
+      _titleFocus.requestFocus();
       return;
     }
-    _close();
-    widget.onAddLink(_saved.id);
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    // The project takes the task as it is saved, so what was just written in
+    // the sheet goes first.
+    final id = await _saveContent() ? await widget.cubit.openProject() : null;
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _askProject = false;
+      _failed = id == null;
+    });
   }
 
   /// Opens the task's own sheet in place of this one.
@@ -562,25 +572,11 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
           ),
           compact: compact,
         ),
-      if (node.kind != MindMapNodeKind.note)
-        _section(
-          _s.priorityLabel,
-          AppSegmentedControl(
-            compact: true,
-            segmentMinHeight: segHeight,
-            selectedIndex: _priority.index,
-            onChanged: (index) =>
-                setState(() => _priority = MindMapNodePriority.values[index]),
-            segments: [
-              for (final priority in MindMapNodePriority.values)
-                AppSegment(
-                  key: ValueKey('mind_map_priority_${priority.name}'),
-                  label: _s.priorityName(priority),
-                ),
-            ],
-          ),
-          compact: compact,
-        ),
+      if (node.kind == MindMapNodeKind.task &&
+          ready != null &&
+          ready.rules == null &&
+          widget.cubit.canHaveProject)
+        _freeTaskDates(colors),
       _moreSection(colors, node, rules, direction, compact: compact),
     ];
     return Column(
@@ -589,6 +585,49 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
         for (var i = 0; i < children.length; i++) ...[
           if (i > 0) SizedBox(height: sectionGap),
           children[i],
+        ],
+      ],
+    );
+  }
+
+  /// The dates of a task on a map no project holds: there is nowhere to keep
+  /// them yet, so a tap offers to turn the map into a project.
+  Widget _freeTaskDates(AppColors colors) {
+    void ask() => setState(() => _askProject = true);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppValueGroup(
+          children: [
+            AppValueRow(
+              key: kMindMapTaskStartKey,
+              icon: AppIcons.calendar,
+              label: _s.taskStart,
+              value: _s.taskNoDate,
+              muted: true,
+              onTap: ask,
+            ),
+            AppValueRow(
+              key: kMindMapTaskEndKey,
+              icon: AppIcons.deadline,
+              label: _s.taskEnd,
+              value: _s.taskNoDate,
+              muted: true,
+              onTap: ask,
+            ),
+          ],
+        ),
+        if (_askProject) ...[
+          const SizedBox(height: AppSpacing.s2),
+          AppFieldHelp(_s.datesNeedProject),
+          const SizedBox(height: AppSpacing.s2),
+          AppButton(
+            key: kMindMapTaskConvertKey,
+            label: _s.convertToProject,
+            look: AppButtonLook.refined,
+            size: AppButtonSize.small,
+            onPressed: _busy || _saving ? null : () => unawaited(_convert()),
+          ),
         ],
       ],
     );
@@ -649,90 +688,82 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
           ),
           if (open) ...[
             const SizedBox(height: AppSpacing.s2),
-            TextField(
-              key: kMindMapIdeaDescriptionKey,
-              controller: _description,
-              minLines: 2,
-              maxLines: 5,
-              textDirection: AppTypography.directionFor(
-                _description.text,
-                direction,
+            // A project's task keeps its description in the project.
+            if (!(_ready?.rules?.canTick(node.id) ?? false)) ...[
+              TextField(
+                key: kMindMapIdeaDescriptionKey,
+                controller: _description,
+                minLines: 2,
+                maxLines: 5,
+                textDirection: AppTypography.directionFor(
+                  _description.text,
+                  direction,
+                ),
+                style: AppTypography.role(
+                  AppTextRole.label,
+                  colors.textPrimary,
+                ),
+                decoration: appFilledFieldDecoration(
+                  colors,
+                  hint: _s.ideaDescriptionHint,
+                ),
               ),
-              style: AppTypography.role(AppTextRole.label, colors.textPrimary),
-              decoration: appFilledFieldDecoration(
-                colors,
-                hint: _s.ideaDescriptionHint,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s3),
-            _section(
-              _s.linksLabel,
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!_central)
-                    AppValueGroup(
-                      children: [
-                        AppValueRow(
-                          key: kMindMapParentPickerKey,
-                          icon: AppIcons.mindMaps,
-                          label: _s.parentIdea,
-                          value: _parentId == null
-                              ? _s.independent
-                              : _find(_parentId!)?.title ?? _s.independent,
-                          muted: _parentId == null,
-                          onTap: () => setState(() {
-                            _page = _Page.parent;
-                            _pickedParent = _parentId;
-                          }),
-                        ),
-                      ],
-                    ),
-                  if (rules != null)
-                    for (final link in rules.incidentSideLinks(node.id))
-                      if (!_removedLinks.contains(
-                        link.firstNodeId == node.id
-                            ? link.secondNodeId
-                            : link.firstNodeId,
-                      ))
-                        Padding(
-                          padding: const EdgeInsets.only(top: AppSpacing.s2),
-                          child: Builder(
-                            builder: (context) {
-                              final other = link.firstNodeId == node.id
-                                  ? link.secondNodeId
-                                  : link.firstNodeId;
-                              return MapSideLinkRow(
-                                title: _find(other)?.title ?? '',
-                                removeLabel: _s.unlinkSide,
-                                removeKey: ValueKey('mind-map-unlink-$other'),
-                                onRemove: () =>
-                                    setState(() => _removedLinks.add(other)),
-                              );
-                            },
+              const SizedBox(height: AppSpacing.s3),
+            ],
+            if (!_central ||
+                (rules?.incidentSideLinks(node.id).isNotEmpty ?? false)) ...[
+              _section(
+                _s.linksLabel,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!_central)
+                      AppValueGroup(
+                        children: [
+                          AppValueRow(
+                            key: kMindMapParentPickerKey,
+                            icon: AppIcons.mindMaps,
+                            label: _s.parentIdea,
+                            value: _parentId == null
+                                ? _s.independent
+                                : _find(_parentId!)?.title ?? _s.independent,
+                            muted: _parentId == null,
+                            onTap: () => setState(() {
+                              _page = _Page.parent;
+                              _pickedParent = _parentId;
+                            }),
                           ),
-                        ),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      key: kMindMapAddLinkKey,
-                      onPressed: _busy || _saving ? null : _addLink,
-                      icon: const Icon(AppIcons.add, size: AppSizes.iconSm),
-                      label: Text(_s.addLink),
-                      style: TextButton.styleFrom(
-                        foregroundColor: colors.accentText,
-                        minimumSize: const Size(0, AppSizes.touchTarget),
-                        textStyle: AppTypography.role(
-                          AppTextRole.labelStrong,
-                          colors.accentText,
-                        ).copyWith(fontFamily: kProjectFontFamily),
+                        ],
                       ),
-                    ),
-                  ),
-                ],
+                    if (rules != null)
+                      for (final link in rules.incidentSideLinks(node.id))
+                        if (!_removedLinks.contains(
+                          link.firstNodeId == node.id
+                              ? link.secondNodeId
+                              : link.firstNodeId,
+                        ))
+                          Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.s2),
+                            child: Builder(
+                              builder: (context) {
+                                final other = link.firstNodeId == node.id
+                                    ? link.secondNodeId
+                                    : link.firstNodeId;
+                                return MapSideLinkRow(
+                                  title: _find(other)?.title ?? '',
+                                  removeLabel: _s.unlinkSide,
+                                  removeKey: ValueKey('mind-map-unlink-$other'),
+                                  onRemove: () =>
+                                      setState(() => _removedLinks.add(other)),
+                                );
+                              },
+                            ),
+                          ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.s3),
+              const SizedBox(height: AppSpacing.s3),
+            ],
             _section(
               _s.colorLabel,
               MapColorPicker(

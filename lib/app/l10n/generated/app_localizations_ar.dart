@@ -1123,7 +1123,13 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get mindMapDeleteLinkedMapBody =>
-      'ستُحذف الخريطة، ويبقى المشروع بكل مهامه كما هو.';
+      'الخريطة مرتبطة بمشروع. يمكنك حذفها وحدها ويبقى المشروع بكل مهامه، أو حذف الاثنين معًا.';
+
+  @override
+  String get mindMapDeleteLinkedMapBoth => 'حذف الخريطة والمشروع';
+
+  @override
+  String get mindMapDeleteLinkedMapOnly => 'حذف الخريطة فقط';
 
   @override
   String get mindMapCancel => 'إلغاء';
@@ -1435,15 +1441,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapStatusCompleted => 'مكتملة';
 
   @override
-  String get mindMapPriorityLow => 'منخفضة';
-
-  @override
-  String get mindMapPriorityMedium => 'متوسطة';
-
-  @override
-  String get mindMapPriorityHigh => 'مرتفعة';
-
-  @override
   String mindMapNodeParent(String parent) {
     return 'الأم: $parent';
   }
@@ -1474,7 +1471,14 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapStatusLabel => 'الحالة';
 
   @override
-  String get mindMapPriorityLabel => 'الأولوية';
+  String get mindMapTaskStart => 'تاريخ البداية';
+
+  @override
+  String get mindMapTaskEnd => 'تاريخ النهاية';
+
+  @override
+  String get mindMapDatesNeedProject =>
+      'تواريخ المهمة وأولويتها تُحفظ في مشروع. حوّل الخريطة إلى مشروع لتحددها هنا، وتظهر المهمة في «اليوم» والمصفوفة.';
 
   @override
   String get mindMapBack => 'رجوع';
@@ -1518,9 +1522,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get mindMapUnlinkSide => 'فصل الرابط';
-
-  @override
-  String get mindMapAddLink => 'إضافة رابط';
 
   @override
   String get mindMapAppearanceLabel => 'المظهر';
@@ -3993,7 +3994,14 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   }
 
   @override
-  String get projectsDeleteProjectLinkedNote => 'الخريطة المرتبطة تبقى كما هي.';
+  String get projectsDeleteProjectLinkedNote =>
+      'للمشروع خريطة مرتبطة. يمكنك إبقاؤها أو حذفها معه.';
+
+  @override
+  String get projectsDeleteProjectBoth => 'حذف المشروع والخريطة';
+
+  @override
+  String get projectsDeleteProjectOnly => 'حذف المشروع فقط';
 
   @override
   String get projectsDeleteBranchTitle => 'حذف المهمة الفرعية؟';

@@ -82,4 +82,8 @@ abstract interface class MapProjectPort {
   /// The project made from [mapId]: the live linked one when there is one
   /// (all or nothing, see `ProjectMapConverter`).
   Future<AppResult<String>> projectOf(String ownerId, String mapId);
+
+  /// Deletes the live project that holds [mapId], with everything in it. The
+  /// map itself stays; nothing happens when no project holds it.
+  Future<AppResult<void>> deleteProjectOf(String ownerId, String mapId);
 }

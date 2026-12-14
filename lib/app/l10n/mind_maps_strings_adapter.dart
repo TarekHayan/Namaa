@@ -62,6 +62,18 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get deleteLinkedMapBody => _l10n.mindMapDeleteLinkedMapBody;
   @override
+  String get deleteLinkedMapBoth => _l10n.mindMapDeleteLinkedMapBoth;
+  @override
+  String get deleteLinkedMapOnly => _l10n.mindMapDeleteLinkedMapOnly;
+  @override
+  String get taskStart => _l10n.mindMapTaskStart;
+  @override
+  String get taskEnd => _l10n.mindMapTaskEnd;
+  @override
+  String get taskNoDate => _l10n.taskNoDate;
+  @override
+  String get datesNeedProject => _l10n.mindMapDatesNeedProject;
+  @override
   String get cancel => _l10n.mindMapCancel;
   @override
   String get syncing => _l10n.mindMapSyncing;
@@ -226,12 +238,6 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get statusCompleted => _l10n.mindMapStatusCompleted;
   @override
-  String get priorityLow => _l10n.mindMapPriorityLow;
-  @override
-  String get priorityMedium => _l10n.mindMapPriorityMedium;
-  @override
-  String get priorityHigh => _l10n.mindMapPriorityHigh;
-  @override
   String nodeParent(String parent) => _l10n.mindMapNodeParent(parent);
   @override
   String get nodeIndependent => _l10n.mindMapNodeIndependent;
@@ -250,8 +256,6 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   String get ideaDescriptionHint => _l10n.mindMapIdeaDescriptionHint;
   @override
   String get statusLabel => _l10n.mindMapStatusLabel;
-  @override
-  String get priorityLabel => _l10n.mindMapPriorityLabel;
   @override
   String get back => _l10n.mindMapBack;
   @override
@@ -280,8 +284,6 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   String get independent => _l10n.mindMapIndependent;
   @override
   String get unlinkSide => _l10n.mindMapUnlinkSide;
-  @override
-  String get addLink => _l10n.mindMapAddLink;
   @override
   String get appearanceLabel => _l10n.mindMapAppearanceLabel;
   @override

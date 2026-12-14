@@ -188,6 +188,10 @@ final class _AppProjectsStrings implements ProjectsStrings {
   @override
   String get deleteProjectLinkedNote => _l10n.projectsDeleteProjectLinkedNote;
   @override
+  String get deleteProjectBoth => _l10n.projectsDeleteProjectBoth;
+  @override
+  String get deleteProjectOnly => _l10n.projectsDeleteProjectOnly;
+  @override
   String get deleteBranchTitle => _l10n.projectsDeleteBranchTitle;
   @override
   String deleteBranchBody(int tasks) => _l10n.projectsDeleteBranchBody(tasks);
