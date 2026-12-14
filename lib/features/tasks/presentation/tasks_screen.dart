@@ -534,9 +534,13 @@ class _TasksScreenState extends State<TasksScreen>
     final current = widget.cubit.state;
     final firstAward =
         current is TasksReady && current.awardForTask(task.id) == null;
+    // Marked before the save: its new state can arrive before the result does,
+    // and the row must not leave in between.
+    setState(() => _justCompleted.add(task.id));
     final result = await widget.cubit.completeTask(task.id);
     final failure = result.failureOrNull;
     if (failure != null) {
+      _release(task.id);
       final staleDay = failure.messageKey == 'tasks.validation.stale_day';
       if (staleDay) widget.cubit.refresh();
       toast.show(
@@ -613,11 +617,7 @@ class _TasksScreenState extends State<TasksScreen>
   void _hold(String taskId) {
     _holdTimers[taskId]?.cancel();
     setState(() => _justCompleted.add(taskId));
-    // The matrix holds a finished row only until the completion moment ends.
-    final hold = widget.view == TasksView.matrix
-        ? AppMotion.completeTotal
-        : AppMotion.completedRowHold;
-    _holdTimers[taskId] = Timer(hold, () {
+    _holdTimers[taskId] = Timer(AppMotion.completedRowHold, () {
       _holdTimers.remove(taskId);
       if (mounted) setState(() => _justCompleted.remove(taskId));
     });
