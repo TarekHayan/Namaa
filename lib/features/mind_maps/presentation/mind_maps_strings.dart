@@ -98,6 +98,19 @@ abstract interface class MindMapsStrings {
   String get dropInvalidCentral;
   String get dropInvalidLinked;
   String get dropInvalidNote;
+  String get dropInvalidProject;
+
+  // A map a project holds (011).
+  String get statusFollowsBranchTasks;
+  String get linkedStripTitle;
+  String linkedStripProject(String name);
+  String get openProject;
+  String get convertToProject;
+  String get deleteLinkedQuestion;
+  String deleteLinkedBody(int tasks);
+  String get linkedRuleRefused;
+  String get projectOpenFailed;
+  String get linkedCardChip;
   String linkHint(String title);
   String taskCompleted(String title);
   String get statusNotStarted;

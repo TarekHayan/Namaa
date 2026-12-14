@@ -11,6 +11,7 @@ import 'package:namma_project/app/widgets/app_dashed_border.dart';
 import '../../application/map_task_link_port.dart';
 import '../mind_maps_strings.dart';
 
+const Key kMindMapIdeaDerivedStatusKey = Key('mind_map_idea_derived_status');
 const Key kMindMapLinkTaskKey = Key('mind_map_link_task');
 const Key kMindMapCompleteTaskKey = Key('mind_map_complete_task');
 const Key kMindMapChangeTaskKey = Key('mind_map_change_task');

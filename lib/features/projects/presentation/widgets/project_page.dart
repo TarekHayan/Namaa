@@ -91,6 +91,8 @@ class ProjectPage extends StatefulWidget {
     required this.onOpenTask,
     this.onOpenMap,
     this.onConvertToMap,
+    this.initialScroll = 0,
+    this.onScroll,
     this.now,
   });
 
@@ -103,6 +105,11 @@ class ProjectPage extends StatefulWidget {
   final ValueChanged<Project>? onOpenMap;
   final ValueChanged<Project>? onConvertToMap;
 
+  /// Where the page starts scrolled (a return from the project's map), and a
+  /// listener told where it is scrolled to, so a return can start there.
+  final double initialScroll;
+  final ValueChanged<double>? onScroll;
+
   /// The clock for «اليوم» and «متأخرة»; the device clock when null.
   final DateTime Function()? now;
 
@@ -111,7 +118,9 @@ class ProjectPage extends StatefulWidget {
 }
 
 class _ProjectPageState extends State<ProjectPage> {
-  final ScrollController _scroll = ScrollController();
+  late final ScrollController _scroll = ScrollController(
+    initialScrollOffset: widget.initialScroll,
+  );
   final GlobalKey _viewport = GlobalKey();
   final ValueNotifier<ProjectDropHint?> _hint = ValueNotifier(null);
 
@@ -125,6 +134,9 @@ class _ProjectPageState extends State<ProjectPage> {
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(() {
+      if (_scroll.hasClients) widget.onScroll?.call(_scroll.offset);
+    });
     _cubit.load(widget.accountId, widget.projectId);
   }
 

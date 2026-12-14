@@ -101,13 +101,13 @@
 
 **Independent test**: quickstart 8, 9, 10 and 12.
 
-- [ ] T044 [P] [US3] Converter tests: 100 ideas, the three exceptions in data-model.md, loose ideas, order, finished tasks with and without an earlier award, a failure in the middle, the same map converted on two devices.
-- [ ] T045 [US3] `ProjectMapConverter` and `ProjectMapLinks` in `lib/features/project_map/`. Depends: T013, T044.
-- [ ] T046 [P] [US3] Mirror tests: tick, reopen, add, rename, move, delete and undo, from each side; a rollback leaves both sides as they were; dragging and colors write the map only.
-- [ ] T047 [US3] The three mirroring repositories, wired in the composition root. Depends: T009, T045, T046.
-- [ ] T048 [P] [US3] Repair tests: each kind of gap, seen once and seen twice, an action uploaded by halves, two devices repairing at once, a stale map undo refused.
-- [ ] T049 [US3] `LinkedPairReconciler` and the pass order of contracts/projects-sync.md. Depends: T019, T047, T048.
-- [ ] T050 [US3] `MapProjectPort` and the editor rules for a linked map: who can be ticked, who takes ideas, worked-out branch states, deleting a branch with its count. Free maps keep every existing test. Depends: T047.
+- [x] T044 [P] [US3] Converter tests: 100 ideas, the three exceptions in data-model.md, loose ideas, order, finished tasks with and without an earlier award, a failure in the middle, the same map converted on two devices.
+- [x] T045 [US3] `ProjectMapConverter` and `ProjectMapLinks` in `lib/features/project_map/`. Depends: T013, T044.
+- [x] T046 [P] [US3] Mirror tests: tick, reopen, add, rename, move, delete and undo, from each side; a rollback leaves both sides as they were; dragging and colors write the map only.
+- [x] T047 [US3] The three mirroring repositories, wired in the composition root. Depends: T009, T045, T046.
+- [x] T048 [P] [US3] Repair tests: each kind of gap, seen once and seen twice, an action uploaded by halves, two devices repairing at once, a stale map undo refused.
+- [x] T049 [US3] `LinkedPairReconciler` and the pass order of contracts/projects-sync.md. Depends: T019, T047, T048.
+- [x] T050 [US3] `MapProjectPort` and the editor rules for a linked map: who can be ticked, who takes ideas, worked-out branch states, deleting a branch with its count. Free maps keep every existing test. Depends: T047.
 - [ ] T051 [US3] Map and project menus, the linked strip, «خريطة جديدة» from a project, and their strings. Depends: T050.
 - [ ] T052 [US3] Opening and converting go to the Mind Maps editor, and back returns to the project at its place. Depends: T030, T051.
 - [ ] T053 [US3] `integration_test/projects_map_pair_test.dart` and `projects_offline_sync_test.dart`, with 10 offline trials on two local sessions. Depends: T049, T051.

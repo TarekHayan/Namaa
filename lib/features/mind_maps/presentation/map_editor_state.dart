@@ -1,5 +1,6 @@
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 
+import '../application/linked_map_rules.dart';
 import '../application/map_queries.dart';
 import '../application/map_reconciliation.dart';
 import '../application/map_repository.dart';
@@ -30,6 +31,7 @@ final class MapEditorReady extends MapEditorState {
     this.linkedTasks = const {},
     this.syncStatus = MapSyncStatus.idle,
     this.conflicts = const [],
+    this.rules,
   }) : summary = MapQueries.summary(graph, tasks: linkedTasks);
 
   final MapGraph graph;
@@ -44,4 +46,7 @@ final class MapEditorReady extends MapEditorState {
   final Map<String, MapLinkedTask> linkedTasks;
   final MapSyncStatus syncStatus;
   final List<MapConflictView> conflicts;
+
+  /// The rules of the project that holds this map; null on a free map.
+  final LinkedMapRules? rules;
 }

@@ -205,13 +205,13 @@ void main() {
         await env.projectCommands.delete(p0);
         env.tick();
         final p1 = (await env.converter.projectFromMap(m.map)).valueOrNull!;
-        expect(p1, isNot(p0));
+        expect(p1, p0);
         final task = (await env.innerTasks.readTask(
           accountId: owner,
           taskId: t,
         )).valueOrNull!;
         expect(task.isDeleted, isFalse);
-        expect(task.placement!.projectId, p1);
+        expect(task.placement!.projectId, p0);
         expect(task.isCompleted, isTrue);
         expect(await awards(), 1);
       },

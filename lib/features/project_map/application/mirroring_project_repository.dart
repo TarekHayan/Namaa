@@ -68,7 +68,7 @@ final class MirroringProjectRepository implements ProjectRepository {
     }
     if (linked.isEmpty) return _inner.commit(batch);
 
-    return _store.transaction<void>(() async {
+    return _store.guarded<void>(() async {
       final before = <String, PairSnapshot?>{};
       for (final projectId in linked) {
         final pair = await _store.loadForProject(owner, projectId);

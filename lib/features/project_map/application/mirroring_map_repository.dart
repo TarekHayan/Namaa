@@ -64,7 +64,7 @@ final class MirroringMapRepository implements MapRepository {
     }
     if (linked.isEmpty) return _inner.commit(batch);
 
-    return _store.transaction<void>(() async {
+    return _store.guarded<void>(() async {
       final saved = await _inner.commit(batch);
       if (saved.failureOrNull != null) return saved;
       for (final mapId in linked) {

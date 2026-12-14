@@ -1280,6 +1280,55 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapDropInvalidNote => 'Ideas cannot go under a note';
 
   @override
+  String get mindMapDropInvalidProject =>
+      'Ideas cannot go under a task or a note on a project\'s map';
+
+  @override
+  String get mindMapStatusFollowsBranchTasks =>
+      'Worked out from the tasks under it.';
+
+  @override
+  String get mindMapLinkedStrip => 'Linked to a project';
+
+  @override
+  String mindMapLinkedStripProject(String name) {
+    return 'Linked to the project “$name”';
+  }
+
+  @override
+  String get mindMapOpenProject => 'Open the project';
+
+  @override
+  String get mindMapConvertToProject => 'Turn into a project';
+
+  @override
+  String get mindMapDeleteLinkedQuestion =>
+      'Delete this idea and everything under it?';
+
+  @override
+  String mindMapDeleteLinkedBody(int tasks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      tasks,
+      locale: localeName,
+      other: '$tasks tasks under it will be deleted from the project too.',
+      one: '1 task under it will be deleted from the project too.',
+      zero: 'No tasks are under it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mindMapLinkedRuleRefused =>
+      'A project\'s map does not allow this: only a task is ticked, and nothing goes under a task or a note.';
+
+  @override
+  String get mindMapProjectOpenFailed =>
+      'Could not open the project. Try again.';
+
+  @override
+  String get mindMapLinkedCardChip => 'Project';
+
+  @override
   String mindMapLinkHint(String title) {
     return 'Choose the idea to link with “$title”';
   }
@@ -3999,6 +4048,10 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get projectsErrorGeneric => 'Something went wrong. Try again.';
+
+  @override
+  String get projectsErrorMapConflict =>
+      'This map cannot be turned into a project: some of its ideas are already used by an older project.';
 
   @override
   String get projectsValidationNameRequired => 'Enter a project name.';

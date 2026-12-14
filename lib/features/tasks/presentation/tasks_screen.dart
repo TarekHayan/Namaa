@@ -146,6 +146,7 @@ class TasksScreen extends StatefulWidget {
     required this.stringsResolver,
     this.session,
     this.entryIntent,
+    this.openProject,
     this.view = TasksView.list,
     this.projectsSide,
     this.sideStore,
@@ -160,6 +161,11 @@ class TasksScreen extends StatefulWidget {
   final TasksStringsResolver stringsResolver;
   final CloudSessionPort? session;
   final OwnerEntryIntent? entryIntent;
+
+  /// A request to show one project's page, on the «مشاريع» side, as soon as
+  /// the tab is up (a project opened from its linked map, or the one a map
+  /// returns to). A new request opens it again.
+  final OpenProjectRequest? openProject;
   final TasksView view;
 
   /// The «مشاريع» half of the list tab. The app builds it, so this feature
@@ -236,6 +242,7 @@ class _TasksScreenState extends State<TasksScreen>
   /// The side of the tab on screen, and the project page opened from it.
   TasksSide _side = TasksSide.tasks;
   String? _projectId;
+  OpenProjectRequest? _handledProjectRequest;
 
   /// The project whose page is on screen, or still closing.
   String? _shownProjectId;
@@ -255,11 +262,28 @@ class _TasksScreenState extends State<TasksScreen>
     }
     _watchFocusStats();
     _restoreSide();
+    _consumeProjectRequest();
+  }
+
+  void _consumeProjectRequest() {
+    final request = widget.openProject;
+    if (request == null ||
+        identical(request, _handledProjectRequest) ||
+        widget.projectsSide == null) {
+      return;
+    }
+    _handledProjectRequest = request;
+    // The saved side answers later and must not undo this choice.
+    _side = TasksSide.projects;
+    _projectId = request.projectId;
+    _shownProjectId = request.projectId;
+    _projectOrigin = null;
   }
 
   Future<void> _restoreSide() async {
     final saved = await widget.sideStore?.read();
     if (saved == null || !mounted || _side == saved) return;
+    if (_handledProjectRequest != null) return;
     setState(() => _side = saved);
   }
 
@@ -325,6 +349,9 @@ class _TasksScreenState extends State<TasksScreen>
     if (widget.entryIntent != oldWidget.entryIntent ||
         widget.accountId != oldWidget.accountId) {
       _intentConsumed = false;
+    }
+    if (!identical(widget.openProject, oldWidget.openProject)) {
+      setState(_consumeProjectRequest);
     }
     if (widget.accountId != oldWidget.accountId) {
       _panel = null;

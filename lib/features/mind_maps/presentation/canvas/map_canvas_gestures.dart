@@ -50,6 +50,7 @@ extension _MapCanvasGestures on _MapCanvasState {
       widget.graph,
       draggedId: node.id,
       targetId: target?.id,
+      canHold: widget.rules?.canHold,
     );
     _update(() {
       _pointer = pointer;

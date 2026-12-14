@@ -13,12 +13,20 @@ final class OwnerEntryIntentScope extends InheritedWidget {
     required this.intent,
     required super.child,
     this.mapRequest,
+    this.projectRequest,
   });
 
   final OwnerEntryIntent? intent;
 
   /// The pending request to open the latest map, when there is one.
   final OpenLatestMapRequest? mapRequest;
+
+  /// The pending request to open a project's page in the Tasks tab.
+  final OpenProjectRequest? projectRequest;
+
+  static OpenProjectRequest? projectRequestOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<OwnerEntryIntentScope>()
+      ?.projectRequest;
 
   static OpenLatestMapRequest? mapRequestOf(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<OwnerEntryIntentScope>()
@@ -30,5 +38,7 @@ final class OwnerEntryIntentScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(OwnerEntryIntentScope oldWidget) =>
-      intent != oldWidget.intent || mapRequest != oldWidget.mapRequest;
+      intent != oldWidget.intent ||
+      mapRequest != oldWidget.mapRequest ||
+      projectRequest != oldWidget.projectRequest;
 }

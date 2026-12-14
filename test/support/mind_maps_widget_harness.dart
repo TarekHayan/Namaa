@@ -17,6 +17,7 @@ import 'package:namma_project/features/mind_maps/application/map_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_editor_history.dart';
 import 'package:namma_project/features/mind_maps/application/map_from_task_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_graph_commands.dart';
+import 'package:namma_project/features/mind_maps/application/map_project_port.dart';
 import 'package:namma_project/features/mind_maps/application/map_reconciliation.dart';
 import 'package:namma_project/features/mind_maps/application/map_repository.dart';
 import 'package:namma_project/features/mind_maps/application/map_settings_commands.dart';
@@ -409,8 +410,13 @@ final class MindMapsHarness {
     );
   }
 
-  MapEditorCubit editor(String mapId, {MapConflictReaderPort? conflicts}) {
+  MapEditorCubit editor(
+    String mapId, {
+    MapConflictReaderPort? conflicts,
+    MapProjectPort? project,
+  }) {
     final cubit = MapEditorCubit(
+      project: project,
       repository: repo,
       commands: graph,
       history: MapEditorHistory(
@@ -504,5 +510,55 @@ Future<void> pumpMapsApp(
     await tester.pumpAndSettle();
   } else {
     await tester.pump();
+  }
+}
+
+/// A project that holds a map, for the editor's tests: it answers with a fixed
+/// link and counts what was asked of it.
+final class FakeMapProject implements MapProjectPort {
+  FakeMapProject({
+    required this.projectId,
+    required this.projectName,
+    Set<String> tickable = const {},
+    this.linkedMaps = const {},
+  }) : _link = MapProjectLink(
+         projectId: projectId,
+         projectName: projectName,
+         tickable: tickable,
+       );
+
+  final String projectId;
+  final String projectName;
+  MapProjectLink _link;
+  final StreamController<MapProjectLink?> _changes =
+      StreamController<MapProjectLink?>.broadcast();
+  int opened = 0;
+
+  /// The maps the library shows as held by a project.
+  final Set<String> linkedMaps;
+
+  void tickableIs(Set<String> ids) {
+    _link = MapProjectLink(
+      projectId: projectId,
+      projectName: projectName,
+      tickable: ids,
+    );
+    _changes.add(_link);
+  }
+
+  @override
+  Stream<MapProjectLink?> watch(String ownerId, String mapId) async* {
+    yield _link;
+    yield* _changes.stream;
+  }
+
+  @override
+  Stream<Set<String>> watchLinkedMaps(String ownerId) =>
+      Stream.value(linkedMaps);
+
+  @override
+  Future<AppResult<String>> projectOf(String ownerId, String mapId) async {
+    opened++;
+    return AppResult.success(projectId);
   }
 }

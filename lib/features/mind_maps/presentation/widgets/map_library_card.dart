@@ -8,6 +8,7 @@ import 'package:namma_project/app/widgets/app_confirmation.dart';
 import 'package:namma_project/app/widgets/app_ink_surface.dart';
 import 'package:namma_project/app/widgets/app_linear_progress.dart';
 import 'package:namma_project/app/widgets/app_menu_button.dart';
+import 'package:namma_project/app/widgets/app_pill.dart';
 import 'package:namma_project/features/mind_maps/application/map_queries.dart';
 
 import '../map_labels.dart';
@@ -17,7 +18,7 @@ const Key kMapLibraryConfirmDeleteKey = Key('mind_map_confirm_delete');
 const Key kMapLibraryCancelDeleteKey = Key('mind_map_cancel_delete');
 
 /// What a card's menu can do; the screen runs them.
-enum MapCardAction { rename, describe, duplicate, delete }
+enum MapCardAction { rename, describe, duplicate, project, delete }
 
 /// One map of the library: its title and description (two lines each), the
 /// progress bar with its percent, the counts and the day it was edited. The
@@ -35,6 +36,8 @@ class MapLibraryCard extends StatefulWidget {
     required this.onDescribe,
     required this.onDuplicate,
     required this.onDelete,
+    this.linked = false,
+    this.onProject,
   });
 
   final MapSummary summary;
@@ -46,6 +49,13 @@ class MapLibraryCard extends StatefulWidget {
   final VoidCallback onDescribe;
   final VoidCallback onDuplicate;
   final VoidCallback onDelete;
+
+  /// A live project holds this map: the card says so.
+  final bool linked;
+
+  /// «تحويل لمشروع» (a free map) or «فتح المشروع» (a linked one); the entry is
+  /// hidden when the app gives no way to a project.
+  final VoidCallback? onProject;
 
   @override
   State<MapLibraryCard> createState() => _MapLibraryCardState();
@@ -62,6 +72,8 @@ class _MapLibraryCardState extends State<MapLibraryCard> {
         widget.onDescribe();
       case MapCardAction.duplicate:
         widget.onDuplicate();
+      case MapCardAction.project:
+        widget.onProject?.call();
       case MapCardAction.delete:
         setState(() => _confirming = true);
     }
@@ -158,6 +170,23 @@ class _MapLibraryCardState extends State<MapLibraryCard> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.s2),
+                  if (widget.linked) ...[
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: AppPill(
+                        key: ValueKey('mind-map-linked-$id'),
+                        label: strings.linkedCardChip,
+                        tone: AppPillTone.neutral,
+                        icon: AppIcons.project,
+                        textRole: AppTextRole.captionStrong,
+                        minHeight: 24,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.s2,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s2),
+                  ],
                   Wrap(
                     alignment: WrapAlignment.spaceBetween,
                     spacing: AppSpacing.s3,
@@ -215,6 +244,15 @@ class _MapLibraryCardState extends State<MapLibraryCard> {
                   label: strings.duplicate,
                   icon: AppIcons.copy,
                 ),
+                if (widget.onProject != null)
+                  AppMenuEntry(
+                    key: ValueKey('mind-map-project-$id'),
+                    value: MapCardAction.project,
+                    label: widget.linked
+                        ? strings.openProject
+                        : strings.convertToProject,
+                    icon: AppIcons.project,
+                  ),
                 AppMenuEntry(
                   key: ValueKey('mind-map-delete-$id'),
                   value: MapCardAction.delete,

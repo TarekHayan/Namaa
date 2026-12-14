@@ -5,9 +5,11 @@ import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 
+import '../application/linked_map_rules.dart';
 import '../application/map_auto_arrange.dart';
 import '../application/map_editor_history.dart';
 import '../application/map_graph_commands.dart';
+import '../application/map_project_port.dart';
 import '../application/map_reconciliation.dart';
 import '../application/map_repository.dart';
 import '../application/map_settings_commands.dart';
@@ -19,6 +21,9 @@ import '../domain/mind_map.dart';
 import '../domain/mind_map_node.dart';
 import 'map_editor_state.dart';
 
+/// The failure of an edit a linked map's project does not allow.
+const String kLinkedRuleFailureKey = 'mind_maps.error.linked_rule';
+
 final class MapEditorCubit extends Cubit<MapEditorState> {
   MapEditorCubit({
     required MapRepository repository,
@@ -27,6 +32,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     required this.ownerId,
     required this.mapId,
     MapTaskLinkPort? tasks,
+    MapProjectPort? project,
     MapTaskLinkCommands? taskLinks,
     MapSettingsCommands? settingsCommands,
     MapSyncService? syncService,
@@ -37,6 +43,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
        _history = history,
        _tasks = tasks,
        _taskLinks = taskLinks,
+       _project = project,
        _settingsCommands = settingsCommands,
        _syncService = syncService,
        _session = session,
@@ -60,6 +67,16 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
           _markUnavailable(null);
         }
       });
+    }
+    if (project != null) {
+      _projectSubscription = project.watch(ownerId, mapId).listen(
+        (link) {
+          _link = link;
+          _emitReady();
+        },
+        // A failed read leaves the last known link: the rules stay.
+        onError: (Object _, StackTrace _) {},
+      );
     }
     if (tasks != null) {
       _taskSubscription = tasks
@@ -108,6 +125,9 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
   final MapEditorHistory _history;
   final MapTaskLinkPort? _tasks;
   final MapTaskLinkCommands? _taskLinks;
+  final MapProjectPort? _project;
+  StreamSubscription<MapProjectLink?>? _projectSubscription;
+  MapProjectLink? _link;
   final MapSettingsCommands? _settingsCommands;
   final MapSyncService? _syncService;
   final CloudSessionPort? _session;
@@ -170,23 +190,29 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     String? parentId,
     double x = 0,
     double y = 0,
-  }) => _perform(
-    () => _commands.addNode(
-      mapId: mapId,
-      kind: kind,
-      title: title,
-      description: description,
-      priority: priority,
-      status: status,
-      appearance: appearance,
-      parentId: parentId,
-      x: x,
-      y: y,
-      arrange: arrangeContext?.call(),
-      expectedOwnerId: ownerId,
-    ),
-    selectNew: true,
-  );
+  }) async {
+    final rules = _rules();
+    if (rules != null && parentId != null && !rules.canHold(parentId)) {
+      return _refuse();
+    }
+    return _perform(
+      () => _commands.addNode(
+        mapId: mapId,
+        kind: kind,
+        title: title,
+        description: description,
+        priority: priority,
+        status: status,
+        appearance: appearance,
+        parentId: parentId,
+        x: x,
+        y: y,
+        arrange: arrangeContext?.call(),
+        expectedOwnerId: ownerId,
+      ),
+      selectNew: true,
+    );
+  }
 
   Future<bool> editNode({
     required String nodeId,
@@ -199,6 +225,17 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     double? x,
     double? y,
   }) async {
+    final rules = _rules();
+    if (rules != null && status != null) {
+      final node = rules.graph.nodes
+          .where((n) => n.id == nodeId && !n.isDeleted)
+          .firstOrNull;
+      // On a map a project holds only a task idea takes a state by hand; a
+      // branch's state is worked out and a note has none (FR-027).
+      if (node != null && status != node.status && !rules.canTick(nodeId)) {
+        return _refuse();
+      }
+    }
     // An idea linked to a step renames the step too; the step goes first so
     // the idea never gets ahead of the Task it follows.
     if (title != null && !await _renameLinkedStep(nodeId, title)) return false;
@@ -246,20 +283,28 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
       mapId: mapId,
       nodeId: id,
       confirmed: true,
+      // On a map a project holds, deleting an idea deletes what is under it.
+      cascade: _link != null,
       arrange: arrangeContext?.call(),
       expectedOwnerId: ownerId,
     ),
   );
 
-  Future<bool> setParent(String child, String? parent) => _perform(
-    () => _commands.setParent(
-      mapId: mapId,
-      childId: child,
-      parentId: parent,
-      arrange: arrangeContext?.call(),
-      expectedOwnerId: ownerId,
-    ),
-  );
+  Future<bool> setParent(String child, String? parent) {
+    final rules = _rules();
+    if (rules != null && parent != null && !rules.canHold(parent)) {
+      return Future.value(_refuse());
+    }
+    return _perform(
+      () => _commands.setParent(
+        mapId: mapId,
+        childId: child,
+        parentId: parent,
+        arrange: arrangeContext?.call(),
+        expectedOwnerId: ownerId,
+      ),
+    );
+  }
 
   Future<bool> setSideLink(String a, String b, bool connected) => _perform(
     () => _commands.setSideLink(
@@ -568,6 +613,39 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     return false;
   }
 
+  /// The rules of the map's project while a live project holds it, else null
+  /// (a free map keeps every behavior it had).
+  LinkedMapRules? _rules() {
+    final graph = _graph;
+    final link = _link;
+    return graph == null || link == null ? null : LinkedMapRules(graph, link);
+  }
+
+  /// An edit the map's project does not allow: nothing is written.
+  bool _refuse() {
+    _lastFailure = AppFailure.recoverable(
+      category: AppFailureCategory.validation,
+      messageKey: kLinkedRuleFailureKey,
+      occurredAt: DateTime.now().toUtc(),
+    );
+    _emitReady();
+    return false;
+  }
+
+  /// The project of this map: the live linked one, or a new one made from it
+  /// (all or nothing). Null when it failed; the failure is shown.
+  Future<String?> openProject() async {
+    final port = _project;
+    if (port == null) return null;
+    final result = await port.projectOf(ownerId, mapId);
+    final id = result.valueOrNull;
+    if (id == null) {
+      _lastFailure = result.failureOrNull;
+      _emitReady();
+    }
+    return id;
+  }
+
   void clearFailure() {
     _lastFailure = null;
     _emitReady();
@@ -603,6 +681,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
         linkedTasks: _linkedTasks,
         syncStatus: _syncService?.snapshot.status ?? MapSyncStatus.idle,
         conflicts: _conflicts,
+        rules: _rules(),
       ),
     );
   }
@@ -617,6 +696,7 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
   Future<void> close() async {
     await _subscription?.cancel();
     await _taskSubscription?.cancel();
+    await _projectSubscription?.cancel();
     await _syncSubscription?.cancel();
     await _conflictSubscription?.cancel();
     await _sessionSubscription?.cancel();

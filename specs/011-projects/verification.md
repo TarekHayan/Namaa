@@ -24,3 +24,8 @@
 
 - T044 to T049: 32 new tests (mirroring 17, converter 9, reconciler 6) pass on a real encrypted database. Features, app, architecture and Mind Maps widget tests: 1877 run, 2 failed (composition assertions that named the undecorated types), fixed and their file passed again (14). `test/unit/core`: 181 passed on a rerun; an earlier run had 2 failures in `interrupted_migration_test.dart` that did not repeat.
 - Known gap when this was recorded: converting a map again after its project was deleted is refused; fixed next.
+
+## Phase 6 screens (2026-12-15, Windows)
+
+- The known gap above is closed: converting a map again brings the deleted project back (7 tests).
+- T050, and T051/T052 except «خريطة جديدة» from a project: Projects, Mind Maps, Tasks, the pair, the app and architecture: 1555 passed, 0 failed. `flutter analyze`: no issues. Renders had no text font, so the look is still to be checked in the running app.

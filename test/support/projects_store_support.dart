@@ -108,7 +108,11 @@ final class ProjectsTestEnv {
 final class OutboxFailureHook {
   int? failAfter;
 
+  /// Throws an [ArgumentError] (a broken domain rule) on every outbox write.
+  bool throwArgument = false;
+
   Future<void> call() async {
+    if (throwArgument) throw ArgumentError.value('x', 'title', 'broken rule');
     final left = failAfter;
     if (left == null) return;
     if (left == 0) throw StateError('outbox write failed');

@@ -21,6 +21,7 @@ import 'package:namma_project/core/application/navigation/owner_entry_intent.dar
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/features/mind_maps/application/map_editor_history.dart';
 import 'package:namma_project/features/mind_maps/application/map_graph_commands.dart';
+import 'package:namma_project/features/mind_maps/application/map_project_port.dart';
 import 'package:namma_project/features/mind_maps/application/map_queries.dart';
 import 'package:namma_project/features/mind_maps/application/map_settings_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_sync_service.dart';
@@ -85,6 +86,9 @@ class MapLibraryScreen extends StatefulWidget {
     required this.ownerId,
     required this.stringsResolver,
     this.openLatest,
+    this.project,
+    this.onOpenProject,
+    this.onReturnToProject,
   });
 
   final MapLibraryCubit cubit;
@@ -94,6 +98,17 @@ class MapLibraryScreen extends StatefulWidget {
   /// A request to open the first listed map (the most recently edited) in the
   /// editor, as soon as the library has it. A new request opens it again.
   final OpenLatestMapRequest? openLatest;
+
+  /// The way to the projects the maps are linked to (011 T051). Null hides
+  /// every project entry and strip: the library is as it was.
+  final MapProjectPort? project;
+
+  /// Shows the project with this id (the strip, the menus).
+  final ValueChanged<String>? onOpenProject;
+
+  /// A map opened from a project's page goes back there, at the scroll the
+  /// page had, when the editor's back, Esc or device back is used.
+  final void Function(String projectId, double scroll)? onReturnToProject;
 
   @override
   State<MapLibraryScreen> createState() => _MapLibraryScreenState();
@@ -107,6 +122,11 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
   bool _syncingVisible = false;
   Timer? _syncingTimer;
   OpenLatestMapRequest? _handledRequest;
+
+  /// The request that opened the open map, when it came from a project.
+  OpenLatestMapRequest? _openedFrom;
+  Set<String> _linkedMaps = const {};
+  StreamSubscription<Set<String>>? _linkedSub;
   final TextEditingController _search = TextEditingController();
 
   MindMapsStrings get _strings => widget.stringsResolver(context);
@@ -115,7 +135,15 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
   void initState() {
     super.initState();
     widget.cubit.load(widget.ownerId);
+    _watchLinked();
     _consumeRequest(widget.cubit.state);
+  }
+
+  void _watchLinked() {
+    unawaited(_linkedSub?.cancel());
+    _linkedSub = widget.project?.watchLinkedMaps(widget.ownerId).listen((ids) {
+      if (mounted) setState(() => _linkedMaps = ids);
+    }, onError: (Object _, StackTrace _) {});
   }
 
   @override
@@ -126,6 +154,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
       _showConflicts = false;
       _search.clear();
       widget.cubit.load(widget.ownerId);
+      _watchLinked();
     }
     if (oldWidget.openLatest != widget.openLatest) {
       _consumeRequest(widget.cubit.state);
@@ -148,7 +177,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
     _handledRequest = request;
     final id = wanted ?? state.maps.first.map.id;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _editor == null) _openMap(id);
+      if (mounted && _editor == null) _openMap(id, from: request);
     });
   }
 
@@ -157,6 +186,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
     final editor = _editor;
     if (editor != null && !editor.isClosed) unawaited(editor.close());
     _syncingTimer?.cancel();
+    unawaited(_linkedSub?.cancel());
     _search.dispose();
     super.dispose();
   }
@@ -166,6 +196,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
     _editor = null;
     _editorSession = null;
     _editorRevoked = false;
+    _openedFrom = null;
     if (editor != null && !editor.isClosed) unawaited(editor.close());
   }
 
@@ -175,7 +206,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
 
   // The editor -------------------------------------------------------------
 
-  void _openMap(String mapId) {
+  void _openMap(String mapId, {OpenLatestMapRequest? from}) {
     final session = widget.cubit.session;
     if (session == null) return;
     final repository = widget.cubit.repository;
@@ -194,6 +225,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
         session: session,
       ),
       tasks: tasks,
+      project: widget.project,
       syncService: widget.cubit.syncService,
       conflictReader: widget.cubit.conflictReader,
       session: session,
@@ -209,9 +241,21 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
     );
     setState(() {
       _editor = editor;
+      _openedFrom = from?.fromProjectId == null ? null : from;
       _editorSession = session.observeSession();
       _editorRevoked = false;
     });
+  }
+
+  /// The editor's back: the library, or the project the map was opened from.
+  void _editorBack() {
+    final from = _openedFrom;
+    final back = widget.onReturnToProject;
+    if (from != null && back != null) {
+      back(from.fromProjectId!, from.fromScroll);
+      return;
+    }
+    _closeEditor();
   }
 
   Widget _editorLayer(MapEditorCubit editor, MindMapsStrings strings) {
@@ -239,7 +283,9 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
         return MapEditorScreen(
           cubit: editor,
           stringsResolver: widget.stringsResolver,
-          onBack: _closeEditor,
+          onBack: _editorBack,
+          returnsToProject: _openedFrom != null,
+          onOpenProject: widget.project == null ? null : widget.onOpenProject,
           onSubmitMap: (title, description) =>
               _submitEditorMap(editor.mapId, title, description),
           ownsCubit: false,
@@ -365,6 +411,21 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
         },
       ),
     );
+  }
+
+  /// «تحويل لمشروع» or «فتح المشروع» from a card: the project of the map is
+  /// made or found, then shown.
+  Future<void> _projectOf(String mapId) async {
+    final toast = AppToast.of(context);
+    final strings = _strings;
+    final result = await widget.project!.projectOf(widget.ownerId, mapId);
+    if (!mounted) return;
+    final id = result.valueOrNull;
+    if (id == null) {
+      toast.show(strings.projectOpenFailed, icon: AppIcons.alert);
+      return;
+    }
+    widget.onOpenProject!(id);
   }
 
   Future<void> _duplicate(String mapId) async {
@@ -566,6 +627,12 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
                         ),
                         onDuplicate: () => _duplicate(summary.map.id),
                         onDelete: () => _delete(summary.map.id),
+                        linked: _linkedMaps.contains(summary.map.id),
+                        onProject:
+                            widget.project == null ||
+                                widget.onOpenProject == null
+                            ? null
+                            : () => unawaited(_projectOf(summary.map.id)),
                       ),
                   ],
                 );

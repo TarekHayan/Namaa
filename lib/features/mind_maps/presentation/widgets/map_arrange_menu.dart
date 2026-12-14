@@ -13,6 +13,7 @@ import '../mind_maps_strings.dart';
 const Key kMindMapArrangeMenuKey = Key('mind_map_arrange_menu');
 const Key kMindMapMenuAppearanceKey = Key('mind_map_menu_appearance');
 const Key kMindMapAutoArrangeKey = Key('mind_map_auto_arrange');
+const Key kMindMapMenuProjectKey = Key('mind_map_menu_project');
 
 /// The order of the arrangements in the menu.
 const List<MapLayout> kMapArrangements = [
@@ -37,6 +38,9 @@ class MapArrangeMenu extends StatelessWidget {
     required this.onAppearance,
     required this.autoArrange,
     required this.onAutoArrange,
+    this.projectLabel,
+    this.onProject,
+    this.maxHeight,
   });
 
   final MindMapsStrings strings;
@@ -47,6 +51,15 @@ class MapArrangeMenu extends StatelessWidget {
   final bool autoArrange;
   final ValueChanged<bool> onAutoArrange;
 
+  /// The project entry: «تحويل لمشروع» on a free map, «فتح المشروع» on a
+  /// linked one. Hidden when the app gives no way to a project.
+  final String? projectLabel;
+  final VoidCallback? onProject;
+
+  /// The room under the top bar: the menu scrolls inside it when large text
+  /// or the project entry make it taller.
+  final double? maxHeight;
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
@@ -54,6 +67,9 @@ class MapArrangeMenu extends StatelessWidget {
     return Container(
       key: kMindMapArrangeMenuKey,
       width: AppMapSizes.arrangeMenuWidth,
+      constraints: maxHeight == null
+          ? null
+          : BoxConstraints(maxHeight: maxHeight!),
       padding: const EdgeInsets.all(AppSpacing.s2),
       decoration: BoxDecoration(
         color: colors.surface,
@@ -61,97 +77,81 @@ class MapArrangeMenu extends StatelessWidget {
         border: Border.all(color: colors.borderStrong),
         boxShadow: colors.overlayShadow,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (phone)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.s3,
-                AppSpacing.s2,
-                AppSpacing.s3,
-                AppSpacing.s1,
-              ),
-              child: Text(
-                strings.arrange,
-                style: AppTypography.role(
-                  AppTextRole.captionStrong,
-                  colors.textSecondary,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (phone)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s3,
+                  AppSpacing.s2,
+                  AppSpacing.s3,
+                  AppSpacing.s1,
+                ),
+                child: Text(
+                  strings.arrange,
+                  style: AppTypography.role(
+                    AppTextRole.captionStrong,
+                    colors.textSecondary,
+                  ),
                 ),
               ),
-            ),
-          for (final layout in kMapArrangements)
-            Semantics(
-              inMutuallyExclusiveGroup: true,
-              checked: layout == current,
-              button: true,
-              label: strings.layoutName(layout),
-              excludeSemantics: true,
-              onTap: () => onSelect(layout),
-              child: InkWell(
-                key: ValueKey('mind_map_arrange_${layout.name}'),
+            for (final layout in kMapArrangements)
+              Semantics(
+                inMutuallyExclusiveGroup: true,
+                checked: layout == current,
+                button: true,
+                label: strings.layoutName(layout),
+                excludeSemantics: true,
                 onTap: () => onSelect(layout),
-                borderRadius: AppRadii.mdAll,
-                child: Container(
-                  constraints: const BoxConstraints(
-                    minHeight: AppMapSizes.arrangeRow,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: layout == current ? colors.accentSoft : null,
-                    borderRadius: AppRadii.mdAll,
-                  ),
-                  child: Row(
-                    children: [
-                      _Diagram(
-                        layout: layout,
-                        colors: colors,
-                        selected: layout == current,
-                        flip: rtl,
-                      ),
-                      const SizedBox(width: AppSpacing.s3),
-                      Expanded(
-                        child: Text(
-                          strings.layoutName(layout),
-                          style: AppTypography.role(
-                            layout == current
-                                ? AppTextRole.bodyStrong
-                                : AppTextRole.body,
-                            colors.textPrimary,
+                child: InkWell(
+                  key: ValueKey('mind_map_arrange_${layout.name}'),
+                  onTap: () => onSelect(layout),
+                  borderRadius: AppRadii.mdAll,
+                  child: Container(
+                    constraints: const BoxConstraints(
+                      minHeight: AppMapSizes.arrangeRow,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: layout == current ? colors.accentSoft : null,
+                      borderRadius: AppRadii.mdAll,
+                    ),
+                    child: Row(
+                      children: [
+                        _Diagram(
+                          layout: layout,
+                          colors: colors,
+                          selected: layout == current,
+                          flip: rtl,
+                        ),
+                        const SizedBox(width: AppSpacing.s3),
+                        Expanded(
+                          child: Text(
+                            strings.layoutName(layout),
+                            style: AppTypography.role(
+                              layout == current
+                                  ? AppTextRole.bodyStrong
+                                  : AppTextRole.body,
+                              colors.textPrimary,
+                            ),
                           ),
                         ),
-                      ),
-                      if (layout == current)
-                        Icon(
-                          AppIcons.check,
-                          size: AppSizes.iconMd,
-                          color: colors.accentText,
-                        ),
-                    ],
+                        if (layout == current)
+                          Icon(
+                            AppIcons.check,
+                            size: AppSizes.iconMd,
+                            color: colors.accentText,
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s1,
-              vertical: AppSpacing.s2,
-            ),
-            child: Divider(height: 1, color: colors.border),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
-            child: AppSwitchTile(
-              label: strings.autoArrange,
-              value: autoArrange,
-              onChanged: onAutoArrange,
-              switchKey: kMindMapAutoArrangeKey,
-            ),
-          ),
-          if (phone) ...[
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.s1,
@@ -159,42 +159,124 @@ class MapArrangeMenu extends StatelessWidget {
               ),
               child: Divider(height: 1, color: colors.border),
             ),
-            InkWell(
-              key: kMindMapMenuAppearanceKey,
-              onTap: onAppearance,
-              borderRadius: AppRadii.mdAll,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: AppSizes.touchTarget,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
+              child: AppSwitchTile(
+                label: strings.autoArrange,
+                value: autoArrange,
+                onChanged: onAutoArrange,
+                switchKey: kMindMapAutoArrangeKey,
+              ),
+            ),
+            if (projectLabel != null && onProject != null) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s1,
+                  vertical: AppSpacing.s2,
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s3,
+                child: Divider(height: 1, color: colors.border),
+              ),
+              _MenuRow(
+                key: kMindMapMenuProjectKey,
+                icon: AppIcons.project,
+                label: projectLabel!,
+                onTap: onProject!,
+              ),
+            ],
+            if (phone) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s1,
+                  vertical: AppSpacing.s2,
+                ),
+                child: Divider(height: 1, color: colors.border),
+              ),
+              InkWell(
+                key: kMindMapMenuAppearanceKey,
+                onTap: onAppearance,
+                borderRadius: AppRadii.mdAll,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppSizes.touchTarget,
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        AppIcons.theme,
-                        size: AppSizes.iconMd,
-                        color: colors.textSecondary,
-                      ),
-                      const SizedBox(width: AppSpacing.s3),
-                      Expanded(
-                        child: Text(
-                          strings.mapAppearance,
-                          style: AppTypography.role(
-                            AppTextRole.bodyStrong,
-                            colors.textPrimary,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s3,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          AppIcons.theme,
+                          size: AppSizes.iconMd,
+                          color: colors.textSecondary,
+                        ),
+                        const SizedBox(width: AppSpacing.s3),
+                        Expanded(
+                          child: Text(
+                            strings.mapAppearance,
+                            style: AppTypography.role(
+                              AppTextRole.bodyStrong,
+                              colors.textPrimary,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadii.mdAll,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
+            child: Row(
+              children: [
+                Icon(icon, size: AppSizes.iconMd, color: colors.textSecondary),
+                const SizedBox(width: AppSpacing.s3),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: AppTypography.role(
+                      AppTextRole.bodyStrong,
+                      colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -21,6 +21,9 @@ enum MapDropVerdict {
 
   /// A note cannot have ideas under it.
   invalidNote,
+
+  /// On a map a project holds, a task cannot have ideas under it either.
+  invalidProject,
 }
 
 abstract final class MapDropRules {
@@ -30,6 +33,7 @@ abstract final class MapDropRules {
     MapGraph graph, {
     required String draggedId,
     required String? targetId,
+    bool Function(String id)? canHold,
   }) {
     if (targetId == null || targetId == draggedId) return MapDropVerdict.none;
     final rules = MapGraphRules(graph);
@@ -45,6 +49,9 @@ abstract final class MapDropRules {
     }
     if (rules.node(targetId)!.kind == MindMapNodeKind.note) {
       return MapDropVerdict.invalidNote;
+    }
+    if (canHold != null && !canHold(targetId)) {
+      return MapDropVerdict.invalidProject;
     }
     if (rules.canParent(draggedId, targetId)) return MapDropVerdict.valid;
     return rules.sideLink(draggedId, targetId) != null

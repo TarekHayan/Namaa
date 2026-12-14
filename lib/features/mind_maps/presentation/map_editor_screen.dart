@@ -35,6 +35,7 @@ import 'sheets/map_idea_sheet.dart';
 import 'widgets/map_arrange_menu.dart';
 import 'widgets/map_editor_parts.dart';
 import 'widgets/map_floating_toolbar.dart';
+import 'widgets/map_linked_strip.dart';
 import 'widgets/map_quick_add.dart';
 import 'widgets/map_selection_bar.dart';
 import 'widgets/map_sheet.dart';
@@ -49,9 +50,11 @@ export 'widgets/map_arrange_menu.dart'
     show
         kMindMapArrangeMenuKey,
         kMindMapAutoArrangeKey,
-        kMindMapMenuAppearanceKey;
+        kMindMapMenuAppearanceKey,
+        kMindMapMenuProjectKey;
 export 'widgets/map_editor_parts.dart';
 export 'widgets/map_floating_toolbar.dart';
+export 'widgets/map_linked_strip.dart';
 export 'widgets/map_quick_add.dart'
     show
         kMindMapNodeTitleFieldKey,
@@ -88,6 +91,8 @@ class MapEditorScreen extends StatefulWidget {
     this.onBack,
     this.onSubmitMap,
     this.ownsCubit = true,
+    this.onOpenProject,
+    this.returnsToProject = false,
   });
 
   final MapEditorCubit cubit;
@@ -95,6 +100,14 @@ class MapEditorScreen extends StatefulWidget {
   final VoidCallback? onBack;
   final Future<bool> Function(String title, String description)? onSubmitMap;
   final bool ownsCubit;
+
+  /// Shows the project entry of the menu and the linked strip's button; gets
+  /// the id of the project to show (011 T052).
+  final ValueChanged<String>? onOpenProject;
+
+  /// The map was opened from its project's page: Esc and device back go back
+  /// there, as [onBack] does.
+  final bool returnsToProject;
 
   @override
   State<MapEditorScreen> createState() => _MapEditorScreenState();
@@ -242,7 +255,12 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     final failure = state.failure;
     if (failure != null && !identical(failure, _toastedFailure)) {
       _toastedFailure = failure;
-      AppToast.of(context).show(_s.saveFailed, icon: AppIcons.alert);
+      AppToast.of(context).show(
+        failure.messageKey == kLinkedRuleFailureKey
+            ? _s.linkedRuleRefused
+            : _s.saveFailed,
+        icon: AppIcons.alert,
+      );
     }
     if (state.syncStatus == MapSyncStatus.synchronizing) {
       _syncingTimer ??= Timer(AppMotion.syncNoteDelay, () {
@@ -271,6 +289,10 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     }
     if (_panelOpen) {
       _panelHandle.requestClose();
+      return true;
+    }
+    if (widget.returnsToProject) {
+      _back();
       return true;
     }
     return false;
@@ -309,6 +331,40 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
   }
 
   void _back() => widget.onBack?.call();
+
+  /// Whether an idea may be added under [id] (the central idea when null):
+  /// not under a note, and on a map a project holds only under a branch.
+  bool _canAddUnder(MapEditorReady state, String? id) {
+    final node = _node(id);
+    if (node?.kind == MindMapNodeKind.note) return false;
+    final rules = state.rules;
+    return rules == null || rules.canHold(id ?? state.graph.map.centralNodeId);
+  }
+
+  /// On a linked map, deleting an idea with ideas under it deletes them too,
+  /// so the question says so with the number of tasks.
+  bool _deletesBelow(MapEditorReady state, String? id) =>
+      id != null && state.rules != null && state.rules!.below(id).isNotEmpty;
+
+  String? _deleteTitle(MapEditorReady state, String? id) =>
+      _deletesBelow(state, id) ? _s.deleteLinkedQuestion : null;
+
+  String? _deleteBody(MapEditorReady state, String? id) =>
+      _deletesBelow(state, id)
+      ? _s.deleteLinkedBody(state.rules!.tasksBelow(id!))
+      : null;
+
+  Future<void> _openProject() async {
+    final open = widget.onOpenProject;
+    if (open == null) return;
+    final id = await _cubit.openProject();
+    if (!mounted) return;
+    if (id == null) {
+      AppToast.of(context).show(_s.projectOpenFailed, icon: AppIcons.alert);
+      return;
+    }
+    open(id);
+  }
 
   Widget _plain(AppColors colors, MindMapsStrings strings, Widget body) =>
       Scaffold(
@@ -372,7 +428,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
         ? strings.addMainIdea
         : strings.addBranch;
     // A note is a reminder: nothing is added under it.
-    final canAdd = _node(selected)?.kind != MindMapNodeKind.note;
+    final canAdd = _canAddUnder(state, selected);
     final summary = state.summary;
     final quick = _quick;
     final slot = quick == null ? null : _quickSlot();
@@ -386,7 +442,19 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
             label: strings.renameLabel,
             error: _renameError,
           );
+    final rules = state.rules;
     final banners = <Widget>[
+      if (rules != null)
+        MapLinkedStrip(
+          key: kMindMapLinkedStripKey,
+          message: strings.linkedStripProject(rules.projectName),
+          actionLabel: widget.onOpenProject == null
+              ? null
+              : strings.openProject,
+          onAction: widget.onOpenProject == null
+              ? null
+              : () => unawaited(_openProject()),
+        ),
       if (state.conflicts.isNotEmpty)
         KeyedSubtree(
           key: kMindMapConflictBannerKey,
@@ -452,6 +520,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
             strings: strings,
             selectedId: selected,
             linkedTasks: state.linkedTasks,
+            rules: state.rules,
             highlightedLink: _highlightLink,
             highlightedNode: _highlightNode,
             rename: renaming,
@@ -498,6 +567,8 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
             canAdd: canAdd,
             addLabel: addLabel,
             confirmingDelete: _confirmDelete,
+            deleteTitle: _deleteTitle(state, selected),
+            deleteBody: _deleteBody(state, selected),
             onAdd: _addFromSelection,
             onEdit: () => unawaited(_openSheet(selected!)),
             onLink: () => _enterLink(selected!),
@@ -568,9 +639,24 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
                     );
                   },
                   onAppearance: _openAppearance,
+                  maxHeight:
+                      MediaQuery.sizeOf(context).height -
+                      menuTop -
+                      AppSpacing.s4,
                   autoArrange: settings.autoArrange,
                   onAutoArrange: (value) =>
                       unawaited(_cubit.setAutoArrange(value)),
+                  projectLabel: widget.onOpenProject == null
+                      ? null
+                      : state.rules != null
+                      ? strings.openProject
+                      : strings.convertToProject,
+                  onProject: widget.onOpenProject == null
+                      ? null
+                      : () {
+                          setState(() => _arrangeOpen = false);
+                          unawaited(_openProject());
+                        },
                 ),
               ),
             ],
@@ -592,7 +678,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     required String? linkTitle,
   }) {
     final selected = state.selectedId;
-    final canAdd = _node(selected)?.kind != MindMapNodeKind.note;
+    final canAdd = _canAddUnder(state, selected);
     final anchor = selected == null ? null : geometry.rectOf(selected);
     final quick = _quick;
     final onlyCentral =
@@ -638,6 +724,8 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
             canAdd: canAdd,
             addLabel: addLabel,
             confirmingDelete: _confirmDelete,
+            deleteTitle: _deleteTitle(state, selected),
+            deleteBody: _deleteBody(state, selected),
             onAdd: _addFromSelection,
             onEdit: () => unawaited(_openSheet(selected!)),
             onLink: () => _enterLink(selected!),

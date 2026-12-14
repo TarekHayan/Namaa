@@ -164,10 +164,14 @@ final class MapGraphCommands {
     );
   });
 
+  /// Deletes the idea. With [cascade] (a map a project holds, research R10)
+  /// everything under it goes too, in one edit; without it the children stay
+  /// as loose ideas.
   Future<AppResult<GraphEdit>> deleteNode({
     required String mapId,
     required String nodeId,
     required bool confirmed,
+    bool cascade = false,
     MapAutoArrange? arrange,
     String? expectedOwnerId,
   }) => _run(mapId, expectedOwnerId, (graph, now) {
@@ -176,19 +180,40 @@ final class MapGraphCommands {
     if (!confirmed || old == null || old.kind == MindMapNodeKind.central) {
       throw const _InvalidGraph();
     }
-    final at = _after(now, old.updatedAt);
-    final edit = GraphEdit(
-      ownerId: old.ownerId,
-      mapId: mapId,
-      nodes: [
+    final doomed = <String>[nodeId];
+    if (cascade) {
+      for (var index = 0; index < doomed.length; index++) {
+        for (final slot in graph.parentSlots) {
+          if (!slot.isDeleted &&
+              slot.parentNodeId == doomed[index] &&
+              rules.node(slot.childNodeId) != null &&
+              !doomed.contains(slot.childNodeId)) {
+            doomed.add(slot.childNodeId);
+          }
+        }
+      }
+    }
+    final nodes = <GraphDelta<MindMapNode>>[];
+    final slots = <String, GraphDelta<ParentSlot>>{};
+    final links = <String, GraphDelta<SideLink>>{};
+    for (final id in doomed) {
+      final node = rules.node(id)!;
+      final at = _after(now, node.updatedAt);
+      nodes.add(
         GraphDelta(
-          old,
-          copyMapNode(old, revisionId: _nextId(), updatedAt: at, deletedAt: at),
+          node,
+          copyMapNode(
+            node,
+            revisionId: _nextId(),
+            updatedAt: at,
+            deletedAt: at,
+          ),
         ),
-      ],
-      parentSlots: [
-        for (final slot in rules.incidentParentSlots(nodeId))
-          GraphDelta(
+      );
+      for (final slot in rules.incidentParentSlots(id)) {
+        slots.putIfAbsent(
+          slot.childNodeId,
+          () => GraphDelta(
             slot,
             copyParentSlot(
               slot,
@@ -197,10 +222,12 @@ final class MapGraphCommands {
               deletedAt: _after(at, slot.updatedAt),
             ),
           ),
-      ],
-      sideLinks: [
-        for (final link in rules.incidentSideLinks(nodeId))
-          GraphDelta(
+        );
+      }
+      for (final link in rules.incidentSideLinks(id)) {
+        links.putIfAbsent(
+          '${link.firstNodeId}|${link.secondNodeId}',
+          () => GraphDelta(
             link,
             copySideLink(
               link,
@@ -209,7 +236,15 @@ final class MapGraphCommands {
               deletedAt: _after(at, link.updatedAt),
             ),
           ),
-      ],
+        );
+      }
+    }
+    final edit = GraphEdit(
+      ownerId: old.ownerId,
+      mapId: mapId,
+      nodes: nodes,
+      parentSlots: slots.values.toList(),
+      sideLinks: links.values.toList(),
     );
     return autoArranged(
       graph,

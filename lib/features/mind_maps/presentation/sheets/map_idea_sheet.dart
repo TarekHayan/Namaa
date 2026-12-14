@@ -558,8 +558,31 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
           ),
         ],
       ),
+      // On a map a project holds, a branch's state is worked out from its
+      // tasks and only shown.
+      if (node.kind != MindMapNodeKind.note &&
+          ready?.rules != null &&
+          !ready!.rules!.canTick(node.id) &&
+          node.kind != MindMapNodeKind.central)
+        _section(
+          _s.statusLabel,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                _s.statusName(ready.rules!.visibleStatus(node)),
+                key: kMindMapIdeaDerivedStatusKey,
+                style: AppTypography.role(
+                  AppTextRole.bodyStrong,
+                  colors.textPrimary,
+                ),
+              ),
+              AppFieldHelp(_s.statusFollowsBranchTasks),
+            ],
+          ),
+        )
       // Status (a note is a reminder: it has none).
-      if (node.kind != MindMapNodeKind.note)
+      else if (node.kind != MindMapNodeKind.note)
         _section(
           _s.statusLabel,
           Column(
@@ -777,12 +800,23 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     textSize: _appearance.textSize,
   );
 
+  /// On a map a project holds, deleting an idea takes what is under it.
+  bool get _deletesBelow {
+    final rules = _ready?.rules;
+    return rules != null && rules.below(_saved.id).isNotEmpty;
+  }
+
   Widget _deleteBlock(AppColors colors) {
     if (_confirmDelete) {
       return KeyedSubtree(
         key: kMindMapSheetDeleteConfirmationKey,
         child: AppInlineConfirmation(
-          title: _s.deleteIdeaQuestion,
+          title: _deletesBelow
+              ? _s.deleteLinkedQuestion
+              : _s.deleteIdeaQuestion,
+          body: _deletesBelow
+              ? _s.deleteLinkedBody(_ready!.rules!.tasksBelow(_saved.id))
+              : null,
           confirmLabel: _s.delete,
           cancelLabel: _s.cancel,
           confirmKey: kMindMapSheetDeleteConfirmKey,

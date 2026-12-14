@@ -1,13 +1,19 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
+import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:namma_project/app/l10n/projects_strings_adapter.dart';
+import 'package:namma_project/app/routing/app_routes.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
+import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
+import 'package:namma_project/features/project_map/application/project_map_converter.dart';
 import 'package:namma_project/features/projects/application/completion_sound_service.dart';
 import 'package:namma_project/features/projects/application/project_commands.dart';
 import 'package:namma_project/features/projects/application/project_repository.dart';
+import 'package:namma_project/features/projects/domain/project.dart';
 import 'package:namma_project/features/projects/presentation/project_page_cubit.dart';
 import 'package:namma_project/features/projects/presentation/projects_cubit.dart';
 import 'package:namma_project/features/projects/presentation/widgets/project_page.dart';
@@ -16,6 +22,48 @@ import 'package:namma_project/features/projects/presentation/widgets/projects_li
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/task_project_names.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_side.dart';
+
+/// Opens a project's map in the Mind Maps editor: the live linked map, or a
+/// new one made from the project (all or nothing). [scroll] is where the
+/// project page was scrolled to, so the editor's back returns there.
+typedef ProjectMapOpener =
+    Future<void> Function(BuildContext context, Project project, double scroll);
+
+/// The app's [ProjectMapOpener]: converts through [ProjectMapConverter] (which
+/// returns the existing map when there is one) and goes to the editor.
+Future<void> openProjectMap(
+  BuildContext context,
+  Project project,
+  double scroll,
+) async {
+  final toast = AppToast.of(context);
+  final l10n = resolveProjectsStrings(context);
+  final router = GoRouter.of(context);
+  final rtl = Directionality.of(context) == TextDirection.rtl;
+  final result = await GetIt.instance<ProjectMapConverter>().mapFromProject(
+    project.id,
+    rtl: rtl,
+    expectedOwnerId: project.accountId,
+  );
+  final mapId = result.valueOrNull;
+  if (mapId == null) {
+    toast.show(
+      l10n.failureMessage(
+        result.failureOrNull?.messageKey ?? 'projects.error.unknown',
+      ),
+      icon: AppIcons.alert,
+    );
+    return;
+  }
+  router.go(
+    kMindMapsRoute,
+    extra: OpenLatestMapRequest(
+      mapId: mapId,
+      fromProjectId: project.id,
+      fromScroll: scroll,
+    ),
+  );
+}
 
 /// The «مشاريع» half of the Tasks tab, built by the composition root so that
 /// Tasks never imports Projects. One instance serves one visit of the tab: it
@@ -26,8 +74,10 @@ final class AppTasksProjectsSide implements TasksProjectsSide {
     required ProjectCommands commands,
     required ProjectsCubit Function() newListCubit,
     required ProjectPageCubit Function() newPageCubit,
+    ProjectMapOpener? openMap,
     ProjectsAfterWrite? afterWrite,
   }) : _repository = repository,
+       _openMap = openMap,
        _commands = commands,
        _newPageCubit = newPageCubit,
        _afterWrite = afterWrite,
@@ -41,6 +91,15 @@ final class AppTasksProjectsSide implements TasksProjectsSide {
   final ProjectPageCubit Function() _newPageCubit;
   final ProjectsCubit _list;
   final ProjectsAfterWrite? _afterWrite;
+  final ProjectMapOpener? _openMap;
+
+  /// Where a project page starts scrolled, by project (a return from its map).
+  final Map<String, double> _scrolls = {};
+
+  /// Makes the page of [projectId] start at [offset] when it opens next.
+  void restoreScroll(String projectId, double offset) {
+    if (offset > 0) _scrolls[projectId] = offset;
+  }
 
   Future<void> close() => _list.close();
 
@@ -74,6 +133,8 @@ final class AppTasksProjectsSide implements TasksProjectsSide {
     projectId: projectId,
     onBack: onBack,
     onOpenTask: onOpenTask,
+    openMap: _openMap,
+    initialScroll: _scrolls.remove(projectId) ?? 0,
   );
 
   @override
@@ -149,8 +210,12 @@ class _ProjectPageScope extends StatefulWidget {
     required this.projectId,
     required this.onBack,
     required this.onOpenTask,
+    required this.openMap,
+    required this.initialScroll,
   });
 
+  final ProjectMapOpener? openMap;
+  final double initialScroll;
   final ProjectPageCubit Function() create;
   final String accountId;
   final String projectId;
@@ -163,6 +228,7 @@ class _ProjectPageScope extends StatefulWidget {
 
 class _ProjectPageScopeState extends State<_ProjectPageScope> {
   late final ProjectPageCubit _cubit = widget.create();
+  late double _scroll = widget.initialScroll;
 
   @override
   void dispose() {
@@ -178,6 +244,14 @@ class _ProjectPageScopeState extends State<_ProjectPageScope> {
     stringsResolver: resolveProjectsStrings,
     onBack: widget.onBack,
     onOpenTask: widget.onOpenTask,
+    initialScroll: widget.initialScroll,
+    onScroll: (offset) => _scroll = offset,
+    onOpenMap: widget.openMap == null
+        ? null
+        : (project) => unawaited(widget.openMap!(context, project, _scroll)),
+    onConvertToMap: widget.openMap == null
+        ? null
+        : (project) => unawaited(widget.openMap!(context, project, _scroll)),
   );
 }
 

@@ -609,6 +609,23 @@
   "mindMapDropInvalidCentral": "The central idea cannot move under another idea",
   "mindMapDropInvalidLinked": "Cannot move under an idea it is linked to",
   "mindMapDropInvalidNote": "Ideas cannot go under a note",
+  "mindMapDropInvalidProject": "Ideas cannot go under a task or a note on a project's map",
+  "mindMapStatusFollowsBranchTasks": "Worked out from the tasks under it.",
+  "mindMapLinkedStrip": "Linked to a project",
+  "mindMapLinkedStripProject": "Linked to the project “{name}”",
+  "@mindMapLinkedStripProject": {
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "mindMapOpenProject": "Open the project",
+  "mindMapConvertToProject": "Turn into a project",
+  "mindMapDeleteLinkedQuestion": "Delete this idea and everything under it?",
+  "mindMapDeleteLinkedBody": "{tasks, plural, =0{No tasks are under it.} =1{1 task under it will be deleted from the project too.} other{{tasks} tasks under it will be deleted from the project too.}}",
+  "@mindMapDeleteLinkedBody": {
+    "placeholders": {"tasks": {"type": "int"}}
+  },
+  "mindMapLinkedRuleRefused": "A project's map does not allow this: only a task is ticked, and nothing goes under a task or a note.",
+  "mindMapProjectOpenFailed": "Could not open the project. Try again.",
+  "mindMapLinkedCardChip": "Project",
   "mindMapLinkHint": "Choose the idea to link with “{title}”",
   "@mindMapLinkHint": {
     "placeholders": {
@@ -1663,6 +1680,7 @@
   "projectsErrorAccount": "The account changed. Open projects again.",
   "projectsErrorUnreadable": "Projects could not be read from this device.",
   "projectsErrorGeneric": "Something went wrong. Try again.",
+  "projectsErrorMapConflict": "This map cannot be turned into a project: some of its ideas are already used by an older project.",
   "projectsValidationNameRequired": "Enter a project name.",
   "projectsValidationTitleRequired": "Enter a title.",
   "projectsValidationTextRequired": "Enter the text.",

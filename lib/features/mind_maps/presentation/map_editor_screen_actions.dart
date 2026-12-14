@@ -10,6 +10,8 @@ extension _MapEditorActions on _MapEditorScreenState {
     }
     final toast = AppToast.of(context);
     final strings = _s;
+    // On a map a project holds only a task idea has a tick.
+    if (ready.rules != null && !ready.rules!.canTick(node.id)) return;
     if (node.isLinked) {
       final linked = ready.linkedTasks[node.linkRef];
       if (linked == null || !linked.available) return;
@@ -112,8 +114,12 @@ extension _MapEditorActions on _MapEditorScreenState {
       _update(() => _arrangeOpen = false);
     } else if (_confirmDelete) {
       _update(() => _confirmDelete = false);
-    } else {
+    } else if (_ready?.selectedId != null || !widget.returnsToProject) {
       _cubit.select(null);
+    } else {
+      // Opened from a project's page: Esc with nothing left to dismiss goes
+      // back there.
+      _back();
     }
   }
 }

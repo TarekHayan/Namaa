@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
+import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/mind_maps/application/map_repository.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/project_map/application/linked_pair_reconciler.dart';
@@ -238,4 +239,25 @@ void main() {
       expect(Task, isNotNull);
     },
   );
+
+  test('a throw inside the repair does not break later passes', () async {
+    var calls = 0;
+    final gate = LinkedPairPassGate(
+      env.reconciler,
+      run: (owner) async {
+        calls++;
+        if (calls == 1) throw StateError('boom');
+        return env.reconciler.run(owner);
+      },
+    );
+    Future<AppResult<void>> pass() async {
+      await gate.complete(PairPassSource.projects, owner);
+      await gate.complete(PairPassSource.maps, owner);
+      return gate.complete(PairPassSource.tasks, owner);
+    }
+
+    expect((await pass()).failureOrNull, isNotNull);
+    expect((await pass()).failureOrNull, isNull);
+    expect(calls, 2);
+  });
 }

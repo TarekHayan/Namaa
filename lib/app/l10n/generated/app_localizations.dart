@@ -2237,6 +2237,72 @@ abstract class FoundationLocalizations {
   /// **'Ideas cannot go under a note'**
   String get mindMapDropInvalidNote;
 
+  /// No description provided for @mindMapDropInvalidProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Ideas cannot go under a task or a note on a project\'s map'**
+  String get mindMapDropInvalidProject;
+
+  /// No description provided for @mindMapStatusFollowsBranchTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked out from the tasks under it.'**
+  String get mindMapStatusFollowsBranchTasks;
+
+  /// No description provided for @mindMapLinkedStrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to a project'**
+  String get mindMapLinkedStrip;
+
+  /// No description provided for @mindMapLinkedStripProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to the project “{name}”'**
+  String mindMapLinkedStripProject(String name);
+
+  /// No description provided for @mindMapOpenProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the project'**
+  String get mindMapOpenProject;
+
+  /// No description provided for @mindMapConvertToProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn into a project'**
+  String get mindMapConvertToProject;
+
+  /// No description provided for @mindMapDeleteLinkedQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this idea and everything under it?'**
+  String get mindMapDeleteLinkedQuestion;
+
+  /// No description provided for @mindMapDeleteLinkedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{tasks, plural, =0{No tasks are under it.} =1{1 task under it will be deleted from the project too.} other{{tasks} tasks under it will be deleted from the project too.}}'**
+  String mindMapDeleteLinkedBody(int tasks);
+
+  /// No description provided for @mindMapLinkedRuleRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'A project\'s map does not allow this: only a task is ticked, and nothing goes under a task or a note.'**
+  String get mindMapLinkedRuleRefused;
+
+  /// No description provided for @mindMapProjectOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the project. Try again.'**
+  String get mindMapProjectOpenFailed;
+
+  /// No description provided for @mindMapLinkedCardChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get mindMapLinkedCardChip;
+
   /// No description provided for @mindMapLinkHint.
   ///
   /// In en, this message translates to:
@@ -6860,6 +6926,12 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Try again.'**
   String get projectsErrorGeneric;
+
+  /// No description provided for @projectsErrorMapConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This map cannot be turned into a project: some of its ideas are already used by an older project.'**
+  String get projectsErrorMapConflict;
 
   /// No description provided for @projectsValidationNameRequired.
   ///

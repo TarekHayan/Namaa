@@ -609,6 +609,23 @@
   "mindMapDropInvalidCentral": "لا يمكن نقل الفكرة المركزية تحت فكرة أخرى",
   "mindMapDropInvalidLinked": "لا يمكن النقل تحت فكرة مرتبطة بها برابط",
   "mindMapDropInvalidNote": "لا يمكن نقل فكرة تحت ملاحظة",
+  "mindMapDropInvalidProject": "لا يمكن وضع فكرة تحت مهمة أو ملاحظة في خريطة مشروع",
+  "mindMapStatusFollowsBranchTasks": "تُحسب من المهام التي تحتها.",
+  "mindMapLinkedStrip": "مرتبطة بمشروع",
+  "mindMapLinkedStripProject": "مرتبطة بمشروع «{name}»",
+  "@mindMapLinkedStripProject": {
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "mindMapOpenProject": "فتح المشروع",
+  "mindMapConvertToProject": "تحويل لمشروع",
+  "mindMapDeleteLinkedQuestion": "حذف هذه الفكرة وكل ما تحتها؟",
+  "mindMapDeleteLinkedBody": "{tasks, plural, zero{لا مهام تحتها.} one{ستُحذف مهمة واحدة تحتها من المشروع أيضًا.} two{ستُحذف مهمتان تحتها من المشروع أيضًا.} few{ستُحذف {tasks} مهام تحتها من المشروع أيضًا.} many{ستُحذف {tasks} مهمة تحتها من المشروع أيضًا.} other{ستُحذف {tasks} مهمة تحتها من المشروع أيضًا.}}",
+  "@mindMapDeleteLinkedBody": {
+    "placeholders": {"tasks": {"type": "int"}}
+  },
+  "mindMapLinkedRuleRefused": "خريطة المشروع لا تسمح بهذا: تُنجَز المهام فقط، ولا شيء يوضع تحت مهمة أو ملاحظة.",
+  "mindMapProjectOpenFailed": "تعذّر فتح المشروع. حاول مرة أخرى.",
+  "mindMapLinkedCardChip": "مشروع",
   "mindMapLinkHint": "اختر العقدة اللي هتربطها بـ «{title}»",
   "@mindMapLinkHint": {
     "placeholders": {
@@ -1645,6 +1662,7 @@
   "projectsErrorAccount": "الحساب تغيّر. أعد فتح المشاريع.",
   "projectsErrorUnreadable": "تعذّرت قراءة المشاريع من الجهاز.",
   "projectsErrorGeneric": "حدث خطأ. حاول مرة أخرى.",
+  "projectsErrorMapConflict": "تعذّر تحويل هذه الخريطة إلى مشروع: بعض أفكارها مستخدمة في مشروع أقدم.",
   "projectsValidationNameRequired": "اكتب اسم المشروع.",
   "projectsValidationTitleRequired": "اكتب العنوان.",
   "projectsValidationTextRequired": "اكتب النص.",

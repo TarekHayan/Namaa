@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/project_map/application/map_side_planner.dart';
 import 'package:namma_project/features/project_map/application/pair_snapshot.dart';
@@ -111,7 +112,7 @@ final class LinkedPairReconciler {
         }
       }
       if (repairMap.isEmpty && repairProject.isEmpty) continue;
-      final written = await _store.transaction<void>(() async {
+      final written = await _store.guarded<void>(() async {
         final edit = mapSide.plan(repairMap);
         if (edit != null) {
           final saved = await _store.applyMapEdit(edit, v, owner);
@@ -162,9 +163,13 @@ enum PairPassSource { projects, maps, tasks }
 /// complete pass here, and the reconciler runs when all three have. Hooks
 /// passed to the services are [hook]s of this gate.
 final class LinkedPairPassGate {
-  LinkedPairPassGate(this._reconciler);
+  /// [run] replaces the repair, for tests of the queue.
+  LinkedPairPassGate(
+    LinkedPairReconciler reconciler, {
+    Future<AppResult<PairRepairSummary>> Function(String owner)? run,
+  }) : _run = run ?? reconciler.run;
 
-  final LinkedPairReconciler _reconciler;
+  final Future<AppResult<PairRepairSummary>> Function(String owner) _run;
   final Set<PairPassSource> _done = {};
   String? _owner;
   Future<void> _queue = Future<void>.value();
@@ -174,23 +179,40 @@ final class LinkedPairPassGate {
 
   Future<AppResult<void>> complete(PairPassSource source, String owner) {
     final completer = Completer<AppResult<void>>();
+    // A throw inside the repair must neither leave the caller waiting nor
+    // break the queue for the passes after it.
     _queue = _queue.then((_) async {
-      if (_owner != owner) {
-        _owner = owner;
+      try {
+        if (_owner != owner) {
+          _owner = owner;
+          _done.clear();
+        }
+        _done.add(source);
+        if (_done.length < PairPassSource.values.length) {
+          completer.complete(const AppResult.success(null));
+          return;
+        }
         _done.clear();
+        final result = await _run(owner);
+        completer.complete(
+          result.failureOrNull == null
+              ? const AppResult.success(null)
+              : AppResult.failure(result.failureOrNull!),
+        );
+      } on Object catch (error) {
+        if (!completer.isCompleted) {
+          completer.complete(
+            AppResult.failure(
+              AppFailure.recoverable(
+                category: AppFailureCategory.persistence,
+                messageKey: 'project_map.error.repair',
+                occurredAt: DateTime.now().toUtc(),
+                technicalCause: error.runtimeType.toString(),
+              ),
+            ),
+          );
+        }
       }
-      _done.add(source);
-      if (_done.length < PairPassSource.values.length) {
-        completer.complete(const AppResult.success(null));
-        return;
-      }
-      _done.clear();
-      final result = await _reconciler.run(owner);
-      completer.complete(
-        result.failureOrNull == null
-            ? const AppResult.success(null)
-            : AppResult.failure(result.failureOrNull!),
-      );
     });
     return completer.future;
   }

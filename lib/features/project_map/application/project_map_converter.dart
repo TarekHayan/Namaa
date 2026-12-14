@@ -65,6 +65,14 @@ final class ProjectMapConverter {
             cause: error.name,
           ),
         );
+      } on StateError catch (error) {
+        return AppResult<String>.failure(
+          _failure(
+            AppFailureCategory.validation,
+            'project_map.error.invalid',
+            cause: error.message,
+          ),
+        );
       }
     });
   }
@@ -93,20 +101,34 @@ final class ProjectMapConverter {
     if (holders.valueOrNull!.isNotEmpty) {
       return AppResult.success(holders.valueOrNull!.first.id);
     }
-    // The first id of the sequence no record uses (research R8).
-    var n = 0;
-    while (true) {
-      final stored = await _store.projects.readProject(
-        owner,
-        projectIdForMap(mapId, n),
-      );
-      if (stored.failureOrNull case final failure?) {
-        return AppResult.failure(failure);
-      }
-      if (stored.valueOrNull == null) break;
-      n++;
+    // A project deleted earlier comes back (research R8): the newest deletion
+    // wins. Otherwise the first id of the sequence no record uses.
+    final gone = await _store.projectRecords.readDeletedProjectsLinkedTo(
+      owner,
+      mapId,
+    );
+    if (gone.failureOrNull case final failure?) {
+      return AppResult.failure(failure);
     }
-    final projectId = projectIdForMap(mapId, n);
+    final revived = gone.valueOrNull!.firstOrNull;
+    final String projectId;
+    if (revived != null) {
+      projectId = revived.id;
+    } else {
+      var n = 0;
+      while (true) {
+        final stored = await _store.projects.readProject(
+          owner,
+          projectIdForMap(mapId, n),
+        );
+        if (stored.failureOrNull case final failure?) {
+          return AppResult.failure(failure);
+        }
+        if (stored.valueOrNull == null) break;
+        n++;
+      }
+      projectId = projectIdForMap(mapId, n);
+    }
 
     // --- classify the ideas ------------------------------------------------
     final central = graph.nodes.firstWhere(
@@ -228,14 +250,22 @@ final class ProjectMapConverter {
 
     // --- build the records -------------------------------------------------
     final now = _nowUtc();
-    final project = Project.create(
-      id: projectId,
-      accountId: owner,
-      name: central.title,
-      description: graph.map.description,
-      linkedMapId: mapId,
-      createdAt: now,
-    );
+    final project = revived == null
+        ? Project.create(
+            id: projectId,
+            accountId: owner,
+            name: central.title,
+            description: graph.map.description,
+            linkedMapId: mapId,
+            createdAt: now,
+          )
+        : revived.copyWith(
+            name: central.title,
+            description: graph.map.description,
+            linkedMapId: mapId,
+            updatedAt: advancedVersionInstant(now, revived.updatedAt),
+            deletedAt: null,
+          );
     final items = <ProjectChange<ProjectItem>>[];
     final taskRequests = <TaskWriteRequest>[];
     final completions = <Task>[];
@@ -275,14 +305,15 @@ final class ProjectMapConverter {
               queuedAt: now,
             ),
           );
-        } else if (!old.isDeleted) {
+        } else if (!old.isDeleted && old.placement?.projectId != projectId) {
           // A live task of another project with this id: it cannot move.
           return AppResult.failure(
             _failure(AppFailureCategory.validation, conflictKey),
           );
         } else {
-          // A deleted task comes back as a newer version, under the new
-          // project: the one move a task may make (research R8).
+          // A deleted task comes back as a newer version, under the project:
+          // the one move a task may make (research R8). A live task of this
+          // same project (a project that came back) takes the map's facts.
           final at = advancedVersionInstant(now, old.updatedAt);
           version = Task.restore(
             id: old.id,
@@ -327,30 +358,92 @@ final class ProjectMapConverter {
         if (stored.failureOrNull case final failure?) {
           return AppResult.failure(failure);
         }
-        if (stored.valueOrNull != null) {
-          // An item never changes its project, so a stored one with this id
-          // (a deleted item of an earlier project) cannot be brought back.
-          return AppResult.failure(
-            _failure(AppFailureCategory.validation, conflictKey),
+        final old = stored.valueOrNull;
+        final kind = record == _Record.note
+            ? ProjectItemKind.note
+            : ProjectItemKind.branch;
+        if (old != null) {
+          // An item never changes its project or its kind, so one of another
+          // project, or a deleted branch that is now a note (or the reverse),
+          // cannot be brought back under this id.
+          if (old.projectId != projectId || old.kind != kind) {
+            return AppResult.failure(
+              _failure(AppFailureCategory.validation, conflictKey),
+            );
+          }
+          final at = advancedVersionInstant(now, old.updatedAt);
+          items.add(
+            ProjectChange(
+              value: old.copyWith(
+                title: node.title,
+                parentBranchId: parent,
+                sortKey: key,
+                updatedAt: at,
+                deletedAt: null,
+              ),
+              operationId: _nextId(),
+              kind: ChangeKind.update,
+              queuedAt: at,
+            ),
+          );
+        } else {
+          items.add(
+            ProjectChange(
+              value: ProjectItem.create(
+                id: id,
+                accountId: owner,
+                projectId: projectId,
+                kind: kind,
+                title: node.title,
+                parentBranchId: parent,
+                sortKey: key,
+                createdAt: now,
+              ),
+              operationId: _nextId(),
+              kind: ChangeKind.create,
+              queuedAt: now,
+            ),
           );
         }
+      }
+    }
+    if (revived != null) {
+      // What the map no longer has stays deleted.
+      final itemsRead = await _store.projectRecords.readItemsOf(
+        owner,
+        projectId,
+      );
+      if (itemsRead.failureOrNull case final failure?) {
+        return AppResult.failure(failure);
+      }
+      final tasksRead = await _store.taskRecords.readProjectTasks(
+        accountId: owner,
+        projectId: projectId,
+      );
+      if (tasksRead.failureOrNull case final failure?) {
+        return AppResult.failure(failure);
+      }
+      for (final item in itemsRead.valueOrNull!) {
+        if (item.isDeleted || live.containsKey(item.id)) continue;
+        final at = advancedVersionInstant(now, item.updatedAt);
         items.add(
           ProjectChange(
-            value: ProjectItem.create(
-              id: id,
-              accountId: owner,
-              projectId: projectId,
-              kind: record == _Record.note
-                  ? ProjectItemKind.note
-                  : ProjectItemKind.branch,
-              title: node.title,
-              parentBranchId: parent,
-              sortKey: key,
-              createdAt: now,
-            ),
+            value: item.markDeleted(at),
             operationId: _nextId(),
-            kind: ChangeKind.create,
-            queuedAt: now,
+            kind: ChangeKind.delete,
+            queuedAt: at,
+          ),
+        );
+      }
+      for (final task in tasksRead.valueOrNull!) {
+        if (task.isDeleted || live.containsKey(task.id)) continue;
+        final at = advancedVersionInstant(now, task.updatedAt);
+        taskRequests.add(
+          TaskWriteRequest(
+            task: task.markDeleted(at),
+            operationId: _nextId(),
+            kind: ChangeKind.delete,
+            queuedAt: at,
           ),
         );
       }
@@ -364,8 +457,8 @@ final class ProjectMapConverter {
           ProjectChange(
             value: project,
             operationId: _nextId(),
-            kind: ChangeKind.create,
-            queuedAt: now,
+            kind: revived == null ? ChangeKind.create : ChangeKind.update,
+            queuedAt: project.updatedAt,
           ),
         ],
         items: items,
@@ -407,6 +500,14 @@ final class ProjectMapConverter {
             AppFailureCategory.validation,
             'project_map.error.invalid',
             cause: error.name,
+          ),
+        );
+      } on StateError catch (error) {
+        return AppResult<String>.failure(
+          _failure(
+            AppFailureCategory.validation,
+            'project_map.error.invalid',
+            cause: error.message,
           ),
         );
       }

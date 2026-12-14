@@ -151,6 +151,7 @@ import 'package:namma_project/features/habits/domain/habit.dart';
 import 'package:namma_project/features/habits/presentation/habits_cubit.dart';
 import 'package:namma_project/features/mind_maps/application/map_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_from_task_commands.dart';
+import 'package:namma_project/features/mind_maps/application/map_project_port.dart';
 import 'package:namma_project/features/mind_maps/application/map_reconciliation.dart';
 import 'package:namma_project/features/mind_maps/application/map_remote_reader.dart';
 import 'package:namma_project/features/mind_maps/application/map_repository.dart';
@@ -193,6 +194,7 @@ import 'package:namma_project/features/prayer/data/uuid_prayer_report_identity.d
 import 'package:namma_project/features/prayer/data/zoned_prayer_clock.dart';
 import 'package:namma_project/features/prayer/presentation/prayer_cubit.dart';
 import 'package:namma_project/features/project_map/application/linked_pair_reconciler.dart';
+import 'package:namma_project/features/project_map/application/map_project_bridge.dart';
 import 'package:namma_project/features/project_map/application/mirroring_map_repository.dart';
 import 'package:namma_project/features/project_map/application/mirroring_project_repository.dart';
 import 'package:namma_project/features/project_map/application/mirroring_task_repository.dart';
@@ -633,6 +635,13 @@ Future<void> configureDependencies({
     );
     getIt.registerLazySingleton<ProjectMapLinks>(
       () => ProjectMapLinks(projects: innerProjects, maps: mapRepository),
+    );
+    getIt.registerLazySingleton<MapProjectPort>(
+      () => MapProjectBridge(
+        projects: getIt<ProjectRepository>(),
+        links: getIt<ProjectMapLinks>(),
+        converter: getIt<ProjectMapConverter>(),
+      ),
     );
     getIt.registerLazySingleton<LinkedPairReconciler>(
       () => LinkedPairReconciler(

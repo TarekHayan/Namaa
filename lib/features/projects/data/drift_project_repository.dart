@@ -231,6 +231,27 @@ final class DriftProjectRepository
   });
 
   @override
+  Future<AppResult<List<Project>>> readDeletedProjectsLinkedTo(
+    String ownerId,
+    String mapId,
+  ) => _guard(() async {
+    final rows =
+        await (_db.select(_db.projects)
+              ..where(
+                (t) =>
+                    t.accountId.equals(ownerId) &
+                    t.deletedAt.isNotNull() &
+                    t.linkedMapId.equals(mapId),
+              )
+              ..orderBy([
+                (t) => OrderingTerm.desc(t.deletedAt),
+                (t) => OrderingTerm.asc(t.projectId),
+              ]))
+            .get();
+    return List<Project>.unmodifiable(_projects(rows));
+  });
+
+  @override
   Future<AppResult<Task?>> readTask(String ownerId, String taskId) =>
       _tasks.readTask(accountId: ownerId, taskId: taskId);
 

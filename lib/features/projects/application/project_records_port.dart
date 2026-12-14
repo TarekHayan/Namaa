@@ -17,4 +17,11 @@ abstract interface class ProjectRecordsPort {
     String ownerId,
     String mapId,
   );
+
+  /// The deleted projects whose `linkedMapId` is [mapId], the newest deletion
+  /// first, then the smaller id (011 research R8, a map converted again).
+  Future<AppResult<List<Project>>> readDeletedProjectsLinkedTo(
+    String ownerId,
+    String mapId,
+  );
 }

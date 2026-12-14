@@ -10,6 +10,7 @@ import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_dashed_border.dart';
 
+import '../../application/linked_map_rules.dart';
 import '../../application/map_drop_rules.dart';
 import '../../application/map_keyboard_nav.dart';
 import '../../application/map_queries.dart';
@@ -119,6 +120,7 @@ class MapCanvas extends StatefulWidget {
     this.highlightedLink,
     this.highlightedNode,
     this.overlayBuilder,
+    this.rules,
   });
 
   final MapCanvasController controller;
@@ -126,6 +128,9 @@ class MapCanvas extends StatefulWidget {
   final MindMapsStrings strings;
   final String? selectedId;
   final Map<String, MapLinkedTask> linkedTasks;
+
+  /// The rules of the project that holds the map; null on a free map.
+  final LinkedMapRules? rules;
 
   /// A tap on an idea, or null for a tap on empty canvas.
   final ValueChanged<String?> onSelect;
@@ -440,8 +445,11 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
     final central = level == 0;
     final note = node.kind == MindMapNodeKind.note;
     // A note is a reminder: its stored status is ignored.
+    final rules = widget.rules;
     final status = note
         ? null
+        : rules != null
+        ? rules.visibleStatus(node)
         : MapQueries.visibleStatus(node, widget.linkedTasks);
     final task = node.linkRef == null ? null : widget.linkedTasks[node.linkRef];
     final link = node.linkRef == null
@@ -464,6 +472,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
         MapDropVerdict.invalidCentral => strings.dropInvalidCentral,
         MapDropVerdict.invalidLinked => strings.dropInvalidLinked,
         MapDropVerdict.invalidNote => strings.dropInvalidNote,
+        MapDropVerdict.invalidProject => strings.dropInvalidProject,
         _ => strings.dropInvalidBranch,
       };
     }
@@ -514,7 +523,10 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
             dragState: dragState,
             dropLabel: dropLabel,
             rename: renaming,
-            onStatusTap: central || note
+            // On a map a project holds, a branch's state is worked out: only a
+            // task idea has a tick.
+            onStatusTap:
+                central || note || (rules != null && !rules.canTick(node.id))
                 ? null
                 : () => widget.onStatusTap(node),
           ),

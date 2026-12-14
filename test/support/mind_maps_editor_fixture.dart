@@ -5,6 +5,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
+import 'package:namma_project/features/mind_maps/application/map_project_port.dart';
 import 'package:namma_project/features/mind_maps/application/map_reconciliation.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
@@ -43,9 +44,12 @@ final class EditorFixture {
     VoidCallback? onBack,
     Future<bool> Function(String, String)? onSubmitMap,
     MapConflictReaderPort? conflicts,
+    MapProjectPort? project,
+    ValueChanged<String>? onOpenProject,
+    bool returnsToProject = false,
   }) async {
     await seed();
-    cubit = harness.editor(site.mapId, conflicts: conflicts);
+    cubit = harness.editor(site.mapId, conflicts: conflicts, project: project);
     await pumpMapsApp(
       tester,
       MapEditorScreen(
@@ -53,6 +57,8 @@ final class EditorFixture {
         stringsResolver: resolveMindMapsStrings,
         onBack: onBack,
         onSubmitMap: onSubmitMap,
+        onOpenProject: onOpenProject,
+        returnsToProject: returnsToProject,
       ),
       size: size,
       locale: locale,

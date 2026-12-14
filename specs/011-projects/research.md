@@ -74,10 +74,18 @@ Nothing here is built yet.
 
 ## R8. Ids of a conversion
 
-- **Decision**: map to project: `projectId = uuidv5('project', mapId, n)`. Project to map:
-  `mapId = uuidv5('map', projectId, n)` and its central idea `uuidv5('central', mapId)`. `n` starts
-  at 0 and skips ids whose local record is deleted. Records under them keep their shared ids; a
-  deleted one is brought back as a newer version.
+- **Decision**: map to project: when a deleted project with `linkedMapId == mapId` is stored, that
+  same project comes back as a newer version (newest deletion first, then the smaller id). Its
+  deleted items and tasks come back under it; what the map no longer has stays deleted. Name,
+  titles, parents, order and finished state come from the map, and XP is never awarded twice.
+  Otherwise `projectId = uuidv5('project', mapId, n)`, with `n` starting at 0 and skipping ids that
+  have any stored record. Project to map: `mapId = uuidv5('map', projectId, n)` and its central
+  idea `uuidv5('central', mapId)`; a deleted map is skipped. Records under a project keep their
+  shared ids.
+- **Limit**: an item never changes its project or its kind (the server refuses it), so a stored
+  item that cannot come back under its own id (another project, or a different kind) makes the
+  conversion fail with `project_map.error.conversion_conflict` and write nothing. A task may move,
+  and a branch that becomes a task (or the reverse) is a new record next to the deleted one.
 - **Why**: two devices converting the same map offline make the same project, so they meet as one
   record. If two projects still end up with one map, the older `createdAt` (then the smaller id)
   keeps the link and the other becomes an ordinary project.

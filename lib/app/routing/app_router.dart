@@ -92,6 +92,7 @@ class FoundationAppRouter {
       _GateKind kind, {
       OwnerEntryIntent? intent,
       OpenLatestMapRequest? mapRequest,
+      OpenProjectRequest? projectRequest,
     }) => session == null || builder == null
         ? const _UnavailablePage()
         : _TasksRouteGate(
@@ -100,6 +101,7 @@ class FoundationAppRouter {
             kind: kind,
             intent: intent,
             mapRequest: mapRequest,
+            projectRequest: projectRequest,
           );
 
     Widget soon(
@@ -175,6 +177,9 @@ class FoundationAppRouter {
                         state.extra as OwnerEntryIntent,
                       _ => null,
                     },
+                    projectRequest: state.extra is OpenProjectRequest
+                        ? state.extra as OpenProjectRequest
+                        : null,
                   ),
                   name: 'tasks',
                 ),
@@ -487,6 +492,7 @@ class _TasksRouteGate extends StatefulWidget {
     required this.kind,
     this.intent,
     this.mapRequest,
+    this.projectRequest,
   });
 
   final CloudSessionPort cloudSession;
@@ -494,6 +500,7 @@ class _TasksRouteGate extends StatefulWidget {
   final _GateKind kind;
   final OwnerEntryIntent? intent;
   final OpenLatestMapRequest? mapRequest;
+  final OpenProjectRequest? projectRequest;
 
   @override
   State<_TasksRouteGate> createState() => _TasksRouteGateState();
@@ -607,6 +614,7 @@ class _TasksRouteGateState extends State<_TasksRouteGate> {
       return OwnerEntryIntentScope(
         intent: widget.intent,
         mapRequest: widget.mapRequest,
+        projectRequest: widget.projectRequest,
         child: widget.tasksBuilder(context, accountId),
       );
     }

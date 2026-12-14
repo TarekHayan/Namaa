@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:namma_project/app/routing/owner_entry_intent.dart';
+import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
 
@@ -54,6 +56,25 @@ void main() {
     await tester.tap(find.byKey(kTasksSideProjectsKey));
     await tester.pumpAndSettle();
   }
+
+  group('an open-project request', () {
+    sideTest('shows that project on the projects side, as the tab opens', (
+      tester,
+    ) async {
+      await harness.pump(
+        tester,
+        projectsSide: projects,
+        sideStore: store,
+        openProject: OpenProjectRequest('p1', scroll: 120),
+      );
+      expect(find.byKey(_pageKey), findsOneWidget);
+      expect(projects.pageProjects, ['p1']);
+      await tester.tap(find.byKey(_backKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(_pageKey), findsNothing);
+      expect(find.byKey(_listKey), findsOneWidget);
+    });
+  });
 
   group('the switch', () {
     sideTest('is absent without a projects side', (tester) async {
@@ -491,6 +512,7 @@ final class _FakeProjects implements TasksProjectsSide {
   void Function(String, Rect?)? openProject;
   TaskProjectNames? names;
   final List<String> deleted = [];
+  final List<String> pageProjects = [];
 
   @override
   Widget buildList(
@@ -530,6 +552,7 @@ final class _FakeProjects implements TasksProjectsSide {
     required ValueChanged<Task> onOpenTask,
   }) {
     openTask = onOpenTask;
+    pageProjects.add(projectId);
     return Column(
       key: _pageKey,
       children: [

@@ -44,7 +44,7 @@ final class MirroringTaskRepository implements TaskRepository {
         (linked == null || linked.isDeleted || linked.linkedMapId == null)) {
       return _inner.commitTask(request);
     }
-    return _store.transaction<void>(() async {
+    return _store.guarded<void>(() async {
       final saved = await _inner.commitTask(request);
       if (saved.failureOrNull != null) return saved;
       final pair = await _store.loadForProject(owner, placement.projectId);

@@ -13,6 +13,7 @@ import 'package:namma_project/app/routing/owner_entry_intent.dart';
 import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/app/theme/app_world.dart';
 import 'package:namma_project/app/theme/app_world_theme.dart';
+import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
@@ -134,6 +135,7 @@ final class TasksWidgetHarness {
     Locale locale = const Locale('en'),
     double textScale = 1,
     OwnerEntryIntent? entryIntent,
+    OpenProjectRequest? openProject,
     TasksView view = TasksView.list,
     CloudSessionPort? sessionOverride,
     TasksProjectsSide? projectsSide,
@@ -164,6 +166,7 @@ final class TasksWidgetHarness {
             stringsResolver: resolveTasksStrings,
             session: sessionOverride ?? session,
             entryIntent: entryIntent,
+            openProject: openProject,
             view: view,
             projectsSide: projectsSide,
             sideStore: sideStore,

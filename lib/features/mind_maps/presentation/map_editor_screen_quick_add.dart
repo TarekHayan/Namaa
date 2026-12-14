@@ -6,6 +6,9 @@ extension _MapEditorQuickAdd on _MapEditorScreenState {
     final parent = _node(parentId);
     // A note is a reminder: nothing goes under it.
     if (parent == null || parent.kind == MindMapNodeKind.note) return;
+    // On a map a project holds, ideas go only under a branch.
+    final rules = _ready?.rules;
+    if (rules != null && !rules.canHold(parentId)) return;
     _closeQuick(notify: false);
     _stopRename();
     final quick = MapQuickAdd(

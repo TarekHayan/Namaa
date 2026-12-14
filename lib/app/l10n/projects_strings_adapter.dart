@@ -267,6 +267,7 @@ final class _AppProjectsStrings implements ProjectsStrings {
       _l10n.projectsValidationTitleRequired,
     'projects.validation.text_required' => _l10n.projectsValidationTextRequired,
     'projects.validation.invalid_value' => _l10n.projectsValidationInvalidValue,
+    'project_map.error.conversion_conflict' => _l10n.projectsErrorMapConflict,
     _ => _l10n.projectsErrorGeneric,
   };
 }

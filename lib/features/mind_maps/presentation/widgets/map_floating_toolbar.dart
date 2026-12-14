@@ -24,6 +24,8 @@ class MapFloatingToolbar extends StatelessWidget {
     required this.addLabel,
     this.canAdd = true,
     required this.confirmingDelete,
+    this.deleteTitle,
+    this.deleteBody,
     required this.onAdd,
     required this.onEdit,
     required this.onLink,
@@ -40,6 +42,11 @@ class MapFloatingToolbar extends StatelessWidget {
   /// False for a note: nothing is added under it.
   final bool canAdd;
   final bool confirmingDelete;
+
+  /// The delete question and its detail, when they differ from the usual
+  /// (a branch of a linked map takes what is under it).
+  final String? deleteTitle;
+  final String? deleteBody;
   final VoidCallback onAdd;
   final VoidCallback onEdit;
   final VoidCallback onLink;
@@ -67,6 +74,8 @@ class MapFloatingToolbar extends StatelessWidget {
                 ),
                 child: MapDeleteConfirm(
                   strings: strings,
+                  title: deleteTitle,
+                  body: deleteBody,
                   onConfirm: onConfirmDelete,
                   onCancel: onCancelDelete,
                 ),

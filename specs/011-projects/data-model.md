@@ -34,7 +34,7 @@ A deadline that is not after the start is rejected (FR-009).
 - `checklistItems` is removed (FR-029a). The column and payload field stay, always empty.
 - `scheduledDate` is nullable. `null` is valid only with a placement.
 - An edit may change `branchId` and `sortKey`. It may not add or remove a placement or change its
-  `projectId`. The one exception: a conversion that brings back a deleted task (research R8).
+  `projectId`. The one exception: a conversion that brings back a deleted task (research R8). A map converted again after its project was deleted brings back that same project, with its deleted items and tasks that the map still has.
 
 ### ProjectTree and ProjectProgress (pure, not stored)
 

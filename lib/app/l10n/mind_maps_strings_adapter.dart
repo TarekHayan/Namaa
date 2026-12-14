@@ -351,4 +351,28 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   String get backgroundPlain => _l10n.mindMapBackgroundPlain;
   @override
   String get spacingLabel => _l10n.mindMapSpacingLabel;
+
+  @override
+  String get dropInvalidProject => _l10n.mindMapDropInvalidProject;
+  @override
+  String get statusFollowsBranchTasks => _l10n.mindMapStatusFollowsBranchTasks;
+  @override
+  String get linkedStripTitle => _l10n.mindMapLinkedStrip;
+  @override
+  String linkedStripProject(String name) =>
+      _l10n.mindMapLinkedStripProject(name);
+  @override
+  String get openProject => _l10n.mindMapOpenProject;
+  @override
+  String get convertToProject => _l10n.mindMapConvertToProject;
+  @override
+  String get deleteLinkedQuestion => _l10n.mindMapDeleteLinkedQuestion;
+  @override
+  String deleteLinkedBody(int tasks) => _l10n.mindMapDeleteLinkedBody(tasks);
+  @override
+  String get linkedRuleRefused => _l10n.mindMapLinkedRuleRefused;
+  @override
+  String get projectOpenFailed => _l10n.mindMapProjectOpenFailed;
+  @override
+  String get linkedCardChip => _l10n.mindMapLinkedCardChip;
 }

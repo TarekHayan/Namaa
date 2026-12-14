@@ -44,6 +44,28 @@ final class PairStore {
   final CloudSessionPort session;
   final PairTransaction transaction;
 
+  /// [transaction], with a broken domain rule (an [ArgumentError] or a
+  /// [StateError] thrown while planning or writing) turned into a validation
+  /// failure, so nothing is left half written and nothing throws out of a
+  /// commit.
+  Future<AppResult<T>> guarded<T>(Future<AppResult<T>> Function() action) =>
+      transaction<T>(() async {
+        try {
+          return await action();
+        } on ArgumentError catch (error) {
+          return AppResult<T>.failure(_invalid(error.name));
+        } on StateError catch (error) {
+          return AppResult<T>.failure(_invalid(error.message));
+        }
+      });
+
+  static AppFailure _invalid(String? cause) => AppFailure.recoverable(
+    category: AppFailureCategory.validation,
+    messageKey: 'project_map.error.invalid',
+    occurredAt: DateTime.now().toUtc(),
+    technicalCause: cause,
+  );
+
   Future<bool> stillOwner(String owner) async =>
       (await session.obtainSyncContext()).valueOrNull?.accountId == owner;
 

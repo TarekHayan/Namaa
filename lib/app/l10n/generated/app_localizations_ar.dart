@@ -1286,6 +1286,55 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapDropInvalidNote => 'لا يمكن نقل فكرة تحت ملاحظة';
 
   @override
+  String get mindMapDropInvalidProject =>
+      'لا يمكن وضع فكرة تحت مهمة أو ملاحظة في خريطة مشروع';
+
+  @override
+  String get mindMapStatusFollowsBranchTasks => 'تُحسب من المهام التي تحتها.';
+
+  @override
+  String get mindMapLinkedStrip => 'مرتبطة بمشروع';
+
+  @override
+  String mindMapLinkedStripProject(String name) {
+    return 'مرتبطة بمشروع «$name»';
+  }
+
+  @override
+  String get mindMapOpenProject => 'فتح المشروع';
+
+  @override
+  String get mindMapConvertToProject => 'تحويل لمشروع';
+
+  @override
+  String get mindMapDeleteLinkedQuestion => 'حذف هذه الفكرة وكل ما تحتها؟';
+
+  @override
+  String mindMapDeleteLinkedBody(int tasks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      tasks,
+      locale: localeName,
+      other: 'ستُحذف $tasks مهمة تحتها من المشروع أيضًا.',
+      many: 'ستُحذف $tasks مهمة تحتها من المشروع أيضًا.',
+      few: 'ستُحذف $tasks مهام تحتها من المشروع أيضًا.',
+      two: 'ستُحذف مهمتان تحتها من المشروع أيضًا.',
+      one: 'ستُحذف مهمة واحدة تحتها من المشروع أيضًا.',
+      zero: 'لا مهام تحتها.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mindMapLinkedRuleRefused =>
+      'خريطة المشروع لا تسمح بهذا: تُنجَز المهام فقط، ولا شيء يوضع تحت مهمة أو ملاحظة.';
+
+  @override
+  String get mindMapProjectOpenFailed => 'تعذّر فتح المشروع. حاول مرة أخرى.';
+
+  @override
+  String get mindMapLinkedCardChip => 'مشروع';
+
+  @override
   String mindMapLinkHint(String title) {
     return 'اختر العقدة اللي هتربطها بـ «$title»';
   }
@@ -4051,6 +4100,10 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get projectsErrorGeneric => 'حدث خطأ. حاول مرة أخرى.';
+
+  @override
+  String get projectsErrorMapConflict =>
+      'تعذّر تحويل هذه الخريطة إلى مشروع: بعض أفكارها مستخدمة في مشروع أقدم.';
 
   @override
   String get projectsValidationNameRequired => 'اكتب اسم المشروع.';

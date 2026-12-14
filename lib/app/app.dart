@@ -64,6 +64,7 @@ import 'package:namma_project/features/foundation/presentation/state/locale_cubi
 import 'package:namma_project/features/foundation/presentation/state/synchronization_cubit.dart';
 import 'package:namma_project/features/habits/presentation/habits_cubit.dart';
 import 'package:namma_project/features/habits/presentation/habits_screen.dart';
+import 'package:namma_project/features/mind_maps/application/map_project_port.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_screen.dart';
 import 'package:namma_project/features/prayer/application/prayer_conflict_reader.dart';
@@ -73,6 +74,7 @@ import 'package:namma_project/features/prayer/application/prayer_sync_service.da
 import 'package:namma_project/features/prayer/domain/prayer_conflict_evidence.dart';
 import 'package:namma_project/features/prayer/presentation/prayer_cubit.dart';
 import 'package:namma_project/features/prayer/presentation/prayer_screen.dart';
+import 'package:namma_project/features/project_map/application/project_map_converter.dart';
 import 'package:namma_project/features/projects/application/completion_sound_service.dart';
 import 'package:namma_project/features/projects/application/project_commands.dart';
 import 'package:namma_project/features/projects/application/project_repository.dart';
@@ -927,6 +929,9 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
           commands: GetIt.instance<ProjectCommands>(),
           newListCubit: () => GetIt.instance<ProjectsCubit>(),
           newPageCubit: () => GetIt.instance<ProjectPageCubit>(),
+          openMap: GetIt.instance.isRegistered<ProjectMapConverter>()
+              ? openProjectMap
+              : null,
           afterWrite: GetIt.instance.isRegistered<ProjectSyncService>()
               ? () => unawaited(
                   GetIt.instance<ProjectSyncService>().synchronize(),
@@ -945,6 +950,13 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
   @override
   Widget build(BuildContext context) {
     final entryIntent = OwnerEntryIntentScope.maybeOf(context);
+    final projectRequest = OwnerEntryIntentScope.projectRequestOf(context);
+    if (projectRequest != null) {
+      _projectsSide?.restoreScroll(
+        projectRequest.projectId,
+        projectRequest.scroll,
+      );
+    }
     final getIt = GetIt.instance;
     return TasksScreen(
       cubit: _cubit,
@@ -952,6 +964,7 @@ class _TasksRouteScopeState extends State<_TasksRouteScope> {
       stringsResolver: resolveTasksStrings,
       session: GetIt.instance<CloudSessionPort>(),
       entryIntent: entryIntent,
+      openProject: projectRequest,
       view: entryIntent == OwnerEntryIntent.taskMatrix
           ? TasksView.matrix
           : TasksView.list,
@@ -1053,6 +1066,15 @@ class _MindMapsRouteScopeState extends State<_MindMapsRouteScope> {
     ownerId: widget.accountId,
     stringsResolver: resolveMindMapsStrings,
     openLatest: OwnerEntryIntentScope.mapRequestOf(context),
+    project: GetIt.instance.isRegistered<MapProjectPort>()
+        ? GetIt.instance<MapProjectPort>()
+        : null,
+    onOpenProject: (projectId) => GoRouter.of(
+      context,
+    ).go(kTasksRoute, extra: OpenProjectRequest(projectId)),
+    onReturnToProject: (projectId, scroll) => GoRouter.of(
+      context,
+    ).go(kTasksRoute, extra: OpenProjectRequest(projectId, scroll: scroll)),
   );
 }
 
