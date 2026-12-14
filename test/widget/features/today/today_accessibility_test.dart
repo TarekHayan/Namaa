@@ -75,6 +75,10 @@ final class _OwnerTasks implements TaskRepository {
     ),
   ];
   @override
+  Stream<List<Task>> watchProjectTasks(String accountId) =>
+      Stream<List<Task>>.value(const <Task>[]);
+
+  @override
   Stream<List<Task>> watchTasks(String accountId) => Stream.value(_rows());
 
   @override

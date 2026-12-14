@@ -31,26 +31,29 @@ final class TasksOverviewAdapter implements OverviewTasksPort {
   final TaskSyncService? _syncService;
 
   @override
-  Stream<List<OverviewTask>> watchTasks(
-    String ownerId,
-  ) => _repository.watchTasks(ownerId).map((tasks) {
-    final seen = <String>{};
-    return List.unmodifiable([
-      for (final task in tasks)
-        if (task.accountId == ownerId && !task.isDeleted && seen.add(task.id))
-          OverviewTask(
-            id: task.id,
-            title: task.title,
-            scheduledDate: task.scheduledDate,
-            scheduledMinuteOfDay: task.scheduledTime == null
-                ? null
-                : task.scheduledTime!.hour * 60 + task.scheduledTime!.minute,
-            isCompleted: task.isCompleted,
-            isUrgentImportant:
-                task.quadrant == EisenhowerQuadrant.urgentImportant,
-          ),
-    ]);
-  });
+  Stream<List<OverviewTask>> watchTasks(String ownerId) =>
+      _repository.watchTasks(ownerId).map((tasks) {
+        final seen = <String>{};
+        return List.unmodifiable([
+          for (final task in tasks)
+            if (task.accountId == ownerId &&
+                !task.isDeleted &&
+                task.scheduledDate != null &&
+                seen.add(task.id))
+              OverviewTask(
+                id: task.id,
+                title: task.title,
+                scheduledDate: task.scheduledDate!,
+                scheduledMinuteOfDay: task.scheduledTime == null
+                    ? null
+                    : task.scheduledTime!.hour * 60 +
+                          task.scheduledTime!.minute,
+                isCompleted: task.isCompleted,
+                isUrgentImportant:
+                    task.quadrant == EisenhowerQuadrant.urgentImportant,
+              ),
+        ]);
+      });
 
   @override
   Future<AppResult<OverviewCompletion>> complete({

@@ -41,7 +41,12 @@ void main() {
     'my_adhkar_item_groups',
   ];
 
-  const v12Tables = <String>[...v11Tables, 'focus_sessions'];
+  const v12Tables = <String>[
+    ...v11Tables,
+    'focus_sessions',
+    'projects',
+    'project_items',
+  ];
 
   const v8Tables = <String>[
     'foundation_preferences',
@@ -233,8 +238,8 @@ void main() {
       db = await installed(path, key, 9);
       await db.close();
       db = await FoundationDatabase.openEncrypted(path: path, key: key);
-      expect(db.schemaVersion, 14);
-      expect(await db.journalStatusFor(14), 'completed');
+      expect(db.schemaVersion, 15);
+      expect(await db.journalStatusFor(15), 'completed');
       await expectLegacyRowsSurvive(db);
       expect(
         await db.rawScalar(
@@ -279,8 +284,8 @@ void main() {
         );
         await db.close();
         db = await FoundationDatabase.openEncrypted(path: path, key: key);
-        expect(db.schemaVersion, 14);
-        expect(await db.journalStatusFor(14), 'completed');
+        expect(db.schemaVersion, 15);
+        expect(await db.journalStatusFor(15), 'completed');
         expect(await db.rawScalar('SELECT count FROM adhkar_item_counts'), 1);
         expect(await db.rawScalar('SELECT performed FROM qiyam_nights'), 1);
         expect(
@@ -311,7 +316,7 @@ void main() {
       db = await installed(path, key, 8);
       await db.close();
       db = await FoundationDatabase.openEncrypted(path: path, key: key);
-      expect(db.schemaVersion, 14);
+      expect(db.schemaVersion, 15);
       expect(
         await db.rawScalar('SELECT report_id FROM prayer_reports'),
         'old-report',
@@ -341,8 +346,8 @@ void main() {
           db = await installed(path, key, version);
           await db.close();
           db = await FoundationDatabase.openEncrypted(path: path, key: key);
-          expect(db.schemaVersion, 14);
-          expect(await db.journalStatusFor(14), 'completed');
+          expect(db.schemaVersion, 15);
+          expect(await db.journalStatusFor(15), 'completed');
           expect(
             await db.rawScalar('SELECT value FROM foundation_preferences'),
             'ar',
@@ -398,7 +403,7 @@ void main() {
         key: key,
       );
       try {
-        expect(db.schemaVersion, 14);
+        expect(db.schemaVersion, 15);
         final adhkarColumns = await db
             .customSelect('PRAGMA table_info(adhkar_item_counts)')
             .get();
@@ -558,16 +563,17 @@ void main() {
             seen.add('$from>$to@$step');
           },
         );
-        expect(db.schemaVersion, 14);
+        expect(db.schemaVersion, 15);
         // A v7 -> v14 upgrade runs steps 8 to 14, each firing once.
         expect(seen, [
-          '7>14@8',
-          '7>14@9',
-          '7>14@10',
-          '7>14@11',
-          '7>14@12',
-          '7>14@13',
-          '7>14@14',
+          '7>15@8',
+          '7>15@9',
+          '7>15@10',
+          '7>15@11',
+          '7>15@12',
+          '7>15@13',
+          '7>15@14',
+          '7>15@15',
         ]);
       } finally {
         await db?.close();
@@ -631,13 +637,13 @@ void main() {
             'SELECT version FROM migration_journal '
             "WHERE status = 'failed' ORDER BY started_at DESC LIMIT 1",
           ),
-          14,
+          15,
         );
         await reopened.close();
         // A subsequent clean upgrade marks the failed attempt recovered.
         db = await FoundationDatabase.openEncrypted(path: path, key: key);
-        expect(db.schemaVersion, 14);
-        expect(await db.journalStatusFor(14), 'recovered');
+        expect(db.schemaVersion, 15);
+        expect(await db.journalStatusFor(15), 'recovered');
         expect(
           await db.rawScalar('SELECT report_id FROM prayer_reports'),
           'old-report',

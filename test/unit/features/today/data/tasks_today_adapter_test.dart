@@ -27,6 +27,10 @@ class _Repository implements TaskRepository {
     Future<AppResult<T>> Function() action,
   ) => action();
   @override
+  Stream<List<Task>> watchProjectTasks(String accountId) =>
+      Stream<List<Task>>.value(const <Task>[]);
+
+  @override
   Stream<List<Task>> watchTasks(String ownerId) => Stream.value(values);
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

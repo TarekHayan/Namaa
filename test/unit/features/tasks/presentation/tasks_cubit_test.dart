@@ -575,6 +575,10 @@ final class _WatchTaskRepository implements TaskRepository {
   }) async => AppResult<Task?>.success(_tasks['$accountId/$taskId']);
 
   @override
+  Stream<List<Task>> watchProjectTasks(String accountId) =>
+      Stream<List<Task>>.value(const <Task>[]);
+
+  @override
   Stream<List<Task>> watchTasks(String accountId) {
     if (failNextWatch) {
       failNextWatch = false;

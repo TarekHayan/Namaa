@@ -55,7 +55,7 @@ void main() {
       repository: repository,
       unitOfWork: DriftTaskCompletionUnitOfWork(
         database: db,
-        codec: const TaskPayloadCodec(),
+        tasks: repository,
         awardLedger: ledger,
       ),
       session: session,
@@ -291,7 +291,7 @@ void main() {
         repository: repository,
         unitOfWork: DriftTaskCompletionUnitOfWork(
           database: db,
-          codec: const TaskPayloadCodec(),
+          tasks: repository,
           awardLedger: ledger,
         ),
         session: session,
@@ -345,7 +345,7 @@ void main() {
           repository: repository,
           unitOfWork: DriftTaskCompletionUnitOfWork(
             database: db,
-            codec: const TaskPayloadCodec(),
+            tasks: tasks,
             awardLedger: ledger,
           ),
           session: session,
@@ -390,6 +390,10 @@ final class _ControlledTasks implements TaskRepository {
   final StreamController<List<Task>> _tasks = StreamController<List<Task>>();
 
   void emit(List<Task> tasks) => _tasks.add(tasks);
+
+  @override
+  Stream<List<Task>> watchProjectTasks(String accountId) =>
+      Stream<List<Task>>.value(const <Task>[]);
 
   @override
   Stream<List<Task>> watchTasks(String accountId) => _tasks.stream;

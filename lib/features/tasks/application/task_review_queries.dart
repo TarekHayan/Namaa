@@ -21,12 +21,11 @@ abstract final class TaskReviewQueries {
         if (task.isDeleted || task.isCompleted) {
           return false;
         }
-        final scheduledDate = DateTime(
-          task.scheduledDate.year,
-          task.scheduledDate.month,
-          task.scheduledDate.day,
-        );
-        final scheduledDatePassed = scheduledDate.isBefore(today);
+        // An undated project task is overdue only by its deadline.
+        final date = task.scheduledDate;
+        final scheduledDatePassed =
+            date != null &&
+            DateTime(date.year, date.month, date.day).isBefore(today);
         final deadlinePassed =
             task.targetDeadline?.toUtc().isBefore(nowUtc) ?? false;
         return scheduledDatePassed || deadlinePassed;

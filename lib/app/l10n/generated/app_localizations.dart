@@ -6117,6 +6117,773 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'Focus: {live}, {summary}. Open Focus'**
   String overviewFocusSemanticsLive(String live, String summary);
+
+  /// No description provided for @projectsRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get projectsRetry;
+
+  /// No description provided for @projectsClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get projectsClose;
+
+  /// No description provided for @projectsCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get projectsCancel;
+
+  /// No description provided for @projectsUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get projectsUndo;
+
+  /// No description provided for @projectsListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My projects'**
+  String get projectsListTitle;
+
+  /// No description provided for @projectsListActiveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active'**
+  String projectsListActiveCount(int count);
+
+  /// No description provided for @projectsListFinishedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished projects'**
+  String get projectsListFinishedHeading;
+
+  /// No description provided for @projectsListEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No projects yet'**
+  String get projectsListEmptyTitle;
+
+  /// No description provided for @projectsListEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A project is a big goal made of parts. Start with your first one.'**
+  String get projectsListEmptyBody;
+
+  /// No description provided for @projectsListNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New project'**
+  String get projectsListNew;
+
+  /// No description provided for @projectsListLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading projects'**
+  String get projectsListLoading;
+
+  /// No description provided for @projectsListFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load projects'**
+  String get projectsListFailure;
+
+  /// No description provided for @projectsListFailureBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get projectsListFailureBody;
+
+  /// No description provided for @projectsCardFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get projectsCardFinished;
+
+  /// No description provided for @projectsCardLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get projectsCardLinked;
+
+  /// No description provided for @projectsCardNoTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks yet'**
+  String get projectsCardNoTasks;
+
+  /// No description provided for @projectsCardProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String projectsCardProgress(int done, int total);
+
+  /// No description provided for @projectsCardDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String projectsCardDeadline(String date);
+
+  /// No description provided for @projectsCardOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue · {date}'**
+  String projectsCardOverdue(String date);
+
+  /// No description provided for @projectsCardSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {done} of {total}'**
+  String projectsCardSemantics(String name, int done, int total);
+
+  /// No description provided for @projectsPageBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to projects'**
+  String get projectsPageBack;
+
+  /// No description provided for @projectsPageMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Project options'**
+  String get projectsPageMenu;
+
+  /// No description provided for @projectsPageLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the project'**
+  String get projectsPageLoading;
+
+  /// No description provided for @projectsPageFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the project'**
+  String get projectsPageFailure;
+
+  /// No description provided for @projectsPageGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This project is gone'**
+  String get projectsPageGoneTitle;
+
+  /// No description provided for @projectsPageGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It was deleted on another device, or belongs to another account.'**
+  String get projectsPageGoneBody;
+
+  /// No description provided for @projectsPageGoneBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to projects'**
+  String get projectsPageGoneBack;
+
+  /// No description provided for @projectsPageEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The project is empty'**
+  String get projectsPageEmptyTitle;
+
+  /// No description provided for @projectsPageEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with a task, or a sub-task that gathers tasks.'**
+  String get projectsPageEmptyBody;
+
+  /// No description provided for @projectsPageTasksProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total, plural, =0{no tasks} =1{1 task} other{{total} tasks}}'**
+  String projectsPageTasksProgress(int done, int total);
+
+  /// No description provided for @projectsPageFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get projectsPageFinished;
+
+  /// No description provided for @projectsPageProgressSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Project progress: {done} of {total}'**
+  String projectsPageProgressSemantics(int done, int total);
+
+  /// No description provided for @projectsPageFinishedAnnounce.
+  ///
+  /// In en, this message translates to:
+  /// **'You finished “{name}”'**
+  String projectsPageFinishedAnnounce(String name);
+
+  /// No description provided for @projectsMenuEditProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit project'**
+  String get projectsMenuEditProject;
+
+  /// No description provided for @projectsMenuOpenMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the map'**
+  String get projectsMenuOpenMap;
+
+  /// No description provided for @projectsMenuConvertToMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn into a map'**
+  String get projectsMenuConvertToMap;
+
+  /// No description provided for @projectsMenuAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note'**
+  String get projectsMenuAddNote;
+
+  /// No description provided for @projectsMenuDeleteProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete project'**
+  String get projectsMenuDeleteProject;
+
+  /// No description provided for @projectsLinkedMapNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to a map'**
+  String get projectsLinkedMapNote;
+
+  /// No description provided for @projectsBranchMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub-task options'**
+  String get projectsBranchMenu;
+
+  /// No description provided for @projectsBranchFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get projectsBranchFinished;
+
+  /// No description provided for @projectsBranchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get projectsBranchEmpty;
+
+  /// No description provided for @projectsBranchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String projectsBranchCount(int done, int total);
+
+  /// No description provided for @projectsBranchStateOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'open'**
+  String get projectsBranchStateOpen;
+
+  /// No description provided for @projectsBranchStateClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'closed'**
+  String get projectsBranchStateClosed;
+
+  /// No description provided for @projectsBranchSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {done} of {total}, {state}'**
+  String projectsBranchSemantics(
+    String name,
+    int done,
+    int total,
+    String state,
+  );
+
+  /// No description provided for @projectsBranchFinishedAnnounce.
+  ///
+  /// In en, this message translates to:
+  /// **'You finished the sub-task “{name}”'**
+  String projectsBranchFinishedAnnounce(String name);
+
+  /// No description provided for @projectsMenuEditBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit sub-task'**
+  String get projectsMenuEditBranch;
+
+  /// No description provided for @projectsMenuAddToBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Add inside'**
+  String get projectsMenuAddToBranch;
+
+  /// No description provided for @projectsMenuMoveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to a sub-task'**
+  String get projectsMenuMoveTo;
+
+  /// No description provided for @projectsMenuDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get projectsMenuDelete;
+
+  /// No description provided for @projectsTaskMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Task options'**
+  String get projectsTaskMenu;
+
+  /// No description provided for @projectsTaskComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the task'**
+  String get projectsTaskComplete;
+
+  /// No description provided for @projectsTaskReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen the task'**
+  String get projectsTaskReopen;
+
+  /// No description provided for @projectsTaskToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get projectsTaskToday;
+
+  /// No description provided for @projectsTaskOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get projectsTaskOverdue;
+
+  /// No description provided for @projectsTaskAfterProject.
+  ///
+  /// In en, this message translates to:
+  /// **'After the project\'s deadline'**
+  String get projectsTaskAfterProject;
+
+  /// No description provided for @projectsTaskAfterProjectBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'After the project\'s deadline'**
+  String get projectsTaskAfterProjectBranch;
+
+  /// No description provided for @projectsTaskDate.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}'**
+  String projectsTaskDate(String date);
+
+  /// No description provided for @projectsTaskDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String projectsTaskDeadline(String date);
+
+  /// No description provided for @projectsTaskMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String projectsTaskMinutes(int minutes);
+
+  /// No description provided for @projectsMenuEditTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit task'**
+  String get projectsMenuEditTask;
+
+  /// No description provided for @projectsNoteMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Note options'**
+  String get projectsNoteMenu;
+
+  /// No description provided for @projectsMenuEditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note'**
+  String get projectsMenuEditNote;
+
+  /// No description provided for @projectsAddTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a task'**
+  String get projectsAddTask;
+
+  /// No description provided for @projectsAddToProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the project'**
+  String get projectsAddToProject;
+
+  /// No description provided for @projectsAddTaskHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Task name'**
+  String get projectsAddTaskHint;
+
+  /// No description provided for @projectsAddBranchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub-task name'**
+  String get projectsAddBranchHint;
+
+  /// No description provided for @projectsAddNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Note text'**
+  String get projectsAddNoteHint;
+
+  /// No description provided for @projectsAddKindTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get projectsAddKindTask;
+
+  /// No description provided for @projectsAddKindBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub-task'**
+  String get projectsAddKindBranch;
+
+  /// No description provided for @projectsAddKindNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get projectsAddKindNote;
+
+  /// No description provided for @projectsAddSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get projectsAddSubmit;
+
+  /// No description provided for @projectsAddKindGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'What to add'**
+  String get projectsAddKindGroup;
+
+  /// No description provided for @projectsMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to'**
+  String get projectsMoveTitle;
+
+  /// No description provided for @projectsMoveToProject.
+  ///
+  /// In en, this message translates to:
+  /// **'The project itself'**
+  String get projectsMoveToProject;
+
+  /// No description provided for @projectsMoveLiftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold to move the row'**
+  String get projectsMoveLiftHint;
+
+  /// No description provided for @projectsMoveLifted.
+  ///
+  /// In en, this message translates to:
+  /// **'Row lifted. Drag it to its place'**
+  String get projectsMoveLifted;
+
+  /// No description provided for @projectsMoveDropInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Move here'**
+  String get projectsMoveDropInto;
+
+  /// No description provided for @projectsMoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not move it'**
+  String get projectsMoveFailed;
+
+  /// No description provided for @projectsDeleteProjectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this project?'**
+  String get projectsDeleteProjectTitle;
+
+  /// No description provided for @projectsDeleteProjectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The project and everything in it will be deleted ({tasks, plural, =0{no tasks} =1{1 task} other{{tasks} tasks}}).'**
+  String projectsDeleteProjectBody(int tasks);
+
+  /// No description provided for @projectsDeleteProjectLinkedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The linked map stays as it is.'**
+  String get projectsDeleteProjectLinkedNote;
+
+  /// No description provided for @projectsDeleteBranchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this sub-task?'**
+  String get projectsDeleteBranchTitle;
+
+  /// No description provided for @projectsDeleteBranchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The sub-task and everything in it will be deleted ({tasks, plural, =0{no tasks} =1{1 task} other{{tasks} tasks}}).'**
+  String projectsDeleteBranchBody(int tasks);
+
+  /// No description provided for @projectsDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get projectsDeleteConfirm;
+
+  /// No description provided for @projectsTaskDeletedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Task deleted'**
+  String get projectsTaskDeletedToast;
+
+  /// No description provided for @projectsNoteDeletedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Note deleted'**
+  String get projectsNoteDeletedToast;
+
+  /// No description provided for @projectsSheetNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New project'**
+  String get projectsSheetNew;
+
+  /// No description provided for @projectsSheetEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit project'**
+  String get projectsSheetEdit;
+
+  /// No description provided for @projectsNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Project name'**
+  String get projectsNameLabel;
+
+  /// No description provided for @projectsNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: build an app'**
+  String get projectsNameHint;
+
+  /// No description provided for @projectsNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a project name'**
+  String get projectsNameRequired;
+
+  /// No description provided for @projectsDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get projectsDescriptionLabel;
+
+  /// No description provided for @projectsDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is this project for?'**
+  String get projectsDescriptionHint;
+
+  /// No description provided for @projectsBranchSheetNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New sub-task'**
+  String get projectsBranchSheetNew;
+
+  /// No description provided for @projectsBranchSheetEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit sub-task'**
+  String get projectsBranchSheetEdit;
+
+  /// No description provided for @projectsBranchTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub-task name'**
+  String get projectsBranchTitleLabel;
+
+  /// No description provided for @projectsBranchTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: design'**
+  String get projectsBranchTitleHint;
+
+  /// No description provided for @projectsBranchTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a sub-task name'**
+  String get projectsBranchTitleRequired;
+
+  /// No description provided for @projectsNoteSheetEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note'**
+  String get projectsNoteSheetEdit;
+
+  /// No description provided for @projectsNoteTextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note text'**
+  String get projectsNoteTextLabel;
+
+  /// No description provided for @projectsNoteTextRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the note text'**
+  String get projectsNoteTextRequired;
+
+  /// No description provided for @projectsStartLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get projectsStartLabel;
+
+  /// No description provided for @projectsDeadlineLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadline'**
+  String get projectsDeadlineLabel;
+
+  /// No description provided for @projectsNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get projectsNoDate;
+
+  /// No description provided for @projectsClearDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the date'**
+  String get projectsClearDate;
+
+  /// No description provided for @projectsDeadlineBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The deadline is before the start'**
+  String get projectsDeadlineBeforeStart;
+
+  /// No description provided for @projectsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get projectsSave;
+
+  /// No description provided for @projectsSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get projectsSaving;
+
+  /// No description provided for @projectsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get projectsSaveFailed;
+
+  /// No description provided for @projectsDiscardQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get projectsDiscardQuestion;
+
+  /// No description provided for @projectsDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get projectsDiscard;
+
+  /// No description provided for @projectsKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get projectsKeepEditing;
+
+  /// No description provided for @projectsErrorSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to continue.'**
+  String get projectsErrorSignIn;
+
+  /// No description provided for @projectsErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This item no longer exists.'**
+  String get projectsErrorNotFound;
+
+  /// No description provided for @projectsErrorInvalidParent.
+  ///
+  /// In en, this message translates to:
+  /// **'It cannot go here.'**
+  String get projectsErrorInvalidParent;
+
+  /// No description provided for @projectsErrorInvalidMove.
+  ///
+  /// In en, this message translates to:
+  /// **'It cannot be moved there.'**
+  String get projectsErrorInvalidMove;
+
+  /// No description provided for @projectsErrorNotRestorable.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletion cannot be undone.'**
+  String get projectsErrorNotRestorable;
+
+  /// No description provided for @projectsErrorNotDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The item was not deleted.'**
+  String get projectsErrorNotDeleted;
+
+  /// No description provided for @projectsErrorAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'The account changed. Open projects again.'**
+  String get projectsErrorAccount;
+
+  /// No description provided for @projectsErrorUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects could not be read from this device.'**
+  String get projectsErrorUnreadable;
+
+  /// No description provided for @projectsErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get projectsErrorGeneric;
+
+  /// No description provided for @projectsValidationNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a project name.'**
+  String get projectsValidationNameRequired;
+
+  /// No description provided for @projectsValidationTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a title.'**
+  String get projectsValidationTitleRequired;
+
+  /// No description provided for @projectsValidationTextRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the text.'**
+  String get projectsValidationTextRequired;
+
+  /// No description provided for @projectsValidationInvalidValue.
+  ///
+  /// In en, this message translates to:
+  /// **'An invalid value. Check the dates and fields.'**
+  String get projectsValidationInvalidValue;
 }
 
 class _FoundationLocalizationsDelegate

@@ -33,7 +33,7 @@ void main() {
     awards = DriftAwardLedger(database);
     completionUnit = DriftTaskCompletionUnitOfWork(
       database: database,
-      codec: codec,
+      tasks: tasks,
       awardLedger: awards,
     );
   });

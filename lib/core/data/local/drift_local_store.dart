@@ -145,7 +145,11 @@ class DriftLocalStore implements LocalStorePort {
               t.accountId.equals(accountId) &
               t.state.equals(PendingChangeState.pending.index),
         )
-        ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]);
+        ..orderBy([
+          (t) => OrderingTerm(expression: t.createdAt),
+          // Rows of one instant keep the order they were queued in.
+          (t) => OrderingTerm(expression: const CustomExpression<int>('rowid')),
+        ]);
       final rows = await query.get();
       return AppResult<List<PendingChangeRecord>>.success(
         rows.map(_recordFromRow).toList(growable: false),

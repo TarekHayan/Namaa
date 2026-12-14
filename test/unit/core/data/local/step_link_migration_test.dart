@@ -26,7 +26,7 @@ void main() {
   ];
 
   test('the schema is v14 and v13 added only the step_id column', () {
-    expect(kFoundationSchemaVersion, 14);
+    expect(kFoundationSchemaVersion, 15);
     expect(schemaTables(13), schemaTables(12));
   });
 
@@ -49,9 +49,9 @@ void main() {
           testMigrationHook: (migrator, from, to, step) async =>
               steps.add('$from>$to@$step'),
         );
-        expect(steps, ['12>14@13', '12>14@14']);
-        expect(db.schemaVersion, 14);
-        expect(await db.journalStatusFor(14), 'completed');
+        expect(steps, ['12>15@13', '12>15@14', '12>15@15']);
+        expect(db.schemaVersion, 15);
+        expect(await db.journalStatusFor(15), 'completed');
         expect(await nodeColumns(db), contains('step_id'));
         final row =
             (await db
@@ -96,7 +96,7 @@ void main() {
         await db.rawExecute(insertNode);
         await db.close();
         db = await FoundationDatabase.openEncrypted(path: path, key: key);
-        expect(db.schemaVersion, 14);
+        expect(db.schemaVersion, 15);
         expect(
           await db.rawScalar('SELECT title FROM mind_map_node_records'),
           'Old idea',

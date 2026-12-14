@@ -76,7 +76,7 @@ void main() {
         repository: repository,
         unitOfWork: DriftTaskCompletionUnitOfWork(
           database: database,
-          codec: codec,
+          tasks: repository,
           awardLedger: awards,
         ),
         session: session,

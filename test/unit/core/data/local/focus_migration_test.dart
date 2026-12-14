@@ -49,7 +49,7 @@ void main() {
   }
 
   Future<void> expectFocusSchema(FoundationDatabase db) async {
-    expect(await tableNames(db), schemaTables(12));
+    expect(await tableNames(db), schemaTables(15));
     final columns = await db
         .customSelect('PRAGMA table_info(focus_sessions)')
         .get();
@@ -92,7 +92,7 @@ void main() {
       "'2026-11-24', 120)";
 
   test('the schema is v12, and v12 only adds focus_sessions', () {
-    expect(kFoundationSchemaVersion, 14);
+    expect(kFoundationSchemaVersion, 15);
     expect(schemaTables(12).difference(schemaTables(11)), {'focus_sessions'});
     expect(schemaTables(11).difference(schemaTables(12)), isEmpty);
   });
@@ -122,8 +122,8 @@ void main() {
         await db.close();
 
         db = await FoundationDatabase.openEncrypted(path: path, key: key);
-        expect(db.schemaVersion, 14);
-        expect(await db.journalStatusFor(14), 'completed');
+        expect(db.schemaVersion, 15);
+        expect(await db.journalStatusFor(15), 'completed');
         await expectFocusSchema(db);
         expectKept(before, await contents(db, version));
         await db.rawExecute(insertSession);
@@ -155,8 +155,8 @@ void main() {
       key: key,
     );
     try {
-      expect(db.schemaVersion, 14);
-      expect(await db.journalStatusFor(14), 'completed');
+      expect(db.schemaVersion, 15);
+      expect(await db.journalStatusFor(15), 'completed');
       await expectFocusSchema(db);
     } finally {
       await db.close();
@@ -178,7 +178,7 @@ void main() {
         testMigrationHook: (migrator, from, to, step) async =>
             steps.add('$from>$to@$step'),
       );
-      expect(steps, ['11>14@12', '11>14@13', '11>14@14']);
+      expect(steps, ['11>15@12', '11>15@13', '11>15@14', '11>15@15']);
     } finally {
       await db?.close();
       temp.dispose();
@@ -227,12 +227,12 @@ void main() {
         schemaVersion: 11,
       );
       expectKept(before, await contents(db, 11));
-      expect(await db.journalStatusFor(14), 'failed');
+      expect(await db.journalStatusFor(15), 'failed');
       expect(await indexColumns(db, 'focus_sessions_owner_day'), isEmpty);
       await db.close();
 
       db = await FoundationDatabase.openEncrypted(path: path, key: key);
-      expect(await db.journalStatusFor(14), 'recovered');
+      expect(await db.journalStatusFor(15), 'recovered');
       await expectFocusSchema(db);
       expectKept(before, await contents(db, 11));
     } finally {

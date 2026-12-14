@@ -2941,9 +2941,9 @@ class $TaskRecordsTable extends TaskRecords
   late final GeneratedColumn<String> scheduledDate = GeneratedColumn<String>(
     'scheduled_date',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _scheduledTimeMeta = const VerificationMeta(
     'scheduledTime',
@@ -3053,6 +3053,39 @@ class $TaskRecordsTable extends TaskRecords
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  @override
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _branchIdMeta = const VerificationMeta(
+    'branchId',
+  );
+  @override
+  late final GeneratedColumn<String> branchId = GeneratedColumn<String>(
+    'branch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sortKeyMeta = const VerificationMeta(
+    'sortKey',
+  );
+  @override
+  late final GeneratedColumn<double> sortKey = GeneratedColumn<double>(
+    'sort_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _checklistJsonMeta = const VerificationMeta(
     'checklistJson',
   );
@@ -3137,6 +3170,9 @@ class $TaskRecordsTable extends TaskRecords
     focusShortBreakMinutes,
     focusLongBreakMinutes,
     focusLongBreakEvery,
+    projectId,
+    branchId,
+    sortKey,
     checklistJson,
     completedAt,
     completionChangedAt,
@@ -3197,8 +3233,6 @@ class $TaskRecordsTable extends TaskRecords
           _scheduledDateMeta,
         ),
       );
-    } else if (isInserting) {
-      context.missing(_scheduledDateMeta);
     }
     if (data.containsKey('scheduled_time')) {
       context.handle(
@@ -3288,6 +3322,24 @@ class $TaskRecordsTable extends TaskRecords
         ),
       );
     }
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    }
+    if (data.containsKey('branch_id')) {
+      context.handle(
+        _branchIdMeta,
+        branchId.isAcceptableOrUnknown(data['branch_id']!, _branchIdMeta),
+      );
+    }
+    if (data.containsKey('sort_key')) {
+      context.handle(
+        _sortKeyMeta,
+        sortKey.isAcceptableOrUnknown(data['sort_key']!, _sortKeyMeta),
+      );
+    }
     if (data.containsKey('checklist_json')) {
       context.handle(
         _checklistJsonMeta,
@@ -3365,7 +3417,7 @@ class $TaskRecordsTable extends TaskRecords
       scheduledDate: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}scheduled_date'],
-      )!,
+      ),
       scheduledTime: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}scheduled_time'],
@@ -3406,6 +3458,18 @@ class $TaskRecordsTable extends TaskRecords
         DriftSqlType.int,
         data['${effectivePrefix}focus_long_break_every'],
       ),
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}project_id'],
+      ),
+      branchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}branch_id'],
+      ),
+      sortKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sort_key'],
+      ),
       checklistJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}checklist_json'],
@@ -3444,7 +3508,9 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
   final String taskId;
   final String title;
   final String? description;
-  final String scheduledDate;
+
+  /// Nullable since schema version 15: a project task may have no day (011).
+  final String? scheduledDate;
   final String? scheduledTime;
   final DateTime? targetDeadline;
   final int? targetDeadlineUtcOffsetMinutes;
@@ -3458,6 +3524,12 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
   final int? focusShortBreakMinutes;
   final int? focusLongBreakMinutes;
   final int? focusLongBreakEvery;
+
+  /// Added in schema version 15: the task's place in a project (011).
+  /// `project_id` and `sort_key` are set together; `branch_id` only with them.
+  final String? projectId;
+  final String? branchId;
+  final double? sortKey;
   final String checklistJson;
   final DateTime? completedAt;
 
@@ -3471,7 +3543,7 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
     required this.taskId,
     required this.title,
     this.description,
-    required this.scheduledDate,
+    this.scheduledDate,
     this.scheduledTime,
     this.targetDeadline,
     this.targetDeadlineUtcOffsetMinutes,
@@ -3482,6 +3554,9 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
     this.focusShortBreakMinutes,
     this.focusLongBreakMinutes,
     this.focusLongBreakEvery,
+    this.projectId,
+    this.branchId,
+    this.sortKey,
     required this.checklistJson,
     this.completedAt,
     this.completionChangedAt,
@@ -3498,7 +3573,9 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
     if (!nullToAbsent || description != null) {
       map['description'] = Variable<String>(description);
     }
-    map['scheduled_date'] = Variable<String>(scheduledDate);
+    if (!nullToAbsent || scheduledDate != null) {
+      map['scheduled_date'] = Variable<String>(scheduledDate);
+    }
     if (!nullToAbsent || scheduledTime != null) {
       map['scheduled_time'] = Variable<String>(scheduledTime);
     }
@@ -3529,6 +3606,15 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
     if (!nullToAbsent || focusLongBreakEvery != null) {
       map['focus_long_break_every'] = Variable<int>(focusLongBreakEvery);
     }
+    if (!nullToAbsent || projectId != null) {
+      map['project_id'] = Variable<String>(projectId);
+    }
+    if (!nullToAbsent || branchId != null) {
+      map['branch_id'] = Variable<String>(branchId);
+    }
+    if (!nullToAbsent || sortKey != null) {
+      map['sort_key'] = Variable<double>(sortKey);
+    }
     map['checklist_json'] = Variable<String>(checklistJson);
     if (!nullToAbsent || completedAt != null) {
       map['completed_at'] = Variable<DateTime>(completedAt);
@@ -3552,7 +3638,9 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
       description: description == null && nullToAbsent
           ? const Value.absent()
           : Value(description),
-      scheduledDate: Value(scheduledDate),
+      scheduledDate: scheduledDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scheduledDate),
       scheduledTime: scheduledTime == null && nullToAbsent
           ? const Value.absent()
           : Value(scheduledTime),
@@ -3580,6 +3668,15 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
       focusLongBreakEvery: focusLongBreakEvery == null && nullToAbsent
           ? const Value.absent()
           : Value(focusLongBreakEvery),
+      projectId: projectId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(projectId),
+      branchId: branchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(branchId),
+      sortKey: sortKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sortKey),
       checklistJson: Value(checklistJson),
       completedAt: completedAt == null && nullToAbsent
           ? const Value.absent()
@@ -3605,7 +3702,7 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
       taskId: serializer.fromJson<String>(json['taskId']),
       title: serializer.fromJson<String>(json['title']),
       description: serializer.fromJson<String?>(json['description']),
-      scheduledDate: serializer.fromJson<String>(json['scheduledDate']),
+      scheduledDate: serializer.fromJson<String?>(json['scheduledDate']),
       scheduledTime: serializer.fromJson<String?>(json['scheduledTime']),
       targetDeadline: serializer.fromJson<DateTime?>(json['targetDeadline']),
       targetDeadlineUtcOffsetMinutes: serializer.fromJson<int?>(
@@ -3626,6 +3723,9 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
       focusLongBreakEvery: serializer.fromJson<int?>(
         json['focusLongBreakEvery'],
       ),
+      projectId: serializer.fromJson<String?>(json['projectId']),
+      branchId: serializer.fromJson<String?>(json['branchId']),
+      sortKey: serializer.fromJson<double?>(json['sortKey']),
       checklistJson: serializer.fromJson<String>(json['checklistJson']),
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
       completionChangedAt: serializer.fromJson<DateTime?>(
@@ -3644,7 +3744,7 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
       'taskId': serializer.toJson<String>(taskId),
       'title': serializer.toJson<String>(title),
       'description': serializer.toJson<String?>(description),
-      'scheduledDate': serializer.toJson<String>(scheduledDate),
+      'scheduledDate': serializer.toJson<String?>(scheduledDate),
       'scheduledTime': serializer.toJson<String?>(scheduledTime),
       'targetDeadline': serializer.toJson<DateTime?>(targetDeadline),
       'targetDeadlineUtcOffsetMinutes': serializer.toJson<int?>(
@@ -3659,6 +3759,9 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
       'focusShortBreakMinutes': serializer.toJson<int?>(focusShortBreakMinutes),
       'focusLongBreakMinutes': serializer.toJson<int?>(focusLongBreakMinutes),
       'focusLongBreakEvery': serializer.toJson<int?>(focusLongBreakEvery),
+      'projectId': serializer.toJson<String?>(projectId),
+      'branchId': serializer.toJson<String?>(branchId),
+      'sortKey': serializer.toJson<double?>(sortKey),
       'checklistJson': serializer.toJson<String>(checklistJson),
       'completedAt': serializer.toJson<DateTime?>(completedAt),
       'completionChangedAt': serializer.toJson<DateTime?>(completionChangedAt),
@@ -3673,7 +3776,7 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
     String? taskId,
     String? title,
     Value<String?> description = const Value.absent(),
-    String? scheduledDate,
+    Value<String?> scheduledDate = const Value.absent(),
     Value<String?> scheduledTime = const Value.absent(),
     Value<DateTime?> targetDeadline = const Value.absent(),
     Value<int?> targetDeadlineUtcOffsetMinutes = const Value.absent(),
@@ -3684,6 +3787,9 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
     Value<int?> focusShortBreakMinutes = const Value.absent(),
     Value<int?> focusLongBreakMinutes = const Value.absent(),
     Value<int?> focusLongBreakEvery = const Value.absent(),
+    Value<String?> projectId = const Value.absent(),
+    Value<String?> branchId = const Value.absent(),
+    Value<double?> sortKey = const Value.absent(),
     String? checklistJson,
     Value<DateTime?> completedAt = const Value.absent(),
     Value<DateTime?> completionChangedAt = const Value.absent(),
@@ -3695,7 +3801,9 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
     taskId: taskId ?? this.taskId,
     title: title ?? this.title,
     description: description.present ? description.value : this.description,
-    scheduledDate: scheduledDate ?? this.scheduledDate,
+    scheduledDate: scheduledDate.present
+        ? scheduledDate.value
+        : this.scheduledDate,
     scheduledTime: scheduledTime.present
         ? scheduledTime.value
         : this.scheduledTime,
@@ -3720,6 +3828,9 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
     focusLongBreakEvery: focusLongBreakEvery.present
         ? focusLongBreakEvery.value
         : this.focusLongBreakEvery,
+    projectId: projectId.present ? projectId.value : this.projectId,
+    branchId: branchId.present ? branchId.value : this.branchId,
+    sortKey: sortKey.present ? sortKey.value : this.sortKey,
     checklistJson: checklistJson ?? this.checklistJson,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
     completionChangedAt: completionChangedAt.present
@@ -3767,6 +3878,9 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
       focusLongBreakEvery: data.focusLongBreakEvery.present
           ? data.focusLongBreakEvery.value
           : this.focusLongBreakEvery,
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      branchId: data.branchId.present ? data.branchId.value : this.branchId,
+      sortKey: data.sortKey.present ? data.sortKey.value : this.sortKey,
       checklistJson: data.checklistJson.present
           ? data.checklistJson.value
           : this.checklistJson,
@@ -3802,6 +3916,9 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
           ..write('focusShortBreakMinutes: $focusShortBreakMinutes, ')
           ..write('focusLongBreakMinutes: $focusLongBreakMinutes, ')
           ..write('focusLongBreakEvery: $focusLongBreakEvery, ')
+          ..write('projectId: $projectId, ')
+          ..write('branchId: $branchId, ')
+          ..write('sortKey: $sortKey, ')
           ..write('checklistJson: $checklistJson, ')
           ..write('completedAt: $completedAt, ')
           ..write('completionChangedAt: $completionChangedAt, ')
@@ -3829,6 +3946,9 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
     focusShortBreakMinutes,
     focusLongBreakMinutes,
     focusLongBreakEvery,
+    projectId,
+    branchId,
+    sortKey,
     checklistJson,
     completedAt,
     completionChangedAt,
@@ -3856,6 +3976,9 @@ class TaskRecord extends DataClass implements Insertable<TaskRecord> {
           other.focusShortBreakMinutes == this.focusShortBreakMinutes &&
           other.focusLongBreakMinutes == this.focusLongBreakMinutes &&
           other.focusLongBreakEvery == this.focusLongBreakEvery &&
+          other.projectId == this.projectId &&
+          other.branchId == this.branchId &&
+          other.sortKey == this.sortKey &&
           other.checklistJson == this.checklistJson &&
           other.completedAt == this.completedAt &&
           other.completionChangedAt == this.completionChangedAt &&
@@ -3869,7 +3992,7 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
   final Value<String> taskId;
   final Value<String> title;
   final Value<String?> description;
-  final Value<String> scheduledDate;
+  final Value<String?> scheduledDate;
   final Value<String?> scheduledTime;
   final Value<DateTime?> targetDeadline;
   final Value<int?> targetDeadlineUtcOffsetMinutes;
@@ -3880,6 +4003,9 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
   final Value<int?> focusShortBreakMinutes;
   final Value<int?> focusLongBreakMinutes;
   final Value<int?> focusLongBreakEvery;
+  final Value<String?> projectId;
+  final Value<String?> branchId;
+  final Value<double?> sortKey;
   final Value<String> checklistJson;
   final Value<DateTime?> completedAt;
   final Value<DateTime?> completionChangedAt;
@@ -3903,6 +4029,9 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
     this.focusShortBreakMinutes = const Value.absent(),
     this.focusLongBreakMinutes = const Value.absent(),
     this.focusLongBreakEvery = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.branchId = const Value.absent(),
+    this.sortKey = const Value.absent(),
     this.checklistJson = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.completionChangedAt = const Value.absent(),
@@ -3916,7 +4045,7 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
     required String taskId,
     required String title,
     this.description = const Value.absent(),
-    required String scheduledDate,
+    this.scheduledDate = const Value.absent(),
     this.scheduledTime = const Value.absent(),
     this.targetDeadline = const Value.absent(),
     this.targetDeadlineUtcOffsetMinutes = const Value.absent(),
@@ -3927,6 +4056,9 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
     this.focusShortBreakMinutes = const Value.absent(),
     this.focusLongBreakMinutes = const Value.absent(),
     this.focusLongBreakEvery = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.branchId = const Value.absent(),
+    this.sortKey = const Value.absent(),
     this.checklistJson = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.completionChangedAt = const Value.absent(),
@@ -3937,7 +4069,6 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
   }) : accountId = Value(accountId),
        taskId = Value(taskId),
        title = Value(title),
-       scheduledDate = Value(scheduledDate),
        category = Value(category),
        quadrant = Value(quadrant),
        createdAt = Value(createdAt),
@@ -3958,6 +4089,9 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
     Expression<int>? focusShortBreakMinutes,
     Expression<int>? focusLongBreakMinutes,
     Expression<int>? focusLongBreakEvery,
+    Expression<String>? projectId,
+    Expression<String>? branchId,
+    Expression<double>? sortKey,
     Expression<String>? checklistJson,
     Expression<DateTime>? completedAt,
     Expression<DateTime>? completionChangedAt,
@@ -3987,6 +4121,9 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
         'focus_long_break_minutes': focusLongBreakMinutes,
       if (focusLongBreakEvery != null)
         'focus_long_break_every': focusLongBreakEvery,
+      if (projectId != null) 'project_id': projectId,
+      if (branchId != null) 'branch_id': branchId,
+      if (sortKey != null) 'sort_key': sortKey,
       if (checklistJson != null) 'checklist_json': checklistJson,
       if (completedAt != null) 'completed_at': completedAt,
       if (completionChangedAt != null)
@@ -4003,7 +4140,7 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
     Value<String>? taskId,
     Value<String>? title,
     Value<String?>? description,
-    Value<String>? scheduledDate,
+    Value<String?>? scheduledDate,
     Value<String?>? scheduledTime,
     Value<DateTime?>? targetDeadline,
     Value<int?>? targetDeadlineUtcOffsetMinutes,
@@ -4014,6 +4151,9 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
     Value<int?>? focusShortBreakMinutes,
     Value<int?>? focusLongBreakMinutes,
     Value<int?>? focusLongBreakEvery,
+    Value<String?>? projectId,
+    Value<String?>? branchId,
+    Value<double?>? sortKey,
     Value<String>? checklistJson,
     Value<DateTime?>? completedAt,
     Value<DateTime?>? completionChangedAt,
@@ -4042,6 +4182,9 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
       focusLongBreakMinutes:
           focusLongBreakMinutes ?? this.focusLongBreakMinutes,
       focusLongBreakEvery: focusLongBreakEvery ?? this.focusLongBreakEvery,
+      projectId: projectId ?? this.projectId,
+      branchId: branchId ?? this.branchId,
+      sortKey: sortKey ?? this.sortKey,
       checklistJson: checklistJson ?? this.checklistJson,
       completedAt: completedAt ?? this.completedAt,
       completionChangedAt: completionChangedAt ?? this.completionChangedAt,
@@ -4108,6 +4251,15 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
     if (focusLongBreakEvery.present) {
       map['focus_long_break_every'] = Variable<int>(focusLongBreakEvery.value);
     }
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (branchId.present) {
+      map['branch_id'] = Variable<String>(branchId.value);
+    }
+    if (sortKey.present) {
+      map['sort_key'] = Variable<double>(sortKey.value);
+    }
     if (checklistJson.present) {
       map['checklist_json'] = Variable<String>(checklistJson.value);
     }
@@ -4154,6 +4306,9 @@ class TaskRecordsCompanion extends UpdateCompanion<TaskRecord> {
           ..write('focusShortBreakMinutes: $focusShortBreakMinutes, ')
           ..write('focusLongBreakMinutes: $focusLongBreakMinutes, ')
           ..write('focusLongBreakEvery: $focusLongBreakEvery, ')
+          ..write('projectId: $projectId, ')
+          ..write('branchId: $branchId, ')
+          ..write('sortKey: $sortKey, ')
           ..write('checklistJson: $checklistJson, ')
           ..write('completedAt: $completedAt, ')
           ..write('completionChangedAt: $completionChangedAt, ')
@@ -13289,6 +13444,1482 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSessionRow> {
   }
 }
 
+class $ProjectsTable extends Projects
+    with TableInfo<$ProjectsTable, ProjectRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProjectsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  @override
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _startDateMeta = const VerificationMeta(
+    'startDate',
+  );
+  @override
+  late final GeneratedColumn<String> startDate = GeneratedColumn<String>(
+    'start_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deadlineMeta = const VerificationMeta(
+    'deadline',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deadline = GeneratedColumn<DateTime>(
+    'deadline',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deadlineUtcOffsetMinutesMeta =
+      const VerificationMeta('deadlineUtcOffsetMinutes');
+  @override
+  late final GeneratedColumn<int> deadlineUtcOffsetMinutes =
+      GeneratedColumn<int>(
+        'deadline_utc_offset_minutes',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _linkedMapIdMeta = const VerificationMeta(
+    'linkedMapId',
+  );
+  @override
+  late final GeneratedColumn<String> linkedMapId = GeneratedColumn<String>(
+    'linked_map_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    accountId,
+    projectId,
+    name,
+    description,
+    startDate,
+    deadline,
+    deadlineUtcOffsetMinutes,
+    linkedMapId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'projects';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProjectRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_projectIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('start_date')) {
+      context.handle(
+        _startDateMeta,
+        startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta),
+      );
+    }
+    if (data.containsKey('deadline')) {
+      context.handle(
+        _deadlineMeta,
+        deadline.isAcceptableOrUnknown(data['deadline']!, _deadlineMeta),
+      );
+    }
+    if (data.containsKey('deadline_utc_offset_minutes')) {
+      context.handle(
+        _deadlineUtcOffsetMinutesMeta,
+        deadlineUtcOffsetMinutes.isAcceptableOrUnknown(
+          data['deadline_utc_offset_minutes']!,
+          _deadlineUtcOffsetMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('linked_map_id')) {
+      context.handle(
+        _linkedMapIdMeta,
+        linkedMapId.isAcceptableOrUnknown(
+          data['linked_map_id']!,
+          _linkedMapIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {accountId, projectId};
+  @override
+  ProjectRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProjectRow(
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}project_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      startDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_date'],
+      ),
+      deadline: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deadline'],
+      ),
+      deadlineUtcOffsetMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deadline_utc_offset_minutes'],
+      ),
+      linkedMapId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_map_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $ProjectsTable createAlias(String alias) {
+    return $ProjectsTable(attachedDatabase, alias);
+  }
+}
+
+class ProjectRow extends DataClass implements Insertable<ProjectRow> {
+  final String accountId;
+  final String projectId;
+  final String name;
+  final String? description;
+
+  /// A local day, `YYYY-MM-DD`.
+  final String? startDate;
+  final DateTime? deadline;
+  final int? deadlineUtcOffsetMinutes;
+  final String? linkedMapId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const ProjectRow({
+    required this.accountId,
+    required this.projectId,
+    required this.name,
+    this.description,
+    this.startDate,
+    this.deadline,
+    this.deadlineUtcOffsetMinutes,
+    this.linkedMapId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['account_id'] = Variable<String>(accountId);
+    map['project_id'] = Variable<String>(projectId);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    if (!nullToAbsent || startDate != null) {
+      map['start_date'] = Variable<String>(startDate);
+    }
+    if (!nullToAbsent || deadline != null) {
+      map['deadline'] = Variable<DateTime>(deadline);
+    }
+    if (!nullToAbsent || deadlineUtcOffsetMinutes != null) {
+      map['deadline_utc_offset_minutes'] = Variable<int>(
+        deadlineUtcOffsetMinutes,
+      );
+    }
+    if (!nullToAbsent || linkedMapId != null) {
+      map['linked_map_id'] = Variable<String>(linkedMapId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  ProjectsCompanion toCompanion(bool nullToAbsent) {
+    return ProjectsCompanion(
+      accountId: Value(accountId),
+      projectId: Value(projectId),
+      name: Value(name),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      startDate: startDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startDate),
+      deadline: deadline == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deadline),
+      deadlineUtcOffsetMinutes: deadlineUtcOffsetMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deadlineUtcOffsetMinutes),
+      linkedMapId: linkedMapId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedMapId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory ProjectRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProjectRow(
+      accountId: serializer.fromJson<String>(json['accountId']),
+      projectId: serializer.fromJson<String>(json['projectId']),
+      name: serializer.fromJson<String>(json['name']),
+      description: serializer.fromJson<String?>(json['description']),
+      startDate: serializer.fromJson<String?>(json['startDate']),
+      deadline: serializer.fromJson<DateTime?>(json['deadline']),
+      deadlineUtcOffsetMinutes: serializer.fromJson<int?>(
+        json['deadlineUtcOffsetMinutes'],
+      ),
+      linkedMapId: serializer.fromJson<String?>(json['linkedMapId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'accountId': serializer.toJson<String>(accountId),
+      'projectId': serializer.toJson<String>(projectId),
+      'name': serializer.toJson<String>(name),
+      'description': serializer.toJson<String?>(description),
+      'startDate': serializer.toJson<String?>(startDate),
+      'deadline': serializer.toJson<DateTime?>(deadline),
+      'deadlineUtcOffsetMinutes': serializer.toJson<int?>(
+        deadlineUtcOffsetMinutes,
+      ),
+      'linkedMapId': serializer.toJson<String?>(linkedMapId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  ProjectRow copyWith({
+    String? accountId,
+    String? projectId,
+    String? name,
+    Value<String?> description = const Value.absent(),
+    Value<String?> startDate = const Value.absent(),
+    Value<DateTime?> deadline = const Value.absent(),
+    Value<int?> deadlineUtcOffsetMinutes = const Value.absent(),
+    Value<String?> linkedMapId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => ProjectRow(
+    accountId: accountId ?? this.accountId,
+    projectId: projectId ?? this.projectId,
+    name: name ?? this.name,
+    description: description.present ? description.value : this.description,
+    startDate: startDate.present ? startDate.value : this.startDate,
+    deadline: deadline.present ? deadline.value : this.deadline,
+    deadlineUtcOffsetMinutes: deadlineUtcOffsetMinutes.present
+        ? deadlineUtcOffsetMinutes.value
+        : this.deadlineUtcOffsetMinutes,
+    linkedMapId: linkedMapId.present ? linkedMapId.value : this.linkedMapId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  ProjectRow copyWithCompanion(ProjectsCompanion data) {
+    return ProjectRow(
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      name: data.name.present ? data.name.value : this.name,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      startDate: data.startDate.present ? data.startDate.value : this.startDate,
+      deadline: data.deadline.present ? data.deadline.value : this.deadline,
+      deadlineUtcOffsetMinutes: data.deadlineUtcOffsetMinutes.present
+          ? data.deadlineUtcOffsetMinutes.value
+          : this.deadlineUtcOffsetMinutes,
+      linkedMapId: data.linkedMapId.present
+          ? data.linkedMapId.value
+          : this.linkedMapId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectRow(')
+          ..write('accountId: $accountId, ')
+          ..write('projectId: $projectId, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('startDate: $startDate, ')
+          ..write('deadline: $deadline, ')
+          ..write('deadlineUtcOffsetMinutes: $deadlineUtcOffsetMinutes, ')
+          ..write('linkedMapId: $linkedMapId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    accountId,
+    projectId,
+    name,
+    description,
+    startDate,
+    deadline,
+    deadlineUtcOffsetMinutes,
+    linkedMapId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProjectRow &&
+          other.accountId == this.accountId &&
+          other.projectId == this.projectId &&
+          other.name == this.name &&
+          other.description == this.description &&
+          other.startDate == this.startDate &&
+          other.deadline == this.deadline &&
+          other.deadlineUtcOffsetMinutes == this.deadlineUtcOffsetMinutes &&
+          other.linkedMapId == this.linkedMapId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
+  final Value<String> accountId;
+  final Value<String> projectId;
+  final Value<String> name;
+  final Value<String?> description;
+  final Value<String?> startDate;
+  final Value<DateTime?> deadline;
+  final Value<int?> deadlineUtcOffsetMinutes;
+  final Value<String?> linkedMapId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const ProjectsCompanion({
+    this.accountId = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.description = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.deadline = const Value.absent(),
+    this.deadlineUtcOffsetMinutes = const Value.absent(),
+    this.linkedMapId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProjectsCompanion.insert({
+    required String accountId,
+    required String projectId,
+    required String name,
+    this.description = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.deadline = const Value.absent(),
+    this.deadlineUtcOffsetMinutes = const Value.absent(),
+    this.linkedMapId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : accountId = Value(accountId),
+       projectId = Value(projectId),
+       name = Value(name),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<ProjectRow> custom({
+    Expression<String>? accountId,
+    Expression<String>? projectId,
+    Expression<String>? name,
+    Expression<String>? description,
+    Expression<String>? startDate,
+    Expression<DateTime>? deadline,
+    Expression<int>? deadlineUtcOffsetMinutes,
+    Expression<String>? linkedMapId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (accountId != null) 'account_id': accountId,
+      if (projectId != null) 'project_id': projectId,
+      if (name != null) 'name': name,
+      if (description != null) 'description': description,
+      if (startDate != null) 'start_date': startDate,
+      if (deadline != null) 'deadline': deadline,
+      if (deadlineUtcOffsetMinutes != null)
+        'deadline_utc_offset_minutes': deadlineUtcOffsetMinutes,
+      if (linkedMapId != null) 'linked_map_id': linkedMapId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProjectsCompanion copyWith({
+    Value<String>? accountId,
+    Value<String>? projectId,
+    Value<String>? name,
+    Value<String?>? description,
+    Value<String?>? startDate,
+    Value<DateTime?>? deadline,
+    Value<int?>? deadlineUtcOffsetMinutes,
+    Value<String?>? linkedMapId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return ProjectsCompanion(
+      accountId: accountId ?? this.accountId,
+      projectId: projectId ?? this.projectId,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      startDate: startDate ?? this.startDate,
+      deadline: deadline ?? this.deadline,
+      deadlineUtcOffsetMinutes:
+          deadlineUtcOffsetMinutes ?? this.deadlineUtcOffsetMinutes,
+      linkedMapId: linkedMapId ?? this.linkedMapId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (startDate.present) {
+      map['start_date'] = Variable<String>(startDate.value);
+    }
+    if (deadline.present) {
+      map['deadline'] = Variable<DateTime>(deadline.value);
+    }
+    if (deadlineUtcOffsetMinutes.present) {
+      map['deadline_utc_offset_minutes'] = Variable<int>(
+        deadlineUtcOffsetMinutes.value,
+      );
+    }
+    if (linkedMapId.present) {
+      map['linked_map_id'] = Variable<String>(linkedMapId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectsCompanion(')
+          ..write('accountId: $accountId, ')
+          ..write('projectId: $projectId, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('startDate: $startDate, ')
+          ..write('deadline: $deadline, ')
+          ..write('deadlineUtcOffsetMinutes: $deadlineUtcOffsetMinutes, ')
+          ..write('linkedMapId: $linkedMapId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProjectItemsTable extends ProjectItems
+    with TableInfo<$ProjectItemsTable, ProjectItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProjectItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  @override
+  late final GeneratedColumn<String> itemId = GeneratedColumn<String>(
+    'item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  @override
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _parentBranchIdMeta = const VerificationMeta(
+    'parentBranchId',
+  );
+  @override
+  late final GeneratedColumn<String> parentBranchId = GeneratedColumn<String>(
+    'parent_branch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startDateMeta = const VerificationMeta(
+    'startDate',
+  );
+  @override
+  late final GeneratedColumn<String> startDate = GeneratedColumn<String>(
+    'start_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deadlineMeta = const VerificationMeta(
+    'deadline',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deadline = GeneratedColumn<DateTime>(
+    'deadline',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deadlineUtcOffsetMinutesMeta =
+      const VerificationMeta('deadlineUtcOffsetMinutes');
+  @override
+  late final GeneratedColumn<int> deadlineUtcOffsetMinutes =
+      GeneratedColumn<int>(
+        'deadline_utc_offset_minutes',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _sortKeyMeta = const VerificationMeta(
+    'sortKey',
+  );
+  @override
+  late final GeneratedColumn<double> sortKey = GeneratedColumn<double>(
+    'sort_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    accountId,
+    itemId,
+    projectId,
+    kind,
+    parentBranchId,
+    title,
+    startDate,
+    deadline,
+    deadlineUtcOffsetMinutes,
+    sortKey,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'project_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProjectItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('item_id')) {
+      context.handle(
+        _itemIdMeta,
+        itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_projectIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('parent_branch_id')) {
+      context.handle(
+        _parentBranchIdMeta,
+        parentBranchId.isAcceptableOrUnknown(
+          data['parent_branch_id']!,
+          _parentBranchIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('start_date')) {
+      context.handle(
+        _startDateMeta,
+        startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta),
+      );
+    }
+    if (data.containsKey('deadline')) {
+      context.handle(
+        _deadlineMeta,
+        deadline.isAcceptableOrUnknown(data['deadline']!, _deadlineMeta),
+      );
+    }
+    if (data.containsKey('deadline_utc_offset_minutes')) {
+      context.handle(
+        _deadlineUtcOffsetMinutesMeta,
+        deadlineUtcOffsetMinutes.isAcceptableOrUnknown(
+          data['deadline_utc_offset_minutes']!,
+          _deadlineUtcOffsetMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sort_key')) {
+      context.handle(
+        _sortKeyMeta,
+        sortKey.isAcceptableOrUnknown(data['sort_key']!, _sortKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sortKeyMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {accountId, itemId};
+  @override
+  ProjectItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProjectItemRow(
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      itemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}item_id'],
+      )!,
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}project_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      parentBranchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}parent_branch_id'],
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      startDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_date'],
+      ),
+      deadline: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deadline'],
+      ),
+      deadlineUtcOffsetMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deadline_utc_offset_minutes'],
+      ),
+      sortKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sort_key'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $ProjectItemsTable createAlias(String alias) {
+    return $ProjectItemsTable(attachedDatabase, alias);
+  }
+}
+
+class ProjectItemRow extends DataClass implements Insertable<ProjectItemRow> {
+  final String accountId;
+  final String itemId;
+  final String projectId;
+
+  /// `branch` or `note`; never changes.
+  final String kind;
+  final String? parentBranchId;
+  final String title;
+  final String? startDate;
+  final DateTime? deadline;
+  final int? deadlineUtcOffsetMinutes;
+  final double sortKey;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const ProjectItemRow({
+    required this.accountId,
+    required this.itemId,
+    required this.projectId,
+    required this.kind,
+    this.parentBranchId,
+    required this.title,
+    this.startDate,
+    this.deadline,
+    this.deadlineUtcOffsetMinutes,
+    required this.sortKey,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['account_id'] = Variable<String>(accountId);
+    map['item_id'] = Variable<String>(itemId);
+    map['project_id'] = Variable<String>(projectId);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || parentBranchId != null) {
+      map['parent_branch_id'] = Variable<String>(parentBranchId);
+    }
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || startDate != null) {
+      map['start_date'] = Variable<String>(startDate);
+    }
+    if (!nullToAbsent || deadline != null) {
+      map['deadline'] = Variable<DateTime>(deadline);
+    }
+    if (!nullToAbsent || deadlineUtcOffsetMinutes != null) {
+      map['deadline_utc_offset_minutes'] = Variable<int>(
+        deadlineUtcOffsetMinutes,
+      );
+    }
+    map['sort_key'] = Variable<double>(sortKey);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  ProjectItemsCompanion toCompanion(bool nullToAbsent) {
+    return ProjectItemsCompanion(
+      accountId: Value(accountId),
+      itemId: Value(itemId),
+      projectId: Value(projectId),
+      kind: Value(kind),
+      parentBranchId: parentBranchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(parentBranchId),
+      title: Value(title),
+      startDate: startDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startDate),
+      deadline: deadline == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deadline),
+      deadlineUtcOffsetMinutes: deadlineUtcOffsetMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deadlineUtcOffsetMinutes),
+      sortKey: Value(sortKey),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory ProjectItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProjectItemRow(
+      accountId: serializer.fromJson<String>(json['accountId']),
+      itemId: serializer.fromJson<String>(json['itemId']),
+      projectId: serializer.fromJson<String>(json['projectId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      parentBranchId: serializer.fromJson<String?>(json['parentBranchId']),
+      title: serializer.fromJson<String>(json['title']),
+      startDate: serializer.fromJson<String?>(json['startDate']),
+      deadline: serializer.fromJson<DateTime?>(json['deadline']),
+      deadlineUtcOffsetMinutes: serializer.fromJson<int?>(
+        json['deadlineUtcOffsetMinutes'],
+      ),
+      sortKey: serializer.fromJson<double>(json['sortKey']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'accountId': serializer.toJson<String>(accountId),
+      'itemId': serializer.toJson<String>(itemId),
+      'projectId': serializer.toJson<String>(projectId),
+      'kind': serializer.toJson<String>(kind),
+      'parentBranchId': serializer.toJson<String?>(parentBranchId),
+      'title': serializer.toJson<String>(title),
+      'startDate': serializer.toJson<String?>(startDate),
+      'deadline': serializer.toJson<DateTime?>(deadline),
+      'deadlineUtcOffsetMinutes': serializer.toJson<int?>(
+        deadlineUtcOffsetMinutes,
+      ),
+      'sortKey': serializer.toJson<double>(sortKey),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  ProjectItemRow copyWith({
+    String? accountId,
+    String? itemId,
+    String? projectId,
+    String? kind,
+    Value<String?> parentBranchId = const Value.absent(),
+    String? title,
+    Value<String?> startDate = const Value.absent(),
+    Value<DateTime?> deadline = const Value.absent(),
+    Value<int?> deadlineUtcOffsetMinutes = const Value.absent(),
+    double? sortKey,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => ProjectItemRow(
+    accountId: accountId ?? this.accountId,
+    itemId: itemId ?? this.itemId,
+    projectId: projectId ?? this.projectId,
+    kind: kind ?? this.kind,
+    parentBranchId: parentBranchId.present
+        ? parentBranchId.value
+        : this.parentBranchId,
+    title: title ?? this.title,
+    startDate: startDate.present ? startDate.value : this.startDate,
+    deadline: deadline.present ? deadline.value : this.deadline,
+    deadlineUtcOffsetMinutes: deadlineUtcOffsetMinutes.present
+        ? deadlineUtcOffsetMinutes.value
+        : this.deadlineUtcOffsetMinutes,
+    sortKey: sortKey ?? this.sortKey,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  ProjectItemRow copyWithCompanion(ProjectItemsCompanion data) {
+    return ProjectItemRow(
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      parentBranchId: data.parentBranchId.present
+          ? data.parentBranchId.value
+          : this.parentBranchId,
+      title: data.title.present ? data.title.value : this.title,
+      startDate: data.startDate.present ? data.startDate.value : this.startDate,
+      deadline: data.deadline.present ? data.deadline.value : this.deadline,
+      deadlineUtcOffsetMinutes: data.deadlineUtcOffsetMinutes.present
+          ? data.deadlineUtcOffsetMinutes.value
+          : this.deadlineUtcOffsetMinutes,
+      sortKey: data.sortKey.present ? data.sortKey.value : this.sortKey,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectItemRow(')
+          ..write('accountId: $accountId, ')
+          ..write('itemId: $itemId, ')
+          ..write('projectId: $projectId, ')
+          ..write('kind: $kind, ')
+          ..write('parentBranchId: $parentBranchId, ')
+          ..write('title: $title, ')
+          ..write('startDate: $startDate, ')
+          ..write('deadline: $deadline, ')
+          ..write('deadlineUtcOffsetMinutes: $deadlineUtcOffsetMinutes, ')
+          ..write('sortKey: $sortKey, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    accountId,
+    itemId,
+    projectId,
+    kind,
+    parentBranchId,
+    title,
+    startDate,
+    deadline,
+    deadlineUtcOffsetMinutes,
+    sortKey,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProjectItemRow &&
+          other.accountId == this.accountId &&
+          other.itemId == this.itemId &&
+          other.projectId == this.projectId &&
+          other.kind == this.kind &&
+          other.parentBranchId == this.parentBranchId &&
+          other.title == this.title &&
+          other.startDate == this.startDate &&
+          other.deadline == this.deadline &&
+          other.deadlineUtcOffsetMinutes == this.deadlineUtcOffsetMinutes &&
+          other.sortKey == this.sortKey &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class ProjectItemsCompanion extends UpdateCompanion<ProjectItemRow> {
+  final Value<String> accountId;
+  final Value<String> itemId;
+  final Value<String> projectId;
+  final Value<String> kind;
+  final Value<String?> parentBranchId;
+  final Value<String> title;
+  final Value<String?> startDate;
+  final Value<DateTime?> deadline;
+  final Value<int?> deadlineUtcOffsetMinutes;
+  final Value<double> sortKey;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const ProjectItemsCompanion({
+    this.accountId = const Value.absent(),
+    this.itemId = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.parentBranchId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.deadline = const Value.absent(),
+    this.deadlineUtcOffsetMinutes = const Value.absent(),
+    this.sortKey = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProjectItemsCompanion.insert({
+    required String accountId,
+    required String itemId,
+    required String projectId,
+    required String kind,
+    this.parentBranchId = const Value.absent(),
+    required String title,
+    this.startDate = const Value.absent(),
+    this.deadline = const Value.absent(),
+    this.deadlineUtcOffsetMinutes = const Value.absent(),
+    required double sortKey,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : accountId = Value(accountId),
+       itemId = Value(itemId),
+       projectId = Value(projectId),
+       kind = Value(kind),
+       title = Value(title),
+       sortKey = Value(sortKey),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<ProjectItemRow> custom({
+    Expression<String>? accountId,
+    Expression<String>? itemId,
+    Expression<String>? projectId,
+    Expression<String>? kind,
+    Expression<String>? parentBranchId,
+    Expression<String>? title,
+    Expression<String>? startDate,
+    Expression<DateTime>? deadline,
+    Expression<int>? deadlineUtcOffsetMinutes,
+    Expression<double>? sortKey,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (accountId != null) 'account_id': accountId,
+      if (itemId != null) 'item_id': itemId,
+      if (projectId != null) 'project_id': projectId,
+      if (kind != null) 'kind': kind,
+      if (parentBranchId != null) 'parent_branch_id': parentBranchId,
+      if (title != null) 'title': title,
+      if (startDate != null) 'start_date': startDate,
+      if (deadline != null) 'deadline': deadline,
+      if (deadlineUtcOffsetMinutes != null)
+        'deadline_utc_offset_minutes': deadlineUtcOffsetMinutes,
+      if (sortKey != null) 'sort_key': sortKey,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProjectItemsCompanion copyWith({
+    Value<String>? accountId,
+    Value<String>? itemId,
+    Value<String>? projectId,
+    Value<String>? kind,
+    Value<String?>? parentBranchId,
+    Value<String>? title,
+    Value<String?>? startDate,
+    Value<DateTime?>? deadline,
+    Value<int?>? deadlineUtcOffsetMinutes,
+    Value<double>? sortKey,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return ProjectItemsCompanion(
+      accountId: accountId ?? this.accountId,
+      itemId: itemId ?? this.itemId,
+      projectId: projectId ?? this.projectId,
+      kind: kind ?? this.kind,
+      parentBranchId: parentBranchId ?? this.parentBranchId,
+      title: title ?? this.title,
+      startDate: startDate ?? this.startDate,
+      deadline: deadline ?? this.deadline,
+      deadlineUtcOffsetMinutes:
+          deadlineUtcOffsetMinutes ?? this.deadlineUtcOffsetMinutes,
+      sortKey: sortKey ?? this.sortKey,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (itemId.present) {
+      map['item_id'] = Variable<String>(itemId.value);
+    }
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (parentBranchId.present) {
+      map['parent_branch_id'] = Variable<String>(parentBranchId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (startDate.present) {
+      map['start_date'] = Variable<String>(startDate.value);
+    }
+    if (deadline.present) {
+      map['deadline'] = Variable<DateTime>(deadline.value);
+    }
+    if (deadlineUtcOffsetMinutes.present) {
+      map['deadline_utc_offset_minutes'] = Variable<int>(
+        deadlineUtcOffsetMinutes.value,
+      );
+    }
+    if (sortKey.present) {
+      map['sort_key'] = Variable<double>(sortKey.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectItemsCompanion(')
+          ..write('accountId: $accountId, ')
+          ..write('itemId: $itemId, ')
+          ..write('projectId: $projectId, ')
+          ..write('kind: $kind, ')
+          ..write('parentBranchId: $parentBranchId, ')
+          ..write('title: $title, ')
+          ..write('startDate: $startDate, ')
+          ..write('deadline: $deadline, ')
+          ..write('deadlineUtcOffsetMinutes: $deadlineUtcOffsetMinutes, ')
+          ..write('sortKey: $sortKey, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$FoundationDatabase extends GeneratedDatabase {
   _$FoundationDatabase(QueryExecutor e) : super(e);
   $FoundationDatabaseManager get managers => $FoundationDatabaseManager(this);
@@ -13330,6 +14961,8 @@ abstract class _$FoundationDatabase extends GeneratedDatabase {
   late final $MyAdhkarItemGroupsTable myAdhkarItemGroups =
       $MyAdhkarItemGroupsTable(this);
   late final $FocusSessionsTable focusSessions = $FocusSessionsTable(this);
+  late final $ProjectsTable projects = $ProjectsTable(this);
+  late final $ProjectItemsTable projectItems = $ProjectItemsTable(this);
   late final Index taskRecordsAccountDate = Index(
     'task_records_account_date',
     'CREATE INDEX task_records_account_date ON task_records (account_id, scheduled_date)',
@@ -13353,6 +14986,10 @@ abstract class _$FoundationDatabase extends GeneratedDatabase {
   late final Index taskRecordsAccountDeleted = Index(
     'task_records_account_deleted',
     'CREATE INDEX task_records_account_deleted ON task_records (account_id, deleted_at)',
+  );
+  late final Index taskRecordsAccountProject = Index(
+    'task_records_account_project',
+    'CREATE INDEX task_records_account_project ON task_records (account_id, project_id)',
   );
   late final Index habitRecordsAccountDeleted = Index(
     'habit_records_account_deleted',
@@ -13474,6 +15111,22 @@ abstract class _$FoundationDatabase extends GeneratedDatabase {
     'focus_sessions_owner_day',
     'CREATE INDEX focus_sessions_owner_day ON focus_sessions (account_id, local_date)',
   );
+  late final Index projectsOwnerUpdated = Index(
+    'projects_owner_updated',
+    'CREATE INDEX projects_owner_updated ON projects (account_id, updated_at)',
+  );
+  late final Index projectsOwnerDeleted = Index(
+    'projects_owner_deleted',
+    'CREATE INDEX projects_owner_deleted ON projects (account_id, deleted_at)',
+  );
+  late final Index projectItemsOwnerProject = Index(
+    'project_items_owner_project',
+    'CREATE INDEX project_items_owner_project ON project_items (account_id, project_id)',
+  );
+  late final Index projectItemsOwnerUpdated = Index(
+    'project_items_owner_updated',
+    'CREATE INDEX project_items_owner_updated ON project_items (account_id, updated_at)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -13501,12 +15154,15 @@ abstract class _$FoundationDatabase extends GeneratedDatabase {
     myAdhkarGroups,
     myAdhkarItemGroups,
     focusSessions,
+    projects,
+    projectItems,
     taskRecordsAccountDate,
     taskRecordsAccountCategory,
     taskRecordsAccountQuadrant,
     taskRecordsAccountCompletion,
     taskRecordsAccountUpdated,
     taskRecordsAccountDeleted,
+    taskRecordsAccountProject,
     habitRecordsAccountDeleted,
     habitRecordsAccountUpdated,
     habitDayRecordsAccountHabitDate,
@@ -13537,6 +15193,10 @@ abstract class _$FoundationDatabase extends GeneratedDatabase {
     myAdhkarItemGroupsOwnerGroup,
     focusSessionsOwnerCompleted,
     focusSessionsOwnerDay,
+    projectsOwnerUpdated,
+    projectsOwnerDeleted,
+    projectItemsOwnerProject,
+    projectItemsOwnerUpdated,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -15074,7 +16734,7 @@ typedef $$TaskRecordsTableCreateCompanionBuilder =
       required String taskId,
       required String title,
       Value<String?> description,
-      required String scheduledDate,
+      Value<String?> scheduledDate,
       Value<String?> scheduledTime,
       Value<DateTime?> targetDeadline,
       Value<int?> targetDeadlineUtcOffsetMinutes,
@@ -15085,6 +16745,9 @@ typedef $$TaskRecordsTableCreateCompanionBuilder =
       Value<int?> focusShortBreakMinutes,
       Value<int?> focusLongBreakMinutes,
       Value<int?> focusLongBreakEvery,
+      Value<String?> projectId,
+      Value<String?> branchId,
+      Value<double?> sortKey,
       Value<String> checklistJson,
       Value<DateTime?> completedAt,
       Value<DateTime?> completionChangedAt,
@@ -15099,7 +16762,7 @@ typedef $$TaskRecordsTableUpdateCompanionBuilder =
       Value<String> taskId,
       Value<String> title,
       Value<String?> description,
-      Value<String> scheduledDate,
+      Value<String?> scheduledDate,
       Value<String?> scheduledTime,
       Value<DateTime?> targetDeadline,
       Value<int?> targetDeadlineUtcOffsetMinutes,
@@ -15110,6 +16773,9 @@ typedef $$TaskRecordsTableUpdateCompanionBuilder =
       Value<int?> focusShortBreakMinutes,
       Value<int?> focusLongBreakMinutes,
       Value<int?> focusLongBreakEvery,
+      Value<String?> projectId,
+      Value<String?> branchId,
+      Value<double?> sortKey,
       Value<String> checklistJson,
       Value<DateTime?> completedAt,
       Value<DateTime?> completionChangedAt,
@@ -15200,6 +16866,21 @@ class $$TaskRecordsTableFilterComposer
 
   ColumnFilters<int> get focusLongBreakEvery => $composableBuilder(
     column: $table.focusLongBreakEvery,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get branchId => $composableBuilder(
+    column: $table.branchId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get sortKey => $composableBuilder(
+    column: $table.sortKey,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15318,6 +16999,21 @@ class $$TaskRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get branchId => $composableBuilder(
+    column: $table.branchId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get sortKey => $composableBuilder(
+    column: $table.sortKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get checklistJson => $composableBuilder(
     column: $table.checklistJson,
     builder: (column) => ColumnOrderings(column),
@@ -15423,6 +17119,15 @@ class $$TaskRecordsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get projectId =>
+      $composableBuilder(column: $table.projectId, builder: (column) => column);
+
+  GeneratedColumn<String> get branchId =>
+      $composableBuilder(column: $table.branchId, builder: (column) => column);
+
+  GeneratedColumn<double> get sortKey =>
+      $composableBuilder(column: $table.sortKey, builder: (column) => column);
+
   GeneratedColumn<String> get checklistJson => $composableBuilder(
     column: $table.checklistJson,
     builder: (column) => column,
@@ -15485,7 +17190,7 @@ class $$TaskRecordsTableTableManager
                 Value<String> taskId = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String?> description = const Value.absent(),
-                Value<String> scheduledDate = const Value.absent(),
+                Value<String?> scheduledDate = const Value.absent(),
                 Value<String?> scheduledTime = const Value.absent(),
                 Value<DateTime?> targetDeadline = const Value.absent(),
                 Value<int?> targetDeadlineUtcOffsetMinutes =
@@ -15497,6 +17202,9 @@ class $$TaskRecordsTableTableManager
                 Value<int?> focusShortBreakMinutes = const Value.absent(),
                 Value<int?> focusLongBreakMinutes = const Value.absent(),
                 Value<int?> focusLongBreakEvery = const Value.absent(),
+                Value<String?> projectId = const Value.absent(),
+                Value<String?> branchId = const Value.absent(),
+                Value<double?> sortKey = const Value.absent(),
                 Value<String> checklistJson = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<DateTime?> completionChangedAt = const Value.absent(),
@@ -15520,6 +17228,9 @@ class $$TaskRecordsTableTableManager
                 focusShortBreakMinutes: focusShortBreakMinutes,
                 focusLongBreakMinutes: focusLongBreakMinutes,
                 focusLongBreakEvery: focusLongBreakEvery,
+                projectId: projectId,
+                branchId: branchId,
+                sortKey: sortKey,
                 checklistJson: checklistJson,
                 completedAt: completedAt,
                 completionChangedAt: completionChangedAt,
@@ -15534,7 +17245,7 @@ class $$TaskRecordsTableTableManager
                 required String taskId,
                 required String title,
                 Value<String?> description = const Value.absent(),
-                required String scheduledDate,
+                Value<String?> scheduledDate = const Value.absent(),
                 Value<String?> scheduledTime = const Value.absent(),
                 Value<DateTime?> targetDeadline = const Value.absent(),
                 Value<int?> targetDeadlineUtcOffsetMinutes =
@@ -15546,6 +17257,9 @@ class $$TaskRecordsTableTableManager
                 Value<int?> focusShortBreakMinutes = const Value.absent(),
                 Value<int?> focusLongBreakMinutes = const Value.absent(),
                 Value<int?> focusLongBreakEvery = const Value.absent(),
+                Value<String?> projectId = const Value.absent(),
+                Value<String?> branchId = const Value.absent(),
+                Value<double?> sortKey = const Value.absent(),
                 Value<String> checklistJson = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<DateTime?> completionChangedAt = const Value.absent(),
@@ -15569,6 +17283,9 @@ class $$TaskRecordsTableTableManager
                 focusShortBreakMinutes: focusShortBreakMinutes,
                 focusLongBreakMinutes: focusLongBreakMinutes,
                 focusLongBreakEvery: focusLongBreakEvery,
+                projectId: projectId,
+                branchId: branchId,
+                sortKey: sortKey,
                 checklistJson: checklistJson,
                 completedAt: completedAt,
                 completionChangedAt: completionChangedAt,
@@ -20100,6 +21817,692 @@ typedef $$FocusSessionsTableProcessedTableManager =
       FocusSessionRow,
       PrefetchHooks Function()
     >;
+typedef $$ProjectsTableCreateCompanionBuilder =
+    ProjectsCompanion Function({
+      required String accountId,
+      required String projectId,
+      required String name,
+      Value<String?> description,
+      Value<String?> startDate,
+      Value<DateTime?> deadline,
+      Value<int?> deadlineUtcOffsetMinutes,
+      Value<String?> linkedMapId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$ProjectsTableUpdateCompanionBuilder =
+    ProjectsCompanion Function({
+      Value<String> accountId,
+      Value<String> projectId,
+      Value<String> name,
+      Value<String?> description,
+      Value<String?> startDate,
+      Value<DateTime?> deadline,
+      Value<int?> deadlineUtcOffsetMinutes,
+      Value<String?> linkedMapId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$ProjectsTableFilterComposer
+    extends Composer<_$FoundationDatabase, $ProjectsTable> {
+  $$ProjectsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deadline => $composableBuilder(
+    column: $table.deadline,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deadlineUtcOffsetMinutes => $composableBuilder(
+    column: $table.deadlineUtcOffsetMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedMapId => $composableBuilder(
+    column: $table.linkedMapId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ProjectsTableOrderingComposer
+    extends Composer<_$FoundationDatabase, $ProjectsTable> {
+  $$ProjectsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deadline => $composableBuilder(
+    column: $table.deadline,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deadlineUtcOffsetMinutes => $composableBuilder(
+    column: $table.deadlineUtcOffsetMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get linkedMapId => $composableBuilder(
+    column: $table.linkedMapId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ProjectsTableAnnotationComposer
+    extends Composer<_$FoundationDatabase, $ProjectsTable> {
+  $$ProjectsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get projectId =>
+      $composableBuilder(column: $table.projectId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get startDate =>
+      $composableBuilder(column: $table.startDate, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deadline =>
+      $composableBuilder(column: $table.deadline, builder: (column) => column);
+
+  GeneratedColumn<int> get deadlineUtcOffsetMinutes => $composableBuilder(
+    column: $table.deadlineUtcOffsetMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get linkedMapId => $composableBuilder(
+    column: $table.linkedMapId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$ProjectsTableTableManager
+    extends
+        RootTableManager<
+          _$FoundationDatabase,
+          $ProjectsTable,
+          ProjectRow,
+          $$ProjectsTableFilterComposer,
+          $$ProjectsTableOrderingComposer,
+          $$ProjectsTableAnnotationComposer,
+          $$ProjectsTableCreateCompanionBuilder,
+          $$ProjectsTableUpdateCompanionBuilder,
+          (
+            ProjectRow,
+            BaseReferences<_$FoundationDatabase, $ProjectsTable, ProjectRow>,
+          ),
+          ProjectRow,
+          PrefetchHooks Function()
+        > {
+  $$ProjectsTableTableManager(_$FoundationDatabase db, $ProjectsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProjectsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProjectsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProjectsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> accountId = const Value.absent(),
+                Value<String> projectId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String?> startDate = const Value.absent(),
+                Value<DateTime?> deadline = const Value.absent(),
+                Value<int?> deadlineUtcOffsetMinutes = const Value.absent(),
+                Value<String?> linkedMapId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectsCompanion(
+                accountId: accountId,
+                projectId: projectId,
+                name: name,
+                description: description,
+                startDate: startDate,
+                deadline: deadline,
+                deadlineUtcOffsetMinutes: deadlineUtcOffsetMinutes,
+                linkedMapId: linkedMapId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String accountId,
+                required String projectId,
+                required String name,
+                Value<String?> description = const Value.absent(),
+                Value<String?> startDate = const Value.absent(),
+                Value<DateTime?> deadline = const Value.absent(),
+                Value<int?> deadlineUtcOffsetMinutes = const Value.absent(),
+                Value<String?> linkedMapId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectsCompanion.insert(
+                accountId: accountId,
+                projectId: projectId,
+                name: name,
+                description: description,
+                startDate: startDate,
+                deadline: deadline,
+                deadlineUtcOffsetMinutes: deadlineUtcOffsetMinutes,
+                linkedMapId: linkedMapId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ProjectsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FoundationDatabase,
+      $ProjectsTable,
+      ProjectRow,
+      $$ProjectsTableFilterComposer,
+      $$ProjectsTableOrderingComposer,
+      $$ProjectsTableAnnotationComposer,
+      $$ProjectsTableCreateCompanionBuilder,
+      $$ProjectsTableUpdateCompanionBuilder,
+      (
+        ProjectRow,
+        BaseReferences<_$FoundationDatabase, $ProjectsTable, ProjectRow>,
+      ),
+      ProjectRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ProjectItemsTableCreateCompanionBuilder =
+    ProjectItemsCompanion Function({
+      required String accountId,
+      required String itemId,
+      required String projectId,
+      required String kind,
+      Value<String?> parentBranchId,
+      required String title,
+      Value<String?> startDate,
+      Value<DateTime?> deadline,
+      Value<int?> deadlineUtcOffsetMinutes,
+      required double sortKey,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$ProjectItemsTableUpdateCompanionBuilder =
+    ProjectItemsCompanion Function({
+      Value<String> accountId,
+      Value<String> itemId,
+      Value<String> projectId,
+      Value<String> kind,
+      Value<String?> parentBranchId,
+      Value<String> title,
+      Value<String?> startDate,
+      Value<DateTime?> deadline,
+      Value<int?> deadlineUtcOffsetMinutes,
+      Value<double> sortKey,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$ProjectItemsTableFilterComposer
+    extends Composer<_$FoundationDatabase, $ProjectItemsTable> {
+  $$ProjectItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get itemId => $composableBuilder(
+    column: $table.itemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get parentBranchId => $composableBuilder(
+    column: $table.parentBranchId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deadline => $composableBuilder(
+    column: $table.deadline,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deadlineUtcOffsetMinutes => $composableBuilder(
+    column: $table.deadlineUtcOffsetMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get sortKey => $composableBuilder(
+    column: $table.sortKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ProjectItemsTableOrderingComposer
+    extends Composer<_$FoundationDatabase, $ProjectItemsTable> {
+  $$ProjectItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get itemId => $composableBuilder(
+    column: $table.itemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get parentBranchId => $composableBuilder(
+    column: $table.parentBranchId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deadline => $composableBuilder(
+    column: $table.deadline,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deadlineUtcOffsetMinutes => $composableBuilder(
+    column: $table.deadlineUtcOffsetMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get sortKey => $composableBuilder(
+    column: $table.sortKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ProjectItemsTableAnnotationComposer
+    extends Composer<_$FoundationDatabase, $ProjectItemsTable> {
+  $$ProjectItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get itemId =>
+      $composableBuilder(column: $table.itemId, builder: (column) => column);
+
+  GeneratedColumn<String> get projectId =>
+      $composableBuilder(column: $table.projectId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get parentBranchId => $composableBuilder(
+    column: $table.parentBranchId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get startDate =>
+      $composableBuilder(column: $table.startDate, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deadline =>
+      $composableBuilder(column: $table.deadline, builder: (column) => column);
+
+  GeneratedColumn<int> get deadlineUtcOffsetMinutes => $composableBuilder(
+    column: $table.deadlineUtcOffsetMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get sortKey =>
+      $composableBuilder(column: $table.sortKey, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$ProjectItemsTableTableManager
+    extends
+        RootTableManager<
+          _$FoundationDatabase,
+          $ProjectItemsTable,
+          ProjectItemRow,
+          $$ProjectItemsTableFilterComposer,
+          $$ProjectItemsTableOrderingComposer,
+          $$ProjectItemsTableAnnotationComposer,
+          $$ProjectItemsTableCreateCompanionBuilder,
+          $$ProjectItemsTableUpdateCompanionBuilder,
+          (
+            ProjectItemRow,
+            BaseReferences<
+              _$FoundationDatabase,
+              $ProjectItemsTable,
+              ProjectItemRow
+            >,
+          ),
+          ProjectItemRow,
+          PrefetchHooks Function()
+        > {
+  $$ProjectItemsTableTableManager(
+    _$FoundationDatabase db,
+    $ProjectItemsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProjectItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProjectItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProjectItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> accountId = const Value.absent(),
+                Value<String> itemId = const Value.absent(),
+                Value<String> projectId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> parentBranchId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> startDate = const Value.absent(),
+                Value<DateTime?> deadline = const Value.absent(),
+                Value<int?> deadlineUtcOffsetMinutes = const Value.absent(),
+                Value<double> sortKey = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectItemsCompanion(
+                accountId: accountId,
+                itemId: itemId,
+                projectId: projectId,
+                kind: kind,
+                parentBranchId: parentBranchId,
+                title: title,
+                startDate: startDate,
+                deadline: deadline,
+                deadlineUtcOffsetMinutes: deadlineUtcOffsetMinutes,
+                sortKey: sortKey,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String accountId,
+                required String itemId,
+                required String projectId,
+                required String kind,
+                Value<String?> parentBranchId = const Value.absent(),
+                required String title,
+                Value<String?> startDate = const Value.absent(),
+                Value<DateTime?> deadline = const Value.absent(),
+                Value<int?> deadlineUtcOffsetMinutes = const Value.absent(),
+                required double sortKey,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectItemsCompanion.insert(
+                accountId: accountId,
+                itemId: itemId,
+                projectId: projectId,
+                kind: kind,
+                parentBranchId: parentBranchId,
+                title: title,
+                startDate: startDate,
+                deadline: deadline,
+                deadlineUtcOffsetMinutes: deadlineUtcOffsetMinutes,
+                sortKey: sortKey,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ProjectItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FoundationDatabase,
+      $ProjectItemsTable,
+      ProjectItemRow,
+      $$ProjectItemsTableFilterComposer,
+      $$ProjectItemsTableOrderingComposer,
+      $$ProjectItemsTableAnnotationComposer,
+      $$ProjectItemsTableCreateCompanionBuilder,
+      $$ProjectItemsTableUpdateCompanionBuilder,
+      (
+        ProjectItemRow,
+        BaseReferences<
+          _$FoundationDatabase,
+          $ProjectItemsTable,
+          ProjectItemRow
+        >,
+      ),
+      ProjectItemRow,
+      PrefetchHooks Function()
+    >;
 
 class $FoundationDatabaseManager {
   final _$FoundationDatabase _db;
@@ -20151,4 +22554,8 @@ class $FoundationDatabaseManager {
       $$MyAdhkarItemGroupsTableTableManager(_db, _db.myAdhkarItemGroups);
   $$FocusSessionsTableTableManager get focusSessions =>
       $$FocusSessionsTableTableManager(_db, _db.focusSessions);
+  $$ProjectsTableTableManager get projects =>
+      $$ProjectsTableTableManager(_db, _db.projects);
+  $$ProjectItemsTableTableManager get projectItems =>
+      $$ProjectItemsTableTableManager(_db, _db.projectItems);
 }

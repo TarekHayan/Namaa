@@ -17,7 +17,7 @@ final class FocusTaskOption {
   final String title;
 
   /// The local calendar day the task is scheduled for, as Tasks stores it.
-  final DateTime scheduledDate;
+  final DateTime? scheduledDate;
 
   /// Optional scheduled time of day, as Tasks stores it.
   final DateTime? scheduledTime;

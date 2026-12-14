@@ -201,6 +201,47 @@ Future<FoundationDatabase> openHistoricalSchema(
         await db.rawExecute('ALTER TABLE task_records DROP COLUMN $column');
       }
     }
+    if (version < 15 && tables.contains('task_records')) {
+      // Added in v15: the project place, and a nullable day. Rebuild the
+      // table with its v14 shape (scheduled_date NOT NULL).
+      await db.rawExecute('DROP INDEX IF EXISTS task_records_account_project');
+      for (final column in const ['project_id', 'branch_id', 'sort_key']) {
+        await db.rawExecute('ALTER TABLE task_records DROP COLUMN $column');
+      }
+      final create = await db.rawScalar(
+        "SELECT sql FROM sqlite_master WHERE name = 'task_records'",
+      );
+      final indexes = [
+        for (final row
+            in await db
+                .customSelect(
+                  "SELECT sql FROM sqlite_master WHERE type = 'index' "
+                  "AND tbl_name = 'task_records' AND sql IS NOT NULL",
+                )
+                .get())
+          row.read<String>('sql'),
+      ];
+      final notNull = (create! as String).replaceFirst(
+        RegExp(r'"?scheduled_date"? TEXT NULL'),
+        'scheduled_date TEXT NOT NULL',
+      );
+      expect(notNull, isNot(create), reason: 'scheduled_date was nullable');
+      await db.rawExecute(
+        'ALTER TABLE task_records RENAME TO task_records_v15',
+      );
+      for (final sql in indexes) {
+        final name = RegExp(r'INDEX (\S+) ON').firstMatch(sql)!.group(1)!;
+        await db.rawExecute('DROP INDEX $name');
+      }
+      await db.rawExecute(notNull);
+      await db.rawExecute(
+        'INSERT INTO task_records SELECT * FROM task_records_v15',
+      );
+      await db.rawExecute('DROP TABLE task_records_v15');
+      for (final sql in indexes) {
+        await db.rawExecute(sql);
+      }
+    }
     if (fixture['outboxBase'] == false) {
       await db.rawExecute(
         'ALTER TABLE pending_changes DROP COLUMN base_updated_at',

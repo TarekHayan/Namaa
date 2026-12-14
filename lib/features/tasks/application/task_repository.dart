@@ -57,7 +57,11 @@ abstract interface class TaskRepository {
     required String taskId,
   });
 
+  /// Standalone tasks only (those with no project placement).
   Stream<List<Task>> watchTasks(String accountId);
+
+  /// Project tasks only (011): the live tasks that have a placement.
+  Stream<List<Task>> watchProjectTasks(String accountId);
 
   Stream<List<TaskConflictRecord>> watchConflicts(String accountId);
 

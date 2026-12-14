@@ -172,6 +172,10 @@ class UnconfiguredTaskRepository implements TaskRepository {
   }) async => AppResult<Task?>.failure(_unconfiguredFailure());
 
   @override
+  Stream<List<Task>> watchProjectTasks(String accountId) =>
+      Stream<List<Task>>.error(_unconfiguredFailure());
+
+  @override
   Stream<List<Task>> watchTasks(String accountId) =>
       Stream<List<Task>>.error(_unconfiguredFailure());
 

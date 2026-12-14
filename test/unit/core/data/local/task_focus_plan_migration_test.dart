@@ -24,7 +24,7 @@ void main() {
   ];
 
   test('the schema is v14 and v14 adds only the four plan columns', () {
-    expect(kFoundationSchemaVersion, 14);
+    expect(kFoundationSchemaVersion, 15);
     expect(schemaTables(14), schemaTables(13));
   });
 
@@ -46,9 +46,9 @@ void main() {
         testMigrationHook: (migrator, from, to, step) async =>
             steps.add('$from>$to@$step'),
       );
-      expect(steps, ['13>14@14']);
-      expect(db.schemaVersion, 14);
-      expect(await db.journalStatusFor(14), 'completed');
+      expect(steps, ['13>15@14', '13>15@15']);
+      expect(db.schemaVersion, 15);
+      expect(await db.journalStatusFor(15), 'completed');
       for (final column in planColumns) {
         expect(await taskColumns(db), contains(column));
       }
@@ -94,7 +94,7 @@ void main() {
         db = await openHistoricalSchema(path, key, version);
         await db.close();
         db = await FoundationDatabase.openEncrypted(path: path, key: key);
-        expect(db.schemaVersion, 14);
+        expect(db.schemaVersion, 15);
         expect(
           await db.rawScalar('SELECT title FROM task_records'),
           'legacy task',

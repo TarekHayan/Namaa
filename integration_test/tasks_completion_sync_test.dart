@@ -365,7 +365,7 @@ final class _CompletionClient {
       repository: tasks,
       unitOfWork: DriftTaskCompletionUnitOfWork(
         database: database,
-        codec: codec,
+        tasks: tasks,
         awardLedger: awards,
       ),
       session: session,

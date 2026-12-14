@@ -27,7 +27,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite3;
 part 'foundation_database.g.dart';
 
 /// Current schema version of the Foundation database.
-const int kFoundationSchemaVersion = 14;
+const int kFoundationSchemaVersion = 15;
 
 /// Vault key under which the database key material is protected.
 const String kDatabaseKeyVaultName = 'foundation.db.key';
@@ -151,12 +151,18 @@ class FoundationAuditLog extends Table {
   name: 'task_records_account_deleted',
   columns: {#accountId, #deletedAt},
 )
+@TableIndex(
+  name: 'task_records_account_project',
+  columns: {#accountId, #projectId},
+)
 class TaskRecords extends Table {
   TextColumn get accountId => text()();
   TextColumn get taskId => text()();
   TextColumn get title => text()();
   TextColumn get description => text().nullable()();
-  TextColumn get scheduledDate => text()();
+
+  /// Nullable since schema version 15: a project task may have no day (011).
+  TextColumn get scheduledDate => text().nullable()();
   TextColumn get scheduledTime => text().nullable()();
   DateTimeColumn get targetDeadline => dateTime().nullable()();
   IntColumn get targetDeadlineUtcOffsetMinutes => integer().nullable()();
@@ -170,6 +176,12 @@ class TaskRecords extends Table {
   IntColumn get focusShortBreakMinutes => integer().nullable()();
   IntColumn get focusLongBreakMinutes => integer().nullable()();
   IntColumn get focusLongBreakEvery => integer().nullable()();
+
+  /// Added in schema version 15: the task's place in a project (011).
+  /// `project_id` and `sort_key` are set together; `branch_id` only with them.
+  TextColumn get projectId => text().nullable()();
+  TextColumn get branchId => text().nullable()();
+  RealColumn get sortKey => real().nullable()();
   TextColumn get checklistJson =>
       text().withDefault(const Constant<String>('[]'))();
   DateTimeColumn get completedAt => dateTime().nullable()();
@@ -586,6 +598,61 @@ class FocusSessions extends Table {
   Set<Column> get primaryKey => {accountId, sessionId};
 }
 
+/// Added in schema version 15: projects (011). The generated row class is
+/// named `ProjectRow` so it never collides with the domain `Project`.
+@DataClassName('ProjectRow')
+@TableIndex(name: 'projects_owner_updated', columns: {#accountId, #updatedAt})
+@TableIndex(name: 'projects_owner_deleted', columns: {#accountId, #deletedAt})
+class Projects extends Table {
+  TextColumn get accountId => text()();
+  TextColumn get projectId => text()();
+  TextColumn get name => text()();
+  TextColumn get description => text().nullable()();
+
+  /// A local day, `YYYY-MM-DD`.
+  TextColumn get startDate => text().nullable()();
+  DateTimeColumn get deadline => dateTime().nullable()();
+  IntColumn get deadlineUtcOffsetMinutes => integer().nullable()();
+  TextColumn get linkedMapId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {accountId, projectId};
+}
+
+/// Added in schema version 15: the branches and notes of a project (011).
+@DataClassName('ProjectItemRow')
+@TableIndex(
+  name: 'project_items_owner_project',
+  columns: {#accountId, #projectId},
+)
+@TableIndex(
+  name: 'project_items_owner_updated',
+  columns: {#accountId, #updatedAt},
+)
+class ProjectItems extends Table {
+  TextColumn get accountId => text()();
+  TextColumn get itemId => text()();
+  TextColumn get projectId => text()();
+
+  /// `branch` or `note`; never changes.
+  TextColumn get kind => text()();
+  TextColumn get parentBranchId => text().nullable()();
+  TextColumn get title => text()();
+  TextColumn get startDate => text().nullable()();
+  DateTimeColumn get deadline => dateTime().nullable()();
+  IntColumn get deadlineUtcOffsetMinutes => integer().nullable()();
+  RealColumn get sortKey => real()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {accountId, itemId};
+}
+
 @DriftDatabase(
   tables: [
     FoundationPreferences,
@@ -610,6 +677,8 @@ class FocusSessions extends Table {
     MyAdhkarGroups,
     MyAdhkarItemGroups,
     FocusSessions,
+    Projects,
+    ProjectItems,
   ],
 )
 class FoundationDatabase extends _$FoundationDatabase {
@@ -922,6 +991,38 @@ class FoundationDatabase extends _$FoundationDatabase {
           await _addColumnIfMissing(migrator, taskRecords, column);
         }
       }
+      if (to >= 15 && from < 15) {
+        await testMigrationHook?.call(migrator, from, to, 15);
+        await migrator.createTable(projects);
+        await migrator.createTable(projectItems);
+        for (final column in <GeneratedColumn>[
+          taskRecords.projectId,
+          taskRecords.branchId,
+          taskRecords.sortKey,
+        ]) {
+          await _addColumnIfMissing(migrator, taskRecords, column);
+        }
+        // scheduled_date loses NOT NULL: rebuild the table with every row.
+        // A rerun after a stop finds it nullable and skips the rebuild.
+        if (await _isNotNull(taskRecords, taskRecords.scheduledDate)) {
+          await migrator.alterTable(TableMigration(taskRecords));
+        }
+        for (final index in <Index>[
+          taskRecordsAccountDate,
+          taskRecordsAccountCategory,
+          taskRecordsAccountQuadrant,
+          taskRecordsAccountCompletion,
+          taskRecordsAccountUpdated,
+          taskRecordsAccountDeleted,
+          taskRecordsAccountProject,
+          projectsOwnerUpdated,
+          projectsOwnerDeleted,
+          projectItemsOwnerProject,
+          projectItemsOwnerUpdated,
+        ]) {
+          await _createIndexIfMissing(migrator, index);
+        }
+      }
       await _recordJournalComplete(to);
     },
     beforeOpen: (details) async {
@@ -961,6 +1062,20 @@ class FoundationDatabase extends _$FoundationDatabase {
     if (!columns.any((row) => row.read<String>('name') == column.name)) {
       await migrator.addColumn(table, column);
     }
+  }
+
+  Future<bool> _isNotNull(
+    TableInfo<Table, dynamic> table,
+    GeneratedColumn column,
+  ) async {
+    final columns = await customSelect(
+      'PRAGMA table_info(${table.actualTableName})',
+    ).get();
+    return columns.any(
+      (row) =>
+          row.read<String>('name') == column.name &&
+          row.read<int>('notnull') == 1,
+    );
   }
 
   Future<void> _createIndexIfMissing(Migrator migrator, Index index) async {

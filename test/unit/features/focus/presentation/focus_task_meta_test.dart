@@ -146,19 +146,19 @@ void main() {
 
         expect(
           formatFocusTaskMeta(later, today, ar),
-          ar.formatTaskDay(later.scheduledDate),
+          ar.formatTaskDay(later.scheduledDate!),
         );
         expect(
           formatFocusTaskMeta(later, today, en),
-          en.formatTaskDay(later.scheduledDate),
+          en.formatTaskDay(later.scheduledDate!),
         );
         expect(
           formatFocusTaskMeta(pastUrgent, today, ar),
-          '${ar.formatTaskDay(pastUrgent.scheduledDate)} · ${ar.taskDoFirst}',
+          '${ar.formatTaskDay(pastUrgent.scheduledDate!)} · ${ar.taskDoFirst}',
         );
         expect(
           formatFocusTaskMeta(pastUrgent, today, en),
-          '${en.formatTaskDay(pastUrgent.scheduledDate)} · ${en.taskDoFirst}',
+          '${en.formatTaskDay(pastUrgent.scheduledDate!)} · ${en.taskDoFirst}',
         );
       },
     );

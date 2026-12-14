@@ -10,7 +10,10 @@ abstract final class TaskRules {
   static List<Task> scheduledOn(Iterable<Task> source, DateTime localDate) =>
       List<Task>.unmodifiable(
         source.where(
-          (task) => !task.isDeleted && _sameDate(task.scheduledDate, localDate),
+          (task) =>
+              !task.isDeleted &&
+              task.scheduledDate != null &&
+              _sameDate(task.scheduledDate!, localDate),
         ),
       );
 
@@ -19,7 +22,8 @@ abstract final class TaskRules {
     final today = DateTime(localDate.year, localDate.month, localDate.day);
     return List<Task>.unmodifiable(
       source.where(
-        (task) => _isOpen(task) && task.scheduledDate.isBefore(today),
+        (task) =>
+            _isOpen(task) && (task.scheduledDate?.isBefore(today) ?? false),
       ),
     );
   }

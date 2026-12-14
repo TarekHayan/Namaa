@@ -73,7 +73,12 @@ final class TasksTodayAdapter implements TodayTasksPort {
 final class _Snapshot implements TodayTaskReadSnapshot {
   _Snapshot(this.ownerId, Iterable<Task> tasks)
     : _tasks = List.unmodifiable(
-        tasks.where((task) => task.accountId == ownerId && !task.isDeleted),
+        tasks.where(
+          (task) =>
+              task.accountId == ownerId &&
+              !task.isDeleted &&
+              task.scheduledDate != null,
+        ),
       );
 
   @override
@@ -98,7 +103,7 @@ final class _Snapshot implements TodayTaskReadSnapshot {
           ownerId: ownerId,
           title: _tasks[index].title,
           scheduledLocalDate: TodayLocalDate.fromCivil(
-            _tasks[index].scheduledDate,
+            _tasks[index].scheduledDate!,
           ),
           scheduledMinuteOfDay: _tasks[index].scheduledTime == null
               ? null

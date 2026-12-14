@@ -64,10 +64,33 @@ final class DriftTaskRepository implements TaskRepository {
   Stream<List<Task>> watchTasks(String accountId) {
     final query = _database.select(_database.taskRecords)
       ..where(
-        (table) => table.accountId.equals(accountId) & table.deletedAt.isNull(),
+        (table) =>
+            table.accountId.equals(accountId) &
+            table.deletedAt.isNull() &
+            table.projectId.isNull(),
       )
       ..orderBy([
         (table) => OrderingTerm.asc(table.scheduledDate),
+        (table) => OrderingTerm.asc(table.createdAt),
+        (table) => OrderingTerm.asc(table.taskId),
+      ]);
+    return query.watch().map(
+      (rows) => List<Task>.unmodifiable(rows.map(_fromRow)),
+    );
+  }
+
+  @override
+  Stream<List<Task>> watchProjectTasks(String accountId) {
+    final query = _database.select(_database.taskRecords)
+      ..where(
+        (table) =>
+            table.accountId.equals(accountId) &
+            table.deletedAt.isNull() &
+            table.projectId.isNotNull(),
+      )
+      ..orderBy([
+        (table) => OrderingTerm.asc(table.projectId),
+        (table) => OrderingTerm.asc(table.sortKey),
         (table) => OrderingTerm.asc(table.createdAt),
         (table) => OrderingTerm.asc(table.taskId),
       ]);
@@ -207,7 +230,7 @@ final class DriftTaskRepository implements TaskRepository {
       taskId: task.id,
       title: task.title,
       description: Value(task.description),
-      scheduledDate: payload['scheduledDate']! as String,
+      scheduledDate: Value(payload['scheduledDate'] as String?),
       scheduledTime: Value(payload['scheduledTime'] as String?),
       targetDeadline: Value(task.targetDeadline),
       targetDeadlineUtcOffsetMinutes: Value(
@@ -220,6 +243,9 @@ final class DriftTaskRepository implements TaskRepository {
       focusShortBreakMinutes: Value(task.focusPlan?.shortBreakMinutes),
       focusLongBreakMinutes: Value(task.focusPlan?.longBreakMinutes),
       focusLongBreakEvery: Value(task.focusPlan?.longBreakEvery),
+      projectId: Value(task.placement?.projectId),
+      branchId: Value(task.placement?.branchId),
+      sortKey: Value(task.placement?.sortKey),
       checklistJson: Value(jsonEncode(payload['checklistItems'])),
       completedAt: Value(task.completedAt),
       completionChangedAt: Value(task.completionChangedAt),
@@ -242,6 +268,11 @@ final class DriftTaskRepository implements TaskRepository {
       'category': row.category,
       'quadrant': row.quadrant,
       'estimatedDurationMinutes': row.estimatedDurationMinutes,
+      if (row.projectId != null && row.sortKey != null) ...<String, Object?>{
+        'projectId': row.projectId,
+        if (row.branchId != null) 'branchId': row.branchId,
+        'sortKey': row.sortKey,
+      },
       if (row.focusMinutes != null &&
           row.focusShortBreakMinutes != null &&
           row.focusLongBreakMinutes != null &&

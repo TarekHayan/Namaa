@@ -31,29 +31,29 @@
 
 **Goal**: a Task can belong to a project and have no date; projects can be stored.
 
-- [ ] T002 [P] Tests in `test/unit/features/tasks/domain/task_placement_test.dart`: a standalone task needs a date; a placed task does not; a placement cannot be added, removed or moved to another project.
-- [ ] T003 `TaskPlacement` and nullable `scheduledDate` in `lib/features/tasks/domain/task.dart`, `task_rules.dart` and `task_review_queries.dart`; fix every reader the compiler finds with no change for standalone tasks. Depends: T002.
-- [ ] T004 [P] Tests for `TaskPayloadCodec`: old payloads decode; a payload without a placement is byte for byte as before; a placed, undated task round-trips.
-- [ ] T005 Placement and null date in `lib/features/tasks/data/task_payload_codec.dart`. Depends: T003, T004.
-- [ ] T006 Migration tests in `test/unit/core/data/local/projects_migration_test.dart`: v14 and earlier fixtures to v15 with tasks, stored steps, focus plans, pending changes and map links intact; a failed step keeps the old data.
-- [ ] T007 Schema v15 in `lib/core/data/local/foundation_database.dart` (data-model.md) and regenerate. Depends: T006.
-- [ ] T008 `DriftTaskRepository`: store placements; `watchTasks` standalone only; `watchProjectTasks`; tests that the matrix, «الكل», «المكتملة» and the overview never see a placed task. Depends: T005, T007.
-- [ ] T009 `DriftTaskCompletionUnitOfWork` takes its `TaskRepository` from outside; `TaskCompletionService` works on an undated task; existing completion tests stay green. Depends: T008.
-- [ ] T010 [P] Tests for `Project`, `ProjectItem`, `ProjectTree` and `ProjectProgress`: every row of the state table in data-model.md, missing parents, cycles, 500 items.
-- [ ] T011 The domain in `lib/features/projects/domain/`. Depends: T010.
-- [ ] T012 `ProjectRepository` and `ProjectWriteBatch` in `lib/features/projects/application/`, `ProjectPayloadCodec` and `DriftProjectRepository` in `data/`, with atomic commit and rollback tests. Depends: T007, T008, T011.
-- [ ] T013 `ProjectCommands` and `ProjectNamesPort` (contract) with tests for each command, owner change, branch delete count, restore, and moving a branch under itself. Depends: T012.
-- [ ] T014 [P] Boundary tests for `projects` and `project_map` in `test/architecture/`.
+- [x] T002 [P] Tests in `test/unit/features/tasks/domain/task_placement_test.dart`: a standalone task needs a date; a placed task does not; a placement cannot be added, removed or moved to another project.
+- [x] T003 `TaskPlacement` and nullable `scheduledDate` in `lib/features/tasks/domain/task.dart`, `task_rules.dart` and `task_review_queries.dart`; fix every reader the compiler finds with no change for standalone tasks. Depends: T002.
+- [x] T004 [P] Tests for `TaskPayloadCodec`: old payloads decode; a payload without a placement is byte for byte as before; a placed, undated task round-trips.
+- [x] T005 Placement and null date in `lib/features/tasks/data/task_payload_codec.dart`. Depends: T003, T004.
+- [x] T006 Migration tests in `test/unit/core/data/local/projects_migration_test.dart`: v14 and earlier fixtures to v15 with tasks, stored steps, focus plans, pending changes and map links intact; a failed step keeps the old data.
+- [x] T007 Schema v15 in `lib/core/data/local/foundation_database.dart` (data-model.md) and regenerate. Depends: T006.
+- [x] T008 `DriftTaskRepository`: store placements; `watchTasks` standalone only; `watchProjectTasks`; tests that the matrix, «الكل», «المكتملة» and the overview never see a placed task. Depends: T005, T007.
+- [x] T009 `DriftTaskCompletionUnitOfWork` takes its `TaskRepository` from outside; `TaskCompletionService` works on an undated task; existing completion tests stay green. Depends: T008.
+- [x] T010 [P] Tests for `Project`, `ProjectItem`, `ProjectTree` and `ProjectProgress`: every row of the state table in data-model.md, missing parents, cycles, 500 items.
+- [x] T011 The domain in `lib/features/projects/domain/`. Depends: T010.
+- [x] T012 `ProjectRepository` and `ProjectWriteBatch` in `lib/features/projects/application/`, `ProjectPayloadCodec` and `DriftProjectRepository` in `data/`, with atomic commit and rollback tests. Depends: T007, T008, T011.
+- [x] T013 `ProjectCommands` and `ProjectNamesPort` (contract) with tests for each command, owner change, branch delete count, restore, and moving a branch under itself. Depends: T012.
+- [x] T014 [P] Boundary tests for `projects` and `project_map` in `test/architecture/`.
 
 **Checkpoint**: full suite green; the app looks and behaves as before.
 
 ## Phase 3: Server and sync
 
-- [ ] T015 [P] The four pgTAP files named in contracts/projects-sync.md, failing.
-- [ ] T016 `supabase/migrations/0019_projects.sql`. Depends: T015. Done: `supabase test db` is green, including every older file.
-- [ ] T017 Insertion order as the second sort key of pending rows in `lib/core/data/local/drift_local_store.dart`, with a test for rows of the same instant.
-- [ ] T018 Gateway, `SupabaseProjectSyncAdapter`, reader and reconciler in `lib/features/projects/data/`, with conflict and wrong-owner tests. Depends: T012, T016.
-- [ ] T019 `ProjectSyncService`, the router entries and the cleanup of live records under a deleted project (research R9). Depends: T017, T018.
+- [x] T015 [P] The four pgTAP files named in contracts/projects-sync.md, failing.
+- [x] T016 `supabase/migrations/0019_projects.sql`. Depends: T015. Done: `supabase test db` is green, including every older file.
+- [x] T017 Insertion order as the second sort key of pending rows in `lib/core/data/local/drift_local_store.dart`, with a test for rows of the same instant.
+- [x] T018 Gateway, `SupabaseProjectSyncAdapter`, reader and reconciler in `lib/features/projects/data/`, with conflict and wrong-owner tests. Depends: T012, T016.
+- [x] T019 `ProjectSyncService`, the router entries and the cleanup of live records under a deleted project (research R9). Depends: T017, T018.
 - [ ] T020 Register everything in `configure_dependencies.dart` and the local-trial adapters. Depends: T013, T019.
 
 **Checkpoint**: two local sessions exchange a project through local Supabase.
@@ -64,18 +64,18 @@
 
 **Independent test**: quickstart 1 to 4 and 14, with no map.
 
-- [ ] T021 [P] [US1] Cubit tests: list, open page, tick, reopen, add, move, delete, undo, offline, owner change.
-- [ ] T022 [US1] `ProjectsCubit` and `ProjectPageCubit` in `lib/features/projects/presentation/`. Depends: T020, T021.
-- [ ] T023 [US1] Strings for both languages, with plurals.
+- [x] T021 [P] [US1] Cubit tests: list, open page, tick, reopen, add, move, delete, undo, offline, owner change.
+- [x] T022 [US1] `ProjectsCubit` and `ProjectPageCubit` in `lib/features/projects/presentation/`. Depends: T020, T021.
+- [x] T023 [US1] Strings for both languages, with plurals.
 - [ ] T024 [US1] The two-part switch, the add button that follows it and the remembered side, in new files under `lib/features/tasks/presentation/widgets/`; the projects side is given by the composition root so Tasks does not import Projects. Depends: T022, T023.
 - [ ] T025 [US1] The approved look of the «مهام» side: rows with the meta line under the whole row and no steps, the day card, late tasks. Nothing else removed. Depends: T024.
-- [ ] T026 [US1] The projects list: cards, finished projects, loading, error and empty states. Depends: T022.
-- [ ] T027 [US1] The project page: header with one progress display, branches, tasks, notes, add in place, menus. Depends: T026.
+- [x] T026 [US1] The projects list: cards, finished projects, loading, error and empty states. Depends: T022.
+- [x] T027 [US1] The project page: header with one progress display, branches, tasks, notes, add in place, menus. Depends: T026.
 - [ ] T028 [US1] Project and branch sheets, and the task sheet with an optional date, the project's line and no steps. Depends: T027.
 - [ ] T029 [US1] Long-press moving with its menu way, delete confirmations with counts, undo toasts. Depends: T027.
 - [ ] T030 [US1] Opening and going back by device back and Esc, keeping the tab and its scroll, in the router and frame. Depends: T027.
 - [ ] T031 [US1] Motion from contracts/projects-ui.md: side switch, card to page and back, fold, rows, check, finishing chain, reduced motion. Depends: T025, T029, T030.
-- [ ] T032 [P] [US1] The three marimba files in `assets/sounds/` with the script that makes them.
+- [x] T032 [P] [US1] The three marimba files in `assets/sounds/` with the script that makes them.
 - [ ] T033 [US1] `CompletionSoundPort`, the asset adapter, `CompletionSoundService`, the preference and the switch in the tab's «⋮». Tests: the largest thing only; silent on reopen, undo and sync. Depends: T022, T032.
 - [ ] T034 [US1] Widget tests: both sides, the page, Arabic and English, 320, 390 and 1440 px, 200% text, semantics, reduced motion. Depends: T031, T033.
 - [ ] T035 [US1] Compare renders with the approved artboard and fix the differences. Depends: T034.

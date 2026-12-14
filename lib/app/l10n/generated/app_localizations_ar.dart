@@ -3613,4 +3613,455 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String overviewFocusSemanticsLive(String live, String summary) {
     return 'التركيز: $live، $summary. فتح التركيز';
   }
+
+  @override
+  String get projectsRetry => 'إعادة المحاولة';
+
+  @override
+  String get projectsClose => 'إغلاق';
+
+  @override
+  String get projectsCancel => 'إلغاء';
+
+  @override
+  String get projectsUndo => 'تراجع';
+
+  @override
+  String get projectsListTitle => 'مشاريعي';
+
+  @override
+  String projectsListActiveCount(int count) {
+    return '$count نشطة';
+  }
+
+  @override
+  String get projectsListFinishedHeading => 'مشاريع مكتملة';
+
+  @override
+  String get projectsListEmptyTitle => 'لا مشاريع بعد';
+
+  @override
+  String get projectsListEmptyBody =>
+      'المشروع هدف كبير يتكون من أجزاء. ابدأ بمشروعك الأول.';
+
+  @override
+  String get projectsListNew => 'مشروع جديد';
+
+  @override
+  String get projectsListLoading => 'جارٍ تحميل المشاريع';
+
+  @override
+  String get projectsListFailure => 'تعذّر تحميل المشاريع';
+
+  @override
+  String get projectsListFailureBody => 'تأكد من الاتصال ثم أعد المحاولة.';
+
+  @override
+  String get projectsCardFinished => 'مكتمل';
+
+  @override
+  String get projectsCardLinked => 'خريطة';
+
+  @override
+  String get projectsCardNoTasks => 'لا مهام بعد';
+
+  @override
+  String projectsCardProgress(int done, int total) {
+    return '$done من $total';
+  }
+
+  @override
+  String projectsCardDeadline(String date) {
+    return 'الموعد $date';
+  }
+
+  @override
+  String projectsCardOverdue(String date) {
+    return 'متأخر · $date';
+  }
+
+  @override
+  String projectsCardSemantics(String name, int done, int total) {
+    return '$name، $done من $total';
+  }
+
+  @override
+  String get projectsPageBack => 'رجوع إلى المشاريع';
+
+  @override
+  String get projectsPageMenu => 'خيارات المشروع';
+
+  @override
+  String get projectsPageLoading => 'جارٍ تحميل المشروع';
+
+  @override
+  String get projectsPageFailure => 'تعذّر تحميل المشروع';
+
+  @override
+  String get projectsPageGoneTitle => 'المشروع لم يعد موجودًا';
+
+  @override
+  String get projectsPageGoneBody =>
+      'حُذف المشروع من جهاز آخر أو من حساب مختلف.';
+
+  @override
+  String get projectsPageGoneBack => 'العودة إلى المشاريع';
+
+  @override
+  String get projectsPageEmptyTitle => 'المشروع فاضي';
+
+  @override
+  String get projectsPageEmptyBody => 'ابدأ بمهمة أو بمهمة فرعية تجمع مهامًا.';
+
+  @override
+  String projectsPageTasksProgress(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total مهمة',
+      many: '$total مهمة',
+      few: '$total مهام',
+      two: 'مهمتان',
+      one: 'مهمة واحدة',
+      zero: 'لا مهام',
+    );
+    return '$done من $_temp0';
+  }
+
+  @override
+  String get projectsPageFinished => 'مكتمل';
+
+  @override
+  String projectsPageProgressSemantics(int done, int total) {
+    return 'تقدم المشروع: $done من $total';
+  }
+
+  @override
+  String projectsPageFinishedAnnounce(String name) {
+    return 'أنجزت «$name»';
+  }
+
+  @override
+  String get projectsMenuEditProject => 'تعديل المشروع';
+
+  @override
+  String get projectsMenuOpenMap => 'فتح الخريطة';
+
+  @override
+  String get projectsMenuConvertToMap => 'تحويل إلى خريطة';
+
+  @override
+  String get projectsMenuAddNote => 'إضافة ملاحظة';
+
+  @override
+  String get projectsMenuDeleteProject => 'حذف المشروع';
+
+  @override
+  String get projectsLinkedMapNote => 'مرتبط بخريطة';
+
+  @override
+  String get projectsBranchMenu => 'خيارات المهمة الفرعية';
+
+  @override
+  String get projectsBranchFinished => 'مكتملة';
+
+  @override
+  String get projectsBranchEmpty => 'فارغة';
+
+  @override
+  String projectsBranchCount(int done, int total) {
+    return '$done من $total';
+  }
+
+  @override
+  String get projectsBranchStateOpen => 'مفتوحة';
+
+  @override
+  String get projectsBranchStateClosed => 'مغلقة';
+
+  @override
+  String projectsBranchSemantics(
+    String name,
+    int done,
+    int total,
+    String state,
+  ) {
+    return '$name، $done من $total، $state';
+  }
+
+  @override
+  String projectsBranchFinishedAnnounce(String name) {
+    return 'أنجزت المهمة الفرعية «$name»';
+  }
+
+  @override
+  String get projectsMenuEditBranch => 'تعديل المهمة الفرعية';
+
+  @override
+  String get projectsMenuAddToBranch => 'إضافة داخلها';
+
+  @override
+  String get projectsMenuMoveTo => 'نقل إلى مهمة فرعية';
+
+  @override
+  String get projectsMenuDelete => 'حذف';
+
+  @override
+  String get projectsTaskMenu => 'خيارات المهمة';
+
+  @override
+  String get projectsTaskComplete => 'إنجاز المهمة';
+
+  @override
+  String get projectsTaskReopen => 'إعادة فتح المهمة';
+
+  @override
+  String get projectsTaskToday => 'اليوم';
+
+  @override
+  String get projectsTaskOverdue => 'متأخرة';
+
+  @override
+  String get projectsTaskAfterProject => 'بعد موعد المشروع';
+
+  @override
+  String get projectsTaskAfterProjectBranch => 'بعد موعد المشروع';
+
+  @override
+  String projectsTaskDate(String date) {
+    return '$date';
+  }
+
+  @override
+  String projectsTaskDeadline(String date) {
+    return 'الموعد $date';
+  }
+
+  @override
+  String projectsTaskMinutes(int minutes) {
+    return '$minutes د';
+  }
+
+  @override
+  String get projectsMenuEditTask => 'تعديل المهمة';
+
+  @override
+  String get projectsNoteMenu => 'خيارات الملاحظة';
+
+  @override
+  String get projectsMenuEditNote => 'تعديل الملاحظة';
+
+  @override
+  String get projectsAddTask => 'أضف مهمة';
+
+  @override
+  String get projectsAddToProject => 'أضف إلى المشروع';
+
+  @override
+  String get projectsAddTaskHint => 'اسم المهمة';
+
+  @override
+  String get projectsAddBranchHint => 'اسم المهمة الفرعية';
+
+  @override
+  String get projectsAddNoteHint => 'نص الملاحظة';
+
+  @override
+  String get projectsAddKindTask => 'مهمة';
+
+  @override
+  String get projectsAddKindBranch => 'مهمة فرعية';
+
+  @override
+  String get projectsAddKindNote => 'ملاحظة';
+
+  @override
+  String get projectsAddSubmit => 'إضافة';
+
+  @override
+  String get projectsAddKindGroup => 'نوع ما تضيفه';
+
+  @override
+  String get projectsMoveTitle => 'نقل إلى';
+
+  @override
+  String get projectsMoveToProject => 'المشروع نفسه';
+
+  @override
+  String get projectsMoveLiftHint => 'اضغط مطولًا لنقل الصف';
+
+  @override
+  String get projectsMoveLifted => 'رُفع الصف. اسحبه إلى مكانه';
+
+  @override
+  String get projectsMoveDropInto => 'انقل إلى هنا';
+
+  @override
+  String get projectsMoveFailed => 'تعذّر النقل';
+
+  @override
+  String get projectsDeleteProjectTitle => 'حذف المشروع؟';
+
+  @override
+  String projectsDeleteProjectBody(int tasks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      tasks,
+      locale: localeName,
+      other: '$tasks مهمة',
+      many: '$tasks مهمة',
+      few: '$tasks مهام',
+      two: 'مهمتان',
+      one: 'مهمة واحدة',
+      zero: 'لا مهام',
+    );
+    return 'سيُحذف المشروع وكل ما فيه ($_temp0).';
+  }
+
+  @override
+  String get projectsDeleteProjectLinkedNote => 'الخريطة المرتبطة تبقى كما هي.';
+
+  @override
+  String get projectsDeleteBranchTitle => 'حذف المهمة الفرعية؟';
+
+  @override
+  String projectsDeleteBranchBody(int tasks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      tasks,
+      locale: localeName,
+      other: '$tasks مهمة',
+      many: '$tasks مهمة',
+      few: '$tasks مهام',
+      two: 'مهمتان',
+      one: 'مهمة واحدة',
+      zero: 'لا مهام',
+    );
+    return 'ستُحذف المهمة الفرعية وكل ما فيها ($_temp0).';
+  }
+
+  @override
+  String get projectsDeleteConfirm => 'حذف';
+
+  @override
+  String get projectsTaskDeletedToast => 'حُذفت المهمة';
+
+  @override
+  String get projectsNoteDeletedToast => 'حُذفت الملاحظة';
+
+  @override
+  String get projectsSheetNew => 'مشروع جديد';
+
+  @override
+  String get projectsSheetEdit => 'تعديل المشروع';
+
+  @override
+  String get projectsNameLabel => 'اسم المشروع';
+
+  @override
+  String get projectsNameHint => 'مثال: أعمل تطبيقًا';
+
+  @override
+  String get projectsNameRequired => 'اكتب اسم المشروع';
+
+  @override
+  String get projectsDescriptionLabel => 'وصف';
+
+  @override
+  String get projectsDescriptionHint => 'ما الهدف من المشروع؟';
+
+  @override
+  String get projectsBranchSheetNew => 'مهمة فرعية جديدة';
+
+  @override
+  String get projectsBranchSheetEdit => 'تعديل المهمة الفرعية';
+
+  @override
+  String get projectsBranchTitleLabel => 'اسم المهمة الفرعية';
+
+  @override
+  String get projectsBranchTitleHint => 'مثال: التصميم';
+
+  @override
+  String get projectsBranchTitleRequired => 'اكتب اسم المهمة الفرعية';
+
+  @override
+  String get projectsNoteSheetEdit => 'تعديل الملاحظة';
+
+  @override
+  String get projectsNoteTextLabel => 'نص الملاحظة';
+
+  @override
+  String get projectsNoteTextRequired => 'اكتب نص الملاحظة';
+
+  @override
+  String get projectsStartLabel => 'البداية';
+
+  @override
+  String get projectsDeadlineLabel => 'الموعد النهائي';
+
+  @override
+  String get projectsNoDate => 'بلا تاريخ';
+
+  @override
+  String get projectsClearDate => 'مسح التاريخ';
+
+  @override
+  String get projectsDeadlineBeforeStart => 'الموعد النهائي قبل البداية';
+
+  @override
+  String get projectsSave => 'حفظ';
+
+  @override
+  String get projectsSaving => 'جارٍ الحفظ…';
+
+  @override
+  String get projectsSaveFailed => 'تعذّر الحفظ. حاول مرة أخرى.';
+
+  @override
+  String get projectsDiscardQuestion => 'تجاهل التغييرات؟';
+
+  @override
+  String get projectsDiscard => 'تجاهل';
+
+  @override
+  String get projectsKeepEditing => 'متابعة التعديل';
+
+  @override
+  String get projectsErrorSignIn => 'سجّل الدخول للمتابعة.';
+
+  @override
+  String get projectsErrorNotFound => 'لم يعد هذا العنصر موجودًا.';
+
+  @override
+  String get projectsErrorInvalidParent => 'لا يمكن وضعه هنا.';
+
+  @override
+  String get projectsErrorInvalidMove => 'لا يمكن نقله إلى هذا المكان.';
+
+  @override
+  String get projectsErrorNotRestorable => 'لا يمكن التراجع عن هذا الحذف.';
+
+  @override
+  String get projectsErrorNotDeleted => 'العنصر لم يُحذف.';
+
+  @override
+  String get projectsErrorAccount => 'الحساب تغيّر. أعد فتح المشاريع.';
+
+  @override
+  String get projectsErrorUnreadable => 'تعذّرت قراءة المشاريع من الجهاز.';
+
+  @override
+  String get projectsErrorGeneric => 'حدث خطأ. حاول مرة أخرى.';
+
+  @override
+  String get projectsValidationNameRequired => 'اكتب اسم المشروع.';
+
+  @override
+  String get projectsValidationTitleRequired => 'اكتب العنوان.';
+
+  @override
+  String get projectsValidationTextRequired => 'اكتب النص.';
+
+  @override
+  String get projectsValidationInvalidValue =>
+      'قيمة غير صالحة. راجع التواريخ والحقول.';
 }

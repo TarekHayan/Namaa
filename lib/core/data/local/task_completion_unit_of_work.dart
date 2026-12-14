@@ -4,23 +4,23 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/tasks/application/task_completion_unit_of_work.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
-import 'package:namma_project/features/tasks/data/drift_task_repository.dart';
-import 'package:namma_project/features/tasks/data/task_payload_codec.dart';
 import 'package:namma_project/features/xp/application/award_ledger.dart';
 
-/// Drift transaction joining the Tasks aggregate, XP ledger, and outbox.
+/// Drift transaction joining the Tasks aggregate, XP ledger, and outbox. The
+/// task repository comes from outside, so a decorator around it sees every
+/// completion (011).
 final class DriftTaskCompletionUnitOfWork implements TaskCompletionUnitOfWork {
   DriftTaskCompletionUnitOfWork({
     required FoundationDatabase database,
-    required TaskPayloadCodec codec,
+    required TaskRepository tasks,
     required AwardLedgerPort awardLedger,
   }) : _database = database,
        _awardLedger = awardLedger,
-       _tasks = DriftTaskRepository(database: database, codec: codec);
+       _tasks = tasks;
 
   final FoundationDatabase _database;
   final AwardLedgerPort _awardLedger;
-  final DriftTaskRepository _tasks;
+  final TaskRepository _tasks;
 
   @override
   Future<AppResult<void>> commit(TaskCompletionCommit request) async {

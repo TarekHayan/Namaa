@@ -962,7 +962,7 @@ Future<void> configureDependencies({
     getIt.registerLazySingleton<TaskCompletionUnitOfWork>(
       () => DriftTaskCompletionUnitOfWork(
         database: database,
-        codec: taskCodec,
+        tasks: getIt<TaskRepository>(),
         awardLedger: getIt<AwardLedgerPort>(),
       ),
     );

@@ -3566,4 +3566,450 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String overviewFocusSemanticsLive(String live, String summary) {
     return 'Focus: $live, $summary. Open Focus';
   }
+
+  @override
+  String get projectsRetry => 'Try again';
+
+  @override
+  String get projectsClose => 'Close';
+
+  @override
+  String get projectsCancel => 'Cancel';
+
+  @override
+  String get projectsUndo => 'Undo';
+
+  @override
+  String get projectsListTitle => 'My projects';
+
+  @override
+  String projectsListActiveCount(int count) {
+    return '$count active';
+  }
+
+  @override
+  String get projectsListFinishedHeading => 'Finished projects';
+
+  @override
+  String get projectsListEmptyTitle => 'No projects yet';
+
+  @override
+  String get projectsListEmptyBody =>
+      'A project is a big goal made of parts. Start with your first one.';
+
+  @override
+  String get projectsListNew => 'New project';
+
+  @override
+  String get projectsListLoading => 'Loading projects';
+
+  @override
+  String get projectsListFailure => 'Could not load projects';
+
+  @override
+  String get projectsListFailureBody => 'Check your connection and try again.';
+
+  @override
+  String get projectsCardFinished => 'Finished';
+
+  @override
+  String get projectsCardLinked => 'Map';
+
+  @override
+  String get projectsCardNoTasks => 'No tasks yet';
+
+  @override
+  String projectsCardProgress(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String projectsCardDeadline(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String projectsCardOverdue(String date) {
+    return 'Overdue · $date';
+  }
+
+  @override
+  String projectsCardSemantics(String name, int done, int total) {
+    return '$name, $done of $total';
+  }
+
+  @override
+  String get projectsPageBack => 'Back to projects';
+
+  @override
+  String get projectsPageMenu => 'Project options';
+
+  @override
+  String get projectsPageLoading => 'Loading the project';
+
+  @override
+  String get projectsPageFailure => 'Could not load the project';
+
+  @override
+  String get projectsPageGoneTitle => 'This project is gone';
+
+  @override
+  String get projectsPageGoneBody =>
+      'It was deleted on another device, or belongs to another account.';
+
+  @override
+  String get projectsPageGoneBack => 'Back to projects';
+
+  @override
+  String get projectsPageEmptyTitle => 'The project is empty';
+
+  @override
+  String get projectsPageEmptyBody =>
+      'Start with a task, or a sub-task that gathers tasks.';
+
+  @override
+  String projectsPageTasksProgress(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total tasks',
+      one: '1 task',
+      zero: 'no tasks',
+    );
+    return '$done of $_temp0';
+  }
+
+  @override
+  String get projectsPageFinished => 'Finished';
+
+  @override
+  String projectsPageProgressSemantics(int done, int total) {
+    return 'Project progress: $done of $total';
+  }
+
+  @override
+  String projectsPageFinishedAnnounce(String name) {
+    return 'You finished “$name”';
+  }
+
+  @override
+  String get projectsMenuEditProject => 'Edit project';
+
+  @override
+  String get projectsMenuOpenMap => 'Open the map';
+
+  @override
+  String get projectsMenuConvertToMap => 'Turn into a map';
+
+  @override
+  String get projectsMenuAddNote => 'Add a note';
+
+  @override
+  String get projectsMenuDeleteProject => 'Delete project';
+
+  @override
+  String get projectsLinkedMapNote => 'Linked to a map';
+
+  @override
+  String get projectsBranchMenu => 'Sub-task options';
+
+  @override
+  String get projectsBranchFinished => 'Finished';
+
+  @override
+  String get projectsBranchEmpty => 'Empty';
+
+  @override
+  String projectsBranchCount(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get projectsBranchStateOpen => 'open';
+
+  @override
+  String get projectsBranchStateClosed => 'closed';
+
+  @override
+  String projectsBranchSemantics(
+    String name,
+    int done,
+    int total,
+    String state,
+  ) {
+    return '$name, $done of $total, $state';
+  }
+
+  @override
+  String projectsBranchFinishedAnnounce(String name) {
+    return 'You finished the sub-task “$name”';
+  }
+
+  @override
+  String get projectsMenuEditBranch => 'Edit sub-task';
+
+  @override
+  String get projectsMenuAddToBranch => 'Add inside';
+
+  @override
+  String get projectsMenuMoveTo => 'Move to a sub-task';
+
+  @override
+  String get projectsMenuDelete => 'Delete';
+
+  @override
+  String get projectsTaskMenu => 'Task options';
+
+  @override
+  String get projectsTaskComplete => 'Complete the task';
+
+  @override
+  String get projectsTaskReopen => 'Reopen the task';
+
+  @override
+  String get projectsTaskToday => 'Today';
+
+  @override
+  String get projectsTaskOverdue => 'Overdue';
+
+  @override
+  String get projectsTaskAfterProject => 'After the project\'s deadline';
+
+  @override
+  String get projectsTaskAfterProjectBranch => 'After the project\'s deadline';
+
+  @override
+  String projectsTaskDate(String date) {
+    return '$date';
+  }
+
+  @override
+  String projectsTaskDeadline(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String projectsTaskMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get projectsMenuEditTask => 'Edit task';
+
+  @override
+  String get projectsNoteMenu => 'Note options';
+
+  @override
+  String get projectsMenuEditNote => 'Edit note';
+
+  @override
+  String get projectsAddTask => 'Add a task';
+
+  @override
+  String get projectsAddToProject => 'Add to the project';
+
+  @override
+  String get projectsAddTaskHint => 'Task name';
+
+  @override
+  String get projectsAddBranchHint => 'Sub-task name';
+
+  @override
+  String get projectsAddNoteHint => 'Note text';
+
+  @override
+  String get projectsAddKindTask => 'Task';
+
+  @override
+  String get projectsAddKindBranch => 'Sub-task';
+
+  @override
+  String get projectsAddKindNote => 'Note';
+
+  @override
+  String get projectsAddSubmit => 'Add';
+
+  @override
+  String get projectsAddKindGroup => 'What to add';
+
+  @override
+  String get projectsMoveTitle => 'Move to';
+
+  @override
+  String get projectsMoveToProject => 'The project itself';
+
+  @override
+  String get projectsMoveLiftHint => 'Press and hold to move the row';
+
+  @override
+  String get projectsMoveLifted => 'Row lifted. Drag it to its place';
+
+  @override
+  String get projectsMoveDropInto => 'Move here';
+
+  @override
+  String get projectsMoveFailed => 'Could not move it';
+
+  @override
+  String get projectsDeleteProjectTitle => 'Delete this project?';
+
+  @override
+  String projectsDeleteProjectBody(int tasks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      tasks,
+      locale: localeName,
+      other: '$tasks tasks',
+      one: '1 task',
+      zero: 'no tasks',
+    );
+    return 'The project and everything in it will be deleted ($_temp0).';
+  }
+
+  @override
+  String get projectsDeleteProjectLinkedNote =>
+      'The linked map stays as it is.';
+
+  @override
+  String get projectsDeleteBranchTitle => 'Delete this sub-task?';
+
+  @override
+  String projectsDeleteBranchBody(int tasks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      tasks,
+      locale: localeName,
+      other: '$tasks tasks',
+      one: '1 task',
+      zero: 'no tasks',
+    );
+    return 'The sub-task and everything in it will be deleted ($_temp0).';
+  }
+
+  @override
+  String get projectsDeleteConfirm => 'Delete';
+
+  @override
+  String get projectsTaskDeletedToast => 'Task deleted';
+
+  @override
+  String get projectsNoteDeletedToast => 'Note deleted';
+
+  @override
+  String get projectsSheetNew => 'New project';
+
+  @override
+  String get projectsSheetEdit => 'Edit project';
+
+  @override
+  String get projectsNameLabel => 'Project name';
+
+  @override
+  String get projectsNameHint => 'For example: build an app';
+
+  @override
+  String get projectsNameRequired => 'Enter a project name';
+
+  @override
+  String get projectsDescriptionLabel => 'Description';
+
+  @override
+  String get projectsDescriptionHint => 'What is this project for?';
+
+  @override
+  String get projectsBranchSheetNew => 'New sub-task';
+
+  @override
+  String get projectsBranchSheetEdit => 'Edit sub-task';
+
+  @override
+  String get projectsBranchTitleLabel => 'Sub-task name';
+
+  @override
+  String get projectsBranchTitleHint => 'For example: design';
+
+  @override
+  String get projectsBranchTitleRequired => 'Enter a sub-task name';
+
+  @override
+  String get projectsNoteSheetEdit => 'Edit note';
+
+  @override
+  String get projectsNoteTextLabel => 'Note text';
+
+  @override
+  String get projectsNoteTextRequired => 'Enter the note text';
+
+  @override
+  String get projectsStartLabel => 'Start';
+
+  @override
+  String get projectsDeadlineLabel => 'Deadline';
+
+  @override
+  String get projectsNoDate => 'No date';
+
+  @override
+  String get projectsClearDate => 'Clear the date';
+
+  @override
+  String get projectsDeadlineBeforeStart => 'The deadline is before the start';
+
+  @override
+  String get projectsSave => 'Save';
+
+  @override
+  String get projectsSaving => 'Saving…';
+
+  @override
+  String get projectsSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String get projectsDiscardQuestion => 'Discard your changes?';
+
+  @override
+  String get projectsDiscard => 'Discard';
+
+  @override
+  String get projectsKeepEditing => 'Keep editing';
+
+  @override
+  String get projectsErrorSignIn => 'Sign in to continue.';
+
+  @override
+  String get projectsErrorNotFound => 'This item no longer exists.';
+
+  @override
+  String get projectsErrorInvalidParent => 'It cannot go here.';
+
+  @override
+  String get projectsErrorInvalidMove => 'It cannot be moved there.';
+
+  @override
+  String get projectsErrorNotRestorable => 'This deletion cannot be undone.';
+
+  @override
+  String get projectsErrorNotDeleted => 'The item was not deleted.';
+
+  @override
+  String get projectsErrorAccount =>
+      'The account changed. Open projects again.';
+
+  @override
+  String get projectsErrorUnreadable =>
+      'Projects could not be read from this device.';
+
+  @override
+  String get projectsErrorGeneric => 'Something went wrong. Try again.';
+
+  @override
+  String get projectsValidationNameRequired => 'Enter a project name.';
+
+  @override
+  String get projectsValidationTitleRequired => 'Enter a title.';
+
+  @override
+  String get projectsValidationTextRequired => 'Enter the text.';
+
+  @override
+  String get projectsValidationInvalidValue =>
+      'An invalid value. Check the dates and fields.';
 }

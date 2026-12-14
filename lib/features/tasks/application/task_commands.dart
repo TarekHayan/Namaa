@@ -284,7 +284,7 @@ final class TaskCommands {
         deadline == task.targetDeadline;
     // A stored task with an older, impossible deadline still loads and can be
     // edited in other ways; the rule applies when the dates change.
-    if (!unchanged) {
+    if (!unchanged && effectiveDate != null) {
       _requireDeadlineAfterStart(effectiveDate, scheduledTime, deadline);
     }
     final duration = input.clearEstimatedDuration
@@ -310,7 +310,7 @@ final class TaskCommands {
       description: input.clearDescription
           ? null
           : input.description ?? task.description,
-      scheduledDate: scheduledDate,
+      scheduledDate: scheduledDate ?? task.scheduledDate,
       scheduledTime: scheduledTime,
       targetDeadline: input.clearTargetDeadline
           ? null

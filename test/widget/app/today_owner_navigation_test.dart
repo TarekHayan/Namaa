@@ -31,6 +31,10 @@ final class _Repository implements TaskRepository {
   ];
 
   @override
+  Stream<List<Task>> watchProjectTasks(String accountId) =>
+      Stream<List<Task>>.value(const <Task>[]);
+
+  @override
   Stream<List<Task>> watchTasks(String accountId) => Stream.value(tasks);
   @override
   Stream<List<TaskConflictRecord>> watchConflicts(String accountId) =>

@@ -1491,5 +1491,180 @@
   "overviewFocusSemanticsLive": "Focus: {live}, {summary}. Open Focus",
   "@overviewFocusSemanticsLive": {
     "placeholders": {"live": {"type": "String"}, "summary": {"type": "String"}}
-  }
+  },
+  "projectsRetry": "Try again",
+  "projectsClose": "Close",
+  "projectsCancel": "Cancel",
+  "projectsUndo": "Undo",
+  "projectsListTitle": "My projects",
+  "projectsListActiveCount": "{count} active",
+  "@projectsListActiveCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "projectsListFinishedHeading": "Finished projects",
+  "projectsListEmptyTitle": "No projects yet",
+  "projectsListEmptyBody": "A project is a big goal made of parts. Start with your first one.",
+  "projectsListNew": "New project",
+  "projectsListLoading": "Loading projects",
+  "projectsListFailure": "Could not load projects",
+  "projectsListFailureBody": "Check your connection and try again.",
+  "projectsCardFinished": "Finished",
+  "projectsCardLinked": "Map",
+  "projectsCardNoTasks": "No tasks yet",
+  "projectsCardProgress": "{done} of {total}",
+  "@projectsCardProgress": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "projectsCardDeadline": "Due {date}",
+  "@projectsCardDeadline": {
+    "placeholders": {"date": {"type": "String"}}
+  },
+  "projectsCardOverdue": "Overdue · {date}",
+  "@projectsCardOverdue": {
+    "placeholders": {"date": {"type": "String"}}
+  },
+  "projectsCardSemantics": "{name}, {done} of {total}",
+  "@projectsCardSemantics": {
+    "placeholders": {"name": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "projectsPageBack": "Back to projects",
+  "projectsPageMenu": "Project options",
+  "projectsPageLoading": "Loading the project",
+  "projectsPageFailure": "Could not load the project",
+  "projectsPageGoneTitle": "This project is gone",
+  "projectsPageGoneBody": "It was deleted on another device, or belongs to another account.",
+  "projectsPageGoneBack": "Back to projects",
+  "projectsPageEmptyTitle": "The project is empty",
+  "projectsPageEmptyBody": "Start with a task, or a sub-task that gathers tasks.",
+  "projectsPageTasksProgress": "{done} of {total, plural, =0{no tasks} =1{1 task} other{{total} tasks}}",
+  "@projectsPageTasksProgress": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "projectsPageFinished": "Finished",
+  "projectsPageProgressSemantics": "Project progress: {done} of {total}",
+  "@projectsPageProgressSemantics": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "projectsPageFinishedAnnounce": "You finished “{name}”",
+  "@projectsPageFinishedAnnounce": {
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "projectsMenuEditProject": "Edit project",
+  "projectsMenuOpenMap": "Open the map",
+  "projectsMenuConvertToMap": "Turn into a map",
+  "projectsMenuAddNote": "Add a note",
+  "projectsMenuDeleteProject": "Delete project",
+  "projectsLinkedMapNote": "Linked to a map",
+  "projectsBranchMenu": "Sub-task options",
+  "projectsBranchFinished": "Finished",
+  "projectsBranchEmpty": "Empty",
+  "projectsBranchCount": "{done} of {total}",
+  "@projectsBranchCount": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "projectsBranchStateOpen": "open",
+  "projectsBranchStateClosed": "closed",
+  "projectsBranchSemantics": "{name}, {done} of {total}, {state}",
+  "@projectsBranchSemantics": {
+    "placeholders": {"name": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}, "state": {"type": "String"}}
+  },
+  "projectsBranchFinishedAnnounce": "You finished the sub-task “{name}”",
+  "@projectsBranchFinishedAnnounce": {
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "projectsMenuEditBranch": "Edit sub-task",
+  "projectsMenuAddToBranch": "Add inside",
+  "projectsMenuMoveTo": "Move to a sub-task",
+  "projectsMenuDelete": "Delete",
+  "projectsTaskMenu": "Task options",
+  "projectsTaskComplete": "Complete the task",
+  "projectsTaskReopen": "Reopen the task",
+  "projectsTaskToday": "Today",
+  "projectsTaskOverdue": "Overdue",
+  "projectsTaskAfterProject": "After the project's deadline",
+  "projectsTaskAfterProjectBranch": "After the project's deadline",
+  "projectsTaskDate": "{date}",
+  "@projectsTaskDate": {
+    "placeholders": {"date": {"type": "String"}}
+  },
+  "projectsTaskDeadline": "Due {date}",
+  "@projectsTaskDeadline": {
+    "placeholders": {"date": {"type": "String"}}
+  },
+  "projectsTaskMinutes": "{minutes} min",
+  "@projectsTaskMinutes": {
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "projectsMenuEditTask": "Edit task",
+  "projectsNoteMenu": "Note options",
+  "projectsMenuEditNote": "Edit note",
+  "projectsAddTask": "Add a task",
+  "projectsAddToProject": "Add to the project",
+  "projectsAddTaskHint": "Task name",
+  "projectsAddBranchHint": "Sub-task name",
+  "projectsAddNoteHint": "Note text",
+  "projectsAddKindTask": "Task",
+  "projectsAddKindBranch": "Sub-task",
+  "projectsAddKindNote": "Note",
+  "projectsAddSubmit": "Add",
+  "projectsAddKindGroup": "What to add",
+  "projectsMoveTitle": "Move to",
+  "projectsMoveToProject": "The project itself",
+  "projectsMoveLiftHint": "Press and hold to move the row",
+  "projectsMoveLifted": "Row lifted. Drag it to its place",
+  "projectsMoveDropInto": "Move here",
+  "projectsMoveFailed": "Could not move it",
+  "projectsDeleteProjectTitle": "Delete this project?",
+  "projectsDeleteProjectBody": "The project and everything in it will be deleted ({tasks, plural, =0{no tasks} =1{1 task} other{{tasks} tasks}}).",
+  "@projectsDeleteProjectBody": {
+    "placeholders": {"tasks": {"type": "int"}}
+  },
+  "projectsDeleteProjectLinkedNote": "The linked map stays as it is.",
+  "projectsDeleteBranchTitle": "Delete this sub-task?",
+  "projectsDeleteBranchBody": "The sub-task and everything in it will be deleted ({tasks, plural, =0{no tasks} =1{1 task} other{{tasks} tasks}}).",
+  "@projectsDeleteBranchBody": {
+    "placeholders": {"tasks": {"type": "int"}}
+  },
+  "projectsDeleteConfirm": "Delete",
+  "projectsTaskDeletedToast": "Task deleted",
+  "projectsNoteDeletedToast": "Note deleted",
+  "projectsSheetNew": "New project",
+  "projectsSheetEdit": "Edit project",
+  "projectsNameLabel": "Project name",
+  "projectsNameHint": "For example: build an app",
+  "projectsNameRequired": "Enter a project name",
+  "projectsDescriptionLabel": "Description",
+  "projectsDescriptionHint": "What is this project for?",
+  "projectsBranchSheetNew": "New sub-task",
+  "projectsBranchSheetEdit": "Edit sub-task",
+  "projectsBranchTitleLabel": "Sub-task name",
+  "projectsBranchTitleHint": "For example: design",
+  "projectsBranchTitleRequired": "Enter a sub-task name",
+  "projectsNoteSheetEdit": "Edit note",
+  "projectsNoteTextLabel": "Note text",
+  "projectsNoteTextRequired": "Enter the note text",
+  "projectsStartLabel": "Start",
+  "projectsDeadlineLabel": "Deadline",
+  "projectsNoDate": "No date",
+  "projectsClearDate": "Clear the date",
+  "projectsDeadlineBeforeStart": "The deadline is before the start",
+  "projectsSave": "Save",
+  "projectsSaving": "Saving…",
+  "projectsSaveFailed": "Could not save. Try again.",
+  "projectsDiscardQuestion": "Discard your changes?",
+  "projectsDiscard": "Discard",
+  "projectsKeepEditing": "Keep editing",
+  "projectsErrorSignIn": "Sign in to continue.",
+  "projectsErrorNotFound": "This item no longer exists.",
+  "projectsErrorInvalidParent": "It cannot go here.",
+  "projectsErrorInvalidMove": "It cannot be moved there.",
+  "projectsErrorNotRestorable": "This deletion cannot be undone.",
+  "projectsErrorNotDeleted": "The item was not deleted.",
+  "projectsErrorAccount": "The account changed. Open projects again.",
+  "projectsErrorUnreadable": "Projects could not be read from this device.",
+  "projectsErrorGeneric": "Something went wrong. Try again.",
+  "projectsValidationNameRequired": "Enter a project name.",
+  "projectsValidationTitleRequired": "Enter a title.",
+  "projectsValidationTextRequired": "Enter the text.",
+  "projectsValidationInvalidValue": "An invalid value. Check the dates and fields."
 }

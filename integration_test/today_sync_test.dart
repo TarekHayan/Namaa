@@ -213,7 +213,7 @@ void main() {
         repository: tasksA,
         unitOfWork: DriftTaskCompletionUnitOfWork(
           database: dbA,
-          codec: taskCodec,
+          tasks: tasksA,
           awardLedger: awardsA,
         ),
         session: sessionA,

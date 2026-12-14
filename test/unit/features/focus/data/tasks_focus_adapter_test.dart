@@ -656,6 +656,10 @@ final class _ControlledTasks implements TaskRepository {
   void emit(List<Task> tasks) => _tasks.add(tasks);
 
   @override
+  Stream<List<Task>> watchProjectTasks(String accountId) =>
+      Stream<List<Task>>.value(const <Task>[]);
+
+  @override
   Stream<List<Task>> watchTasks(String accountId) => _tasks.stream;
 
   @override

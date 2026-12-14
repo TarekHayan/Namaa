@@ -48,8 +48,9 @@ abstract final class TaskLabels {
     required TasksStrings l10n,
   }) {
     if (task.isCompleted || task.isDeleted) return null;
-    final scheduled = day(task.scheduledDate);
-    if (scheduled.isBefore(today)) {
+    final scheduledDate = task.scheduledDate;
+    final scheduled = scheduledDate == null ? null : day(scheduledDate);
+    if (scheduled != null && scheduled.isBefore(today)) {
       final daysAgo = today.difference(scheduled).inDays;
       return daysAgo <= 6
           ? l10n.taskOverdueWeekday(l10n.formatWeekday(scheduled))

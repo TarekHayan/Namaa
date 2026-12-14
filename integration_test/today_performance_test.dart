@@ -154,7 +154,7 @@ void main() {
       repository: tasks,
       unitOfWork: DriftTaskCompletionUnitOfWork(
         database: db,
-        codec: const TaskPayloadCodec(),
+        tasks: tasks,
         awardLedger: awards,
       ),
       session: const TasksPreviewSession(),

@@ -211,6 +211,20 @@ abstract final class AppMotion {
   /// points show still for [completePointsHoldReduced], then fade out over
   /// [completeFadeReduced], with no rise.
   static const Duration completeFadeReduced = Duration(milliseconds: 100);
+
+  // Projects (011): a branch folding on the project page.
+  /// A branch opening; closing takes [projectFoldClose].
+  static const Duration projectFoldOpen = Duration(milliseconds: 200);
+  static const Duration projectFoldClose = Duration(milliseconds: 160);
+
+  /// The arrow of a branch turning, both ways.
+  static const Duration projectArrow = Duration(milliseconds: 160);
+
+  /// How long a row is pressed before it lifts to be moved.
+  static const Duration projectLift = Duration(milliseconds: 380);
+
+  /// The finishing chain: each step waits for the one before.
+  static const Duration projectChainStep = Duration(milliseconds: 220);
   static const Duration completePointsHoldReduced = Duration(milliseconds: 900);
 
   /// Undoing a completion plays backwards and faster: the circle empties

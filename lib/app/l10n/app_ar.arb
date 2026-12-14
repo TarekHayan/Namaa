@@ -1473,5 +1473,180 @@
   "overviewFocusSemanticsLive": "التركيز: {live}، {summary}. فتح التركيز",
   "@overviewFocusSemanticsLive": {
     "placeholders": {"live": {"type": "String"}, "summary": {"type": "String"}}
-  }
+  },
+  "projectsRetry": "إعادة المحاولة",
+  "projectsClose": "إغلاق",
+  "projectsCancel": "إلغاء",
+  "projectsUndo": "تراجع",
+  "projectsListTitle": "مشاريعي",
+  "projectsListActiveCount": "{count} نشطة",
+  "@projectsListActiveCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "projectsListFinishedHeading": "مشاريع مكتملة",
+  "projectsListEmptyTitle": "لا مشاريع بعد",
+  "projectsListEmptyBody": "المشروع هدف كبير يتكون من أجزاء. ابدأ بمشروعك الأول.",
+  "projectsListNew": "مشروع جديد",
+  "projectsListLoading": "جارٍ تحميل المشاريع",
+  "projectsListFailure": "تعذّر تحميل المشاريع",
+  "projectsListFailureBody": "تأكد من الاتصال ثم أعد المحاولة.",
+  "projectsCardFinished": "مكتمل",
+  "projectsCardLinked": "خريطة",
+  "projectsCardNoTasks": "لا مهام بعد",
+  "projectsCardProgress": "{done} من {total}",
+  "@projectsCardProgress": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "projectsCardDeadline": "الموعد {date}",
+  "@projectsCardDeadline": {
+    "placeholders": {"date": {"type": "String"}}
+  },
+  "projectsCardOverdue": "متأخر · {date}",
+  "@projectsCardOverdue": {
+    "placeholders": {"date": {"type": "String"}}
+  },
+  "projectsCardSemantics": "{name}، {done} من {total}",
+  "@projectsCardSemantics": {
+    "placeholders": {"name": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "projectsPageBack": "رجوع إلى المشاريع",
+  "projectsPageMenu": "خيارات المشروع",
+  "projectsPageLoading": "جارٍ تحميل المشروع",
+  "projectsPageFailure": "تعذّر تحميل المشروع",
+  "projectsPageGoneTitle": "المشروع لم يعد موجودًا",
+  "projectsPageGoneBody": "حُذف المشروع من جهاز آخر أو من حساب مختلف.",
+  "projectsPageGoneBack": "العودة إلى المشاريع",
+  "projectsPageEmptyTitle": "المشروع فاضي",
+  "projectsPageEmptyBody": "ابدأ بمهمة أو بمهمة فرعية تجمع مهامًا.",
+  "projectsPageTasksProgress": "{done} من {total, plural, zero{لا مهام} one{مهمة واحدة} two{مهمتان} few{{total} مهام} many{{total} مهمة} other{{total} مهمة}}",
+  "@projectsPageTasksProgress": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "projectsPageFinished": "مكتمل",
+  "projectsPageProgressSemantics": "تقدم المشروع: {done} من {total}",
+  "@projectsPageProgressSemantics": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "projectsPageFinishedAnnounce": "أنجزت «{name}»",
+  "@projectsPageFinishedAnnounce": {
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "projectsMenuEditProject": "تعديل المشروع",
+  "projectsMenuOpenMap": "فتح الخريطة",
+  "projectsMenuConvertToMap": "تحويل إلى خريطة",
+  "projectsMenuAddNote": "إضافة ملاحظة",
+  "projectsMenuDeleteProject": "حذف المشروع",
+  "projectsLinkedMapNote": "مرتبط بخريطة",
+  "projectsBranchMenu": "خيارات المهمة الفرعية",
+  "projectsBranchFinished": "مكتملة",
+  "projectsBranchEmpty": "فارغة",
+  "projectsBranchCount": "{done} من {total}",
+  "@projectsBranchCount": {
+    "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "projectsBranchStateOpen": "مفتوحة",
+  "projectsBranchStateClosed": "مغلقة",
+  "projectsBranchSemantics": "{name}، {done} من {total}، {state}",
+  "@projectsBranchSemantics": {
+    "placeholders": {"name": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}, "state": {"type": "String"}}
+  },
+  "projectsBranchFinishedAnnounce": "أنجزت المهمة الفرعية «{name}»",
+  "@projectsBranchFinishedAnnounce": {
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "projectsMenuEditBranch": "تعديل المهمة الفرعية",
+  "projectsMenuAddToBranch": "إضافة داخلها",
+  "projectsMenuMoveTo": "نقل إلى مهمة فرعية",
+  "projectsMenuDelete": "حذف",
+  "projectsTaskMenu": "خيارات المهمة",
+  "projectsTaskComplete": "إنجاز المهمة",
+  "projectsTaskReopen": "إعادة فتح المهمة",
+  "projectsTaskToday": "اليوم",
+  "projectsTaskOverdue": "متأخرة",
+  "projectsTaskAfterProject": "بعد موعد المشروع",
+  "projectsTaskAfterProjectBranch": "بعد موعد المشروع",
+  "projectsTaskDate": "{date}",
+  "@projectsTaskDate": {
+    "placeholders": {"date": {"type": "String"}}
+  },
+  "projectsTaskDeadline": "الموعد {date}",
+  "@projectsTaskDeadline": {
+    "placeholders": {"date": {"type": "String"}}
+  },
+  "projectsTaskMinutes": "{minutes} د",
+  "@projectsTaskMinutes": {
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "projectsMenuEditTask": "تعديل المهمة",
+  "projectsNoteMenu": "خيارات الملاحظة",
+  "projectsMenuEditNote": "تعديل الملاحظة",
+  "projectsAddTask": "أضف مهمة",
+  "projectsAddToProject": "أضف إلى المشروع",
+  "projectsAddTaskHint": "اسم المهمة",
+  "projectsAddBranchHint": "اسم المهمة الفرعية",
+  "projectsAddNoteHint": "نص الملاحظة",
+  "projectsAddKindTask": "مهمة",
+  "projectsAddKindBranch": "مهمة فرعية",
+  "projectsAddKindNote": "ملاحظة",
+  "projectsAddSubmit": "إضافة",
+  "projectsAddKindGroup": "نوع ما تضيفه",
+  "projectsMoveTitle": "نقل إلى",
+  "projectsMoveToProject": "المشروع نفسه",
+  "projectsMoveLiftHint": "اضغط مطولًا لنقل الصف",
+  "projectsMoveLifted": "رُفع الصف. اسحبه إلى مكانه",
+  "projectsMoveDropInto": "انقل إلى هنا",
+  "projectsMoveFailed": "تعذّر النقل",
+  "projectsDeleteProjectTitle": "حذف المشروع؟",
+  "projectsDeleteProjectBody": "سيُحذف المشروع وكل ما فيه ({tasks, plural, zero{لا مهام} one{مهمة واحدة} two{مهمتان} few{{tasks} مهام} many{{tasks} مهمة} other{{tasks} مهمة}}).",
+  "@projectsDeleteProjectBody": {
+    "placeholders": {"tasks": {"type": "int"}}
+  },
+  "projectsDeleteProjectLinkedNote": "الخريطة المرتبطة تبقى كما هي.",
+  "projectsDeleteBranchTitle": "حذف المهمة الفرعية؟",
+  "projectsDeleteBranchBody": "ستُحذف المهمة الفرعية وكل ما فيها ({tasks, plural, zero{لا مهام} one{مهمة واحدة} two{مهمتان} few{{tasks} مهام} many{{tasks} مهمة} other{{tasks} مهمة}}).",
+  "@projectsDeleteBranchBody": {
+    "placeholders": {"tasks": {"type": "int"}}
+  },
+  "projectsDeleteConfirm": "حذف",
+  "projectsTaskDeletedToast": "حُذفت المهمة",
+  "projectsNoteDeletedToast": "حُذفت الملاحظة",
+  "projectsSheetNew": "مشروع جديد",
+  "projectsSheetEdit": "تعديل المشروع",
+  "projectsNameLabel": "اسم المشروع",
+  "projectsNameHint": "مثال: أعمل تطبيقًا",
+  "projectsNameRequired": "اكتب اسم المشروع",
+  "projectsDescriptionLabel": "وصف",
+  "projectsDescriptionHint": "ما الهدف من المشروع؟",
+  "projectsBranchSheetNew": "مهمة فرعية جديدة",
+  "projectsBranchSheetEdit": "تعديل المهمة الفرعية",
+  "projectsBranchTitleLabel": "اسم المهمة الفرعية",
+  "projectsBranchTitleHint": "مثال: التصميم",
+  "projectsBranchTitleRequired": "اكتب اسم المهمة الفرعية",
+  "projectsNoteSheetEdit": "تعديل الملاحظة",
+  "projectsNoteTextLabel": "نص الملاحظة",
+  "projectsNoteTextRequired": "اكتب نص الملاحظة",
+  "projectsStartLabel": "البداية",
+  "projectsDeadlineLabel": "الموعد النهائي",
+  "projectsNoDate": "بلا تاريخ",
+  "projectsClearDate": "مسح التاريخ",
+  "projectsDeadlineBeforeStart": "الموعد النهائي قبل البداية",
+  "projectsSave": "حفظ",
+  "projectsSaving": "جارٍ الحفظ…",
+  "projectsSaveFailed": "تعذّر الحفظ. حاول مرة أخرى.",
+  "projectsDiscardQuestion": "تجاهل التغييرات؟",
+  "projectsDiscard": "تجاهل",
+  "projectsKeepEditing": "متابعة التعديل",
+  "projectsErrorSignIn": "سجّل الدخول للمتابعة.",
+  "projectsErrorNotFound": "لم يعد هذا العنصر موجودًا.",
+  "projectsErrorInvalidParent": "لا يمكن وضعه هنا.",
+  "projectsErrorInvalidMove": "لا يمكن نقله إلى هذا المكان.",
+  "projectsErrorNotRestorable": "لا يمكن التراجع عن هذا الحذف.",
+  "projectsErrorNotDeleted": "العنصر لم يُحذف.",
+  "projectsErrorAccount": "الحساب تغيّر. أعد فتح المشاريع.",
+  "projectsErrorUnreadable": "تعذّرت قراءة المشاريع من الجهاز.",
+  "projectsErrorGeneric": "حدث خطأ. حاول مرة أخرى.",
+  "projectsValidationNameRequired": "اكتب اسم المشروع.",
+  "projectsValidationTitleRequired": "اكتب العنوان.",
+  "projectsValidationTextRequired": "اكتب النص.",
+  "projectsValidationInvalidValue": "قيمة غير صالحة. راجع التواريخ والحقول."
 }

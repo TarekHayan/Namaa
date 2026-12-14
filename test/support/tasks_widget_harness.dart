@@ -313,6 +313,10 @@ final class FakeTaskRepository implements TaskRepository {
   }) async => AppResult<Task?>.success(_stored['$accountId/$taskId']);
 
   @override
+  Stream<List<Task>> watchProjectTasks(String accountId) =>
+      Stream<List<Task>>.value(const <Task>[]);
+
+  @override
   Stream<List<Task>> watchTasks(String accountId) {
     watchCount++;
     return Stream<List<Task>>.multi((controller) async {

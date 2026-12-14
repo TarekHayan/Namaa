@@ -85,7 +85,7 @@ void main() {
         repository: tasks,
         unitOfWork: DriftTaskCompletionUnitOfWork(
           database: database,
-          codec: const TaskPayloadCodec(),
+          tasks: tasks,
           awardLedger: DriftAwardLedger(database),
         ),
         session: session,
@@ -322,7 +322,7 @@ void main() {
         repository: tasks,
         unitOfWork: DriftTaskCompletionUnitOfWork(
           database: database,
-          codec: const TaskPayloadCodec(),
+          tasks: tasks,
           awardLedger: DriftAwardLedger(database),
         ),
         session: session,

@@ -29,6 +29,8 @@ const _tables = <String>[
   'my_adhkar_groups',
   'my_adhkar_item_groups',
   'focus_sessions',
+  'projects',
+  'project_items',
 ];
 
 final _fixtures =
@@ -161,7 +163,7 @@ void main() {
       ''');
         await db.close();
         db = await FoundationDatabase.openEncrypted(path: path, key: key);
-        expect(db.schemaVersion, 14);
+        expect(db.schemaVersion, 15);
         expect(
           await db.rawScalar(
             "SELECT report_id FROM prayer_reports WHERE account_id='owner'",
@@ -188,7 +190,7 @@ void main() {
       key: key,
     );
     try {
-      expect(db.schemaVersion, 14);
+      expect(db.schemaVersion, 15);
       expect(
         await db.rawScalar(
           'SELECT count(*) FROM sqlite_master '
@@ -227,7 +229,7 @@ void main() {
           db = await _installed(path, key, version);
           await db.close();
           db = await FoundationDatabase.openEncrypted(path: path, key: key);
-          expect(await db.journalStatusFor(14), 'completed');
+          expect(await db.journalStatusFor(15), 'completed');
           expect(
             await db.rawScalar('SELECT value FROM foundation_preferences'),
             'ar',
@@ -367,7 +369,7 @@ void main() {
       );
       await db.close();
       db = await FoundationDatabase.openEncrypted(path: path, key: key);
-      expect(await db.journalStatusFor(14), 'completed');
+      expect(await db.journalStatusFor(15), 'completed');
     } finally {
       await db?.close();
       temp.dispose();

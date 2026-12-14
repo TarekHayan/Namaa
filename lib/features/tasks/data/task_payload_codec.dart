@@ -14,7 +14,9 @@ final class TaskPayloadCodec {
     'accountId': task.accountId,
     'title': task.title,
     'description': task.description,
-    'scheduledDate': _date(task.scheduledDate),
+    'scheduledDate': task.scheduledDate == null
+        ? null
+        : _date(task.scheduledDate!),
     'scheduledTime': task.scheduledTime?.toIso8601String(),
     'targetDeadline': task.targetDeadline?.toUtc().toIso8601String(),
     'targetDeadlineUtcOffsetMinutes': task.targetDeadlineUtcOffsetMinutes,
@@ -23,6 +25,12 @@ final class TaskPayloadCodec {
     'estimatedDurationMinutes': task.estimatedDurationMinutes,
     // Absent when the task has no plan of its own (older clients omit it).
     if (task.focusPlan case final plan?) 'focusPlan': encodePlan(plan),
+    // Project tasks only (011); absent for a standalone task.
+    if (task.placement case final place?) ...<String, Object?>{
+      'projectId': place.projectId,
+      if (place.branchId != null) 'branchId': place.branchId,
+      'sortKey': place.sortKey,
+    },
     'checklistItems': <Map<String, Object?>>[
       for (final item in task.checklistItems)
         <String, Object?>{
@@ -52,7 +60,9 @@ final class TaskPayloadCodec {
         accountId: _string(decoded, 'accountId'),
         title: _string(decoded, 'title'),
         description: _nullableString(decoded, 'description'),
-        scheduledDate: _parseDate(_string(decoded, 'scheduledDate')),
+        scheduledDate: _nullableString(decoded, 'scheduledDate') == null
+            ? null
+            : _parseDate(_string(decoded, 'scheduledDate')),
         scheduledTime: _nullableLocalDateTime(decoded, 'scheduledTime'),
         targetDeadline: _nullableUtcDateTime(decoded, 'targetDeadline'),
         targetDeadlineUtcOffsetMinutes: _nullableInt(
@@ -66,6 +76,7 @@ final class TaskPayloadCodec {
           'estimatedDurationMinutes',
         ),
         focusPlan: _focusPlan(decoded['focusPlan']),
+        placement: _placement(decoded),
         checklistItems: _checklist(decoded['checklistItems']),
         completedAt: _nullableUtcDateTime(decoded, 'completedAt'),
         completionChangedAt: _nullableUtcDateTime(
@@ -101,6 +112,29 @@ final class TaskPayloadCodec {
       shortBreakMinutes: _integer(value, 'shortBreakMinutes'),
       longBreakMinutes: _integer(value, 'longBreakMinutes'),
       longBreakEvery: _integer(value, 'longBreakEvery'),
+    );
+  }
+
+  static TaskPlacement? _placement(Map<String, dynamic> map) {
+    final hasProject = map.containsKey('projectId');
+    final hasKey = map.containsKey('sortKey');
+    if (hasProject != hasKey) {
+      throw const FormatException('projectId and sortKey go together');
+    }
+    if (!hasProject) {
+      if (map.containsKey('branchId')) {
+        throw const FormatException('branchId needs projectId and sortKey');
+      }
+      return null;
+    }
+    final key = map['sortKey'];
+    if (key is! num) {
+      throw const FormatException('sortKey must be a number');
+    }
+    return TaskPlacement(
+      projectId: _string(map, 'projectId'),
+      branchId: _nullableString(map, 'branchId'),
+      sortKey: key.toDouble(),
     );
   }
 

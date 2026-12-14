@@ -87,7 +87,8 @@ final class TaskCompletionService {
         return AppResult<Task>.failure(taskNotFoundFailure(_nowUtc()));
       }
       if (!_sameDay(expectedLocalDate, _currentLocalDate()) ||
-          !_sameDay(expectedLocalDate, task.scheduledDate)) {
+          (task.scheduledDate != null &&
+              !_sameDay(expectedLocalDate, task.scheduledDate!))) {
         return AppResult<Task>.failure(_staleDayFailure(_nowUtc()));
       }
 

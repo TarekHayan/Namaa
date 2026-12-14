@@ -17,26 +17,28 @@ String formatFocusTaskMeta(
   FocusTaskProgress? progress,
 }) {
   final todayDate = DateTime(today.year, today.month, today.day);
-  final scheduledDate = DateTime(
-    task.scheduledDate.year,
-    task.scheduledDate.month,
-    task.scheduledDate.day,
-  );
+  final day = task.scheduledDate;
   final tomorrowDate = DateTime(today.year, today.month, today.day + 1);
 
-  final String when;
-  if (scheduledDate == todayDate) {
-    final scheduledTime = task.scheduledTime;
-    when = scheduledTime != null
-        ? strings.formatTaskTime(scheduledTime)
-        : strings.taskToday;
-  } else if (scheduledDate == tomorrowDate) {
-    when = strings.taskTomorrow;
+  final String? when;
+  if (day == null) {
+    when = null;
   } else {
-    when = strings.formatTaskDay(task.scheduledDate);
+    final scheduledDate = DateTime(day.year, day.month, day.day);
+    if (scheduledDate == todayDate) {
+      final scheduledTime = task.scheduledTime;
+      when = scheduledTime != null
+          ? strings.formatTaskTime(scheduledTime)
+          : strings.taskToday;
+    } else if (scheduledDate == tomorrowDate) {
+      when = strings.taskTomorrow;
+    } else {
+      when = strings.formatTaskDay(day);
+    }
   }
 
-  final base = task.doFirst ? '$when · ${strings.taskDoFirst}' : when;
+  final parts = <String>[?when, if (task.doFirst) strings.taskDoFirst];
+  final base = parts.join(' · ');
   final sessions = formatFocusTaskProgress(progress, strings);
   return sessions == null ? base : '$base · $sessions';
 }

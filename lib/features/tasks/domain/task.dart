@@ -1,5 +1,8 @@
 import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
+import 'package:namma_project/features/tasks/domain/task_placement.dart';
+
+export 'package:namma_project/features/tasks/domain/task_placement.dart';
 
 enum TaskCategory { work, study, personal, health, spiritual, finance, other }
 
@@ -28,6 +31,7 @@ final class Task {
     this.targetDeadlineUtcOffsetMinutes,
     this.estimatedDurationMinutes,
     this.focusPlan,
+    required this.placement,
     this.completedAt,
     required this.completionChangedAt,
     this.deletedAt,
@@ -37,7 +41,7 @@ final class Task {
     required String id,
     required String accountId,
     required String title,
-    required DateTime scheduledDate,
+    required DateTime? scheduledDate,
     required DateTime createdAt,
     String? description,
     DateTime? scheduledTime,
@@ -47,6 +51,7 @@ final class Task {
     EisenhowerQuadrant quadrant = EisenhowerQuadrant.urgentImportant,
     int? estimatedDurationMinutes,
     TaskFocusPlan? focusPlan,
+    TaskPlacement? placement,
     List<ChecklistItem> checklistItems = const <ChecklistItem>[],
     DateTime? completedAt,
     DateTime? completionChangedAt,
@@ -65,6 +70,7 @@ final class Task {
     quadrant: quadrant,
     estimatedDurationMinutes: estimatedDurationMinutes,
     focusPlan: focusPlan,
+    placement: placement,
     checklistItems: checklistItems,
     completedAt: completedAt,
     completionChangedAt: completionChangedAt,
@@ -78,7 +84,7 @@ final class Task {
     required String id,
     required String accountId,
     required String title,
-    required DateTime scheduledDate,
+    required DateTime? scheduledDate,
     required DateTime createdAt,
     String? description,
     DateTime? scheduledTime,
@@ -88,6 +94,7 @@ final class Task {
     EisenhowerQuadrant quadrant = EisenhowerQuadrant.urgentImportant,
     int? estimatedDurationMinutes,
     TaskFocusPlan? focusPlan,
+    TaskPlacement? placement,
     List<ChecklistItem> checklistItems = const <ChecklistItem>[],
     DateTime? completedAt,
     DateTime? completionChangedAt,
@@ -114,6 +121,14 @@ final class Task {
         'requires targetDeadline',
       );
     }
+    if (scheduledDate == null && placement == null) {
+      throw ArgumentError.value(
+        scheduledDate,
+        'scheduledDate',
+        'is required unless the task belongs to a project',
+      );
+    }
+    placement?.validate();
     _requireUtc(createdAt, 'createdAt');
     final normalizedUpdatedAt = updatedAt ?? createdAt;
     _requireUtc(normalizedUpdatedAt, 'updatedAt');
@@ -156,11 +171,13 @@ final class Task {
       accountId: accountId,
       title: normalizedTitle,
       description: description,
-      scheduledDate: DateTime(
-        scheduledDate.year,
-        scheduledDate.month,
-        scheduledDate.day,
-      ),
+      scheduledDate: scheduledDate == null
+          ? null
+          : DateTime(
+              scheduledDate.year,
+              scheduledDate.month,
+              scheduledDate.day,
+            ),
       scheduledTime: scheduledTime,
       targetDeadline: normalizedDeadline,
       targetDeadlineUtcOffsetMinutes: targetDeadlineUtcOffsetMinutes,
@@ -168,6 +185,7 @@ final class Task {
       quadrant: quadrant,
       estimatedDurationMinutes: estimatedDurationMinutes,
       focusPlan: focusPlan,
+      placement: placement,
       checklistItems: List<ChecklistItem>.unmodifiable(checklistItems),
       completedAt: normalizedCompletedAt,
       completionChangedAt: normalizedCompletionChangedAt,
@@ -183,7 +201,9 @@ final class Task {
   final String accountId;
   final String title;
   final String? description;
-  final DateTime scheduledDate;
+
+  /// Null only for a project task that has no day (011).
+  final DateTime? scheduledDate;
   final DateTime? scheduledTime;
   final DateTime? targetDeadline;
   final int? targetDeadlineUtcOffsetMinutes;
@@ -194,6 +214,9 @@ final class Task {
   /// The task's own focus settings (010, 2026-12-13); null when it has none.
   /// A plan needs an estimated duration; commands enforce that on new writes.
   final TaskFocusPlan? focusPlan;
+
+  /// Where the task sits in a project; null for a standalone task (011).
+  final TaskPlacement? placement;
   final List<ChecklistItem> checklistItems;
   final DateTime? completedAt;
   final DateTime completionChangedAt;
@@ -203,11 +226,12 @@ final class Task {
 
   bool get isCompleted => completedAt != null;
   bool get isDeleted => deletedAt != null;
+  bool get isProjectTask => placement != null;
 
   Task copyWith({
     String? title,
     Object? description = _unchanged,
-    DateTime? scheduledDate,
+    Object? scheduledDate = _unchanged,
     Object? scheduledTime = _unchanged,
     Object? targetDeadline = _unchanged,
     Object? targetDeadlineUtcOffsetMinutes = _unchanged,
@@ -215,48 +239,58 @@ final class Task {
     EisenhowerQuadrant? quadrant,
     Object? estimatedDurationMinutes = _unchanged,
     Object? focusPlan = _unchanged,
+    Object? placement = _unchanged,
     List<ChecklistItem>? checklistItems,
     Object? completedAt = _unchanged,
     DateTime? completionChangedAt,
     DateTime? updatedAt,
     Object? deletedAt = _unchanged,
-  }) => Task.restore(
-    id: id,
-    accountId: accountId,
-    title: title ?? this.title,
-    description: identical(description, _unchanged)
-        ? this.description
-        : description as String?,
-    scheduledDate: scheduledDate ?? this.scheduledDate,
-    scheduledTime: identical(scheduledTime, _unchanged)
-        ? this.scheduledTime
-        : scheduledTime as DateTime?,
-    targetDeadline: identical(targetDeadline, _unchanged)
-        ? this.targetDeadline
-        : targetDeadline as DateTime?,
-    targetDeadlineUtcOffsetMinutes:
-        identical(targetDeadlineUtcOffsetMinutes, _unchanged)
-        ? this.targetDeadlineUtcOffsetMinutes
-        : targetDeadlineUtcOffsetMinutes as int?,
-    category: category ?? this.category,
-    quadrant: quadrant ?? this.quadrant,
-    estimatedDurationMinutes: identical(estimatedDurationMinutes, _unchanged)
-        ? this.estimatedDurationMinutes
-        : estimatedDurationMinutes as int?,
-    focusPlan: identical(focusPlan, _unchanged)
-        ? this.focusPlan
-        : focusPlan as TaskFocusPlan?,
-    checklistItems: checklistItems ?? this.checklistItems,
-    completedAt: identical(completedAt, _unchanged)
-        ? this.completedAt
-        : completedAt as DateTime?,
-    completionChangedAt: completionChangedAt ?? this.completionChangedAt,
-    createdAt: createdAt,
-    updatedAt: updatedAt ?? this.updatedAt,
-    deletedAt: identical(deletedAt, _unchanged)
-        ? this.deletedAt
-        : deletedAt as DateTime?,
-  );
+  }) {
+    final nextPlacement = identical(placement, _unchanged)
+        ? this.placement
+        : placement as TaskPlacement?;
+    _requireSamePlacementOwner(this.placement, nextPlacement);
+    return Task.restore(
+      id: id,
+      accountId: accountId,
+      title: title ?? this.title,
+      description: identical(description, _unchanged)
+          ? this.description
+          : description as String?,
+      scheduledDate: identical(scheduledDate, _unchanged)
+          ? this.scheduledDate
+          : scheduledDate as DateTime?,
+      scheduledTime: identical(scheduledTime, _unchanged)
+          ? this.scheduledTime
+          : scheduledTime as DateTime?,
+      targetDeadline: identical(targetDeadline, _unchanged)
+          ? this.targetDeadline
+          : targetDeadline as DateTime?,
+      targetDeadlineUtcOffsetMinutes:
+          identical(targetDeadlineUtcOffsetMinutes, _unchanged)
+          ? this.targetDeadlineUtcOffsetMinutes
+          : targetDeadlineUtcOffsetMinutes as int?,
+      category: category ?? this.category,
+      quadrant: quadrant ?? this.quadrant,
+      estimatedDurationMinutes: identical(estimatedDurationMinutes, _unchanged)
+          ? this.estimatedDurationMinutes
+          : estimatedDurationMinutes as int?,
+      focusPlan: identical(focusPlan, _unchanged)
+          ? this.focusPlan
+          : focusPlan as TaskFocusPlan?,
+      placement: nextPlacement,
+      checklistItems: checklistItems ?? this.checklistItems,
+      completedAt: identical(completedAt, _unchanged)
+          ? this.completedAt
+          : completedAt as DateTime?,
+      completionChangedAt: completionChangedAt ?? this.completionChangedAt,
+      createdAt: createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: identical(deletedAt, _unchanged)
+          ? this.deletedAt
+          : deletedAt as DateTime?,
+    );
+  }
 
   Task markDeleted(DateTime instant) {
     _requireUtc(instant, 'instant');
@@ -386,6 +420,21 @@ final class Task {
     }
   }
 
+  /// An edit may move a task inside its project, but never adds or removes
+  /// a placement or changes its project.
+  static void _requireSamePlacementOwner(
+    TaskPlacement? current,
+    TaskPlacement? next,
+  ) {
+    if (current?.projectId != next?.projectId) {
+      throw ArgumentError.value(
+        next,
+        'placement',
+        'must keep the same project (or none)',
+      );
+    }
+  }
+
   static void _requireNonBlank(String value, String name) {
     if (value.trim().isEmpty) {
       throw ArgumentError.value(value, name, 'must not be blank');
@@ -447,6 +496,7 @@ final class Task {
           quadrant == other.quadrant &&
           estimatedDurationMinutes == other.estimatedDurationMinutes &&
           focusPlan == other.focusPlan &&
+          placement == other.placement &&
           _listEquals(checklistItems, other.checklistItems) &&
           completedAt == other.completedAt &&
           completionChangedAt == other.completionChangedAt &&
@@ -468,6 +518,7 @@ final class Task {
     quadrant,
     estimatedDurationMinutes,
     focusPlan,
+    placement,
     ...checklistItems,
     completedAt,
     completionChangedAt,

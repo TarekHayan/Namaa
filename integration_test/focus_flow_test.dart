@@ -537,7 +537,7 @@ void main() {
         repository: h.taskRepository!,
         unitOfWork: DriftTaskCompletionUnitOfWork(
           database: h.db!,
-          codec: const TaskPayloadCodec(),
+          tasks: h.taskRepository!,
           awardLedger: h.awards!,
         ),
         session: h.session!,

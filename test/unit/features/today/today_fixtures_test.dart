@@ -10,7 +10,7 @@ void main() {
           (task) =>
               task.accountId == TodayFixtureAccounts.accountA &&
               !task.isDeleted &&
-              task.scheduledDate.isAtSameMomentAs(TodayFixtureTime.today),
+              task.scheduledDate == TodayFixtureTime.today,
         )
         .toList();
     expect(taskIds.length, 10);

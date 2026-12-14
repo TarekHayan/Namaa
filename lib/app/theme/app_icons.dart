@@ -103,4 +103,17 @@ abstract final class AppIcons {
   static const IconData alert = LucideIcons.circleAlert;
   static const IconData info = LucideIcons.info;
   static const IconData theme = LucideIcons.sun;
+
+  // Projects (011).
+  /// A project.
+  static const IconData project = LucideIcons.folderOpen;
+
+  /// A note inside a project.
+  static const IconData note = LucideIcons.stickyNote;
+
+  /// A sub-task of a project (a branch).
+  static const IconData branch = LucideIcons.listTree;
+
+  /// Moves a row under a sub-task.
+  static const IconData moveInto = LucideIcons.cornerDownRight;
 }
