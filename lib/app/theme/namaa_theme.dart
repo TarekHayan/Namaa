@@ -158,6 +158,9 @@ final class AppMapPalette {
     required this.dropRefusedBorder,
     required this.dropRefusedText,
     required this.focusRing,
+    required this.conflictBackground,
+    required this.conflictBorder,
+    required this.conflictText,
   });
 
   static const AppMapPalette namaa = AppMapPalette(
@@ -170,6 +173,9 @@ final class AppMapPalette {
     dropRefusedBorder: Color(0xFFFF8A8A),
     dropRefusedText: Color(0xFFFFD7D7),
     focusRing: Color(0xFFFFFFFF),
+    conflictBackground: Color(0xFF3A3217),
+    conflictBorder: Color(0xFFFFD43B),
+    conflictText: Color(0xFFFFE9A0),
   );
 
   final Color noteFill;
@@ -181,6 +187,9 @@ final class AppMapPalette {
   final Color dropRefusedBorder;
   final Color dropRefusedText;
   final Color focusRing;
+  final Color conflictBackground;
+  final Color conflictBorder;
+  final Color conflictText;
 
   static AppMapPalette lerp(AppMapPalette a, AppMapPalette b, double t) {
     Color c(Color x, Color y) => Color.lerp(x, y, t)!;
@@ -197,6 +206,9 @@ final class AppMapPalette {
       dropRefusedBorder: c(a.dropRefusedBorder, b.dropRefusedBorder),
       dropRefusedText: c(a.dropRefusedText, b.dropRefusedText),
       focusRing: c(a.focusRing, b.focusRing),
+      conflictBackground: c(a.conflictBackground, b.conflictBackground),
+      conflictBorder: c(a.conflictBorder, b.conflictBorder),
+      conflictText: c(a.conflictText, b.conflictText),
     );
   }
 }

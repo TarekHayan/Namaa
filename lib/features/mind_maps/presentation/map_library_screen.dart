@@ -133,6 +133,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
   Set<String> _linkedMaps = const {};
   StreamSubscription<Set<String>>? _linkedSub;
   final TextEditingController _search = TextEditingController();
+  final GlobalKey _newButtonKey = GlobalKey();
 
   MindMapsStrings get _strings => widget.stringsResolver(context);
 
@@ -342,34 +343,46 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
       return;
     }
     final strings = _strings;
-    await showMapNewSheet(
+    await showMapNewMenu(
       context,
-      builder: (close) => MapNewSheet(
-        strings: strings,
-        onClose: close,
-        projects: projects,
-        onScratch: () {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) unawaited(_showSheet());
-          });
-        },
-        onFromProject: (projectId) async {
-          final rtl = Directionality.of(context) == TextDirection.rtl;
-          final created = await port!.mapFromProject(
-            widget.ownerId,
-            projectId,
-            rtl: rtl,
-          );
-          final mapId = created.valueOrNull;
-          if (mapId != null && mounted) {
-            unawaited(widget.cubit.syncService?.synchronize());
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _openMap(mapId);
-            });
-          }
-          return created.failureOrNull == null;
-        },
-      ),
+      anchorKey: _newButtonKey,
+      strings: strings,
+      onScratch: () {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_showSheet());
+        });
+      },
+      onFromProject: () {
+        if (!mounted) return;
+        unawaited(
+          showMapNewSheet(
+            context,
+            builder: (close) => MapNewSheet(
+              strings: strings,
+              onClose: close,
+              projects: projects,
+              projectsOnly: true,
+              onScratch: () {},
+              onFromProject: (projectId) async {
+                final rtl = Directionality.of(context) == TextDirection.rtl;
+                final created = await port!.mapFromProject(
+                  widget.ownerId,
+                  projectId,
+                  rtl: rtl,
+                );
+                final mapId = created.valueOrNull;
+                if (mapId != null && mounted) {
+                  unawaited(widget.cubit.syncService?.synchronize());
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _openMap(mapId);
+                  });
+                }
+                return created.failureOrNull == null;
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -586,10 +599,13 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
               final width = constraints.maxWidth;
               final columns = mapLibraryColumns(width);
               final padding = _padding(width);
-              final newButton = AppNewButton(
-                label: strings.create,
-                onTap: _newMap,
-                buttonKey: kMapLibraryCreateKey,
+              final newButton = KeyedSubtree(
+                key: _newButtonKey,
+                child: AppNewButton(
+                  label: strings.create,
+                  onTap: _newMap,
+                  buttonKey: kMapLibraryCreateKey,
+                ),
               );
               final search = AppSearchField(
                 controller: _search,
@@ -663,7 +679,7 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (columns >= 3)
+                        if (width >= AppLayout.wideBreakpoint)
                           Row(
                             children: [
                               IntrinsicWidth(child: newButton),

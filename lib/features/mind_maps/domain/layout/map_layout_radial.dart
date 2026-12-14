@@ -136,6 +136,7 @@ abstract final class MapRadialLayout {
           notes: ns,
           layout: MapLayout.radial,
           rtl: false,
+          hasChildren: f.kids[id]!.isNotEmpty,
         );
         for (var i = 0; i < placements.length; i++) {
           rects.add((id, placements[i].center, ns[i]));

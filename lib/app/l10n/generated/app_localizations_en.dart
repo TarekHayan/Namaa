@@ -1079,17 +1079,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapSaveFailed => 'Could not save the change. Try again.';
 
   @override
-  String mindMapCardCounts(int count, int done) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count ideas',
-      one: '1 idea',
-    );
-    return '$_temp0 · $done done';
-  }
-
-  @override
   String mindMapEditedToday(String time) {
     return 'Edited today $time';
   }
@@ -1228,18 +1217,13 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapRedo => 'Redo';
 
   @override
-  String get mindMapArrange => 'Arrange';
-
-  @override
-  String mindMapArrangeCurrent(String name) {
-    return 'Arrange · $name';
-  }
-
-  @override
-  String get mindMapAppearance => 'Map appearance';
+  String get mindMapArrangeAndAppearance => 'Arrange & appearance';
 
   @override
   String get mindMapMoreOptions => 'More options';
+
+  @override
+  String get mindMapDone => 'Done';
 
   @override
   String get mindMapAutoArrange => 'Auto-arrange';

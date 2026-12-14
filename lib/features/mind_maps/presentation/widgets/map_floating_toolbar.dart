@@ -13,16 +13,15 @@ import 'map_selection_bar.dart';
 const Key kMindMapToolbarKey = Key('mind_map_toolbar');
 const Key kMindMapHandleKey = Key('mind_map_handle');
 
-/// The floating toolbar above the selected idea on tablet and desktop (it
-/// flips below the idea near the top edge): the add button, «تعديل» and «ربط», or
-/// the delete question (keyboard Delete) in their place.
+/// Desktop floating capsule beside the selected idea (add, edit, link), or
+/// the keyboard-delete confirmation in place.
 class MapFloatingToolbar extends StatelessWidget {
   const MapFloatingToolbar({
     super.key,
     required this.strings,
     required this.anchor,
-    required this.addLabel,
     this.canAdd = true,
+    this.canLink = true,
     required this.confirmingDelete,
     this.deleteTitle,
     this.deleteBody,
@@ -31,20 +30,14 @@ class MapFloatingToolbar extends StatelessWidget {
     required this.onLink,
     required this.onConfirmDelete,
     required this.onCancelDelete,
+    this.topClearance = 0,
   });
 
   final MindMapsStrings strings;
-
-  /// The selected idea's box on the viewport.
   final Rect anchor;
-  final String addLabel;
-
-  /// False for a note: nothing is added under it.
   final bool canAdd;
+  final bool canLink;
   final bool confirmingDelete;
-
-  /// The delete question and its detail, when they differ from the usual
-  /// (a branch of a linked map takes what is under it).
   final String? deleteTitle;
   final String? deleteBody;
   final VoidCallback onAdd;
@@ -52,68 +45,74 @@ class MapFloatingToolbar extends StatelessWidget {
   final VoidCallback onLink;
   final VoidCallback onConfirmDelete;
   final VoidCallback onCancelDelete;
+  final double topClearance;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return CustomSingleChildLayout(
-      delegate: _ToolbarLayout(anchor),
-      child: Container(
+      delegate: _ToolbarLayout(anchor, topClearance),
+      child: Material(
         key: kMindMapToolbarKey,
-        padding: const EdgeInsets.all(AppSpacing.s1),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: AppRadii.lgAll,
-          border: Border.all(color: colors.borderStrong),
-          boxShadow: colors.overlayShadow,
+        color: colors.surface.withValues(alpha: AppMapSizes.toolsCapsuleAlpha),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppMapSizes.toolsCapsuleRadius),
+          side: BorderSide(color: colors.borderStrong),
         ),
-        child: confirmingDelete
-            ? ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppMapSizes.quickAddWidth,
-                ),
-                child: MapDeleteConfirm(
-                  strings: strings,
-                  title: deleteTitle,
-                  body: deleteBody,
-                  onConfirm: onConfirmDelete,
-                  onCancel: onCancelDelete,
-                ),
-              )
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (canAdd)
+        elevation: 6,
+        shadowColor: colors.overlayShadow.first.color,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.s1),
+          child: confirmingDelete
+              ? ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppMapSizes.quickAddWidth,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.s2),
+                    child: MapDeleteConfirm(
+                      strings: strings,
+                      title: deleteTitle,
+                      body: deleteBody,
+                      onConfirm: onConfirmDelete,
+                      onCancel: onCancelDelete,
+                    ),
+                  ),
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     _ToolbarButton(
                       key: kMindMapAddNodeKey,
                       icon: AppIcons.add,
-                      label: addLabel,
-                      primary: true,
-                      onTap: onAdd,
+                      label: strings.add,
+                      onTap: canAdd ? onAdd : null,
                     ),
-                  _ToolbarButton(
-                    key: kMindMapEditKey,
-                    icon: AppIcons.edit,
-                    label: strings.edit,
-                    onTap: onEdit,
-                  ),
-                  _ToolbarButton(
-                    key: kMindMapLinkKey,
-                    icon: AppIcons.link,
-                    label: strings.link,
-                    onTap: onLink,
-                  ),
-                ],
-              ),
+                    _ToolbarButton(
+                      key: kMindMapEditKey,
+                      icon: AppIcons.edit,
+                      label: strings.edit,
+                      onTap: onEdit,
+                    ),
+                    _ToolbarButton(
+                      key: kMindMapLinkKey,
+                      icon: AppIcons.link,
+                      label: strings.link,
+                      onTap: canLink ? onLink : null,
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }
 }
 
 class _ToolbarLayout extends SingleChildLayoutDelegate {
-  const _ToolbarLayout(this.anchor);
+  const _ToolbarLayout(this.anchor, this.topClearance);
 
   final Rect anchor;
+  final double topClearance;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
@@ -121,17 +120,31 @@ class _ToolbarLayout extends SingleChildLayoutDelegate {
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
-    const edge = AppMapSizes.toolbarEdge;
+    final minTop = math.max(AppMapSizes.toolbarEdge, topClearance);
     var y = anchor.top - AppMapSizes.toolbarGap - childSize.height;
-    if (y < edge) y = anchor.bottom + AppMapSizes.toolbarGap;
+    if (y < minTop) y = anchor.bottom + AppMapSizes.toolbarGap;
+    y = y.clamp(
+      minTop,
+      math.max(
+        minTop,
+        size.height - childSize.height - AppMapSizes.toolbarEdge,
+      ),
+    );
     final x = (anchor.center.dx - childSize.width / 2)
-        .clamp(edge, math.max(edge, size.width - childSize.width - edge))
+        .clamp(
+          AppMapSizes.toolbarEdge,
+          math.max(
+            AppMapSizes.toolbarEdge,
+            size.width - childSize.width - AppMapSizes.toolbarEdge,
+          ),
+        )
         .toDouble();
     return Offset(x, y);
   }
 
   @override
-  bool shouldRelayout(covariant _ToolbarLayout old) => old.anchor != anchor;
+  bool shouldRelayout(covariant _ToolbarLayout old) =>
+      old.anchor != anchor || old.topClearance != topClearance;
 }
 
 class _ToolbarButton extends StatelessWidget {
@@ -140,46 +153,46 @@ class _ToolbarButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.primary = false,
   });
 
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
-  final bool primary;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final ink = primary ? colors.onAccentStrong : colors.textPrimary;
+    final enabled = onTap != null;
+    final ink = enabled
+        ? colors.textPrimary
+        : colors.textPrimary.withValues(alpha: 0.35);
     return Semantics(
       button: true,
+      enabled: enabled,
       label: label,
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
-        color: primary ? colors.primary : Colors.transparent,
-        borderRadius: AppRadii.mdAll,
+        type: MaterialType.transparency,
         child: InkWell(
           onTap: onTap,
-          borderRadius: AppRadii.mdAll,
+          borderRadius: AppRadii.lgAll,
           child: Container(
             constraints: const BoxConstraints(
-              minHeight: AppMapSizes.toolbarButton,
+              minHeight: AppMapSizes.toolsDesktopButtonHeight,
             ),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2 + 2),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  icon,
-                  size: primary ? AppSizes.iconMd : AppSizes.iconSm,
-                  color: primary ? ink : colors.textSecondary,
-                ),
-                const SizedBox(width: AppSpacing.s2),
+                Icon(icon, size: AppSizes.iconSm + 2, color: ink),
+                const SizedBox(width: AppSpacing.s1 + 2),
                 Text(
                   label,
-                  style: AppTypography.role(AppTextRole.labelStrong, ink),
+                  style: AppTypography.role(
+                    AppTextRole.labelStrong,
+                    ink,
+                  ).copyWith(fontSize: 13),
                 ),
               ],
             ),
@@ -190,8 +203,8 @@ class _ToolbarButton extends StatelessWidget {
   }
 }
 
-/// The round «+» on the outer edge of the selected idea, in the direction its
-/// children grow. It starts the same quick add as the toolbar's add button.
+/// The round «+» handle shown beside the selected idea on desktop to start
+/// quick add right next to it.
 class MapAddHandle extends StatelessWidget {
   const MapAddHandle({
     super.key,
@@ -208,32 +221,31 @@ class MapAddHandle extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final dx = (rtl ? -1 : 1) * (anchor.width / 2 + AppSpacing.s6);
+    const size = AppSizes.touchTarget;
+    const disc = 32.0;
+    final dx = rtl ? -anchor.width / 2 - size / 2 : anchor.width / 2 + size / 2;
     return Positioned(
-      left: anchor.center.dx + dx - AppMapSizes.handleArea / 2,
-      top: anchor.center.dy - AppMapSizes.handleArea / 2,
-      width: AppMapSizes.handleArea,
-      height: AppMapSizes.handleArea,
+      left: anchor.center.dx + dx - size / 2,
+      top: anchor.center.dy - size / 2,
+      width: size,
+      height: size,
       child: Semantics(
         button: true,
         label: label,
         excludeSemantics: true,
         onTap: onTap,
-        child: GestureDetector(
+        child: InkWell(
           key: kMindMapHandleKey,
-          behavior: HitTestBehavior.opaque,
           onTap: onTap,
+          customBorder: const CircleBorder(),
           child: Center(
             child: Container(
-              width: AppMapSizes.handleDisc,
-              height: AppMapSizes.handleDisc,
+              width: disc,
+              height: disc,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
                 color: colors.primary,
-                boxShadow: [
-                  BoxShadow(color: colors.background, spreadRadius: 3),
-                  ...colors.raisedShadow,
-                ],
+                shape: BoxShape.circle,
+                boxShadow: colors.raisedShadow,
               ),
               child: Icon(
                 AppIcons.add,

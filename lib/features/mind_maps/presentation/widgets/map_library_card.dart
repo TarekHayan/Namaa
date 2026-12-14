@@ -13,6 +13,7 @@ import 'package:namma_project/features/mind_maps/application/map_queries.dart';
 
 import '../map_labels.dart';
 import '../mind_maps_strings.dart';
+import 'map_library_thumbnail.dart';
 
 const Key kMapLibraryConfirmDeleteKey = Key('mind_map_confirm_delete');
 const Key kMapLibraryCancelDeleteKey = Key('mind_map_cancel_delete');
@@ -100,172 +101,151 @@ class _MapLibraryCardState extends State<MapLibraryCard> {
     }
     final colors = AppColors.of(context);
     final direction = Directionality.of(context);
-    final description = map.description?.trim() ?? '';
+    final hasTasks = widget.summary.nodeCount > 0;
     final percent = widget.summary.progressPercent;
+    final countText = hasTasks
+        ? strings.centralProgress(
+            widget.summary.completedCount,
+            widget.summary.nodeCount,
+          )
+        : strings.centralNoTasks;
+
     return AppInkSurface(
       key: ValueKey('mind-map-$id'),
       color: colors.surface,
       borderColor: colors.border,
+      radius: AppMapSizes.cardRadius,
       onTap: widget.onOpen,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(
-                start: AppSpacing.s4,
-                top: AppSpacing.s4,
-                bottom: AppSpacing.s3,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    map.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textDirection: AppTypography.directionFor(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MapLibraryThumbnail(
+              graph: widget.summary.graph,
+              colors: colors,
+              rtl: direction == TextDirection.rtl,
+            ),
+            const SizedBox(height: AppSpacing.s3),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.s1),
+                    child: Text(
                       map.title,
-                      direction,
-                    ),
-                    style: AppTypography.role(
-                      AppTextRole.bodyStrong,
-                      colors.textPrimary,
-                    ),
-                  ),
-                  if (description.isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.s1),
-                    Text(
-                      description,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       textDirection: AppTypography.directionFor(
-                        description,
+                        map.title,
                         direction,
                       ),
                       style: AppTypography.role(
-                        AppTextRole.label,
-                        colors.textSecondary,
+                        AppTextRole.bodyStrong,
+                        colors.textPrimary,
                       ),
                     ),
-                  ],
-                  const SizedBox(height: AppSpacing.s3),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppLinearProgress(
-                          progress: percent / 100,
-                          height: AppMapSizes.cardProgress,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.s3),
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Text(
-                          '$percent%',
-                          style: AppTypography.role(
-                            AppTextRole.captionStrong,
-                            colors.accentText,
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
-                  const SizedBox(height: AppSpacing.s2),
-                  if (widget.linked) ...[
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: AppPill(
-                        key: ValueKey('mind-map-linked-$id'),
-                        label: strings.linkedCardChip,
-                        tone: AppPillTone.neutral,
+                ),
+                AppMenuButton<MapCardAction>(
+                  key: ValueKey('mind-map-menu-$id'),
+                  tooltip: strings.cardMenu,
+                  onSelected: _select,
+                  entries: [
+                    AppMenuEntry(
+                      key: ValueKey('mind-map-rename-$id'),
+                      value: MapCardAction.rename,
+                      label: strings.rename,
+                      icon: AppIcons.edit,
+                    ),
+                    AppMenuEntry(
+                      key: ValueKey('mind-map-description-$id'),
+                      value: MapCardAction.describe,
+                      label: strings.editDescription,
+                      icon: AppIcons.text,
+                    ),
+                    AppMenuEntry(
+                      key: ValueKey('mind-map-duplicate-$id'),
+                      value: MapCardAction.duplicate,
+                      label: strings.duplicate,
+                      icon: AppIcons.copy,
+                    ),
+                    if (widget.onProject != null)
+                      AppMenuEntry(
+                        key: ValueKey('mind-map-project-$id'),
+                        value: MapCardAction.project,
+                        label: widget.linked
+                            ? strings.openProject
+                            : strings.convertToProject,
                         icon: AppIcons.project,
-                        textRole: AppTextRole.captionStrong,
-                        minHeight: 24,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.s2,
-                        ),
                       ),
+                    AppMenuEntry(
+                      key: ValueKey('mind-map-delete-$id'),
+                      value: MapCardAction.delete,
+                      label: strings.delete,
+                      icon: AppIcons.delete,
+                      destructive: true,
                     ),
-                    const SizedBox(height: AppSpacing.s2),
                   ],
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: AppSpacing.s3,
-                    runSpacing: AppSpacing.s1,
-                    children: [
-                      Text(
-                        strings.cardCounts(
-                          widget.summary.nodeCount,
-                          widget.summary.completedCount,
-                        ),
-                        style: AppTypography.role(
-                          AppTextRole.caption,
-                          colors.textSecondary,
-                        ),
-                      ),
-                      Text(
-                        strings.editedLabel(
-                          map.updatedAt,
-                          widget.now,
-                          widget.localeName,
-                        ),
-                        style: AppTypography.role(
-                          AppTextRole.caption,
-                          colors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.s1),
-            child: AppMenuButton<MapCardAction>(
-              key: ValueKey('mind-map-menu-$id'),
-              tooltip: strings.cardMenu,
-              onSelected: _select,
-              entries: [
-                AppMenuEntry(
-                  key: ValueKey('mind-map-rename-$id'),
-                  value: MapCardAction.rename,
-                  label: strings.rename,
-                  icon: AppIcons.edit,
-                ),
-                AppMenuEntry(
-                  key: ValueKey('mind-map-description-$id'),
-                  value: MapCardAction.describe,
-                  label: strings.editDescription,
-                  icon: AppIcons.text,
-                ),
-                AppMenuEntry(
-                  key: ValueKey('mind-map-duplicate-$id'),
-                  value: MapCardAction.duplicate,
-                  label: strings.duplicate,
-                  icon: AppIcons.copy,
-                ),
-                if (widget.onProject != null)
-                  AppMenuEntry(
-                    key: ValueKey('mind-map-project-$id'),
-                    value: MapCardAction.project,
-                    label: widget.linked
-                        ? strings.openProject
-                        : strings.convertToProject,
-                    icon: AppIcons.project,
-                  ),
-                AppMenuEntry(
-                  key: ValueKey('mind-map-delete-$id'),
-                  value: MapCardAction.delete,
-                  label: strings.delete,
-                  icon: AppIcons.delete,
-                  destructive: true,
                 ),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.s1),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.s2,
+              runSpacing: AppSpacing.s1,
+              children: [
+                Text(
+                  countText,
+                  style: AppTypography.role(
+                    AppTextRole.caption,
+                    colors.textSecondary,
+                  ),
+                ),
+                Text(
+                  '·',
+                  style: AppTypography.role(
+                    AppTextRole.caption,
+                    colors.textMuted,
+                  ),
+                ),
+                Text(
+                  strings.editedLabel(
+                    map.updatedAt,
+                    widget.now,
+                    widget.localeName,
+                  ),
+                  style: AppTypography.role(
+                    AppTextRole.caption,
+                    colors.textSecondary,
+                  ),
+                ),
+                if (widget.linked)
+                  AppPill(
+                    key: ValueKey('mind-map-linked-$id'),
+                    label: strings.linkedCardChip,
+                    tone: AppPillTone.neutral,
+                    icon: AppIcons.project,
+                    textRole: AppTextRole.captionStrong,
+                    minHeight: 24,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s2,
+                    ),
+                  ),
+              ],
+            ),
+            if (hasTasks) ...[
+              const SizedBox(height: AppSpacing.s3),
+              AppLinearProgress(
+                progress: percent / 100,
+                height: AppMapSizes.cardProgress,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

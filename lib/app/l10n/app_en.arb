@@ -528,13 +528,6 @@
   "mindMapsNotFound": "This map is no longer available.",
   "mindMapsSignInRequired": "Sign in to access your mind maps.",
   "mindMapSaveFailed": "Could not save the change. Try again.",
-  "mindMapCardCounts": "{count, plural, =1{1 idea} other{{count} ideas}} · {done} done",
-  "@mindMapCardCounts": {
-    "placeholders": {
-      "count": {"type": "int"},
-      "done": {"type": "int"}
-    }
-  },
   "mindMapEditedToday": "Edited today {time}",
   "@mindMapEditedToday": {
     "placeholders": {
@@ -592,15 +585,9 @@
   "mindMapAllMaps": "All maps",
   "mindMapUndo": "Undo",
   "mindMapRedo": "Redo",
-  "mindMapArrange": "Arrange",
-  "mindMapArrangeCurrent": "Arrange · {name}",
-  "@mindMapArrangeCurrent": {
-    "placeholders": {
-      "name": {"type": "String"}
-    }
-  },
-  "mindMapAppearance": "Map appearance",
+  "mindMapArrangeAndAppearance": "Arrange & appearance",
   "mindMapMoreOptions": "More options",
+  "mindMapDone": "Done",
   "mindMapAutoArrange": "Auto-arrange",
   "mindMapLayoutRadial": "Radial",
   "mindMapLayoutTree": "Tree",

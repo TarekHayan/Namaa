@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,31 +9,32 @@ import 'package:namma_project/app/theme/app_layout.dart';
 import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
+import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_back_link.dart';
 import 'package:namma_project/app/widgets/app_conflicts.dart';
 import 'package:namma_project/app/widgets/app_notice.dart';
+import 'package:namma_project/app/widgets/app_pill.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
-import 'package:namma_project/app/widgets/app_side_panel_slot.dart';
 import 'package:namma_project/app/widgets/app_toast.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 
+import '../application/map_graph_commands.dart' show copyMapNode, copyMindMap;
 import '../application/map_placement.dart';
+import '../application/map_repository.dart' show MapGraph;
 import '../application/map_sync_service.dart';
 import '../domain/map_graph_rules.dart';
 import '../domain/map_layout.dart';
 import '../domain/map_node_sizing.dart';
-import '../domain/mind_map.dart' show MapLayout;
+import '../domain/mind_map.dart' show MapLayout, MindMapSettings;
 import '../domain/mind_map_node.dart';
 import 'canvas/map_canvas.dart';
 import 'canvas/map_node_metrics.dart';
 import 'canvas/map_node_view.dart';
 import 'map_editor_cubit.dart';
 import 'map_editor_state.dart';
-import 'map_labels.dart';
 import 'mind_maps_strings.dart';
-import 'sheets/map_appearance_sheet.dart';
 import 'sheets/map_idea_sheet.dart';
-import 'widgets/map_arrange_menu.dart';
+import 'widgets/map_arrange_panel.dart';
 import 'widgets/map_editor_parts.dart';
 import 'widgets/map_floating_toolbar.dart';
 import 'widgets/map_linked_strip.dart';
@@ -43,15 +45,9 @@ import 'widgets/map_top_bar.dart';
 
 export 'canvas/map_canvas.dart'
     show kMindMapCanvasKey, kMindMapEdgesKey, kMindMapPlaceholderKey;
-export 'sheets/map_appearance_sheet.dart';
 export 'sheets/map_idea_sheet.dart';
 export 'sheets/map_idea_sheet_parts.dart';
-export 'widgets/map_arrange_menu.dart'
-    show
-        kMindMapArrangeMenuKey,
-        kMindMapAutoArrangeKey,
-        kMindMapMenuAppearanceKey,
-        kMindMapMenuProjectKey;
+export 'widgets/map_arrange_panel.dart';
 export 'widgets/map_editor_parts.dart';
 export 'widgets/map_floating_toolbar.dart';
 export 'widgets/map_linked_strip.dart';
@@ -140,6 +136,11 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
   int _panelRevision = 0;
   AppSheetController _panelHandle = AppSheetController();
   AppFailure? _toastedFailure;
+  double? _spacingPreview;
+  MapGraph? _previewSource;
+  double? _previewForSpacing;
+  bool? _previewRtl;
+  MapGraph? _previewResult;
 
   MindMapsStrings get _s => widget.stringsResolver(context);
   MapEditorCubit get _cubit => widget.cubit;
@@ -170,6 +171,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     _renameText.dispose();
     _renameFocus.dispose();
     _cubit.arrangeContext = null;
+    _canvas.dispose();
     if (widget.ownsCubit) unawaited(_cubit.close());
     super.dispose();
   }
@@ -198,15 +200,20 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     if (_renamingId != null && _renamingId != id) _stopRename();
     final quick = _quick;
     if (quick != null && id != quick.parentId) _closeQuick();
-    if (_panelOpen && id != null && id != _panelNodeId) {
+    if (_panelOpen && id != _panelNodeId) {
       if (_panelHandle.isDirty) {
         _panelHandle.requestClose();
         return;
       }
       setState(() {
-        _panelNodeId = id;
-        _panelRevision++;
-        _panelHandle = AppSheetController();
+        if (id == null) {
+          _panelOpen = false;
+          _panelNodeId = null;
+        } else {
+          _panelNodeId = id;
+          _panelRevision++;
+          _panelHandle = AppSheetController();
+        }
       });
     }
     setState(() => _confirmDelete = false);
@@ -422,24 +429,94 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
         ],
       );
 
+  MapGraph _canvasGraph(MapGraph source) {
+    final spacing = _spacingPreview;
+    if (spacing == null || source.map.settings.layout == MapLayout.freeform) {
+      return source;
+    }
+    if (identical(_previewSource, source) &&
+        _previewForSpacing == spacing &&
+        _previewRtl == _rtl &&
+        _previewResult != null) {
+      return _previewResult!;
+    }
+    final old = source.map;
+    final oldSettings = old.settings;
+    final previewSettings = MindMapSettings(
+      layout: oldSettings.layout,
+      backgroundArgb: oldSettings.backgroundArgb,
+      backgroundPattern: oldSettings.backgroundPattern,
+      defaultNode: oldSettings.defaultNode,
+      defaultConnection: oldSettings.defaultConnection,
+      spacing: spacing,
+      lineStyle: oldSettings.lineStyle,
+      autoArrange: oldSettings.autoArrange,
+    );
+    final previewMap = copyMindMap(
+      old,
+      revisionId: old.revisionId,
+      updatedAt: old.updatedAt,
+      settings: previewSettings,
+    );
+    final temp = MapGraph(
+      map: previewMap,
+      nodes: source.nodes,
+      parentSlots: source.parentSlots,
+      sideLinks: source.sideLinks,
+    );
+    final placed = MapLayoutEngine.place(
+      temp,
+      layout: oldSettings.layout,
+      spacing: spacing,
+      rtl: _rtl,
+      sizeOf: _sizeOf,
+    );
+    final previewGraph = MapGraph(
+      map: previewMap,
+      nodes: [
+        for (final node in source.nodes)
+          if (placed[node.id] case final point?)
+            copyMapNode(
+              node,
+              revisionId: node.revisionId,
+              updatedAt: node.updatedAt,
+              x: point.x,
+              y: point.y,
+            )
+          else
+            node,
+      ],
+      parentSlots: source.parentSlots,
+      sideLinks: source.sideLinks,
+    );
+    _previewSource = source;
+    _previewForSpacing = spacing;
+    _previewRtl = _rtl;
+    _previewResult = previewGraph;
+    return previewGraph;
+  }
+
   Widget _editor(
     BuildContext context,
     MapEditorReady state,
     MindMapsStrings strings,
     AppColors colors,
   ) {
-    final width = MediaQuery.sizeOf(context).width;
+    final screenSize = MediaQuery.sizeOf(context);
+    final width = screenSize.width;
     final wide = width >= AppLayout.wideBreakpoint;
-    final panelMode = width >= AppLayout.sideBarBreakpoint;
-    final graph = state.graph;
-    final settings = graph.map.settings;
+    final graph = _canvasGraph(state.graph);
     final selected = state.selectedId;
+    final selectedNode = _node(selected);
     final central = selected != null && selected == graph.map.centralNodeId;
     final addLabel = selected == null || central
         ? strings.addMainIdea
         : strings.addBranch;
-    // A note is a reminder: nothing is added under it.
     final canAdd = _canAddUnder(state, selected);
+    final canLink =
+        selectedNode != null &&
+        selectedNode.kind != MindMapNodeKind.note &&
+        selectedNode.kind != MindMapNodeKind.central;
     final summary = state.summary;
     final quick = _quick;
     final slot = quick == null ? null : _quickSlot();
@@ -454,6 +531,20 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
             error: _renameError,
           );
     final rules = state.rules;
+    final hasTasks = summary.nodeCount > 0;
+    final progressText = hasTasks
+        ? strings.progressLine(
+            summary.completedCount,
+            summary.nodeCount,
+            summary.progressPercent,
+          )
+        : strings.centralNoTasks;
+    final projectLabel = widget.onOpenProject == null
+        ? null
+        : state.rules != null
+        ? strings.openProject
+        : strings.convertToProject;
+
     final banners = <Widget>[
       if (rules != null)
         MapLinkedStrip(
@@ -467,15 +558,11 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
               : () => unawaited(_openProject()),
         ),
       if (state.conflicts.isNotEmpty)
-        KeyedSubtree(
+        _CompactConflictNotice(
           key: kMindMapConflictBannerKey,
-          child: AppBanner(
-            message: strings.editorConflictNotice,
-            icon: AppIcons.alert,
-            actionLabel: strings.conflictView,
-            actionKey: kMindMapConflictViewKey,
-            onAction: () => setState(() => _showConflicts = true),
-          ),
+          message: strings.editorConflictNotice,
+          actionLabel: strings.conflictView,
+          onAction: () => setState(() => _showConflicts = true),
         ),
       if (state.syncStatus == MapSyncStatus.failed)
         KeyedSubtree(
@@ -483,197 +570,219 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
           child: AppBanner(message: strings.syncFailed, icon: AppIcons.offline),
         ),
     ];
-    final linkSource = _node(_linkSource);
 
-    final column = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        MapTopBar(
-          strings: strings,
-          wide: wide,
-          title: graph.map.title,
-          progressText: strings.progressLine(
-            summary.completedCount,
-            summary.nodeCount,
-            summary.progressPercent,
-          ),
-          progress: summary.progressPercent / 100,
-          syncing: _syncingVisible,
-          canUndo: state.canUndo,
-          canRedo: state.canRedo,
-          arrangeName: strings.layoutName(settings.layout),
-          arrangeOpen: _arrangeOpen,
-          onBack: _back,
-          onTitle: _openMapSheet,
-          onUndo: state.canUndo && !state.busy
-              ? () => unawaited(_cubit.undo())
-              : null,
-          onRedo: state.canRedo && !state.busy
-              ? () => unawaited(_cubit.redo())
-              : null,
-          onArrange: () => setState(() => _arrangeOpen = !_arrangeOpen),
-          onAppearance: _openAppearance,
-        ),
-        for (final banner in banners)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s3,
-              AppSpacing.s2,
-              AppSpacing.s3,
-              0,
-            ),
-            child: banner,
-          ),
-        Expanded(
-          child: MapCanvas(
-            controller: _canvas,
-            graph: graph,
-            strings: strings,
-            selectedId: selected,
-            rules: state.rules,
-            highlightedLink: _highlightLink,
-            highlightedNode: _highlightNode,
-            rename: renaming,
-            renamingId: _renamingId,
-            placeholder:
-                quick == null ||
-                    slot == null ||
-                    quick.kind == MindMapNodeKind.note
-                ? null
-                : (parentId: quick.parentId, position: Offset(slot.x, slot.y)),
-            onSelect: _select,
-            onMove: (id, x, y) => _cubit.editNode(nodeId: id, x: x, y: y),
-            onReparent: (id, parentId) =>
-                unawaited(_cubit.setParent(id, parentId)),
-            onStatusTap: (node) => unawaited(_statusTap(node)),
-            onRename: _startRename,
-            onCommand: _onCommand,
-            onNudge: (id, dx, dy) => unawaited(_nudge(id, dx, dy)),
-            overlayBuilder: (context, geometry) => _overlay(
-              context,
-              geometry,
-              state,
-              strings,
-              wide: wide,
-              panel: panelMode && _panelOpen,
-              addLabel: addLabel,
-              slot: slot,
-              linkTitle: linkSource?.title,
-            ),
-          ),
-        ),
-        if (!wide && quick != null)
-          MapQuickAddDock(
-            strings: strings,
-            quick: quick,
-            onKind: (kind) => setState(() => quick.kind = kind),
-            onSubmit: () => unawaited(_submitQuick()),
-            onClose: _closeQuick,
-          )
-        else if (!wide)
-          MapSelectionBar(
-            strings: strings,
-            hasSelection: selected != null,
-            canAdd: canAdd,
-            addLabel: addLabel,
-            confirmingDelete: _confirmDelete,
-            deleteTitle: _deleteTitle(state, selected),
-            deleteBody: _deleteBody(state, selected),
-            onAdd: _addFromSelection,
-            onEdit: () => unawaited(_openSheet(selected!)),
-            onLink: () => _enterLink(selected!),
-            onConfirmDelete: () => unawaited(_deleteSelected()),
-            onCancelDelete: () => setState(() => _confirmDelete = false),
-          ),
-      ],
+    final compactWrap =
+        width < AppMapSizes.topBarCompactWrapWidth ||
+        MediaQuery.textScalerOf(context).scale(14) > 18;
+    final topBarApprox = compactWrap
+        ? AppMapSizes.topBarHeight * 2
+        : AppMapSizes.topBarHeight;
+    final topPad = MediaQuery.paddingOf(context).top;
+    final topClearance =
+        topPad +
+        AppMapSizes.topBarMargin * 2 +
+        topBarApprox +
+        (banners.isEmpty ? 0 : banners.length * 54);
+    final viewPadding = EdgeInsets.fromLTRB(
+      16,
+      topClearance,
+      16,
+      wide ? 40 : 100,
     );
-    final menuTop = wide ? AppMapSizes.topBarWide : AppMapSizes.topBarPhone;
+
+    final linkSource = _node(_linkSource);
+    final showPhoneCapsule =
+        !wide &&
+        selected != null &&
+        quick == null &&
+        _renamingId == null &&
+        _linkSource == null &&
+        !_panelOpen &&
+        !_arrangeOpen;
+    final showDesktopPopover = wide && _panelOpen && _panelNodeId != null;
+
     return Scaffold(
       key: kMindMapEditorKey,
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Stack(
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: column),
-                AppSidePanelSlot(
-                  open: panelMode && _panelOpen && _panelNodeId != null,
-                  builder: (context) => Container(
-                    key: kMindMapIdeaPanelKey,
-                    width: AppLayout.sidePanelWidth,
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      border: BorderDirectional(
-                        start: BorderSide(color: colors.border),
-                      ),
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: MapCanvas(
+              controller: _canvas,
+              graph: graph,
+              strings: strings,
+              selectedId: selected,
+              rules: state.rules,
+              highlightedLink: _highlightLink,
+              highlightedNode: _highlightNode,
+              rename: renaming,
+              renamingId: _renamingId,
+              viewPadding: viewPadding,
+              placeholder:
+                  quick == null ||
+                      slot == null ||
+                      quick.kind == MindMapNodeKind.note
+                  ? null
+                  : (
+                      parentId: quick.parentId,
+                      position: Offset(slot.x, slot.y),
                     ),
-                    child: MapIdeaSheet(
-                      key: ValueKey<String>('$_panelRevision-$_panelNodeId'),
-                      cubit: _cubit,
-                      strings: strings,
-                      nodeId: _panelNodeId!,
-                      placement: AppSheetPlacement.panel,
-                      handle: _panelHandle,
-                      onClose: _closePanel,
-                      onAddLink: (source) {
-                        _closePanel();
-                        _enterLink(source);
-                      },
-                      taskDetails: widget.taskDetails,
-                      onOpenTask: widget.onOpenTask == null ? null : _openTask,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (_arrangeOpen) ...[
-              Positioned.fill(
-                child: GestureDetector(
-                  key: kMindMapArrangeBarrierKey,
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => _arrangeOpen = false),
-                ),
+              onSelect: _select,
+              onMove: (id, x, y) => _cubit.editNode(nodeId: id, x: x, y: y),
+              onReparent: (id, parentId) =>
+                  unawaited(_cubit.setParent(id, parentId)),
+              onStatusTap: (node) => unawaited(_statusTap(node)),
+              onRename: _startRename,
+              onCommand: _onCommand,
+              onNudge: (id, dx, dy) => unawaited(_nudge(id, dx, dy)),
+              overlayBuilder: (context, geometry) => _overlay(
+                context,
+                geometry,
+                state,
+                strings,
+                wide: wide,
+                canLink: canLink,
+                popover: showDesktopPopover,
+                addLabel: addLabel,
+                slot: slot,
+                linkTitle: linkSource?.title,
+                topClearance: topClearance,
               ),
-              PositionedDirectional(
-                top: menuTop - AppSpacing.s1,
-                end: wide ? AppMapSizes.arrangeMenuEnd : AppSpacing.s2,
-                child: MapArrangeMenu(
+            ),
+          ),
+          Positioned(
+            top: topPad + AppMapSizes.topBarMargin,
+            left: AppMapSizes.topBarMargin,
+            right: AppMapSizes.topBarMargin,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                MapTopBar(
                   strings: strings,
-                  current: settings.layout,
-                  phone: !wide,
-                  onSelect: (layout) {
-                    setState(() => _arrangeOpen = false);
-                    unawaited(
-                      _cubit.applyLayout(layout, rtl: _rtl, sizeOf: _sizeOf),
-                    );
-                  },
-                  onAppearance: _openAppearance,
-                  maxHeight:
-                      MediaQuery.sizeOf(context).height -
-                      menuTop -
-                      AppSpacing.s4,
-                  autoArrange: settings.autoArrange,
-                  onAutoArrange: (value) =>
-                      unawaited(_cubit.setAutoArrange(value)),
-                  projectLabel: widget.onOpenProject == null
+                  wide: wide,
+                  title: graph.map.title,
+                  progressText: progressText,
+                  hasTasks: hasTasks,
+                  progress: summary.progressPercent / 100,
+                  syncing: _syncingVisible,
+                  linked: rules != null,
+                  canUndo: state.canUndo,
+                  canRedo: state.canRedo,
+                  arrangeOpen: _arrangeOpen,
+                  onBack: _back,
+                  onTitle: _openMapSheet,
+                  onUndo: state.canUndo && !state.busy
+                      ? () => unawaited(_cubit.undo())
+                      : null,
+                  onRedo: state.canRedo && !state.busy
+                      ? () => unawaited(_cubit.redo())
+                      : null,
+                  onArrange: () => unawaited(_openArrange(wide)),
+                  onFit: _canvas.fit,
+                  onRenameMap: widget.onSubmitMap == null
                       ? null
-                      : state.rules != null
-                      ? strings.openProject
-                      : strings.convertToProject,
+                      : _openMapSheet,
+                  projectLabel: projectLabel,
                   onProject: widget.onOpenProject == null
                       ? null
-                      : () {
-                          setState(() => _arrangeOpen = false);
-                          unawaited(_openProject());
-                        },
+                      : () => unawaited(_openProject()),
+                ),
+                for (final banner in banners) ...[
+                  const SizedBox(height: AppSpacing.s2),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: wide
+                          ? AppMapSizes.topBarDesktopWidth
+                          : double.infinity,
+                    ),
+                    child: banner,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (wide && _arrangeOpen) ...[
+            Positioned.fill(
+              child: GestureDetector(
+                key: kMindMapArrangeBarrierKey,
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _arrangeOpen = false),
+              ),
+            ),
+            Positioned(
+              top:
+                  topPad +
+                  AppMapSizes.topBarMargin +
+                  topBarApprox +
+                  AppMapSizes.arrangePanelGap,
+              left: AppMapSizes.topBarMargin,
+              right: AppMapSizes.topBarMargin,
+              child: Center(
+                child: MapArrangePanel(
+                  cubit: _cubit,
+                  strings: strings,
+                  rtl: _rtl,
+                  sizeOf: _sizeOf,
+                  maxHeight: math.max(
+                    220,
+                    screenSize.height - (topPad + topBarApprox + 28),
+                  ),
+                  onClose: () => setState(() => _arrangeOpen = false),
+                  onSpacingPreview: (double? spacing) {
+                    if (_spacingPreview != spacing) {
+                      setState(() => _spacingPreview = spacing);
+                    }
+                  },
+                  onLayoutApplied: _canvas.fit,
                 ),
               ),
-            ],
+            ),
           ],
-        ),
+          if (!wide && quick != null)
+            Positioned(
+              left: AppMapSizes.quickAddEdge,
+              right: AppMapSizes.quickAddEdge,
+              bottom:
+                  AppMapSizes.quickAddEdge +
+                  MediaQuery.viewInsetsOf(context).bottom,
+              child: SafeArea(
+                top: false,
+                child: MapQuickAddDock(
+                  strings: strings,
+                  quick: quick,
+                  onKind: (kind) => setState(() => quick.kind = kind),
+                  onSubmit: () => unawaited(_submitQuick()),
+                  onClose: _closeQuick,
+                ),
+              ),
+            )
+          else if (showPhoneCapsule)
+            Positioned(
+              left: AppMapSizes.topBarMargin,
+              right: AppMapSizes.topBarMargin,
+              bottom: AppMapSizes.toolsCapsuleBottom,
+              child: SafeArea(
+                top: false,
+                child: Center(
+                  child: MapSelectionBar(
+                    strings: strings,
+                    canAdd: canAdd,
+                    canLink: canLink,
+                    confirmingDelete: _confirmDelete,
+                    deleteTitle: _deleteTitle(state, selected),
+                    deleteBody: _deleteBody(state, selected),
+                    onAdd: _addFromSelection,
+                    onEdit: () => unawaited(_openSheet(selected)),
+                    onLink: () => _enterLink(selected),
+                    onConfirmDelete: () => unawaited(_deleteSelected()),
+                    onCancelDelete: () =>
+                        setState(() => _confirmDelete = false),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -684,11 +793,14 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     MapEditorReady state,
     MindMapsStrings strings, {
     required bool wide,
-    required bool panel,
+    required bool canLink,
+    required bool popover,
     required String addLabel,
     required MapPoint? slot,
     required String? linkTitle,
+    required double topClearance,
   }) {
+    final colors = AppColors.of(context);
     final selected = state.selectedId;
     final canAdd = _canAddUnder(state, selected);
     final anchor = selected == null ? null : geometry.rectOf(selected);
@@ -702,21 +814,38 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
         quick == null &&
         _renamingId == null &&
         _linkSource == null &&
-        !panel;
+        !_arrangeOpen &&
+        !popover;
+    final compactZoom =
+        !wide &&
+        MediaQuery.sizeOf(context).width < AppMapSizes.topBarCompactWrapWidth;
+    final popoverAnchor = _panelNodeId == null
+        ? null
+        : geometry.rectOf(_panelNodeId!);
+
     return Stack(
       children: [
         if (linkTitle != null)
           Positioned(
-            top: AppSpacing.s3,
-            left: AppSpacing.s3,
-            right: AppSpacing.s3,
-            child: MapLinkHint(
-              strings: strings,
-              title: linkTitle,
-              onCancel: () => setState(() => _linkSource = null),
+            top: topClearance,
+            left: AppMapSizes.topBarMargin,
+            right: AppMapSizes.topBarMargin,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: wide
+                      ? AppMapSizes.topBarDesktopWidth
+                      : double.infinity,
+                ),
+                child: MapLinkHint(
+                  strings: strings,
+                  title: linkTitle,
+                  onCancel: () => setState(() => _linkSource = null),
+                ),
+              ),
             ),
           ),
-        if (onlyCentral && centralRect != null && quick == null)
+        if (onlyCentral && centralRect != null && quick == null && !popover)
           Positioned(
             left: 0,
             right: 0,
@@ -734,10 +863,11 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
             strings: strings,
             anchor: anchor,
             canAdd: canAdd,
-            addLabel: addLabel,
+            canLink: canLink,
             confirmingDelete: _confirmDelete,
             deleteTitle: _deleteTitle(state, selected),
             deleteBody: _deleteBody(state, selected),
+            topClearance: topClearance,
             onAdd: _addFromSelection,
             onEdit: () => unawaited(_openSheet(selected!)),
             onLink: () => _enterLink(selected!),
@@ -751,21 +881,77 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
               onTap: _addFromSelection,
             ),
         ],
-        if (wide && quick != null && slot != null)
+        if (wide && quick != null)
           MapQuickAddCard(
             strings: strings,
             quick: quick,
-            anchor: geometry.viewportOf(Offset(slot.x, slot.y)),
+            anchor: slot == null
+                ? null
+                : geometry.viewportOf(Offset(slot.x, slot.y)),
             onKind: (kind) => setState(() => quick.kind = kind),
             onSubmit: () => unawaited(_submitQuick()),
             onClose: _closeQuick,
           ),
+        if (popover && _panelNodeId != null)
+          CustomSingleChildLayout(
+            delegate: _IdeaPopoverLayout(
+              anchor: popoverAnchor,
+              topClearance: topClearance,
+              rtl: _rtl,
+            ),
+            child: Material(
+              key: kMindMapIdeaPanelKey,
+              color: colors.surfaceTertiary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppMapSizes.topBarRadius),
+                side: BorderSide(color: colors.borderStrong),
+              ),
+              elevation: 8,
+              shadowColor: colors.overlayShadow.first.color,
+              clipBehavior: Clip.antiAlias,
+              child: SizedBox(
+                width: AppMapSizes.ideaPopoverWidth,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: math.min(
+                      AppMapSizes.ideaPopoverMaxHeight,
+                      math.max(
+                        240,
+                        geometry.viewport.height - topClearance - 20,
+                      ),
+                    ),
+                  ),
+                  child: MapIdeaSheet(
+                    key: ValueKey<String>('$_panelRevision-$_panelNodeId'),
+                    cubit: _cubit,
+                    strings: strings,
+                    nodeId: _panelNodeId!,
+                    placement: AppSheetPlacement.panel,
+                    handle: _panelHandle,
+                    onClose: _closePanel,
+                    onAddLink: (source) {
+                      _closePanel();
+                      _enterLink(source);
+                    },
+                    taskDetails: widget.taskDetails,
+                    onOpenTask: widget.onOpenTask == null ? null : _openTask,
+                  ),
+                ),
+              ),
+            ),
+          ),
         PositionedDirectional(
-          bottom: AppSpacing.s3,
-          end: AppSpacing.s3,
+          bottom: wide
+              ? AppMapSizes.zoomDesktopEdge
+              : AppMapSizes.zoomPhoneBottom,
+          start: wide
+              ? AppMapSizes.zoomDesktopEdge
+              : AppMapSizes.zoomPhoneStart,
           child: MapViewControls(
             strings: strings,
             wide: wide,
+            compactWrap: compactZoom,
+            zoom: _canvas.zoomListenable,
             onZoomIn: _canvas.zoomIn,
             onZoomOut: _canvas.zoomOut,
             onFit: _canvas.fit,
@@ -774,4 +960,128 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
       ],
     );
   }
+}
+
+class _CompactConflictNotice extends StatelessWidget {
+  const _CompactConflictNotice({
+    super.key,
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final String message;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppColors.of(context).mapPalette;
+    return Material(
+      color: palette.conflictBackground,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadii.lgAll,
+        side: BorderSide(color: palette.conflictBorder),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s3,
+          vertical: AppSpacing.s2,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                message,
+                style: AppTypography.role(
+                  AppTextRole.labelStrong,
+                  palette.conflictText,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s2),
+            Semantics(
+              button: true,
+              label: actionLabel,
+              excludeSemantics: true,
+              onTap: onAction,
+              child: InkWell(
+                key: kMindMapConflictViewKey,
+                onTap: onAction,
+                borderRadius: AppRadii.fullAll,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s2,
+                    vertical: AppSpacing.s1,
+                  ),
+                  child: AppPill(label: actionLabel, tone: AppPillTone.error),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _IdeaPopoverLayout extends SingleChildLayoutDelegate {
+  const _IdeaPopoverLayout({
+    required this.anchor,
+    required this.topClearance,
+    required this.rtl,
+  });
+
+  final Rect? anchor;
+  final double topClearance;
+  final bool rtl;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      constraints.loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    const edge = AppMapSizes.ideaPopoverEdge;
+    const gap = AppMapSizes.ideaPopoverGap;
+    final box = anchor;
+    if (box == null) {
+      return Offset(
+        ((size.width - childSize.width) / 2).clamp(
+          edge,
+          math.max(edge, size.width - childSize.width - edge),
+        ),
+        topClearance.clamp(
+          edge,
+          math.max(edge, size.height - childSize.height - edge),
+        ),
+      );
+    }
+    final rightSide = box.right + gap;
+    final leftSide = box.left - gap - childSize.width;
+    final preferLeft = rtl;
+    double x;
+    if (preferLeft) {
+      x = leftSide >= edge
+          ? leftSide
+          : (rightSide + childSize.width <= size.width - edge
+                ? rightSide
+                : leftSide);
+    } else {
+      x = rightSide + childSize.width <= size.width - edge
+          ? rightSide
+          : (leftSide >= edge ? leftSide : rightSide);
+    }
+    x = x.clamp(edge, math.max(edge, size.width - childSize.width - edge));
+    final minTop = math.max(edge, topClearance);
+    final maxTop = math.max(minTop, size.height - childSize.height - edge);
+    final y = (box.top - 20).clamp(minTop, maxTop);
+    return Offset(x, y);
+  }
+
+  @override
+  bool shouldRelayout(covariant _IdeaPopoverLayout old) =>
+      old.anchor != anchor ||
+      old.topClearance != topClearance ||
+      old.rtl != rtl;
 }

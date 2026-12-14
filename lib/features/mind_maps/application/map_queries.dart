@@ -9,11 +9,16 @@ final class MapSummary {
     required this.nodeCount,
     required this.completedCount,
     required this.progressPercent,
+    this.graph,
   });
   final MindMap map;
   final int nodeCount;
   final int completedCount;
   final int progressPercent;
+
+  /// The live graph of this map when produced by [MapQueries], so the library
+  /// card can render a cached live thumbnail.
+  final MapGraph? graph;
 }
 
 final class MapGraphView {
@@ -72,21 +77,20 @@ final class MapGraphView {
 abstract final class MapQueries {
   static MapGraphView graph(MapGraph source) => MapGraphView(source);
 
-  /// The map's count and progress. A free map counts every idea but notes.
-  /// A map a project holds counts only the ideas in [taskIds] (its tasks), so
-  /// its progress is the project's (011 FR-027).
+  /// The map's task progress: tasks only (`done / total`), matching the
+  /// central idea, top bar and library card. On a map a project holds, [taskIds]
+  /// limits the count to the project's tasks (011 FR-027).
   static MapSummary summary(MapGraph graph, {Set<String>? taskIds}) {
-    // A note is a reminder, not work: it has no status and does not count.
-    final liveNodes = [
+    final liveTasks = [
       for (final node in MapGraphView(graph).nodes)
-        if (node.kind != MindMapNodeKind.note &&
+        if (node.kind == MindMapNodeKind.task &&
             (taskIds == null || taskIds.contains(node.id)))
           node,
     ];
-    final completed = liveNodes
+    final completed = liveTasks
         .where((node) => node.status == MindMapNodeStatus.completed)
         .length;
-    final count = liveNodes.length;
+    final count = liveTasks.length;
     return MapSummary(
       map: graph.map,
       nodeCount: count,
@@ -94,6 +98,7 @@ abstract final class MapQueries {
       progressPercent: count == 0
           ? 0
           : ((100 * completed / count) + 0.5).floor(),
+      graph: graph,
     );
   }
 

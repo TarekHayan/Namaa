@@ -16,7 +16,6 @@ abstract interface class MindMapsStrings {
   String get notFound;
   String get signInRequired;
   String get saveFailed;
-  String cardCounts(int count, int done);
   String editedToday(String time);
   String get editedYesterday;
   String editedOn(String date);
@@ -61,10 +60,9 @@ abstract interface class MindMapsStrings {
   String get allMaps;
   String get undo;
   String get redo;
-  String get arrange;
-  String arrangeCurrent(String name);
-  String get mapAppearance;
+  String get arrangeAndAppearance;
   String get moreOptions;
+  String get done;
   String get autoArrange;
   String get layoutRadial;
   String get layoutTree;

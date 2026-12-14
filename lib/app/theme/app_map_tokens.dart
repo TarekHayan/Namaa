@@ -348,65 +348,82 @@ abstract final class AppMapSizes {
   /// Hit padding added around an idea when looking for a drop target.
   static const double dropSlop = 6;
 
-  /// The editor's top bar: phone and wide.
-  static const double topBarPhone = 56;
-  static const double topBarWide = 64;
-
-  /// The tool buttons of the top bar and the view controls.
+  /// The floating top bar and overflow menu.
+  static const double topBarMargin = 10;
+  static const double topBarDesktopWidth = 560;
+  static const double topBarHeight = 52;
+  static const double topBarRadius = 20;
+  static const double topBarAlpha = 0.94;
+  static const double topBarCompactWrapWidth = 360;
+  static const double topBarProgressWidth = 44;
+  static const double topBarProgressHeight = 4;
+  static const double moreMenuWidth = 220;
   static const double tool = 48;
   static const double toolSmall = 40;
 
-  /// The little progress line under the title, and its width.
-  static const double progressWidth = 32;
-  static const double progressHeight = 4;
+  /// Selected idea tools capsule (phone bottom center, desktop floating).
+  static const double toolsCapsuleBottom = 16;
+  static const double toolsCapsuleRadius = 20;
+  static const double toolsCapsuleAlpha = 0.96;
+  static const double toolsCapsuleButtonWidth = 56;
+  static const double toolsCapsuleButtonHeight = 52;
+  static const double toolsDesktopButtonHeight = 40;
+  static const double toolbarGap = 12;
+  static const double toolbarEdge = 10;
+  static const double handleArea = 48;
+  static const double handleDisc = 32;
 
-  /// The arrange menu's width, how far it sits from the end on wide screens,
-  /// a row's height and its tiny diagram.
-  static const double arrangeMenuWidth = 260;
-  static const double arrangeMenuEnd = 180;
-  static const double arrangeRow = 52;
+  /// Zoom corner controls.
+  static const double zoomPhoneBottom = 84;
+  static const double zoomPhoneStart = 10;
+  static const double zoomDesktopEdge = 14;
+  static const double zoomGroupRadius = 16;
+  static const double zoomSmallWrapMaxWidth = 170;
+  static const double zoomPercentMinWidth = 34;
+
+  /// Unified arrange and appearance panel (desktop popover / phone sheet).
+  static const double arrangePanelWidth = 300;
+  static const double arrangePanelGap = 8;
   static const double diagramWidth = 44;
   static const double diagramHeight = 30;
   static const double diagramLine = 1.2;
   static const double diagramDot = 2;
   static const double diagramRoot = 3;
+  static const double arrangeThumbMinHeight = 56;
 
-  /// The selection bar on a phone: its main button and the others.
-  static const double barButton = 52;
+  /// Idea editor desktop popover and phone bottom sheet.
+  static const double ideaPopoverWidth = 320;
+  static const double ideaPopoverMaxHeight = 460;
+  static const double ideaPopoverGap = 14;
+  static const double ideaPopoverEdge = 12;
+  static const double ideaPhoneMaxHeightFactor = 0.78;
 
-  /// The floating toolbar's button height, and its offset above the idea.
-  static const double toolbarButton = 44;
-  static const double toolbarGap = 12;
-  static const double toolbarEdge = 8;
+  /// Quick add bar (400 px desktop, full width phone) and shape chips.
+  static const double quickAddWidth = 400;
+  static const double quickAddEdge = 10;
+  static const double quickAddDesktopBottom = 20;
+  static const double quickAddChipHeight = 48;
 
-  /// The «+» handle: its tap area and its disc.
-  static const double handleArea = 48;
-  static const double handleDisc = 32;
-
-  /// The attached quick-add field on wide screens.
-  static const double quickAddWidth = 280;
-
-  /// The live preview of an idea in the sheet.
   static const double previewMaxWidth = 220;
-
-  /// A background choice's preview height.
-  static const double backgroundPreview = 40;
-
+  static const double lineShapePreviewHeight = 36;
   static const double sampleDot = 6;
 
-  /// The tiny preview of a line shape in the map appearance sheet.
-  static const double lineShapePreviewHeight = 36;
-
-  /// The smallest and largest spacing the map can have, and its step.
-  static const double spacingMin = 120;
+  /// Spacing slider (70%..160% factor mapped to 84..300 stored spacing).
+  static const double spacingMin = 84;
   static const double spacingMax = 300;
+  static const double spacingFactorMin = 0.70;
+  static const double spacingFactorMax = 1.60;
+  static const double spacingFactorStep = 0.05;
 
-  /// A card in the library: the progress bar and its percentage.
-  static const double cardProgress = 6;
-
-  /// The widest the library grows, and where it gets two and three columns.
+  /// Library cards, live thumbnails, 4-column desktop grid and 236 px menu.
+  static const double cardRadius = 20;
+  static const double cardProgress = 3;
+  static const double thumbAspect = 160 / 96;
+  static const double thumbRadius = 12;
+  static const double newMapMenuWidth = 236;
+  static const double newMapMenuItemMinHeight = 52;
   static const double libraryMaxWidth = 1240;
-  static const double twoColumnsFrom = 720;
-  static const double threeColumnsFrom = 1100;
+  static const double twoColumnsFrom = 360;
+  static const double fourColumnsFrom = 900;
   static const double gridGap = 12;
 }

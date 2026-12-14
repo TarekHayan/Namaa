@@ -708,7 +708,7 @@ class _CentralProgressRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final ratio = total <= 0 ? 0.0 : (done / total).clamp(0.0, 1.0);
     final percent = total <= 0 ? 0 : (ratio * 100).round();
-    final label = '$percent%';
+    final label = total <= 0 ? '' : '$percent%';
     final stroke = diameter * AppMapSizes.centralRingStrokeRatio;
     return SizedBox(
       width: diameter,

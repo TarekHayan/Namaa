@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 
 const Key kMindMapLinkedStripKey = Key('mind_map_linked_strip');
 const Key kMindMapLinkedStripOpenKey = Key('mind_map_linked_strip_open');
 
-/// The one-line strip under the top bar of a map a project holds: «مرتبطة
-/// بمشروع» with the project's name, and a button that opens the project. The
-/// name gives way (one line, an ellipsis) before the button does, so the strip
-/// keeps its height at large text on a narrow phone.
+/// The compact floating strip under the editor top bar for a map linked to a
+/// project, showing the project's name and an action to open it.
 class MapLinkedStrip extends StatelessWidget {
   const MapLinkedStrip({
     super.key,
@@ -31,9 +30,13 @@ class MapLinkedStrip extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
       padding: const EdgeInsetsDirectional.only(start: AppSpacing.s3),
       decoration: BoxDecoration(
-        color: colors.accentSoft,
+        color: Color.alphaBlend(
+          colors.accentSoft,
+          colors.surface.withValues(alpha: AppMapSizes.topBarAlpha),
+        ),
         borderRadius: AppRadii.lgAll,
-        border: Border.all(color: colors.border),
+        border: Border.all(color: colors.borderStrong),
+        boxShadow: colors.cardShadow,
       ),
       child: LayoutBuilder(
         builder: (context, limits) => Row(
@@ -57,7 +60,6 @@ class MapLinkedStrip extends StatelessWidget {
               ),
             ),
             if (actionLabel != null && onAction != null)
-              // Its own width, up to half the strip: the name gets the rest.
               ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: limits.maxWidth / 2),
                 child: Semantics(

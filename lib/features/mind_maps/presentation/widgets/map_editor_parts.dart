@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
@@ -19,59 +20,127 @@ const Key kMindMapLoadingKey = Key('mind_map_loading');
 const Key kMindMapGoneKey = Key('mind_map_gone');
 const Key kMindMapGoneBackKey = Key('mind_map_gone_back');
 
-/// The view controls in a corner of the canvas: zoom in, zoom out and fit on
-/// wide screens, only «احتواء الخريطة» on a phone.
+/// The compact zoom group in a corner of the canvas: minus, live percent,
+/// plus and fit. Wraps cleanly onto two rows on narrow 320 px screens.
 class MapViewControls extends StatelessWidget {
   const MapViewControls({
     super.key,
     required this.strings,
     required this.wide,
+    required this.zoom,
     required this.onZoomIn,
     required this.onZoomOut,
     required this.onFit,
+    this.compactWrap = false,
   });
 
   final MindMapsStrings strings;
   final bool wide;
+  final ValueListenable<double> zoom;
   final VoidCallback onZoomIn;
   final VoidCallback onZoomOut;
   final VoidCallback onFit;
+  final bool compactWrap;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final btnSize = wide ? AppMapSizes.toolSmall : AppMapSizes.tool;
     Widget button(Key key, IconData icon, String label, VoidCallback onTap) =>
         IconButton(
           key: key,
           tooltip: label,
           onPressed: onTap,
-          constraints: const BoxConstraints(
-            minWidth: AppMapSizes.tool,
-            minHeight: AppMapSizes.tool,
-          ),
-          icon: Icon(icon, size: AppSizes.iconMd, color: colors.textPrimary),
+          constraints: BoxConstraints(minWidth: btnSize, minHeight: btnSize),
+          icon: Icon(icon, size: AppSizes.iconSm, color: colors.textSecondary),
         );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: AppRadii.lgAll,
-        border: Border.all(color: colors.border),
-        boxShadow: colors.raisedShadow,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (wide) ...[
-            button(kMindMapZoomInKey, AppIcons.add, strings.zoomIn, onZoomIn),
-            button(
-              kMindMapZoomOutKey,
-              AppIcons.minus,
-              strings.zoomOut,
-              onZoomOut,
+
+    final fitButton = Semantics(
+      button: true,
+      label: strings.fit,
+      excludeSemantics: true,
+      onTap: onFit,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: kMindMapFitKey,
+          onTap: onFit,
+          borderRadius: AppRadii.mdAll,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: btnSize),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s2 + 2,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    AppIcons.fullscreen,
+                    size: AppSizes.iconSm,
+                    color: colors.accentText,
+                  ),
+                  const SizedBox(width: AppSpacing.s1),
+                  Text(
+                    strings.fit,
+                    style: AppTypography.role(
+                      AppTextRole.captionStrong,
+                      colors.accentText,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ],
-          button(kMindMapFitKey, AppIcons.target, strings.fit, onFit),
-        ],
+          ),
+        ),
+      ),
+    );
+
+    final percentReadout = ValueListenableBuilder<double>(
+      valueListenable: zoom,
+      builder: (context, scale, _) => Container(
+        constraints: const BoxConstraints(
+          minWidth: AppMapSizes.zoomPercentMinWidth,
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          '${(scale * 100).round()}%',
+          maxLines: 1,
+          softWrap: false,
+          textDirection: TextDirection.ltr,
+          style: AppTypography.role(
+            AppTextRole.captionStrong,
+            colors.textSecondary,
+          ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        ),
+      ),
+    );
+
+    final content = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        button(kMindMapZoomOutKey, AppIcons.minus, strings.zoomOut, onZoomOut),
+        percentReadout,
+        button(kMindMapZoomInKey, AppIcons.add, strings.zoomIn, onZoomIn),
+        fitButton,
+      ],
+    );
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: compactWrap
+            ? AppMapSizes.zoomSmallWrapMaxWidth
+            : double.infinity,
+      ),
+      child: Material(
+        color: colors.surface.withValues(alpha: AppMapSizes.topBarAlpha),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppMapSizes.zoomGroupRadius),
+          side: BorderSide(color: colors.borderStrong),
+        ),
+        elevation: 3,
+        shadowColor: colors.raisedShadow.first.color,
+        child: Padding(padding: const EdgeInsets.all(2), child: content),
       ),
     );
   }
@@ -152,9 +221,7 @@ class MapCentralHint extends StatelessWidget {
     final colors = AppColors.of(context);
     return Container(
       key: kMindMapCentralHintKey,
-      constraints: const BoxConstraints(
-        maxWidth: AppMapSizes.quickAddWidth + AppSpacing.s5,
-      ),
+      constraints: const BoxConstraints(maxWidth: AppMapSizes.quickAddWidth),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.s3,
         vertical: AppSpacing.s3,
@@ -227,7 +294,7 @@ class MapEditorSkeleton extends StatelessWidget {
   }
 }
 
-/// «هذه الخريطة لم تعد متاحة.» with the way back to the library.
+/// Shown when the map is deleted on another device or becomes unavailable.
 class MapEditorGone extends StatelessWidget {
   const MapEditorGone({super.key, required this.strings, required this.onBack});
 
@@ -235,20 +302,15 @@ class MapEditorGone extends StatelessWidget {
   final VoidCallback onBack;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: KeyedSubtree(
-      key: kMindMapGoneKey,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s6),
-        child: AppEmptyCard(
-          icon: AppIcons.mindMaps,
-          title: strings.notFound,
-          actionLabel: strings.allMaps,
-          actionKey: kMindMapGoneBackKey,
-          primaryAction: true,
-          onAction: onBack,
-        ),
-      ),
+  Widget build(BuildContext context) => KeyedSubtree(
+    key: kMindMapGoneKey,
+    child: AppEmptyCard(
+      icon: AppIcons.mindMaps,
+      title: strings.notFound,
+      body: '',
+      actionLabel: strings.allMaps,
+      actionKey: kMindMapGoneBackKey,
+      onAction: onBack,
     ),
   );
 }

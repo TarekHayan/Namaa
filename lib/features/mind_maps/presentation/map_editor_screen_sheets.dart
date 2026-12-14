@@ -6,13 +6,14 @@ extension _MapEditorSheets on _MapEditorScreenState {
     if (_node(id) == null) return;
     _closeQuick(notify: false);
     _stopRename();
-    final width = MediaQuery.sizeOf(context).width;
-    if (width >= AppLayout.sideBarBreakpoint) {
+    final size = MediaQuery.sizeOf(context);
+    if (size.width >= AppLayout.wideBreakpoint) {
       if (_panelOpen && _panelHandle.isDirty) {
         _panelHandle.requestClose();
         return;
       }
       _update(() {
+        _arrangeOpen = false;
         _panelOpen = true;
         _panelNodeId = id;
         _panelRevision++;
@@ -23,18 +24,23 @@ extension _MapEditorSheets on _MapEditorScreenState {
     final strings = _s;
     await showAppSheetHost(
       context,
-      (placement, close) => MapIdeaSheet(
-        cubit: _cubit,
-        strings: strings,
-        nodeId: id,
-        placement: placement,
-        onClose: close,
-        onAddLink: (source) =>
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _enterLink(source);
-            }),
-        taskDetails: widget.taskDetails,
-        onOpenTask: widget.onOpenTask == null ? null : _openTask,
+      (placement, close) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: size.height * AppMapSizes.ideaPhoneMaxHeightFactor,
+        ),
+        child: MapIdeaSheet(
+          cubit: _cubit,
+          strings: strings,
+          nodeId: id,
+          placement: placement,
+          onClose: close,
+          onAddLink: (source) =>
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _enterLink(source);
+              }),
+          taskDetails: widget.taskDetails,
+          onOpenTask: widget.onOpenTask == null ? null : _openTask,
+        ),
       ),
     );
   }
@@ -44,24 +50,38 @@ extension _MapEditorSheets on _MapEditorScreenState {
     _update(() => _panelOpen = false);
   }
 
-  Future<void> _openAppearance() async {
-    final ready = _ready;
-    if (ready == null) return;
-    _update(() => _arrangeOpen = false);
+  Future<void> _openArrange(bool wide) async {
+    if (wide) {
+      _update(() {
+        _arrangeOpen = !_arrangeOpen;
+        if (_arrangeOpen) _panelOpen = false;
+      });
+      return;
+    }
     final strings = _s;
     final rtl = _rtl;
-    await showAppSheetHost(
-      context,
-      (placement, close) => MapAppearanceSheet(
-        strings: strings,
-        settings: ready.graph.map.settings,
-        placement: placement,
-        onClose: close,
-        onSave: (settings) =>
-            _cubit.saveSettings(settings, rtl: rtl, sizeOf: _sizeOf),
-        onLineStyle: _cubit.setLineStyle,
-      ),
-    );
+    _update(() => _arrangeOpen = true);
+    try {
+      await showAppSheetHost(
+        context,
+        (placement, close) => MapArrangePanel(
+          cubit: _cubit,
+          strings: strings,
+          rtl: rtl,
+          sizeOf: _sizeOf,
+          sheetPlacement: placement,
+          onClose: close,
+          onSpacingPreview: (double? spacing) {
+            if (_spacingPreview != spacing && mounted) {
+              _update(() => _spacingPreview = spacing);
+            }
+          },
+          onLayoutApplied: _canvas.fit,
+        ),
+      );
+    } finally {
+      if (mounted) _update(() => _arrangeOpen = false);
+    }
   }
 
   Future<void> _openMapSheet() async {

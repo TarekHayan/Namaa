@@ -528,13 +528,6 @@
   "mindMapsNotFound": "هذه الخريطة لم تعد متاحة.",
   "mindMapsSignInRequired": "سجّل الدخول للوصول إلى خرائطك الذهنية.",
   "mindMapSaveFailed": "تعذر حفظ التعديل. حاول مرة أخرى.",
-  "mindMapCardCounts": "{count, plural, =1{عقدة واحدة} =2{عقدتان} few{{count} عقد} many{{count} عقدة} other{{count} عقدة}} · {done} مكتملة",
-  "@mindMapCardCounts": {
-    "placeholders": {
-      "count": {"type": "int"},
-      "done": {"type": "int"}
-    }
-  },
   "mindMapEditedToday": "عُدّلت اليوم {time}",
   "@mindMapEditedToday": {
     "placeholders": {
@@ -592,15 +585,9 @@
   "mindMapAllMaps": "كل الخرائط",
   "mindMapUndo": "تراجع",
   "mindMapRedo": "إعادة",
-  "mindMapArrange": "ترتيب",
-  "mindMapArrangeCurrent": "ترتيب · {name}",
-  "@mindMapArrangeCurrent": {
-    "placeholders": {
-      "name": {"type": "String"}
-    }
-  },
-  "mindMapAppearance": "مظهر الخريطة",
+  "mindMapArrangeAndAppearance": "الترتيب والمظهر",
   "mindMapMoreOptions": "خيارات أخرى",
+  "mindMapDone": "تم",
   "mindMapAutoArrange": "ترتيب تلقائي",
   "mindMapLayoutRadial": "دائري",
   "mindMapLayoutTree": "شجري",

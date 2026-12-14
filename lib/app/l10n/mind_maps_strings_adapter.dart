@@ -36,9 +36,6 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get saveFailed => _l10n.mindMapSaveFailed;
   @override
-  String cardCounts(int count, int done) =>
-      _l10n.mindMapCardCounts(count, done);
-  @override
   String editedToday(String time) => _l10n.mindMapEditedToday(time);
   @override
   String get editedYesterday => _l10n.mindMapEditedYesterday;
@@ -125,13 +122,11 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get redo => _l10n.mindMapRedo;
   @override
-  String get arrange => _l10n.mindMapArrange;
-  @override
-  String arrangeCurrent(String name) => _l10n.mindMapArrangeCurrent(name);
-  @override
-  String get mapAppearance => _l10n.mindMapAppearance;
+  String get arrangeAndAppearance => _l10n.mindMapArrangeAndAppearance;
   @override
   String get moreOptions => _l10n.mindMapMoreOptions;
+  @override
+  String get done => _l10n.mindMapDone;
   @override
   String get autoArrange => _l10n.mindMapAutoArrange;
   @override

@@ -1883,12 +1883,6 @@ abstract class FoundationLocalizations {
   /// **'Could not save the change. Try again.'**
   String get mindMapSaveFailed;
 
-  /// No description provided for @mindMapCardCounts.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 idea} other{{count} ideas}} · {done} done'**
-  String mindMapCardCounts(int count, int done);
-
   /// No description provided for @mindMapEditedToday.
   ///
   /// In en, this message translates to:
@@ -2141,29 +2135,23 @@ abstract class FoundationLocalizations {
   /// **'Redo'**
   String get mindMapRedo;
 
-  /// No description provided for @mindMapArrange.
+  /// No description provided for @mindMapArrangeAndAppearance.
   ///
   /// In en, this message translates to:
-  /// **'Arrange'**
-  String get mindMapArrange;
-
-  /// No description provided for @mindMapArrangeCurrent.
-  ///
-  /// In en, this message translates to:
-  /// **'Arrange · {name}'**
-  String mindMapArrangeCurrent(String name);
-
-  /// No description provided for @mindMapAppearance.
-  ///
-  /// In en, this message translates to:
-  /// **'Map appearance'**
-  String get mindMapAppearance;
+  /// **'Arrange & appearance'**
+  String get mindMapArrangeAndAppearance;
 
   /// No description provided for @mindMapMoreOptions.
   ///
   /// In en, this message translates to:
   /// **'More options'**
   String get mindMapMoreOptions;
+
+  /// No description provided for @mindMapDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get mindMapDone;
 
   /// No description provided for @mindMapAutoArrange.
   ///

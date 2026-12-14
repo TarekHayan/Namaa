@@ -13,8 +13,8 @@ const Key kMapLibraryLoadingKey = Key('mind_map_library_loading');
 
 /// How many columns the library has at a content [width]: one on a phone, two
 /// from 720 px and three from 1100 px.
-int mapLibraryColumns(double width) => width >= AppMapSizes.threeColumnsFrom
-    ? 3
+int mapLibraryColumns(double width) => width >= AppMapSizes.fourColumnsFrom
+    ? 4
     : width >= AppMapSizes.twoColumnsFrom
     ? 2
     : 1;
@@ -111,14 +111,22 @@ class MapLibrarySkeleton extends StatelessWidget {
       ),
     );
     Widget card() => AppCard(
-      padding: const EdgeInsets.all(AppSpacing.s4),
+      padding: const EdgeInsets.all(AppSpacing.s3),
       child: Column(
         children: [
-          bar(0.6, AppSizes.skeletonLine),
+          AspectRatio(
+            aspectRatio: AppMapSizes.thumbAspect,
+            child: Container(
+              decoration: BoxDecoration(
+                color: colors.surfaceTertiary,
+                borderRadius: BorderRadius.circular(AppMapSizes.thumbRadius),
+              ),
+            ),
+          ),
           const SizedBox(height: AppSpacing.s3),
-          bar(0.9, AppSizes.skeletonLine),
-          const SizedBox(height: AppSpacing.s2),
           bar(0.75, AppSizes.skeletonLine),
+          const SizedBox(height: AppSpacing.s2),
+          bar(0.55, AppSizes.skeletonLine),
           const SizedBox(height: AppSpacing.s3),
           bar(1, AppMapSizes.cardProgress),
         ],

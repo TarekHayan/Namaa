@@ -110,7 +110,9 @@ final class MapNoteAttachments {
   }
 
   /// Places [notes] beside [parentCenter] on the side away from the incoming
-  /// line from [grandParentCenter], according to [layout] and [rtl].
+  /// line from [grandParentCenter], according to [layout] and [rtl]. When
+  /// [hasChildren] is true, notes sit on the cross side instead so they never
+  /// lie across the outgoing lines to children.
   static List<MapNotePlacement> placeForParent({
     required MapNodeBox parentSize,
     required MapPoint parentCenter,
@@ -118,6 +120,7 @@ final class MapNoteAttachments {
     required List<MapNodeBox> notes,
     required MapLayout layout,
     required bool rtl,
+    bool hasChildren = false,
   }) {
     if (notes.isEmpty) return const [];
     final bool vertical;
@@ -125,30 +128,41 @@ final class MapNoteAttachments {
     switch (layout) {
       case MapLayout.tree:
       case MapLayout.vertical:
-        vertical = true;
-        sign =
-            grandParentCenter == null || parentCenter.y >= grandParentCenter.y
-            ? 1.0
-            : -1.0;
-      case MapLayout.horizontal:
-        vertical = false;
-        sign = grandParentCenter != null
-            ? (parentCenter.x >= grandParentCenter.x ? 1.0 : -1.0)
-            : (rtl ? -1.0 : 1.0);
-      case MapLayout.radial:
-      case MapLayout.freeform:
-        if (grandParentCenter == null) {
+        if (hasChildren) {
           vertical = false;
           sign = rtl ? -1.0 : 1.0;
         } else {
+          vertical = true;
+          sign =
+              grandParentCenter == null || parentCenter.y >= grandParentCenter.y
+              ? 1.0
+              : -1.0;
+        }
+      case MapLayout.horizontal:
+        if (hasChildren) {
+          vertical = true;
+          sign = 1.0;
+        } else {
+          vertical = false;
+          sign = grandParentCenter != null
+              ? (parentCenter.x >= grandParentCenter.x ? 1.0 : -1.0)
+              : (rtl ? -1.0 : 1.0);
+        }
+      case MapLayout.radial:
+      case MapLayout.freeform:
+        if (grandParentCenter == null) {
+          vertical = hasChildren;
+          sign = hasChildren ? 1.0 : (rtl ? -1.0 : 1.0);
+        } else {
           final dx = parentCenter.x - grandParentCenter.x;
           final dy = parentCenter.y - grandParentCenter.y;
-          if (dy.abs() > dx.abs() * 1.4) {
+          final radialVertical = dy.abs() > dx.abs() * 1.4;
+          if (hasChildren ? !radialVertical : radialVertical) {
             vertical = true;
             sign = dy >= 0 ? 1.0 : -1.0;
           } else {
             vertical = false;
-            sign = dx >= 0 ? 1.0 : -1.0;
+            sign = dx == 0 ? (rtl ? -1.0 : 1.0) : (dx > 0 ? 1.0 : -1.0);
           }
         }
     }
@@ -160,18 +174,39 @@ final class MapNoteAttachments {
       var cursorY = sign >= 0
           ? parentCenter.y + parentSize.height / 2 + gap
           : parentCenter.y - parentSize.height / 2 - gap;
+      final towardRight = grandParentCenter == null
+          ? !rtl
+          : parentCenter.x >= grandParentCenter.x;
       for (final note in notes) {
-        final x = layout == MapLayout.radial
-            ? parentCenter.x
-            : (rtl
-                  ? parentCenter.x +
-                        parentSize.width / 2 -
-                        verticalInset -
-                        note.width / 2
-                  : parentCenter.x -
-                        parentSize.width / 2 +
-                        verticalInset +
-                        note.width / 2);
+        final double x;
+        if (layout == MapLayout.radial ||
+            (hasChildren && grandParentCenter == null)) {
+          x = parentCenter.x;
+        } else if (hasChildren && layout == MapLayout.horizontal) {
+          // Keep note inside the incoming side so it stays clear of outgoing
+          // child lines leaving the opposite edge.
+          final pLeft = parentCenter.x - parentSize.width / 2;
+          final pRight = parentCenter.x + parentSize.width / 2;
+          x = towardRight
+              ? math.min(
+                  pRight - note.width / 2,
+                  pLeft + verticalInset + note.width / 2,
+                )
+              : math.max(
+                  pLeft + note.width / 2,
+                  pRight - verticalInset - note.width / 2,
+                );
+        } else {
+          x = rtl
+              ? parentCenter.x +
+                    parentSize.width / 2 -
+                    verticalInset -
+                    note.width / 2
+              : parentCenter.x -
+                    parentSize.width / 2 +
+                    verticalInset +
+                    note.width / 2;
+        }
         final y = sign >= 0
             ? cursorY + note.height / 2
             : cursorY - note.height / 2;
@@ -184,6 +219,40 @@ final class MapNoteAttachments {
     }
 
     final tailSide = sign >= 0 ? MapNoteTailSide.left : MapNoteTailSide.right;
+    if (hasChildren &&
+        (layout == MapLayout.vertical || layout == MapLayout.tree)) {
+      final downward =
+          grandParentCenter == null || parentCenter.y >= grandParentCenter.y;
+      if (!downward) {
+        var cursorTop =
+            parentCenter.y - parentSize.height / 2 + horizontalBottomInset;
+        for (final note in notes) {
+          final x =
+              parentCenter.x +
+              sign * (parentSize.width / 2 + gap + note.width / 2);
+          final y = cursorTop + note.height / 2;
+          result.add(
+            MapNotePlacement(center: MapPoint(x, y), tailSide: tailSide),
+          );
+          cursorTop += note.height + stackGap;
+        }
+        return result;
+      }
+      var cursorBottom =
+          parentCenter.y + parentSize.height / 2 - horizontalBottomInset;
+      for (final note in notes) {
+        final x =
+            parentCenter.x +
+            sign * (parentSize.width / 2 + gap + note.width / 2);
+        final y = cursorBottom - note.height / 2;
+        result.add(
+          MapNotePlacement(center: MapPoint(x, y), tailSide: tailSide),
+        );
+        cursorBottom -= note.height + stackGap;
+      }
+      return result;
+    }
+
     // A single note sits near the parent's bottom edge so its curved bottom
     // tail connects cleanly to the side; multiple stacked notes center on it.
     var cursorBottom = notes.length == 1

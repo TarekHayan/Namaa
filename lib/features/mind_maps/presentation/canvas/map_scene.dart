@@ -52,11 +52,16 @@ final class MapScene {
     final noteTails = <String, MapNoteTailSide>{};
     if (!notes.isEmpty) {
       final parentOf = <String, String>{};
+      final hasChildren = <String>{};
+      final byId = {for (final n in nodes) n.id: n};
       for (final slot in graph.parentSlots) {
         if (!slot.isDeleted &&
             centers.containsKey(slot.childNodeId) &&
             centers.containsKey(slot.parentNodeId)) {
           parentOf.putIfAbsent(slot.childNodeId, () => slot.parentNodeId);
+          if (byId[slot.childNodeId]!.kind != MindMapNodeKind.note) {
+            hasChildren.add(slot.parentNodeId);
+          }
         }
       }
       MapNodeBox box(String id) =>
@@ -79,6 +84,7 @@ final class MapScene {
           notes: [for (final id in ids) box(id)],
           layout: graph.map.settings.layout,
           rtl: rtl,
+          hasChildren: hasChildren.contains(node.id),
         );
         for (var i = 0; i < ids.length; i++) {
           centers[ids[i]] = Offset(

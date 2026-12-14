@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
@@ -80,6 +81,7 @@ final class MapCanvasGeometry {
 /// Moves the view of a [MapCanvas] from outside.
 final class MapCanvasController {
   _MapCanvasState? _state;
+  final ValueNotifier<double> _zoomNotifier = ValueNotifier<double>(1);
 
   void fit() => _state?._fit();
   void center() => _state?._center();
@@ -91,8 +93,12 @@ final class MapCanvasController {
 
   double get zoom => _state?._scale ?? 1;
 
+  ValueListenable<double> get zoomListenable => _zoomNotifier;
+
   /// The measured size of every idea, by id.
   Map<String, Size> get sizes => _state?._nodeSizes ?? const {};
+
+  void dispose() => _zoomNotifier.dispose();
 }
 
 /// The map's canvas: the lines and ideas on a pan-and-zoom surface, with the
@@ -119,6 +125,7 @@ class MapCanvas extends StatefulWidget {
     this.highlightedNode,
     this.overlayBuilder,
     this.rules,
+    this.viewPadding = EdgeInsets.zero,
   });
 
   final MapCanvasController controller;
@@ -150,6 +157,10 @@ class MapCanvas extends StatefulWidget {
   /// Drawn over the canvas in viewport coordinates; rebuilt as it moves.
   final Widget Function(BuildContext context, MapCanvasGeometry geometry)?
   overlayBuilder;
+
+  /// Clearance kept for floating editor chrome (top bar, bottom capsule)
+  /// when fitting or ensuring a saved point is visible.
+  final EdgeInsets viewPadding;
 
   @override
   State<MapCanvas> createState() => _MapCanvasState();
@@ -246,6 +257,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
   }
 
   void _onTransform() {
+    widget.controller._zoomNotifier.value = _scale;
     final detail = _scale >= AppMapSizes.detailZoom;
     final lowZoom = _scale < AppMapSizes.lowZoom;
     if ((detail != _detail || lowZoom != _lowZoom) && mounted) {
@@ -406,7 +418,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
     _scene = next;
     final before = oldWidget.graph.map.settings;
     final after = widget.graph.map.settings;
-    if (before.layout != after.layout || before.spacing != after.spacing) {
+    if (before.layout != after.layout) {
       _positioned = false;
     }
   }
@@ -418,15 +430,19 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
 
   void _fit() {
     if (_viewport.isEmpty) return;
+    final safe = widget.viewPadding.deflateRect(Offset.zero & _viewport);
+    final usable = safe.width > 40 && safe.height > 40
+        ? safe
+        : (Offset.zero & _viewport);
     final content = _scene.content.inflate(AppMapSizes.fitMargin);
     final scale = math
-        .min(_viewport.width / content.width, _viewport.height / content.height)
+        .min(usable.width / content.width, usable.height / content.height)
         .clamp(AppMapSizes.minZoom, AppMapSizes.fitMaxZoom)
         .toDouble();
     _transform.value = _matrix(
       scale,
-      _viewport.width / 2 - content.center.dx * scale,
-      _viewport.height / 2 - content.center.dy * scale,
+      usable.center.dx - content.center.dx * scale,
+      usable.center.dy - content.center.dy * scale,
     );
   }
 
@@ -469,13 +485,16 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
       _scene.origin + saved,
     );
     const edge = AppMapSizes.placeholderWidth;
+    final safe = widget.viewPadding;
     var dx = 0.0;
     var dy = 0.0;
-    if (at.dx < edge) dx = edge - at.dx;
-    if (at.dx > _viewport.width - edge) dx = _viewport.width - edge - at.dx;
-    if (at.dy < edge / 2) dy = edge / 2 - at.dy;
-    if (at.dy > _viewport.height - edge / 2) {
-      dy = _viewport.height - edge / 2 - at.dy;
+    if (at.dx < safe.left + edge) dx = safe.left + edge - at.dx;
+    if (at.dx > _viewport.width - safe.right - edge) {
+      dx = _viewport.width - safe.right - edge - at.dx;
+    }
+    if (at.dy < safe.top + edge / 2) dy = safe.top + edge / 2 - at.dy;
+    if (at.dy > _viewport.height - safe.bottom - edge / 2) {
+      dy = _viewport.height - safe.bottom - edge / 2 - at.dy;
     }
     if (dx != 0 || dy != 0) _pan(Offset(dx, dy));
   }

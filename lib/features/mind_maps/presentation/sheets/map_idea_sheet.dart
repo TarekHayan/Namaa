@@ -14,7 +14,6 @@ import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 
 import '../../domain/map_graph_rules.dart';
-import '../../domain/map_level_look.dart';
 import '../../domain/mind_map.dart';
 import '../../domain/mind_map_node.dart';
 import '../map_editor_cubit.dart';
@@ -100,7 +99,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
   late String? _parentId;
   final Set<String> _removedLinks = {};
   _Page _page = _Page.main;
-  bool _appearanceOpen = false;
+  bool _moreOpen = false;
   bool _saving = false;
   bool _busy = false;
   bool _confirmDiscard = false;
@@ -356,6 +355,13 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
       placement: widget.placement,
       onRequestClose: _requestClose,
       canPop: _page == _Page.main && !_dirty && !_saving && !_busy,
+      sizeToContent: true,
+      bodyPadding: const EdgeInsets.fromLTRB(
+        AppSpacing.s4,
+        AppSpacing.s1,
+        AppSpacing.s4,
+        AppSpacing.s3,
+      ),
       body: switch (_page) {
         _Page.main => _main(context),
         _Page.parent => _parentPage(context),
@@ -406,13 +412,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     ],
   );
 
-  /// The idea's level in the map (1 when the map is not loaded yet).
-  int get _level {
-    final ready = _ready;
-    if (ready == null) return 1;
-    return MapLevelLook.levelsOf(ready.graph)[_saved.id] ?? 1;
-  }
-
   Widget _main(BuildContext context) {
     final colors = AppColors.of(context);
     final ready = _ready;
@@ -421,7 +420,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     final graph = ready?.graph;
     final rules = graph == null ? null : MapGraphRules(graph);
     final children = <Widget>[
-      // Content.
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -474,31 +472,12 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
               key: kMindMapIdeaTitleErrorKey,
               child: AppFieldError(_s.ideaTitleRequired),
             ),
-          const SizedBox(height: AppSpacing.s2),
-          TextField(
-            key: kMindMapIdeaDescriptionKey,
-            controller: _description,
-            minLines: 2,
-            maxLines: 6,
-            textDirection: AppTypography.directionFor(
-              _description.text,
-              direction,
-            ),
-            style: AppTypography.role(AppTextRole.label, colors.textPrimary),
-            decoration: appFilledFieldDecoration(
-              colors,
-              hint: _s.ideaDescriptionHint,
-            ),
-          ),
         ],
       ),
-      // The task's dates, as its project shows them.
       if (widget.taskDetails != null &&
           widget.onOpenTask != null &&
           (ready?.rules?.canTick(node.id) ?? false))
         widget.taskDetails!(_saved.ownerId, _saved.id, _openTask),
-      // On a map a project holds, a branch's state is worked out from its
-      // tasks and only shown.
       if (node.kind != MindMapNodeKind.note &&
           ready?.rules != null &&
           !ready!.rules!.canTick(node.id) &&
@@ -520,130 +499,62 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
             ],
           ),
         )
-      // Status (a note is a reminder: it has none).
       else if (node.kind != MindMapNodeKind.note)
         _section(
           _s.statusLabel,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AppSegmentedControl(
-                selectedIndex: _status.index,
-                onChanged: (index) =>
-                    setState(() => _status = MindMapNodeStatus.values[index]),
-                segments: [
-                  for (final status in MindMapNodeStatus.values)
-                    AppSegment(
-                      key: ValueKey('mind_map_status_${status.name}'),
-                      label: _s.statusName(status),
-                    ),
-                ],
-              ),
+          AppSegmentedControl(
+            compact: true,
+            selectedIndex: _status.index,
+            onChanged: (index) =>
+                setState(() => _status = MindMapNodeStatus.values[index]),
+            segments: [
+              for (final status in MindMapNodeStatus.values)
+                AppSegment(
+                  key: ValueKey('mind_map_status_${status.name}'),
+                  label: _s.statusName(status),
+                ),
             ],
           ),
         ),
-      // Priority.
-      _section(
-        _s.priorityLabel,
-        AppSegmentedControl(
-          selectedIndex: _priority.index,
-          onChanged: (index) =>
-              setState(() => _priority = MindMapNodePriority.values[index]),
-          segments: [
-            for (final priority in MindMapNodePriority.values)
-              AppSegment(
-                key: ValueKey('mind_map_priority_${priority.name}'),
-                label: _s.priorityName(priority),
-              ),
-          ],
-        ),
-      ),
-      // Links.
-      _section(
-        _s.linksLabel,
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!_central)
-              AppValueGroup(
-                children: [
-                  AppValueRow(
-                    key: kMindMapParentPickerKey,
-                    icon: AppIcons.mindMaps,
-                    label: _s.parentIdea,
-                    value: _parentId == null
-                        ? _s.independent
-                        : _find(_parentId!)?.title ?? _s.independent,
-                    muted: _parentId == null,
-                    onTap: () => setState(() {
-                      _page = _Page.parent;
-                      _pickedParent = _parentId;
-                    }),
-                  ),
-                ],
-              ),
-            if (rules != null)
-              for (final link in rules.incidentSideLinks(node.id))
-                if (!_removedLinks.contains(
-                  link.firstNodeId == node.id
-                      ? link.secondNodeId
-                      : link.firstNodeId,
-                ))
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.s2),
-                    child: Builder(
-                      builder: (context) {
-                        final other = link.firstNodeId == node.id
-                            ? link.secondNodeId
-                            : link.firstNodeId;
-                        return MapSideLinkRow(
-                          title: _find(other)?.title ?? '',
-                          removeLabel: _s.unlinkSide,
-                          removeKey: ValueKey('mind-map-unlink-$other'),
-                          onRemove: () =>
-                              setState(() => _removedLinks.add(other)),
-                        );
-                      },
-                    ),
-                  ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                key: kMindMapAddLinkKey,
-                onPressed: _busy || _saving ? null : _addLink,
-                icon: const Icon(AppIcons.add, size: AppSizes.iconSm),
-                label: Text(_s.addLink),
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.accentText,
-                  minimumSize: const Size(0, AppSizes.touchTarget),
-                  textStyle: AppTypography.role(
-                    AppTextRole.labelStrong,
-                    colors.accentText,
-                  ),
+      if (node.kind != MindMapNodeKind.note)
+        _section(
+          _s.priorityLabel,
+          AppSegmentedControl(
+            compact: true,
+            selectedIndex: _priority.index,
+            onChanged: (index) =>
+                setState(() => _priority = MindMapNodePriority.values[index]),
+            segments: [
+              for (final priority in MindMapNodePriority.values)
+                AppSegment(
+                  key: ValueKey('mind_map_priority_${priority.name}'),
+                  label: _s.priorityName(priority),
                 ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-      _appearanceSection(colors),
-      if (!_central) _deleteBlock(colors),
+      _moreSection(colors, node, rules, direction),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.s5),
+          if (i > 0) const SizedBox(height: AppSpacing.s3),
           children[i],
         ],
       ],
     );
   }
 
-  Widget _appearanceSection(AppColors colors) {
-    final open = _appearanceOpen;
+  Widget _moreSection(
+    AppColors colors,
+    MindMapNode node,
+    MapGraphRules? rules,
+    TextDirection direction,
+  ) {
+    final open = _moreOpen;
     return Container(
-      padding: const EdgeInsets.only(top: AppSpacing.s3),
+      padding: const EdgeInsets.only(top: AppSpacing.s2),
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: colors.border)),
       ),
@@ -653,12 +564,12 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
           Semantics(
             button: true,
             expanded: open,
-            label: _s.appearanceLabel,
+            label: _s.moreOptions,
             excludeSemantics: true,
-            onTap: () => setState(() => _appearanceOpen = !open),
+            onTap: () => setState(() => _moreOpen = !open),
             child: InkWell(
               key: kMindMapAppearanceToggleKey,
-              onTap: () => setState(() => _appearanceOpen = !open),
+              onTap: () => setState(() => _moreOpen = !open),
               borderRadius: AppRadii.mdAll,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
@@ -668,17 +579,17 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
                   children: [
                     Expanded(
                       child: Text(
-                        _s.appearanceLabel,
+                        _s.moreOptions,
                         style: AppTypography.role(
-                          AppTextRole.bodyStrong,
-                          colors.textPrimary,
+                          AppTextRole.labelStrong,
+                          colors.accentText,
                         ),
                       ),
                     ),
                     Icon(
                       open ? AppIcons.expand : AppIcons.chevronForward,
                       size: AppSizes.iconMd,
-                      color: colors.textSecondary,
+                      color: colors.accentText,
                     ),
                   ],
                 ),
@@ -686,12 +597,89 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
             ),
           ),
           if (open) ...[
+            const SizedBox(height: AppSpacing.s2),
+            TextField(
+              key: kMindMapIdeaDescriptionKey,
+              controller: _description,
+              minLines: 2,
+              maxLines: 5,
+              textDirection: AppTypography.directionFor(
+                _description.text,
+                direction,
+              ),
+              style: AppTypography.role(AppTextRole.label, colors.textPrimary),
+              decoration: appFilledFieldDecoration(
+                colors,
+                hint: _s.ideaDescriptionHint,
+              ),
+            ),
             const SizedBox(height: AppSpacing.s3),
-            MapNodePreview(
-              title: _title.text,
-              appearance: _appearance,
-              level: _level,
-              kind: _saved.kind,
+            _section(
+              _s.linksLabel,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!_central)
+                    AppValueGroup(
+                      children: [
+                        AppValueRow(
+                          key: kMindMapParentPickerKey,
+                          icon: AppIcons.mindMaps,
+                          label: _s.parentIdea,
+                          value: _parentId == null
+                              ? _s.independent
+                              : _find(_parentId!)?.title ?? _s.independent,
+                          muted: _parentId == null,
+                          onTap: () => setState(() {
+                            _page = _Page.parent;
+                            _pickedParent = _parentId;
+                          }),
+                        ),
+                      ],
+                    ),
+                  if (rules != null)
+                    for (final link in rules.incidentSideLinks(node.id))
+                      if (!_removedLinks.contains(
+                        link.firstNodeId == node.id
+                            ? link.secondNodeId
+                            : link.firstNodeId,
+                      ))
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.s2),
+                          child: Builder(
+                            builder: (context) {
+                              final other = link.firstNodeId == node.id
+                                  ? link.secondNodeId
+                                  : link.firstNodeId;
+                              return MapSideLinkRow(
+                                title: _find(other)?.title ?? '',
+                                removeLabel: _s.unlinkSide,
+                                removeKey: ValueKey('mind-map-unlink-$other'),
+                                onRemove: () =>
+                                    setState(() => _removedLinks.add(other)),
+                              );
+                            },
+                          ),
+                        ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      key: kMindMapAddLinkKey,
+                      onPressed: _busy || _saving ? null : _addLink,
+                      icon: const Icon(AppIcons.add, size: AppSizes.iconSm),
+                      label: Text(_s.addLink),
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.accentText,
+                        minimumSize: const Size(0, AppSizes.touchTarget),
+                        textStyle: AppTypography.role(
+                          AppTextRole.labelStrong,
+                          colors.accentText,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: AppSpacing.s3),
             _section(
@@ -704,6 +692,10 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
                     setState(() => _appearance = _with(argb: argb)),
               ),
             ),
+            if (!_central) ...[
+              const SizedBox(height: AppSpacing.s3),
+              _deleteBlock(colors),
+            ],
           ],
         ],
       ),

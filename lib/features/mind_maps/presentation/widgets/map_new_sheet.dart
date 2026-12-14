@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_layout.dart';
+import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_back_link.dart';
@@ -25,6 +28,182 @@ const Key kMapNewProjectConfirmKey = Key('mind_map_new_project_confirm');
 const Key kMapNewFailureKey = Key('mind_map_new_failure');
 
 enum _NewPage { choice, projects }
+
+/// Opens the compact 236 px «خريطة جديدة» menu anchored below [anchorKey]
+/// (or centered when no anchor is mounted, such as the empty library CTA).
+Future<void> showMapNewMenu(
+  BuildContext context, {
+  required GlobalKey anchorKey,
+  required MindMapsStrings strings,
+  required VoidCallback onScratch,
+  required VoidCallback onFromProject,
+}) {
+  final colors = AppColors.of(context);
+  final direction = Directionality.of(context);
+  final screenSize = MediaQuery.sizeOf(context);
+  final renderObject = anchorKey.currentContext?.findRenderObject();
+  Rect? anchorRect;
+  if (renderObject is RenderBox && renderObject.hasSize) {
+    final origin = renderObject.localToGlobal(Offset.zero);
+    anchorRect = origin & renderObject.size;
+  }
+  final menuWidth = math.min(
+    AppMapSizes.newMapMenuWidth,
+    screenSize.width - 24,
+  );
+  double left;
+  double top;
+  if (anchorRect != null) {
+    left = direction == TextDirection.rtl
+        ? anchorRect.right - menuWidth
+        : anchorRect.left;
+    left = left.clamp(
+      12.0,
+      math.max(12.0, screenSize.width - menuWidth - 12.0),
+    );
+    top = (anchorRect.bottom + AppSpacing.s2).clamp(
+      12.0,
+      math.max(12.0, screenSize.height - 200.0),
+    );
+  } else {
+    left = (screenSize.width - menuWidth) / 2;
+    top = math.max(24.0, (screenSize.height - 160.0) / 2);
+  }
+
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: strings.close,
+    barrierColor: colors.clear,
+    transitionDuration: Duration.zero,
+    pageBuilder: (dialogContext, _, _) => Stack(
+      children: [
+        Positioned(
+          left: left,
+          top: top,
+          width: menuWidth,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Semantics(
+              key: kMapNewSheetKey,
+              container: true,
+              label: strings.newMapTitle,
+              child: Container(
+                constraints: BoxConstraints(maxHeight: screenSize.height * 0.6),
+                decoration: BoxDecoration(
+                  color: colors.surfaceTertiary,
+                  borderRadius: AppRadii.lgAll,
+                  border: Border.all(color: colors.borderStrong),
+                  boxShadow: colors.overlayShadow,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _NewMenuChoice(
+                        key: kMapNewFromScratchKey,
+                        icon: AppIcons.add,
+                        title: strings.newFromScratch,
+                        hint: strings.newFromScratchHint,
+                        colors: colors,
+                        onTap: () {
+                          Navigator.of(dialogContext).pop();
+                          onScratch();
+                        },
+                      ),
+                      Divider(height: 1, thickness: 1, color: colors.border),
+                      _NewMenuChoice(
+                        key: kMapNewFromProjectKey,
+                        icon: AppIcons.project,
+                        title: strings.newFromProject,
+                        hint: strings.newFromProjectHint,
+                        colors: colors,
+                        onTap: () {
+                          Navigator.of(dialogContext).pop();
+                          onFromProject();
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _NewMenuChoice extends StatelessWidget {
+  const _NewMenuChoice({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.hint,
+    required this.colors,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String hint;
+  final AppColors colors;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: '$title, $hint',
+    excludeSemantics: true,
+    onTap: onTap,
+    child: InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minHeight: AppMapSizes.newMapMenuItemMinHeight,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s3,
+            vertical: AppSpacing.s2,
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: AppSizes.iconMd, color: colors.primary),
+              const SizedBox(width: AppSpacing.s3),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTypography.role(
+                        AppTextRole.bodyStrong,
+                        colors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      hint,
+                      style: AppTypography.role(
+                        AppTextRole.caption,
+                        colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 /// Opens «خريطة جديدة» as a content-sized sheet: a bottom sheet on a phone and
 /// a [AppLayout.pickerDialogWidth] dialog from the wide breakpoint. [builder]
@@ -51,6 +230,7 @@ class MapNewSheet extends StatefulWidget {
     required this.onScratch,
     required this.onFromProject,
     required this.projects,
+    this.projectsOnly = false,
   });
 
   final MindMapsStrings strings;
@@ -61,16 +241,26 @@ class MapNewSheet extends StatefulWidget {
   /// The projects with no map; the sheet is only opened when there is one.
   final List<MapProjectChoice> projects;
 
+  /// Opens straight onto the project picker (used after picking "from project"
+  /// from [showMapNewMenu]).
+  final bool projectsOnly;
+
   @override
   State<MapNewSheet> createState() => _MapNewSheetState();
 }
 
 class _MapNewSheetState extends State<MapNewSheet> {
-  _NewPage _page = _NewPage.choice;
+  late _NewPage _page;
   String _query = '';
   String? _picked;
   bool _busy = false;
   bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _page = widget.projectsOnly ? _NewPage.projects : _NewPage.choice;
+  }
 
   MindMapsStrings get _s => widget.strings;
 
@@ -243,13 +433,14 @@ class _MapNewSheetState extends State<MapNewSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: AppBackLink(
-            label: _s.back,
-            onTap: () => setState(() => _page = _NewPage.choice),
+        if (!widget.projectsOnly)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppBackLink(
+              label: _s.back,
+              onTap: () => setState(() => _page = _NewPage.choice),
+            ),
           ),
-        ),
         AppSearchField(
           hint: _s.searchProjects,
           clearLabel: _s.clearSearch,

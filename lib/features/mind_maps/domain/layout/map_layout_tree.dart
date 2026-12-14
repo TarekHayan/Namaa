@@ -16,6 +16,7 @@ abstract final class MapTreeLayout {
         children,
         (id) => MapVerticalLayout.cross(f, id),
         gapBetween: (_, _) => MapLayoutCore.groupGap * f.k,
+        span: (id) => MapVerticalLayout.span(f, id),
       );
       final depth = <String, int>{};
       for (final id in children) {
@@ -30,6 +31,7 @@ abstract final class MapTreeLayout {
         thickness,
         MapLayoutCore.levelGap * f.k,
         start: f.h(root) / 2 + MapLayoutCore.rootGap * f.k,
+        extraBefore: MapVerticalLayout.overhangBefore(f, depth),
       );
       block.at.forEach((id, x) {
         final d = depth[id]!;

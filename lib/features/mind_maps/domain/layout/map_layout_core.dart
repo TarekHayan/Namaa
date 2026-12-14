@@ -93,10 +93,13 @@ abstract final class MapLayoutCore {
     String id,
     double Function(String) cross, {
     double? fixedGap,
+    ({double lo, double hi}) Function(String)? span,
   }) {
-    final c = cross(id);
+    final bounds = span?.call(id);
+    final nodeLo = bounds?.lo ?? -cross(id) / 2;
+    final nodeHi = bounds?.hi ?? cross(id) / 2;
     final children = f.kids[id]!;
-    if (children.isEmpty) return MapLayoutSub({id: 0}, -c / 2, c / 2);
+    if (children.isEmpty) return MapLayoutSub({id: 0}, nodeLo, nodeHi);
     final block = MapLayoutCore.block(
       f,
       children,
@@ -105,11 +108,12 @@ abstract final class MapLayoutCore {
           ? (a, b) => pairGap(f, a, b)
           : (_, _) => fixedGap,
       siblingFixedGap: fixedGap,
+      span: span,
     );
     return MapLayoutSub(
       {...block.at, id: 0},
-      math.min(-c / 2, block.lo),
-      math.max(c / 2, block.hi),
+      math.min(nodeLo, block.lo),
+      math.max(nodeHi, block.hi),
     );
   }
 
@@ -121,10 +125,11 @@ abstract final class MapLayoutCore {
     double Function(String) cross, {
     required double Function(String a, String b) gapBetween,
     double? siblingFixedGap,
+    ({double lo, double hi}) Function(String)? span,
   }) {
     final subs = [
       for (final id in ids)
-        MapLayoutCore.sub(f, id, cross, fixedGap: siblingFixedGap),
+        MapLayoutCore.sub(f, id, cross, fixedGap: siblingFixedGap, span: span),
     ];
     final offsets = <double>[];
     for (var i = 0; i < subs.length; i++) {
@@ -169,16 +174,20 @@ abstract final class MapLayoutCore {
   }
 
   /// Inner edges of consecutive layers (facing the parent), starting at
-  /// [start] for depth 1 (or [depth.keys.first]).
+  /// [start] for depth 1 (or [depth.keys.first]). Optional [extraBefore] adds
+  /// extra room in front of a layer (when side notes overhang past a parent's
+  /// edge).
   static Map<int, double> layerEdges(
     Map<int, double> thickness,
     double gap, {
     required double start,
+    Map<int, double> extraBefore = const {},
   }) {
     final out = <int, double>{};
     final keys = thickness.keys.toList()..sort();
     var cursor = start;
     for (final key in keys) {
+      cursor += extraBefore[key] ?? 0;
       out[key] = cursor;
       cursor += thickness[key]! + gap;
     }
@@ -224,6 +233,7 @@ abstract final class MapLayoutCore {
           notes: ns,
           layout: layout,
           rtl: false,
+          hasChildren: f.kids[id]!.isNotEmpty,
         );
         for (var i = 0; i < placements.length; i++) {
           bottom = math.max(bottom, placements[i].center.y + ns[i].height / 2);
@@ -246,16 +256,48 @@ abstract final class MapLayoutCore {
       final sub = MapLayoutCore.sub(
         f,
         root,
-        (id) => f.w(id) + (f.noteCount(id) > 0 ? noteCrossExtra : 0),
+        (id) => f.w(id),
+        span: (id) {
+          final w = f.w(id);
+          final ns = f.notes[id] ?? const [];
+          if (ns.isEmpty) return (lo: -w / 2, hi: w / 2);
+          final widest = MapNoteAttachments.widestNote(ns);
+          if (f.kids[id]!.isNotEmpty) {
+            return (
+              lo: -w / 2,
+              hi: w / 2 + MapNoteAttachments.gap + widest + noteCrossExtra,
+            );
+          }
+          final rightNeed = math.max(
+            w / 2,
+            -w / 2 + MapNoteAttachments.verticalInset + widest,
+          );
+          return (lo: -w / 2, hi: rightNeed + noteCrossExtra);
+        },
       );
       final depth = <String, int>{};
       MapLayoutCore.depths(f, root, 0, depth);
       final maxD = depth.values.fold<int>(0, math.max);
+      final extraBefore = <int, double>{};
       final thick = MapLayoutCore.thickness(depth, (id, d) {
         final ns = f.notes[id] ?? const [];
         if (ns.isEmpty) return f.h(id);
         final stackH = MapNoteAttachments.stackHeight(ns);
-        return d < maxD || f.kids[id]!.isNotEmpty
+        if (f.kids[id]!.isNotEmpty) {
+          final overhang = math.max(
+            0.0,
+            stackH + MapNoteAttachments.horizontalBottomInset - f.h(id),
+          );
+          if (d > 0) {
+            final need = math.max(
+              0.0,
+              overhang + noteCrossExtra - levelGap * f.k,
+            );
+            extraBefore[d] = math.max(extraBefore[d] ?? 0, need);
+          }
+          return f.h(id);
+        }
+        return d < maxD
             ? f.h(id) +
                   math.max(
                     noteVerticalDepthExtra,
@@ -263,7 +305,12 @@ abstract final class MapLayoutCore {
                   )
             : f.h(id) + MapNoteAttachments.gap + stackH;
       });
-      final edges = MapLayoutCore.layerEdges(thick, levelGap * f.k, start: top);
+      final edges = MapLayoutCore.layerEdges(
+        thick,
+        levelGap * f.k,
+        start: top,
+        extraBefore: extraBefore,
+      );
       final shift = shiftOf(sub);
       var maxBottom = top;
       sub.at.forEach((id, x) {
