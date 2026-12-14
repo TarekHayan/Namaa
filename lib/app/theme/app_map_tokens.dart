@@ -230,9 +230,6 @@ abstract final class AppMapSizes {
   static const double statusRing = 2;
   static const double nodeGap = 8;
 
-  /// The link mark at the end of a linked idea.
-  static const double linkMark = 15;
-
   /// The outline of an idea and of a drop target.
   static const double dropOutline = 2;
 

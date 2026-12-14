@@ -29,6 +29,31 @@ final class MapProjectLink {
   int get hashCode => Object.hash(projectId, projectName, tickable.length);
 }
 
+/// A project with no live map, as «خريطة جديدة» offers it (011 FR-030).
+final class MapProjectChoice {
+  const MapProjectChoice({
+    required this.id,
+    required this.name,
+    required this.taskCount,
+  });
+
+  final String id;
+  final String name;
+
+  /// How many tasks the project holds, for the line under its name.
+  final int taskCount;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MapProjectChoice &&
+      other.id == id &&
+      other.name == name &&
+      other.taskCount == taskCount;
+
+  @override
+  int get hashCode => Object.hash(id, name, taskCount);
+}
+
 /// Mind Maps' view of the Projects pair (implemented where both are known).
 /// A free map gets `null` and behaves as it always did.
 abstract interface class MapProjectPort {
@@ -38,6 +63,21 @@ abstract interface class MapProjectPort {
 
   /// The ids of the maps a live project holds, for the library's cards.
   Stream<Set<String>> watchLinkedMaps(String ownerId);
+
+  /// For each map a live project holds, the ids of its tasks: the only ideas
+  /// that count towards the map's progress (FR-027).
+  Stream<Map<String, Set<String>>> watchLinkedTasks(String ownerId);
+
+  /// The live projects with no live map, oldest first.
+  Stream<List<MapProjectChoice>> watchProjectsWithoutMap(String ownerId);
+
+  /// The map made from [projectId], arranged for [rtl] (the live linked map
+  /// when there is one).
+  Future<AppResult<String>> mapFromProject(
+    String ownerId,
+    String projectId, {
+    required bool rtl,
+  });
 
   /// The project made from [mapId]: the live linked one when there is one
   /// (all or nothing, see `ProjectMapConverter`).

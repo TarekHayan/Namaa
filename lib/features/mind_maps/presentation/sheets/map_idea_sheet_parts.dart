@@ -1,205 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
-import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_map_tokens.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
-import 'package:namma_project/app/widgets/app_button.dart';
-import 'package:namma_project/app/widgets/app_card.dart';
-import 'package:namma_project/app/widgets/app_dashed_border.dart';
-
-import '../../application/map_task_link_port.dart';
-import '../mind_maps_strings.dart';
 
 const Key kMindMapIdeaDerivedStatusKey = Key('mind_map_idea_derived_status');
-const Key kMindMapLinkTaskKey = Key('mind_map_link_task');
-const Key kMindMapCompleteTaskKey = Key('mind_map_complete_task');
-const Key kMindMapChangeTaskKey = Key('mind_map_change_task');
-const Key kMindMapUnlinkTaskKey = Key('mind_map_unlink_task');
-const Key kMindMapTaskPickerKey = Key('mind_map_task_picker');
-const Key kMindMapTaskSearchKey = Key('mind_map_task_search');
-const Key kMindMapTaskConfirmKey = Key('mind_map_task_confirm');
-const Key kMindMapTaskRetryKey = Key('mind_map_task_retry');
 const Key kMindMapParentPickerKey = Key('mind_map_parent_picker');
 const Key kMindMapAddLinkKey = Key('mind_map_add_link');
-
-/// The three states of the «المهمة المرتبطة» section: no task, a task, or a
-/// task that is gone.
-class MapLinkedTaskSection extends StatelessWidget {
-  const MapLinkedTaskSection({
-    super.key,
-    required this.strings,
-    required this.linked,
-    required this.hasLink,
-    required this.busy,
-    required this.onPick,
-    required this.onComplete,
-    required this.onUnlink,
-  });
-
-  final MindMapsStrings strings;
-
-  /// The linked task as the Tasks port reports it, or null when the idea
-  /// has none (or the port has not reported it).
-  final MapLinkedTask? linked;
-  final bool hasLink;
-  final bool busy;
-  final VoidCallback onPick;
-  final VoidCallback onComplete;
-  final VoidCallback onUnlink;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    if (!hasLink) {
-      return Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: AppButton(
-          key: kMindMapLinkTaskKey,
-          label: strings.linkTask,
-          icon: AppIcons.link,
-          look: AppButtonLook.refined,
-          variant: AppButtonVariant.secondary,
-          onPressed: busy ? null : onPick,
-        ),
-      );
-    }
-    final task = linked;
-    if (task == null || !task.available) {
-      return AppDashedBorder(
-        color: colors.borderStrong,
-        radius: AppRadii.md,
-        child: Container(
-          padding: const EdgeInsets.all(AppSpacing.s3),
-          decoration: BoxDecoration(
-            color: colors.surfaceSecondary,
-            borderRadius: AppRadii.mdAll,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    AppIcons.unlink,
-                    size: AppSizes.iconMd,
-                    color: colors.textSecondary,
-                  ),
-                  const SizedBox(width: AppSpacing.s2),
-                  Expanded(
-                    child: Text(
-                      strings.taskUnavailable,
-                      style: AppTypography.role(
-                        AppTextRole.bodyStrong,
-                        colors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.s3),
-              Wrap(
-                spacing: AppSpacing.s2,
-                runSpacing: AppSpacing.s2,
-                children: [
-                  AppButton(
-                    key: kMindMapChangeTaskKey,
-                    label: strings.pickTask,
-                    look: AppButtonLook.refined,
-                    variant: AppButtonVariant.secondary,
-                    size: AppButtonSize.small,
-                    onPressed: busy ? null : onPick,
-                  ),
-                  AppButton(
-                    key: kMindMapUnlinkTaskKey,
-                    label: strings.unlinkTask,
-                    look: AppButtonLook.refined,
-                    variant: AppButtonVariant.text,
-                    size: AppButtonSize.small,
-                    onPressed: busy ? null : onUnlink,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    final direction = Directionality.of(context);
-    return AppCard(
-      radius: AppRadii.md,
-      padding: const EdgeInsets.all(AppSpacing.s3),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(
-                AppIcons.link,
-                size: AppSizes.iconMd,
-                color: colors.accentText,
-              ),
-              const SizedBox(width: AppSpacing.s2),
-              Expanded(
-                child: Text(
-                  task.title ?? '',
-                  textDirection: AppTypography.directionFor(
-                    task.title ?? '',
-                    direction,
-                  ),
-                  style: AppTypography.role(
-                    AppTextRole.bodyStrong,
-                    colors.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s1),
-          Text(
-            task.completed ? strings.taskDone : strings.taskOpen,
-            style: AppTypography.role(
-              AppTextRole.caption,
-              colors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s3),
-          Wrap(
-            spacing: AppSpacing.s2,
-            runSpacing: AppSpacing.s2,
-            children: [
-              AppButton(
-                key: kMindMapCompleteTaskKey,
-                label: task.completed
-                    ? strings.reopenTask
-                    : strings.completeTask,
-                look: AppButtonLook.refined,
-                size: AppButtonSize.small,
-                onPressed: busy ? null : onComplete,
-              ),
-              AppButton(
-                key: kMindMapChangeTaskKey,
-                label: strings.changeTask,
-                look: AppButtonLook.refined,
-                variant: AppButtonVariant.secondary,
-                size: AppButtonSize.small,
-                onPressed: busy ? null : onPick,
-              ),
-              AppButton(
-                key: kMindMapUnlinkTaskKey,
-                label: strings.unlinkTask,
-                look: AppButtonLook.refined,
-                variant: AppButtonVariant.text,
-                size: AppButtonSize.small,
-                onPressed: busy ? null : onUnlink,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// One option of a [MapChoiceList].
 final class MapChoice {
@@ -266,8 +73,8 @@ class MapChoiceList extends StatelessWidget {
                           child: Row(
                             children: [
                               Container(
-                                width: AppSizes.stepBox,
-                                height: AppSizes.stepBox,
+                                width: AppSizes.choiceRadio,
+                                height: AppSizes.choiceRadio,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
@@ -437,22 +244,12 @@ class _DashSamplePainter extends CustomPainter {
   bool shouldRepaint(covariant _DashSamplePainter old) => old.color != color;
 }
 
-/// The quiet note at the end of a chooser: loading, failure or empty.
+/// The quiet note at the end of a chooser: nothing to choose.
 class MapChooserMessage extends StatelessWidget {
-  const MapChooserMessage({
-    super.key,
-    required this.text,
-    this.loading = false,
-    this.icon,
-    this.actionLabel,
-    this.onAction,
-  });
+  const MapChooserMessage({super.key, required this.text, this.icon});
 
   final String text;
-  final bool loading;
   final IconData? icon;
-  final String? actionLabel;
-  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -464,12 +261,7 @@ class MapChooserMessage extends StatelessWidget {
       ),
       child: Column(
         children: [
-          if (loading)
-            const SizedBox.square(
-              dimension: AppSizes.iconLg,
-              child: CircularProgressIndicator(),
-            )
-          else if (icon != null)
+          if (icon != null)
             Icon(icon, size: AppSizes.iconLg, color: colors.textSecondary),
           const SizedBox(height: AppSpacing.s2),
           Semantics(
@@ -483,16 +275,6 @@ class MapChooserMessage extends StatelessWidget {
               ),
             ),
           ),
-          if (actionLabel != null && onAction != null) ...[
-            const SizedBox(height: AppSpacing.s3),
-            AppButton(
-              key: kMindMapTaskRetryKey,
-              label: actionLabel!,
-              look: AppButtonLook.refined,
-              variant: AppButtonVariant.secondary,
-              onPressed: onAction,
-            ),
-          ],
         ],
       ),
     );

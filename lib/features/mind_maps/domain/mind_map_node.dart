@@ -73,11 +73,11 @@ final class MindMapNode {
   final DateTime? statusChangedAt;
   final MindMapNodePriority priority;
   final MapNodeAppearance appearance;
-  final String? taskId;
 
-  /// The checklist step of a Task this idea stands for (010, «تحويل لخريطة
-  /// ذهنية»): its status and text follow the step. A step-linked idea has no
-  /// [taskId]; the Tasks port finds the step's Task.
+  /// Old links to a Task and to a Task step (specs 005 and 010). 011 FR-029
+  /// removed the feature: nothing sets them, they are kept only so old data
+  /// decodes, and `DetachTaskLinks` clears them.
+  final String? taskId;
   final String? stepId;
   final String revisionId;
   final DateTime createdAt;
@@ -85,10 +85,4 @@ final class MindMapNode {
   final DateTime? deletedAt;
 
   bool get isDeleted => deletedAt != null;
-
-  /// Linked to a Task or to one of a Task's steps.
-  bool get isLinked => taskId != null || stepId != null;
-
-  /// The id the linked Task or step is found under (a step's id wins).
-  String? get linkRef => stepId ?? taskId;
 }

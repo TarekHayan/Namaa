@@ -9,16 +9,11 @@ import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 
 import '../../../support/mind_maps_editor_fixture.dart';
-import '../../../support/mind_maps_widget_harness.dart';
 
 void main() {
-  late FakeMapTasks tasks;
   late EditorFixture fx;
 
-  setUp(() {
-    tasks = FakeMapTasks();
-    fx = EditorFixture(tasks);
-  });
+  setUp(() => fx = EditorFixture());
   tearDown(() => fx.harness.dispose());
 
   MindMapNode saved(String id) =>
@@ -122,6 +117,16 @@ void main() {
   });
 
   group('links', () {
+    testWidgets('the sheet has no task link section (011 FR-029)', (
+      tester,
+    ) async {
+      await fx.mount(tester);
+      await openSheet(tester, fx.site.designId);
+      expect(find.text('Linked task'), findsNothing);
+      expect(find.text('Link a task'), findsNothing);
+      expect(find.text('Links'), findsOneWidget);
+    });
+
     testWidgets('the parent chooser offers only valid parents', (tester) async {
       await fx.mount(tester);
       await openSheet(tester, fx.site.designId);
@@ -202,117 +207,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(kMindMapIdeaSheetKey), findsNothing);
       expect(find.byKey(kMindMapLinkHintKey), findsOneWidget);
-    });
-  });
-
-  group('the linked task', () {
-    testWidgets('none: a «link a task» button opens the chooser', (
-      tester,
-    ) async {
-      await fx.mount(tester);
-      await openSheet(tester, fx.site.contentId);
-      await tester.ensureVisible(find.byKey(kMindMapLinkTaskKey));
-      await tester.tap(find.byKey(kMindMapLinkTaskKey));
-      await tester.pumpAndSettle();
-      expect(find.byKey(kMindMapTaskPickerKey), findsOneWidget);
-      expect(find.text('Write proposal'), findsOneWidget);
-      expect(find.text('Other task'), findsOneWidget);
-      expect(find.text('Open task'), findsWidgets);
-      await tester.enterText(find.byKey(kMindMapTaskSearchKey), 'other');
-      await tester.pumpAndSettle();
-      expect(find.text('Write proposal'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('mind-map-task-other')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(kMindMapTaskConfirmKey));
-      await tester.pumpAndSettle();
-      expect(saved(fx.site.contentId).taskId, 'other');
-      expect(find.byKey(kMindMapTaskPickerKey), findsNothing);
-    });
-
-    testWidgets('the chooser says when there are no tasks', (tester) async {
-      await fx.mount(tester);
-      await openSheet(tester, fx.site.contentId);
-      await tester.ensureVisible(find.byKey(kMindMapLinkTaskKey));
-      await tester.tap(find.byKey(kMindMapLinkTaskKey));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(kMindMapTaskSearchKey), 'zzz');
-      await tester.pumpAndSettle();
-      expect(find.text('No tasks available'), findsOneWidget);
-    });
-
-    testWidgets('the chooser can fail and retry', (tester) async {
-      tasks.pickerFails = true;
-      await fx.mount(tester);
-      await openSheet(tester, fx.site.designId);
-      await tester.ensureVisible(find.byKey(kMindMapLinkTaskKey));
-      await tester.tap(find.byKey(kMindMapLinkTaskKey));
-      await tester.pumpAndSettle();
-      expect(find.text('Could not load tasks. Try again.'), findsOneWidget);
-      tasks.pickerFails = false;
-      await tester.ensureVisible(find.byKey(kMindMapTaskRetryKey));
-      await tester.tap(find.byKey(kMindMapTaskRetryKey));
-      await tester.pumpAndSettle();
-      expect(find.text('Write proposal'), findsOneWidget);
-      await tester.tap(find.byKey(kMindMapSheetBackKey));
-      await tester.pumpAndSettle();
-      expect(find.byKey(kMindMapTaskPickerKey), findsNothing);
-    });
-
-    testWidgets('linked: shows the task, completes and unlinks at once', (
-      tester,
-    ) async {
-      await fx.seed();
-      await fx.harness.link(fx.site.mapId, fx.site.contentId, 'task');
-      await fx.mount(tester);
-      await openSheet(tester, fx.site.contentId);
-      await tester.ensureVisible(find.byKey(kMindMapCompleteTaskKey));
-      expect(find.text('Write proposal'), findsWidgets);
-      expect(find.text('Open task'), findsOneWidget);
-      expect(find.text('Open'), findsOneWidget);
-      expect(find.text('“Done” follows the linked task.'), findsOneWidget);
-      await tester.tap(find.byKey(kMindMapCompleteTaskKey));
-      await tester.pumpAndSettle();
-      expect(tasks.completes, 1);
-      expect(find.text('Done task'), findsOneWidget);
-      expect(find.text('Reopen task'), findsOneWidget);
-      await tester.tap(find.byKey(kMindMapUnlinkTaskKey));
-      await tester.pumpAndSettle();
-      expect(saved(fx.site.contentId).taskId, isNull);
-      expect(find.byKey(kMindMapLinkTaskKey), findsOneWidget);
-    });
-
-    testWidgets('a linked idea follows the task from the status segments', (
-      tester,
-    ) async {
-      await fx.seed();
-      await fx.harness.link(fx.site.mapId, fx.site.contentId, 'task');
-      await fx.mount(tester);
-      await openSheet(tester, fx.site.contentId);
-      await tester.tap(find.byKey(const ValueKey('mind_map_status_completed')));
-      await tester.pumpAndSettle();
-      expect(tasks.completes, 1);
-      await tester.tap(
-        find.byKey(const ValueKey('mind_map_status_notStarted')),
-      );
-      await tester.pumpAndSettle();
-      expect(tasks.reopens, 1);
-    });
-
-    testWidgets('unavailable: says so and offers to choose or unlink', (
-      tester,
-    ) async {
-      await fx.seed();
-      await fx.harness.link(fx.site.mapId, fx.site.contentId, 'task');
-      tasks.unavailable = true;
-      await fx.mount(tester);
-      tasks.publish();
-      await openSheet(tester, fx.site.contentId);
-      await tester.ensureVisible(find.byKey(kMindMapUnlinkTaskKey));
-      expect(find.text('The linked task is not available'), findsOneWidget);
-      expect(find.text('Choose a task'), findsOneWidget);
-      await tester.tap(find.byKey(kMindMapUnlinkTaskKey));
-      await tester.pumpAndSettle();
-      expect(saved(fx.site.contentId).taskId, isNull);
     });
   });
 
@@ -504,8 +398,6 @@ void main() {
   group('looks', () {
     for (final locale in ['en', 'ar']) {
       testWidgets('$locale at 320 px and 200%', (tester) async {
-        await fx.seed();
-        await fx.harness.link(fx.site.mapId, fx.site.contentId, 'task');
         await fx.seed();
         await fx.harness.sideLink(
           fx.site.mapId,

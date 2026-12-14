@@ -2,7 +2,6 @@ import '../domain/map_connection.dart';
 import '../domain/mind_map.dart';
 import '../domain/mind_map_node.dart';
 import 'map_repository.dart';
-import 'map_task_link_port.dart';
 
 final class MapSummary {
   const MapSummary({
@@ -73,38 +72,19 @@ final class MapGraphView {
 abstract final class MapQueries {
   static MapGraphView graph(MapGraph source) => MapGraphView(source);
 
-  static MindMapNodeStatus? visibleStatus(
-    MindMapNode node,
-    Map<String, MapLinkedTask> tasks,
-  ) {
-    final taskId = node.linkRef;
-    if (taskId == null) return node.status;
-    final task = tasks[taskId];
-    if (task == null || !task.available) return null;
-    if (task.completed) return MindMapNodeStatus.completed;
-    final changed = node.statusChangedAt;
-    final transition = task.completionChangedAt;
-    return node.status == MindMapNodeStatus.inProgress &&
-            changed != null &&
-            transition != null &&
-            changed.isAfter(transition)
-        ? MindMapNodeStatus.inProgress
-        : MindMapNodeStatus.notStarted;
-  }
-
-  static MapSummary summary(
-    MapGraph graph, {
-    Map<String, MapLinkedTask> tasks = const {},
-  }) {
+  /// The map's count and progress. A free map counts every idea but notes.
+  /// A map a project holds counts only the ideas in [taskIds] (its tasks), so
+  /// its progress is the project's (011 FR-027).
+  static MapSummary summary(MapGraph graph, {Set<String>? taskIds}) {
     // A note is a reminder, not work: it has no status and does not count.
     final liveNodes = [
       for (final node in MapGraphView(graph).nodes)
-        if (node.kind != MindMapNodeKind.note) node,
+        if (node.kind != MindMapNodeKind.note &&
+            (taskIds == null || taskIds.contains(node.id)))
+          node,
     ];
     final completed = liveNodes
-        .where(
-          (node) => visibleStatus(node, tasks) == MindMapNodeStatus.completed,
-        )
+        .where((node) => node.status == MindMapNodeStatus.completed)
         .length;
     final count = liveNodes.length;
     return MapSummary(
@@ -121,7 +101,7 @@ abstract final class MapQueries {
     required String ownerId,
     required Iterable<MapGraph> graphs,
     required String text,
-    Map<String, MapLinkedTask> tasks = const {},
+    Map<String, Set<String>> projectTasks = const {},
   }) {
     final query = text.trim().toLowerCase();
     final result = [
@@ -131,7 +111,7 @@ abstract final class MapQueries {
             (query.isEmpty ||
                 graph.map.title.toLowerCase().contains(query) ||
                 (graph.map.description ?? '').toLowerCase().contains(query)))
-          summary(graph, tasks: tasks),
+          summary(graph, taskIds: projectTasks[graph.map.id]),
     ];
     result.sort((a, b) {
       final time = b.map.updatedAt.compareTo(a.map.updatedAt);

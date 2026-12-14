@@ -519,7 +519,6 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
             graph: graph,
             strings: strings,
             selectedId: selected,
-            linkedTasks: state.linkedTasks,
             rules: state.rules,
             highlightedLink: _highlightLink,
             highlightedNode: _highlightNode,

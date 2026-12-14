@@ -7,25 +7,15 @@ import 'package:namma_project/app/composition/tasks_preview_adapters.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
 import 'package:namma_project/app/routing/app_router.dart';
-import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
-import 'package:namma_project/core/data/local/task_completion_unit_of_work.dart';
 import 'package:namma_project/features/mind_maps/application/map_commands.dart';
 import 'package:namma_project/features/mind_maps/data/drift_map_repository.dart';
 import 'package:namma_project/features/mind_maps/data/map_payload_codec.dart';
-import 'package:namma_project/features/mind_maps/data/tasks_map_link_adapter.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_state.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_cubit.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_screen.dart';
-import 'package:namma_project/features/tasks/application/task_commands.dart';
-import 'package:namma_project/features/tasks/application/task_completion_service.dart';
-import 'package:namma_project/features/tasks/application/task_repository.dart';
-import 'package:namma_project/features/tasks/data/drift_task_repository.dart';
-import 'package:namma_project/features/tasks/data/task_payload_codec.dart';
-import 'package:namma_project/features/tasks/domain/task.dart';
-import 'package:namma_project/features/xp/data/drift_award_ledger.dart';
 
 import '../test/support/foundation_test_support.dart';
 import '../test/support/mind_maps_test_support.dart';
@@ -56,42 +46,6 @@ void main() {
       database: database,
       codec: const MapPayloadCodec(),
     );
-    final tasks = DriftTaskRepository(
-      database: database,
-      codec: const TaskPayloadCodec(),
-    );
-    final task = Task.create(
-      id: kMindMapsTestTaskId,
-      accountId: kTasksPreviewAccountId,
-      title: 'Review Namaa خطة',
-      scheduledDate: DateTime(2026, 10, 19),
-      createdAt: DateTime.utc(2026, 10, 19),
-    );
-    expect(
-      (await tasks.commitTask(
-        TaskWriteRequest(
-          task: task,
-          operationId: 'localized-route-task',
-          kind: ChangeKind.create,
-          queuedAt: task.createdAt,
-        ),
-      )).failureOrNull,
-      isNull,
-    );
-    final bridge = TasksMapLinkAdapter(
-      repository: tasks,
-      commands: TaskCommands(repository: tasks, session: session),
-      completionService: TaskCompletionService(
-        repository: tasks,
-        unitOfWork: DriftTaskCompletionUnitOfWork(
-          database: database,
-          tasks: tasks,
-          awardLedger: DriftAwardLedger(database),
-        ),
-        session: session,
-      ),
-      session: session,
-    );
     final cubit = MapLibraryCubit(
       repository: maps,
       commands: MapCommands(
@@ -101,7 +55,6 @@ void main() {
         nowUtc: clock.nextVersion,
       ),
       session: session,
-      tasks: bridge,
     );
     final router = FoundationAppRouter(
       rootBuilder: (_) => const Scaffold(body: Text('root')),
@@ -220,28 +173,6 @@ void main() {
       hasLength(1),
     );
 
-    // The idea sheet links a Task.
-    expect(editor.taskPort, isNotNull);
-    final alpha = graph.nodes.singleWhere((node) => node.title == 'فرع Alpha');
-    await tester.tap(find.byKey(ValueKey('mind-map-canvas-node-${alpha.id}')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(kMindMapEditKey));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(kMindMapLinkTaskKey));
-    await tester.tap(find.byKey(kMindMapLinkTaskKey));
-    await tester.pumpAndSettle();
-    expect(find.byKey(kMindMapTaskPickerKey), findsOneWidget);
-    await tester.tap(find.byKey(ValueKey('mind-map-task-${task.id}')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(kMindMapTaskConfirmKey));
-    await waitForEditor(
-      (ready) => ready.graph.nodes.any((node) => node.taskId == task.id),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Review Namaa خطة'), findsWidgets);
-    await tester.tap(find.byKey(kMindMapIdeaCancelKey));
-    await tester.pumpAndSettle();
-
     if (!mobile) tester.view.physicalSize = const Size(1200, 800);
     await tester.pumpWidget(app(const Locale('en')));
     await tester.pumpAndSettle();
@@ -293,42 +224,6 @@ void main() {
       database: database,
       codec: const MapPayloadCodec(),
     );
-    final tasks = DriftTaskRepository(
-      database: database,
-      codec: const TaskPayloadCodec(),
-    );
-    final task = Task.create(
-      id: kMindMapsTestTaskId,
-      accountId: kTasksPreviewAccountId,
-      title: 'Keyboard Task',
-      scheduledDate: DateTime(2026, 10, 19),
-      createdAt: DateTime.utc(2026, 10, 19),
-    );
-    expect(
-      (await tasks.commitTask(
-        TaskWriteRequest(
-          task: task,
-          operationId: 'keyboard-walkthrough-task',
-          kind: ChangeKind.create,
-          queuedAt: task.createdAt,
-        ),
-      )).failureOrNull,
-      isNull,
-    );
-    final bridge = TasksMapLinkAdapter(
-      repository: tasks,
-      commands: TaskCommands(repository: tasks, session: session),
-      completionService: TaskCompletionService(
-        repository: tasks,
-        unitOfWork: DriftTaskCompletionUnitOfWork(
-          database: database,
-          tasks: tasks,
-          awardLedger: DriftAwardLedger(database),
-        ),
-        session: session,
-      ),
-      session: session,
-    );
     final cubit = MapLibraryCubit(
       repository: maps,
       commands: MapCommands(
@@ -338,7 +233,6 @@ void main() {
         nowUtc: clock.nextVersion,
       ),
       session: session,
-      tasks: bridge,
     );
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
@@ -435,20 +329,12 @@ void main() {
       isTrue,
     );
 
-    // Space opens the sheet of the selected idea; the chooser works by keys.
+    // Space opens the sheet of the selected idea.
     expect((editor.state as MapEditorReady).selectedId, isNotNull);
     await tabTo(find.byKey(kMindMapCanvasKey));
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pumpAndSettle();
     expect(find.byKey(kMindMapIdeaSheetKey), findsOneWidget);
-    await enter(find.byKey(kMindMapLinkTaskKey));
-    // Forward Tab never leaves the canvas (it adds a child), so the chooser's
-    // rows are picked by pointer.
-    await tester.tap(find.byKey(ValueKey('mind-map-task-${task.id}')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(kMindMapTaskConfirmKey));
-    await tester.pumpAndSettle();
-    expect(find.text('Keyboard Task'), findsWidgets);
     await enter(find.byKey(kMindMapIdeaCancelKey));
     expect(find.byKey(kMindMapIdeaSheetKey), findsNothing);
     expect(find.text('0 of 2 · 0%'), findsOneWidget);

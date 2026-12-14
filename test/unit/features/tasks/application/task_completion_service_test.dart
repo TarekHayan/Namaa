@@ -5,7 +5,7 @@ import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_completion_service.dart';
 import 'package:namma_project/features/tasks/application/task_completion_unit_of_work.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
+import 'package:namma_project/features/tasks/domain/legacy_task_step.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
 
@@ -38,22 +38,16 @@ void main() {
   test(
     'complete commits Task, first award, and one stable operation',
     () async {
-      const checklist = <ChecklistItem>[
-        ChecklistItem(
-          id: 'step-1',
-          text: 'Still open',
-          completed: false,
-          order: 0,
-        ),
+      const steps = <LegacyTaskStep>[
+        LegacyTaskStep(id: 'step-1', completed: false),
       ];
-      repository.seed(_task(checklistItems: checklist));
+      repository.seed(_task(legacySteps: steps));
 
       final result = await service.completeTask(kTasksTestTaskId);
 
       final completed = result.valueOrNull!;
       expect(completed.completedAt, clock.utcNow());
-      expect(completed.checklistItems, checklist);
-      expect(completed.checklistItems.single.completed, isFalse);
+      expect(completed.legacySteps, steps);
       expect(unitOfWork.commits, hasLength(1));
       final commit = unitOfWork.commits.single;
       expect(commit.task, completed);
@@ -219,13 +213,13 @@ void main() {
 
 Task _task({
   String accountId = kTasksTestAccountA,
-  List<ChecklistItem> checklistItems = const <ChecklistItem>[],
+  List<LegacyTaskStep> legacySteps = const <LegacyTaskStep>[],
 }) => Task.create(
   id: kTasksTestTaskId,
   accountId: accountId,
   title: 'Completion service',
   scheduledDate: DateTime(2026, 10, 11),
-  checklistItems: checklistItems,
+  legacySteps: legacySteps,
   createdAt: DateTime.utc(2026, 10, 11, 8),
 );
 

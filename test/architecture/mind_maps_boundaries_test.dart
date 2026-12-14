@@ -64,7 +64,7 @@ final awards = db.xpAwards;
     expect(_violations(path, source), hasLength(2));
   });
 
-  test('Mind Maps uses its Task port and sole Tasks application bridge', () {
+  test('Mind Maps imports no Tasks, Projects or project_map code', () {
     final violations = <String>[];
     final root = Directory('lib/features/mind_maps');
     for (final file in root.listSync(recursive: true).whereType<File>()) {
@@ -74,23 +74,16 @@ final awards = db.xpAwards;
       );
     }
     expect(violations, isEmpty);
-
-    final port = File(
-      'lib/features/mind_maps/application/map_task_link_port.dart',
-    ).readAsStringSync();
-    final commands = File(
-      'lib/features/mind_maps/application/map_task_link_commands.dart',
-    ).readAsStringSync();
-    final bridge = File(
-      'lib/features/mind_maps/data/tasks_map_link_adapter.dart',
-    ).readAsStringSync();
+    expect(
+      File(
+        'lib/features/mind_maps/application/map_task_link_port.dart',
+      ).existsSync(),
+      isFalse,
+      reason: 'the task link is gone (011 FR-029)',
+    );
     final composition = File(
       'lib/app/composition/configure_dependencies.dart',
     ).readAsStringSync();
-    expect(port, contains('abstract interface class MapTaskLinkPort'));
-    expect(commands, contains('MapTaskLinkPort'));
-    expect(bridge, contains('implements MapTaskLinkPort'));
-    expect(bridge, contains('TaskCompletionService'));
-    expect(composition, contains('registerLazySingleton<MapTaskLinkPort>'));
+    expect(composition, contains('registerLazySingleton<MapProjectPort>'));
   });
 }

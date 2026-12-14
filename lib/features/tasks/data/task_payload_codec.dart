@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
+import 'package:namma_project/features/tasks/domain/legacy_task_step.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
@@ -31,15 +31,9 @@ final class TaskPayloadCodec {
       if (place.branchId != null) 'branchId': place.branchId,
       'sortKey': place.sortKey,
     },
-    'checklistItems': <Map<String, Object?>>[
-      for (final item in task.checklistItems)
-        <String, Object?>{
-          'id': item.id,
-          'text': item.text,
-          'completed': item.completed,
-          'order': item.order,
-        },
-    ],
+    // Tasks have no steps (011 FR-029a). The field stays, always empty,
+    // because older builds require it.
+    'checklistItems': const <Object?>[],
     'completedAt': task.completedAt?.toUtc().toIso8601String(),
     'completionChangedAt': task.completionChangedAt.toIso8601String(),
     // Kept in the wire payload for the server contract; never read back.
@@ -77,7 +71,7 @@ final class TaskPayloadCodec {
         ),
         focusPlan: _focusPlan(decoded['focusPlan']),
         placement: _placement(decoded),
-        checklistItems: _checklist(decoded['checklistItems']),
+        legacySteps: legacySteps(decoded['checklistItems']),
         completedAt: _nullableUtcDateTime(decoded, 'completedAt'),
         completionChangedAt: _nullableUtcDateTime(
           decoded,
@@ -138,28 +132,31 @@ final class TaskPayloadCodec {
     );
   }
 
-  static List<ChecklistItem> _checklist(Object? value) {
-    if (value is! List<dynamic>) {
-      throw const FormatException('checklistItems must be a JSON array');
-    }
-    return <ChecklistItem>[for (final entry in value) _checklistItem(entry)];
+  /// The steps an older build stored, as far as they can be read: an entry
+  /// that is not an object with an id and a ticked flag is skipped, and a
+  /// missing or odd field is an empty list, so old data never stops a task
+  /// from loading.
+  static List<LegacyTaskStep> legacySteps(Object? value) {
+    if (value is! List<dynamic>) return const <LegacyTaskStep>[];
+    return <LegacyTaskStep>[
+      for (final entry in value)
+        if (entry is Map<String, dynamic> &&
+            entry['id'] is String &&
+            (entry['id'] as String).trim().isNotEmpty &&
+            entry['completed'] is bool)
+          LegacyTaskStep(
+            id: (entry['id'] as String).trim(),
+            completed: entry['completed'] as bool,
+          ),
+    ];
   }
 
-  static ChecklistItem _checklistItem(Object? value) {
-    if (value is! Map<String, dynamic>) {
-      throw const FormatException('Checklist item must be a JSON object');
-    }
-    final completed = value['completed'];
-    if (completed is! bool) {
-      throw const FormatException('Checklist completed must be a boolean');
-    }
-    return ChecklistItem(
-      id: _string(value, 'id'),
-      text: _string(value, 'text'),
-      completed: completed,
-      order: _integer(value, 'order'),
-    );
-  }
+  /// The stored form of [steps] in the local row (never sent anywhere).
+  static String encodeLegacySteps(List<LegacyTaskStep> steps) =>
+      jsonEncode(<Map<String, Object?>>[
+        for (final step in steps)
+          <String, Object?>{'id': step.id, 'completed': step.completed},
+      ]);
 
   static String _date(DateTime value) =>
       '${value.year.toString().padLeft(4, '0')}-'

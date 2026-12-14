@@ -15,9 +15,8 @@ import 'mind_maps_widget_harness.dart';
 
 /// The map editor under test: the seeded site map and its cubit.
 final class EditorFixture {
-  EditorFixture(this.tasks) : harness = MindMapsHarness(tasks: tasks);
+  EditorFixture() : harness = MindMapsHarness();
 
-  final FakeMapTasks tasks;
   final MindMapsHarness harness;
   SiteMap? _site;
 

@@ -292,7 +292,6 @@ jobs:
               integration_test/habits_localized_route_test.dart
               integration_test/mind_maps_library_test.dart
               integration_test/mind_maps_editor_test.dart
-              integration_test/mind_maps_task_link_test.dart
               integration_test/mind_maps_viewport_test.dart
               integration_test/mind_maps_offline_sync_test.dart
               integration_test/mind_maps_localized_route_test.dart
@@ -398,7 +397,6 @@ jobs:
             'integration_test/habits_localized_route_test.dart',
             'integration_test/mind_maps_library_test.dart',
             'integration_test/mind_maps_editor_test.dart',
-            'integration_test/mind_maps_task_link_test.dart',
             'integration_test/mind_maps_viewport_test.dart',
             'integration_test/mind_maps_offline_sync_test.dart',
             'integration_test/mind_maps_localized_route_test.dart',
@@ -525,7 +523,6 @@ jobs:
             integration_test/habits_localized_route_test.dart
             integration_test/mind_maps_library_test.dart
             integration_test/mind_maps_editor_test.dart
-            integration_test/mind_maps_task_link_test.dart
             integration_test/mind_maps_viewport_test.dart
             integration_test/mind_maps_offline_sync_test.dart
             integration_test/mind_maps_localized_route_test.dart

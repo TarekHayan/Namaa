@@ -5,12 +5,11 @@ import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/mind_maps/application/map_commands.dart';
-import 'package:namma_project/features/mind_maps/application/map_from_task_commands.dart';
+import 'package:namma_project/features/mind_maps/application/map_project_port.dart';
 import 'package:namma_project/features/mind_maps/application/map_queries.dart';
 import 'package:namma_project/features/mind_maps/application/map_reconciliation.dart';
 import 'package:namma_project/features/mind_maps/application/map_repository.dart';
 import 'package:namma_project/features/mind_maps/application/map_sync_service.dart';
-import 'package:namma_project/features/mind_maps/application/map_task_link_port.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map.dart';
 
 import 'map_library_state.dart';
@@ -20,10 +19,9 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
     required MapRepository repository,
     required MapCommands commands,
     this.session,
-    this.tasks,
+    this.project,
     this.syncService,
     this.conflictReader,
-    this.fromTask,
   }) : _repository = repository,
        _commands = commands,
        super(const MapLibraryInitial());
@@ -32,19 +30,19 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
   final MapCommands _commands;
   MapRepository get repository => _repository;
   final CloudSessionPort? session;
-  final MapTaskLinkPort? tasks;
+
+  /// The projects that hold maps: a linked map's progress counts only its
+  /// project's tasks (011 FR-027). Null on a build without Projects.
+  final MapProjectPort? project;
   final MapSyncService? syncService;
   final MapConflictReaderPort? conflictReader;
-
-  /// Makes a map from a Task («خريطة جديدة» from a task).
-  final MapFromTaskCommands? fromTask;
   StreamSubscription<List<MapGraph>>? _subscription;
-  StreamSubscription<List<MapLinkedTask>>? _taskSubscription;
+  StreamSubscription<Map<String, Set<String>>>? _projectSubscription;
   StreamSubscription<MapSyncSnapshot>? _syncSubscription;
   final Map<String, StreamSubscription<List<MapConflictView>>>
   _conflictSubscriptions = {};
   final Map<String, List<MapConflictView>> _conflicts = {};
-  Map<String, MapLinkedTask> _linkedTasks = {};
+  Map<String, Set<String>> _projectTasks = {};
   String? _ownerId;
   String _search = '';
   List<MapGraph>? _graphs;
@@ -52,13 +50,13 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
   Future<void> load(String ownerId) async {
     if (_ownerId == ownerId && _subscription != null) return;
     await _subscription?.cancel();
-    await _taskSubscription?.cancel();
+    await _projectSubscription?.cancel();
     await _syncSubscription?.cancel();
     await _cancelConflicts();
     _ownerId = ownerId;
     _graphs = null;
     _search = '';
-    _linkedTasks = {};
+    _projectTasks = {};
     emit(const MapLibraryLoading());
     if (syncService case final service?) {
       _syncSubscription = service.snapshots.listen((_) {
@@ -66,12 +64,12 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
       });
       unawaited(service.synchronizeOnMapsEntry());
     }
-    if (tasks != null) {
-      _taskSubscription = tasks!.watchAccessibleTasks(ownerId).listen((items) {
+    if (project case final port?) {
+      _projectSubscription = port.watchLinkedTasks(ownerId).listen((value) {
         if (isClosed || _ownerId != ownerId) return;
-        _linkedTasks = indexMapLinkedTasks(items);
+        _projectTasks = value;
         _emitReady();
-      });
+      }, onError: (Object _, StackTrace _) {});
     }
     _subscription = _repository
         .watchGraphs(ownerId)
@@ -110,25 +108,6 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
           expectedOwnerId: _ownerId,
         ),
       );
-
-  /// Creates a map from [taskId]: the Task is the central idea and its steps
-  /// are branches linked to them. [rtl] is the text direction it is arranged
-  /// for.
-  Future<AppResult<MindMap>> createFromTask(
-    String taskId, {
-    required bool rtl,
-  }) {
-    final commands = fromTask;
-    final owner = _ownerId;
-    if (commands == null || owner == null) {
-      return Future.value(
-        AppResult.failure(_failure('mind_maps.error.task_link')),
-      );
-    }
-    return _capture(
-      commands.createFromTask(ownerId: owner, taskId: taskId, rtl: rtl),
-    );
-  }
 
   Future<AppResult<MindMap>> rename(String mapId, String title) => _capture(
     _commands.renameMap(mapId: mapId, title: title, expectedOwnerId: _ownerId),
@@ -205,7 +184,7 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
       ownerId: _ownerId!,
       graphs: _graphs!,
       text: '',
-      tasks: _linkedTasks,
+      projectTasks: _projectTasks,
     );
     emit(
       MapLibraryReady(
@@ -215,7 +194,7 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
           ownerId: _ownerId!,
           graphs: _graphs!,
           text: _search,
-          tasks: _linkedTasks,
+          projectTasks: _projectTasks,
         ),
         searchText: _search,
         syncStatus: syncService?.snapshot.status ?? MapSyncStatus.idle,
@@ -233,7 +212,7 @@ final class MapLibraryCubit extends Cubit<MapLibraryState> {
   @override
   Future<void> close() async {
     await _subscription?.cancel();
-    await _taskSubscription?.cancel();
+    await _projectSubscription?.cancel();
     await _syncSubscription?.cancel();
     await _cancelConflicts();
     await super.close();

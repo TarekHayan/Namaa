@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
+import 'package:namma_project/features/tasks/domain/legacy_task_step.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_priority_mark.dart';
@@ -142,13 +142,8 @@ void main() {
       harness.repository.replace(<Task>[
         testTask(
           id: 'with-steps',
-          checklistItems: const <ChecklistItem>[
-            ChecklistItem(
-              id: 's1',
-              text: 'Only inline',
-              completed: false,
-              order: 0,
-            ),
+          legacySteps: const <LegacyTaskStep>[
+            LegacyTaskStep(id: 's1', completed: false),
           ],
         ),
       ]);

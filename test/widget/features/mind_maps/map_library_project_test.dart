@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
 import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
+import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_screen.dart';
 
@@ -68,6 +69,70 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('mind-map-project-${map.id}')), findsNothing);
   });
+
+  testWidgets(
+    'a linked map shows its project\'s progress, a free map its own',
+    (tester) async {
+      final linked = await harness.createMap('Launch plan');
+      final free = await harness.createMap('Free plan');
+      final tasks = <String>{};
+      for (final (mapId, done) in [
+        (linked.id, true),
+        (linked.id, false),
+        (linked.id, false),
+        (free.id, true),
+        (free.id, false),
+      ]) {
+        final edit = (await harness.graph.addNode(
+          mapId: mapId,
+          kind: MindMapNodeKind.task,
+          title: 'T',
+          parentId: mapId == linked.id
+              ? linked.centralNodeId
+              : free.centralNodeId,
+          status: done
+              ? MindMapNodeStatus.completed
+              : MindMapNodeStatus.notStarted,
+        )).valueOrNull!;
+        if (mapId == linked.id) tasks.add(edit.nodes.single.after.id);
+      }
+      // A branch of the linked map is not a task of the project.
+      await harness.graph.addNode(
+        mapId: linked.id,
+        kind: MindMapNodeKind.branch,
+        title: 'Branch',
+        parentId: linked.centralNodeId,
+        status: MindMapNodeStatus.completed,
+      );
+      final project = FakeMapProject(
+        projectId: 'p9',
+        projectName: 'Launch',
+        linkedMaps: {linked.id},
+        linkedTasks: {linked.id: tasks},
+      );
+      await pumpMapsApp(
+        tester,
+        MapLibraryScreen(
+          cubit: harness.library(project: project),
+          ownerId: kMindMapsTestAccountA,
+          stringsResolver: resolveMindMapsStrings,
+          project: project,
+        ),
+      );
+      final linkedCard = find.byKey(ValueKey('mind-map-card-${linked.id}'));
+      final freeCard = find.byKey(ValueKey('mind-map-card-${free.id}'));
+      // One of the project's three tasks is done: 33%, whatever else is in the
+      // map. The free map counts its central idea and its two ideas: 1 of 3.
+      expect(
+        find.descendant(of: linkedCard, matching: find.text('33%')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: freeCard, matching: find.text('33%')),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('a map opened from a project goes back to it with its place', (
     tester,

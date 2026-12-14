@@ -141,30 +141,6 @@ final class TasksCubit extends Cubit<TasksState> {
   Future<AppResult<Task>> editTask(EditTaskInput input) =>
       _saveAndSync(_commands.editTask(input, expectedAccountId: _accountId));
 
-  /// Saves a new task and its whole checklist as one write.
-  Future<AppResult<Task>> createTaskWithChecklist(
-    CreateTaskInput input,
-    List<ChecklistStepInput> steps,
-  ) => _saveAndSync(
-    _commands.createTaskWithChecklist(
-      input,
-      steps,
-      expectedAccountId: _accountId,
-    ),
-  );
-
-  /// Saves the field edits and the checklist diff of a task as one write.
-  Future<AppResult<Task>> editTaskWithChecklist(
-    EditTaskInput input,
-    List<ChecklistStepInput> steps,
-  ) => _saveAndSync(
-    _commands.editTaskWithChecklist(
-      input,
-      steps,
-      expectedAccountId: _accountId,
-    ),
-  );
-
   Future<AppResult<Task>> moveTask({
     required String taskId,
     required EisenhowerQuadrant quadrant,
@@ -172,54 +148,6 @@ final class TasksCubit extends Cubit<TasksState> {
     _commands.moveTask(
       taskId: taskId,
       quadrant: quadrant,
-      expectedAccountId: _accountId,
-    ),
-  );
-
-  Future<AppResult<Task>> addChecklistItem({
-    required String taskId,
-    required String text,
-  }) => _saveAndSync(
-    _commands.addChecklistItem(
-      taskId: taskId,
-      text: text,
-      expectedAccountId: _accountId,
-    ),
-  );
-
-  Future<AppResult<Task>> editChecklistItem({
-    required String taskId,
-    required String itemId,
-    required String text,
-  }) => _saveAndSync(
-    _commands.editChecklistItem(
-      taskId: taskId,
-      itemId: itemId,
-      text: text,
-      expectedAccountId: _accountId,
-    ),
-  );
-
-  Future<AppResult<Task>> setChecklistItemCompleted({
-    required String taskId,
-    required String itemId,
-    required bool completed,
-  }) => _saveAndSync(
-    _commands.setChecklistItemCompleted(
-      taskId: taskId,
-      itemId: itemId,
-      completed: completed,
-      expectedAccountId: _accountId,
-    ),
-  );
-
-  Future<AppResult<Task>> removeChecklistItem({
-    required String taskId,
-    required String itemId,
-  }) => _saveAndSync(
-    _commands.removeChecklistItem(
-      taskId: taskId,
-      itemId: itemId,
       expectedAccountId: _accountId,
     ),
   );

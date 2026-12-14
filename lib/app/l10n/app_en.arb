@@ -632,14 +632,7 @@
       "title": {"type": "String"}
     }
   },
-  "mindMapTaskCompleted": "Task “{title}” is done",
-  "@mindMapTaskCompleted": {
-    "placeholders": {
-      "title": {"type": "String"}
-    }
-  },
   "mindMapStatusNotStarted": "Not started",
-  "mindMapStatusOpen": "Open",
   "mindMapStatusInProgress": "In progress",
   "mindMapStatusCompleted": "Done",
   "mindMapPriorityLow": "Low",
@@ -652,7 +645,6 @@
     }
   },
   "mindMapNodeIndependent": "independent",
-  "mindMapNodeLinkedTask": "linked to a task",
   "mindMapNodeAnnouncement": "{title}, {kind}, {status}, {parent}",
   "@mindMapNodeAnnouncement": {
     "placeholders": {
@@ -662,46 +654,21 @@
       "parent": {"type": "String"}
     }
   },
-  "mindMapNodeAnnouncementLinked": "{title}, {kind}, {status}, {parent}, {link}",
-  "@mindMapNodeAnnouncementLinked": {
-    "placeholders": {
-      "title": {"type": "String"},
-      "kind": {"type": "String"},
-      "status": {"type": "String"},
-      "parent": {"type": "String"},
-      "link": {"type": "String"}
-    }
-  },
   "mindMapIdeaSheetTitle": "Idea",
   "mindMapIdeaTitleLabel": "Title",
   "mindMapIdeaDescriptionHint": "Short description (optional)",
   "mindMapStatusLabel": "Status",
-  "mindMapStatusFollowsTask": "“Done” follows the linked task.",
   "mindMapPriorityLabel": "Priority",
-  "mindMapLinkedTask": "Linked task",
-  "mindMapLinkTask": "Link a task",
-  "mindMapCompleteTask": "Complete task",
-  "mindMapReopenTask": "Reopen task",
-  "mindMapChangeTask": "Change linked task",
-  "mindMapUnlinkTask": "Unlink task",
-  "mindMapTaskUnavailable": "The linked task is not available",
-  "mindMapPickTask": "Choose a task",
-  "mindMapTaskOpen": "Open task",
-  "mindMapTaskDone": "Done task",
-  "mindMapChooserTitle": "Link a task",
-  "mindMapSearchTasks": "Search tasks",
-  "mindMapNoTasks": "No tasks available",
-  "mindMapLoadingTasks": "Loading tasks…",
-  "mindMapTasksFailure": "Could not load tasks. Try again.",
   "mindMapBack": "Back",
-  "mindMapLinkAction": "Link",
   "mindMapNewTitle": "New mind map",
   "mindMapNewFromScratch": "From scratch",
   "mindMapNewFromScratchHint": "Start with an empty map and build it yourself",
-  "mindMapNewFromTask": "From an existing task",
-  "mindMapNewFromTaskHint": "The task is the central idea and its steps are branches",
-  "mindMapPickTaskTitle": "Choose a task",
-  "mindMapCreateFromTask": "Create map",
+  "mindMapNewFromProject": "From a project",
+  "mindMapNewFromProjectHint": "The project becomes a map: its branches, tasks and notes are the ideas",
+  "mindMapPickProjectTitle": "Choose a project",
+  "mindMapSearchProjects": "Search projects",
+  "mindMapNoProjects": "No projects",
+  "mindMapCreateFromProject": "Create map",
   "mindMapLinksLabel": "Links",
   "mindMapParentIdea": "Parent idea",
   "mindMapIndependent": "Independent",
@@ -1317,7 +1284,7 @@
   "introMapsLead": "Here a big idea branches into smaller ones.",
   "introMapsPoint1": "Every map starts from one central idea.",
   "introMapsPoint2": "Branches are added with “+”, and an idea dragged onto another moves under it.",
-  "introMapsPoint3": "Any idea can be linked to a task, so it becomes a step.",
+  "introMapsPoint3": "A map can become a project, and a project can become a map.",
   "introFocusLead": "Work on one thing at a time, in short sessions with breaks between.",
   "introFocusPoint1": "Pick 25/5 or 50/10, or adjust the minutes yourself.",
   "introFocusPoint2": "Link the session to an open task, or start without one.",

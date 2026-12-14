@@ -112,9 +112,7 @@ abstract interface class MindMapsStrings {
   String get projectOpenFailed;
   String get linkedCardChip;
   String linkHint(String title);
-  String taskCompleted(String title);
   String get statusNotStarted;
-  String get statusOpen;
   String get statusInProgress;
   String get statusCompleted;
   String get priorityLow;
@@ -122,50 +120,27 @@ abstract interface class MindMapsStrings {
   String get priorityHigh;
   String nodeParent(String parent);
   String get nodeIndependent;
-  String get nodeLinkedTask;
   String nodeAnnouncement(
     String title,
     String kind,
     String status,
     String parent,
   );
-  String nodeAnnouncementLinked(
-    String title,
-    String kind,
-    String status,
-    String parent,
-    String link,
-  );
   String get ideaSheetTitle;
   String get ideaTitleLabel;
   String get ideaDescriptionHint;
   String get statusLabel;
-  String get statusFollowsTask;
   String get priorityLabel;
-  String get linkedTask;
-  String get linkTask;
-  String get completeTask;
-  String get reopenTask;
-  String get changeTask;
-  String get unlinkTask;
-  String get taskUnavailable;
-  String get pickTask;
-  String get taskOpen;
-  String get taskDone;
-  String get chooserTitle;
-  String get searchTasks;
-  String get noTasks;
-  String get loadingTasks;
-  String get tasksFailure;
   String get back;
-  String get linkAction;
   String get newMapTitle;
   String get newFromScratch;
   String get newFromScratchHint;
-  String get newFromTask;
-  String get newFromTaskHint;
-  String get pickTaskTitle;
-  String get createFromTask;
+  String get newFromProject;
+  String get newFromProjectHint;
+  String get pickProjectTitle;
+  String get searchProjects;
+  String get noProjects;
+  String get createFromProject;
   String get linksLabel;
   String get parentIdea;
   String get independent;

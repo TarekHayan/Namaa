@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
+import 'package:namma_project/features/tasks/domain/legacy_task_step.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 
 void main() {
@@ -8,12 +8,12 @@ void main() {
   final reopenedAt = DateTime.utc(2026, 10, 11, 10);
   final secondCompletion = DateTime.utc(2026, 10, 11, 11);
 
-  Task openTask({List<ChecklistItem> checklistItems = const []}) => Task.create(
+  Task openTask({List<LegacyTaskStep> legacySteps = const []}) => Task.create(
     id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     accountId: '11111111-1111-1111-1111-111111111111',
     title: 'Finish the report',
     scheduledDate: DateTime(2026, 10, 11),
-    checklistItems: checklistItems,
+    legacySteps: legacySteps,
     createdAt: createdAt,
   );
 
@@ -69,27 +69,16 @@ void main() {
     expect(reopened.completionChangedAt, secondCompletion);
   });
 
-  test('an incomplete checklist does not block explicit completion', () {
-    const checklist = <ChecklistItem>[
-      ChecklistItem(
-        id: 'step-1',
-        text: 'Collect the figures',
-        completed: true,
-        order: 0,
-      ),
-      ChecklistItem(
-        id: 'step-2',
-        text: 'Write the conclusion',
-        completed: false,
-        order: 1,
-      ),
+  test('completing keeps the steps an older build stored, untouched', () {
+    const steps = <LegacyTaskStep>[
+      LegacyTaskStep(id: 'step-1', completed: true),
+      LegacyTaskStep(id: 'step-2', completed: false),
     ];
-    final task = openTask(checklistItems: checklist);
+    final task = openTask(legacySteps: steps);
 
     final completed = task.complete(firstCompletion);
 
     expect(completed.isCompleted, isTrue);
-    expect(completed.checklistItems, checklist);
-    expect(completed.checklistItems.last.completed, isFalse);
+    expect(completed.legacySteps, steps);
   });
 }

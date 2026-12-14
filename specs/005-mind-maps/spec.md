@@ -1,5 +1,7 @@
 # Feature Specification: Mind Maps
 
+> **Replaced by spec 011 (2026-12-14):** FR-029 of `specs/011-projects/spec.md` says an idea is never linked to a standalone task or its steps, and a map is never started from a task. It replaces the Task link of this spec (User Story 3 and its Task-link requirements). A map now links to a project (011), not to a task. The text below is kept as history.
+
 **Feature Branch**: namaa/005-mind-maps
 **Created**: 2026-10-18
 **Status**: Draft

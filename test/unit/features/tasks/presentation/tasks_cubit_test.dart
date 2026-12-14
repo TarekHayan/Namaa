@@ -8,7 +8,7 @@ import 'package:namma_project/features/tasks/application/task_completion_service
 import 'package:namma_project/features/tasks/application/task_completion_unit_of_work.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
 import 'package:namma_project/features/tasks/application/task_review_queries.dart';
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
+import 'package:namma_project/features/tasks/domain/legacy_task_step.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
@@ -221,7 +221,7 @@ void main() {
     expect((cubit.state as TasksReady).allTasks, hasLength(2));
   });
 
-  test('checklist actions and review filters reuse canonical Tasks', () async {
+  test('review filters reuse canonical Tasks', () async {
     await cubit.load(kTasksTestAccountA);
     repository.replace(<Task>[
       _task(
@@ -233,29 +233,8 @@ void main() {
     ]);
     await _nextEvent();
 
-    final added = await cubit.addChecklistItem(
-      taskId: 'overdue',
-      text: 'First step',
-    );
-    await _nextEvent();
-    final stepId = added.valueOrNull!.checklistItems.single.id;
-    await cubit.setChecklistItemCompleted(
-      taskId: 'overdue',
-      itemId: stepId,
-      completed: true,
-    );
-    await _nextEvent();
-
     cubit.selectFilter(TaskListFilter.all);
     expect(_visibleIds(cubit), <String>{'overdue', 'history'});
-    expect(
-      (cubit.state as TasksReady).visibleTasks
-          .firstWhere((task) => task.id == 'overdue')
-          .checklistItems
-          .single
-          .completed,
-      isTrue,
-    );
 
     cubit.selectFilter(TaskListFilter.completed);
     expect(_visibleIds(cubit), <String>{'history'});
@@ -338,18 +317,13 @@ void main() {
   });
 
   test(
-    'complete and reopen preserve checklist state and retain one observed award',
+    'complete and reopen preserve stored steps and retain one observed award',
     () async {
-      final incompleteStep = ChecklistItem(
-        id: 'step-1',
-        text: 'Still open',
-        completed: false,
-        order: 0,
-      );
+      const incompleteStep = LegacyTaskStep(id: 'step-1', completed: false);
       final task = _task(
         id: 'completion',
         title: 'Complete me',
-      ).copyWith(checklistItems: <ChecklistItem>[incompleteStep]);
+      ).copyWith(legacySteps: <LegacyTaskStep>[incompleteStep]);
       await cubit.load(kTasksTestAccountA);
       repository.replace(<Task>[task]);
       await _nextEvent();
@@ -360,7 +334,7 @@ void main() {
       expect(completed.failureOrNull, isNull);
       var state = cubit.state as TasksReady;
       expect(state.allTasks.single.isCompleted, isTrue);
-      expect(state.allTasks.single.checklistItems, <ChecklistItem>[
+      expect(state.allTasks.single.legacySteps, <LegacyTaskStep>[
         incompleteStep,
       ]);
       expect(state.taskCompletionAwards, hasLength(1));
@@ -373,7 +347,7 @@ void main() {
       expect(reopened.failureOrNull, isNull);
       state = cubit.state as TasksReady;
       expect(state.allTasks.single.isCompleted, isFalse);
-      expect(state.allTasks.single.checklistItems, <ChecklistItem>[
+      expect(state.allTasks.single.legacySteps, <LegacyTaskStep>[
         incompleteStep,
       ]);
       expect(state.taskCompletionAwards, hasLength(1));

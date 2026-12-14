@@ -5,7 +5,6 @@ import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 
@@ -404,113 +403,6 @@ void main() {
         expect(repository.commits, isEmpty);
       },
     );
-  });
-
-  group('save with checklist (one local write)', () {
-    Task seeded() {
-      final task = _task(id: kTasksTestTaskId, accountId: kTasksTestAccountA)
-          .copyWith(
-            checklistItems: const <ChecklistItem>[
-              ChecklistItem(
-                id: 'keep',
-                text: 'Keep',
-                completed: false,
-                order: 0,
-              ),
-              ChecklistItem(
-                id: 'drop',
-                text: 'Drop',
-                completed: false,
-                order: 1,
-              ),
-              ChecklistItem(
-                id: 'edit',
-                text: 'Old',
-                completed: false,
-                order: 2,
-              ),
-            ],
-          );
-      repository.seed(task);
-      return task;
-    }
-
-    test('edit writes fields and the whole checklist diff once', () async {
-      seeded();
-      clock.advance(const Duration(minutes: 5));
-
-      final result = await commands.editTaskWithChecklist(
-        const EditTaskInput(taskId: kTasksTestTaskId, title: 'Renamed'),
-        const <ChecklistStepInput>[
-          ChecklistStepInput(id: 'keep', text: 'Keep', completed: true),
-          ChecklistStepInput(id: 'edit', text: 'New text'),
-          ChecklistStepInput(text: 'Added', completed: true),
-        ],
-      );
-
-      final saved = result.valueOrNull!;
-      expect(repository.commits, hasLength(1));
-      expect(repository.commits.single.kind, ChangeKind.update);
-      expect(saved.title, 'Renamed');
-      expect(saved.checklistItems.map((item) => item.id).first, 'keep');
-      expect(saved.checklistItems.any((item) => item.id == 'drop'), isFalse);
-      final byText = {for (final i in saved.checklistItems) i.text: i};
-      expect(byText['Keep']!.completed, isTrue);
-      expect(byText['New text']!.id, 'edit');
-      expect(byText['Added']!.completed, isTrue);
-      expect(byText['Added']!.order, 3);
-      expect(saved.updatedAt, clock.utcNow());
-    });
-
-    test('an unknown step id writes nothing', () async {
-      seeded();
-      clock.advance(const Duration(minutes: 5));
-
-      final result = await commands.editTaskWithChecklist(
-        const EditTaskInput(taskId: kTasksTestTaskId, title: 'Renamed'),
-        const <ChecklistStepInput>[
-          ChecklistStepInput(id: 'ghost', text: 'Nope'),
-        ],
-      );
-
-      expect(result.failureOrNull, isNotNull);
-      expect(repository.commits, isEmpty);
-    });
-
-    test('a blank step text writes nothing', () async {
-      seeded();
-
-      final result = await commands.editTaskWithChecklist(
-        const EditTaskInput(taskId: kTasksTestTaskId, title: 'Renamed'),
-        const <ChecklistStepInput>[ChecklistStepInput(text: '  ')],
-      );
-
-      expect(result.failureOrNull, isNotNull);
-      expect(repository.commits, isEmpty);
-    });
-
-    test('create writes the task and its steps as one create', () async {
-      final result = await commands.createTaskWithChecklist(
-        const CreateTaskInput(title: 'With steps'),
-        const <ChecklistStepInput>[
-          ChecklistStepInput(text: 'One'),
-          ChecklistStepInput(text: 'Two', completed: true),
-        ],
-      );
-
-      final saved = result.valueOrNull!;
-      expect(repository.commits, hasLength(1));
-      expect(repository.commits.single.kind, ChangeKind.create);
-      expect(saved.checklistItems.map((item) => item.text), <String>[
-        'One',
-        'Two',
-      ]);
-      expect(saved.checklistItems.map((item) => item.completed), <bool>[
-        false,
-        true,
-      ]);
-      expect(saved.estimatedDurationMinutes, isNull);
-    });
   });
 
   test('a kept time of day follows an edited date', () async {

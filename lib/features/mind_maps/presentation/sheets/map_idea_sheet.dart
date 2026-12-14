@@ -6,7 +6,6 @@ import 'package:namma_project/app/theme/app_icons.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_back_link.dart';
-import 'package:namma_project/app/widgets/app_button.dart';
 import 'package:namma_project/app/widgets/app_confirmation.dart';
 import 'package:namma_project/app/widgets/app_form_field.dart';
 import 'package:namma_project/app/widgets/app_segmented_control.dart';
@@ -14,7 +13,6 @@ import 'package:namma_project/app/widgets/app_sheet_frame.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 
-import '../../application/map_task_link_port.dart';
 import '../../domain/map_graph_rules.dart';
 import '../../domain/map_level_look.dart';
 import '../../domain/mind_map.dart';
@@ -45,12 +43,11 @@ const Key kMindMapSheetDeleteConfirmKey = Key('mind_map_sheet_delete_confirm');
 const Key kMindMapSheetDeleteCancelKey = Key('mind_map_sheet_delete_cancel');
 const Key kMindMapSheetBackKey = Key('mind_map_sheet_back');
 
-enum _Page { main, chooser, parent }
+enum _Page { main, parent }
 
-/// The one sheet of an idea: its content, status, linked Task, priority,
-/// links and appearance. «حفظ» saves the content, status, priority, parent,
-/// removed side links and appearance together; completing or reopening the
-/// linked Task, linking or unlinking one, and deleting happen at once.
+/// The one sheet of an idea: its content, status, priority, links and
+/// appearance. «حفظ» saves the content, status, priority, parent, removed side
+/// links and appearance together; deleting happens at once.
 /// [onAddLink] closes the sheet into link mode.
 class MapIdeaSheet extends StatefulWidget {
   const MapIdeaSheet({
@@ -80,7 +77,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
   final TextEditingController _title = TextEditingController();
   final TextEditingController _description = TextEditingController();
   final FocusNode _titleFocus = FocusNode();
-  final TextEditingController _search = TextEditingController();
   late MindMapNode _saved;
   late MindMapNodeStatus _status;
   late MindMapNodePriority _priority;
@@ -95,10 +91,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
   bool _confirmDelete = false;
   bool _titleError = false;
   bool _failed = false;
-  String? _pickedTask;
   String? _pickedParent;
-  String _query = '';
-  Future<bool>? _pickerReady;
   VoidCallback? _afterDiscard;
   StreamSubscription<MapEditorState>? _states;
   StreamSubscription<CloudSessionSnapshot>? _session;
@@ -175,7 +168,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     unawaited(_session?.cancel());
     _title.dispose();
     _description.dispose();
-    _search.dispose();
     _titleFocus.dispose();
     super.dispose();
   }
@@ -256,13 +248,9 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
         _description.text.trim() != (node.description ?? '').trim() ||
         _priority != node.priority ||
         _appearanceChanged ||
-        (_status != node.status && !node.isLinked);
+        _status != node.status;
     var ok = true;
-    final linkedStatus =
-        node.isLinked &&
-        _status != node.status &&
-        _status != MindMapNodeStatus.completed;
-    if (content || linkedStatus) {
+    if (content) {
       ok = await cubit.editNode(
         nodeId: node.id,
         title: _title.text.trim(),
@@ -270,7 +258,7 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
         editDescription: true,
         priority: _priority,
         appearance: _appearance,
-        status: !node.isLinked || linkedStatus ? _status : null,
+        status: _status,
       );
     }
     if (ok && _parentId != _parentOf(node.id)) {
@@ -289,14 +277,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
         _failed = true;
       });
     }
-  }
-
-  Future<void> _run(Future<bool> Function() action) async {
-    if (_busy || _saving) return;
-    setState(() => _busy = true);
-    await action();
-    if (!mounted) return;
-    setState(() => _busy = false);
   }
 
   Future<void> _delete() async {
@@ -326,67 +306,10 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     widget.onAddLink(_saved.id);
   }
 
-  // Status of a linked idea -----------------------------------------------
-
-  void _pickStatus(int index, MapLinkedTask? task) {
-    final status = MindMapNodeStatus.values[index];
-    final linked = _saved.isLinked;
-    if (!linked) {
-      setState(() => _status = status);
-      return;
-    }
-    if (task == null || !task.available) return;
-    if (status == MindMapNodeStatus.completed) {
-      if (!task.completed) {
-        unawaited(_run(() => widget.cubit.completeLinkedTask(task.id)));
-      }
-      return;
-    }
-    setState(() => _status = status);
-    if (task.completed) {
-      unawaited(_run(() => widget.cubit.reopenLinkedTask(task.id)));
-    }
-  }
-
-  // Chooser pages -------------------------------------------------------------
-
-  void _openChooser() {
-    setState(() {
-      _page = _Page.chooser;
-      _pickedTask = null;
-      _query = '';
-      _search.clear();
-      _pickerReady = _loadTasks();
-    });
-  }
-
-  Future<bool> _loadTasks() async {
-    final port = widget.cubit.taskPort;
-    if (port == null) return false;
-    final result = await port.ensurePickerReady(widget.cubit.ownerId);
-    return result.failureOrNull == null;
-  }
-
-  Future<void> _confirmTask() async {
-    final id = _pickedTask;
-    if (id == null || _busy) return;
-    setState(() => _busy = true);
-    final linked = await widget.cubit.setTaskLink(_saved.id, id);
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      if (linked) {
-        _saved = _find(_saved.id) ?? _saved;
-        _page = _Page.main;
-      }
-    });
-  }
-
   // Building ----------------------------------------------------------------
 
   String get _frameTitle => switch (_page) {
     _Page.main => _s.ideaSheetTitle,
-    _Page.chooser => _s.chooserTitle,
     _Page.parent => _s.parentIdea,
   };
 
@@ -404,7 +327,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
       canPop: _page == _Page.main && !_dirty && !_saving && !_busy,
       body: switch (_page) {
         _Page.main => _main(context),
-        _Page.chooser => _chooser(context),
         _Page.parent => _parentPage(context),
       },
       footer: switch (_page) {
@@ -428,16 +350,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
           discardKey: kMindMapIdeaDiscardKey,
           keepEditingKey: kMindMapIdeaKeepKey,
           failureKey: kMindMapIdeaFailureKey,
-        ),
-        _Page.chooser => Padding(
-          padding: const EdgeInsets.all(AppSpacing.s5),
-          child: AppButton(
-            key: kMindMapTaskConfirmKey,
-            label: _s.linkAction,
-            look: AppButtonLook.refined,
-            expanded: true,
-            onPressed: _pickedTask == null || _busy ? null : _confirmTask,
-          ),
         ),
         _Page.parent => const SizedBox.shrink(),
       },
@@ -475,15 +387,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     final ready = _ready;
     final direction = Directionality.of(context);
     final node = _saved;
-    final linked = node.isLinked;
-    final task = linked ? ready?.linkedTasks[node.linkRef] : null;
-    final visible = task != null && task.available
-        ? (task.completed
-              ? MindMapNodeStatus.completed
-              : _status == MindMapNodeStatus.inProgress
-              ? MindMapNodeStatus.inProgress
-              : MindMapNodeStatus.notStarted)
-        : _status;
     final graph = ready?.graph;
     final rules = graph == null ? null : MapGraphRules(graph);
     final children = <Widget>[
@@ -589,41 +492,20 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppSegmentedControl(
-                selectedIndex: visible.index,
-                onChanged: (index) => _pickStatus(index, task),
+                selectedIndex: _status.index,
+                onChanged: (index) =>
+                    setState(() => _status = MindMapNodeStatus.values[index]),
                 segments: [
                   for (final status in MindMapNodeStatus.values)
                     AppSegment(
                       key: ValueKey('mind_map_status_${status.name}'),
-                      label: _s.statusName(status, linked: linked),
+                      label: _s.statusName(status),
                     ),
                 ],
               ),
-              if (linked) AppFieldHelp(_s.statusFollowsTask),
             ],
           ),
         ),
-      // Linked task.
-      _section(
-        _s.linkedTask,
-        MapLinkedTaskSection(
-          strings: _s,
-          linked: task,
-          hasLink: linked,
-          busy: _busy || _saving,
-          onPick: _openChooser,
-          onComplete: () => _run(
-            () => task != null && task.completed
-                ? widget.cubit.reopenLinkedTask(task.id)
-                : widget.cubit.completeLinkedTask(task?.id ?? ''),
-          ),
-          onUnlink: () => _run(() async {
-            final unlinked = await widget.cubit.setTaskLink(node.id, null);
-            if (unlinked) _saved = _find(node.id) ?? _saved;
-            return unlinked;
-          }),
-        ),
-      ),
       // Priority.
       _section(
         _s.priorityLabel,
@@ -845,131 +727,6 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _chooser(BuildContext context) {
-    final colors = AppColors.of(context);
-    final port = widget.cubit.taskPort;
-    return Column(
-      key: kMindMapTaskPickerKey,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: AppBackLink(
-            key: kMindMapSheetBackKey,
-            label: _s.back,
-            onTap: () => setState(() => _page = _Page.main),
-          ),
-        ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.surfaceSecondary,
-            borderRadius: AppRadii.mdAll,
-            border: Border.all(color: colors.primary, width: AppSizes.outline),
-          ),
-          child: Row(
-            children: [
-              const SizedBox(width: AppSpacing.s3),
-              Icon(
-                AppIcons.search,
-                size: AppSizes.iconMd,
-                color: colors.textSecondary,
-              ),
-              const SizedBox(width: AppSpacing.s2),
-              Expanded(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: AppSizes.field),
-                  child: TextField(
-                    key: kMindMapTaskSearchKey,
-                    controller: _search,
-                    onChanged: (value) => setState(() => _query = value),
-                    style: AppTypography.role(
-                      AppTextRole.body,
-                      colors.textPrimary,
-                    ),
-                    decoration: InputDecoration(
-                      isCollapsed: true,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      filled: false,
-                      hintText: _s.searchTasks,
-                      hintStyle: AppTypography.role(
-                        AppTextRole.body,
-                        colors.textMuted,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.s3,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.s3),
-        if (port == null)
-          MapChooserMessage(text: _s.tasksFailure, icon: AppIcons.alert)
-        else
-          FutureBuilder<bool>(
-            future: _pickerReady,
-            builder: (context, ready) {
-              if (!ready.hasData) {
-                return MapChooserMessage(text: _s.loadingTasks, loading: true);
-              }
-              if (ready.data != true) {
-                return MapChooserMessage(
-                  text: _s.tasksFailure,
-                  icon: AppIcons.alert,
-                  actionLabel: _s.retry,
-                  onAction: () => setState(() {
-                    _pickerReady = _loadTasks();
-                  }),
-                );
-              }
-              return StreamBuilder<List<MapLinkedTask>>(
-                stream: port.watchAccessibleTasks(widget.cubit.ownerId),
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return MapChooserMessage(
-                      text: _s.tasksFailure,
-                      icon: AppIcons.alert,
-                    );
-                  }
-                  final query = _query.trim().toLowerCase();
-                  final matches = [
-                    for (final task in snapshot.data ?? const <MapLinkedTask>[])
-                      if (task.available &&
-                          (task.title ?? '').toLowerCase().contains(query))
-                        task,
-                  ];
-                  if (matches.isEmpty) {
-                    return MapChooserMessage(
-                      text: _s.noTasks,
-                      icon: AppIcons.tasks,
-                    );
-                  }
-                  return MapChoiceList(
-                    selectedId: _pickedTask,
-                    onSelect: (id) => setState(() => _pickedTask = id),
-                    choices: [
-                      for (final task in matches)
-                        MapChoice(
-                          id: task.id,
-                          title: task.title!,
-                          meta: task.completed ? _s.taskDone : _s.taskOpen,
-                          key: ValueKey('mind-map-task-${task.id}'),
-                        ),
-                    ],
-                  );
-                },
-              );
-            },
-          ),
-      ],
     );
   }
 

@@ -29,3 +29,7 @@
 
 - The known gap above is closed: converting a map again brings the deleted project back (7 tests).
 - T050, and T051/T052 except «خريطة جديدة» from a project: Projects, Mind Maps, Tasks, the pair, the app and architecture: 1555 passed, 0 failed. `flutter analyze`: no issues. Renders had no text font, so the look is still to be checked in the running app.
+
+## Phase 7 and the last Phase 6 screen (2026-12-15, Windows)
+
+- T051/T052 complete («خريطة جديدة» from a project, one progress on both sides) and T054 to T057, T065. Unit and architecture: 1851 passed, 2 failed, 1 skipped; widget: 1008 passed, 1 failed. The three failures were tests of the removed link or the old intro text; fixed and their files passed. CI script tests: 71 passed. `dart analyze`: no issues.

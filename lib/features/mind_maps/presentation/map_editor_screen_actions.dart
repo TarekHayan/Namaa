@@ -8,28 +8,8 @@ extension _MapEditorActions on _MapEditorScreenState {
     if (ready == null || ready.busy || node.kind == MindMapNodeKind.note) {
       return;
     }
-    final toast = AppToast.of(context);
-    final strings = _s;
     // On a map a project holds only a task idea has a tick.
     if (ready.rules != null && !ready.rules!.canTick(node.id)) return;
-    if (node.isLinked) {
-      final linked = ready.linkedTasks[node.linkRef];
-      if (linked == null || !linked.available) return;
-      if (linked.completed) {
-        await _cubit.reopenLinkedTask(linked.id);
-        return;
-      }
-      final done = await _cubit.completeLinkedTask(linked.id);
-      if (done) {
-        toast.show(
-          strings.taskCompleted(linked.title ?? node.title),
-          actionLabel: strings.undo,
-          duration: AppMotion.undoToast,
-          onAction: () => unawaited(_cubit.reopenLinkedTask(linked.id)),
-        );
-      }
-      return;
-    }
     final next = switch (node.status) {
       MindMapNodeStatus.notStarted => MindMapNodeStatus.inProgress,
       MindMapNodeStatus.inProgress => MindMapNodeStatus.completed,

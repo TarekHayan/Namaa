@@ -8,7 +8,7 @@ import 'package:namma_project/app/routing/owner_entry_intent.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/widgets/app_world_scene.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
+import 'package:namma_project/features/tasks/domain/legacy_task_step.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
@@ -536,14 +536,9 @@ void main() {
         harness.repository.replace(<Task>[
           testTask(
             id: 'steps',
-            checklistItems: const <ChecklistItem>[
-              ChecklistItem(id: 's1', text: 'Draft', completed: true, order: 0),
-              ChecklistItem(
-                id: 's2',
-                text: 'Review',
-                completed: false,
-                order: 1,
-              ),
+            legacySteps: const <LegacyTaskStep>[
+              LegacyTaskStep(id: 's1', completed: true),
+              LegacyTaskStep(id: 's2', completed: false),
             ],
           ),
         ]);
@@ -782,8 +777,8 @@ void main() {
       harness.repository.replace(<Task>[
         testTask(
           id: 'steps',
-          checklistItems: const <ChecklistItem>[
-            ChecklistItem(id: 's1', text: 'one', completed: true, order: 0),
+          legacySteps: const <LegacyTaskStep>[
+            LegacyTaskStep(id: 's1', completed: true),
           ],
         ),
       ]);
@@ -1088,7 +1083,7 @@ void main() {
       expect(saved.quadrant, EisenhowerQuadrant.notUrgentImportant);
       expect(saved.category, TaskCategory.other);
       expect(saved.estimatedDurationMinutes, isNull);
-      expect(saved.checklistItems, isEmpty);
+      expect(saved.legacySteps, isEmpty);
       expect(saved.isCompleted, isFalse);
       expect(find.byKey(kTaskSheetKey), findsNothing);
     });
@@ -1100,9 +1095,9 @@ void main() {
         testTask(
           id: 'diff',
           title: 'Before',
-          checklistItems: const <ChecklistItem>[
-            ChecklistItem(id: 'keep', text: 'Keep', completed: false, order: 0),
-            ChecklistItem(id: 'edit', text: 'Edit', completed: true, order: 1),
+          legacySteps: const <LegacyTaskStep>[
+            LegacyTaskStep(id: 'keep', completed: false),
+            LegacyTaskStep(id: 'edit', completed: true),
           ],
         ),
       ]);
@@ -1127,8 +1122,8 @@ void main() {
       final saved = harness.repository.task('diff');
       expect(saved.title, 'After');
       expect(saved.quadrant, EisenhowerQuadrant.urgentNotImportant);
-      expect(saved.checklistItems.map((step) => step.id), ['keep', 'edit']);
-      expect(saved.checklistItems.map((step) => step.completed), [false, true]);
+      expect(saved.legacySteps.map((step) => step.id), ['keep', 'edit']);
+      expect(saved.legacySteps.map((step) => step.completed), [false, true]);
       expect(saved.isCompleted, isFalse);
     });
 
@@ -1461,8 +1456,8 @@ void main() {
             id: 'one',
             title: locale.languageCode == 'ar' ? 'مهمة' : 'Task',
             description: 'Notes',
-            checklistItems: const <ChecklistItem>[
-              ChecklistItem(id: 's', text: 'x', completed: false, order: 0),
+            legacySteps: const <LegacyTaskStep>[
+              LegacyTaskStep(id: 's', completed: false),
             ],
           ),
           testTask(id: 'late', scheduledDate: DateTime(2026, 10, 2)),
@@ -1495,8 +1490,8 @@ void main() {
           scheduledTime: DateTime(2026, 10, 8, 9),
           targetDeadline: DateTime.utc(2026, 10, 8, 23),
           durationMinutes: 45,
-          checklistItems: const <ChecklistItem>[
-            ChecklistItem(id: 's', text: 'خطوة', completed: false, order: 0),
+          legacySteps: const <LegacyTaskStep>[
+            LegacyTaskStep(id: 's', completed: false),
           ],
         ),
       ]);

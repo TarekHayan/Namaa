@@ -1,4 +1,4 @@
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
+import 'package:namma_project/features/tasks/domain/legacy_task_step.dart';
 import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/tasks/domain/task_placement.dart';
 
@@ -22,7 +22,7 @@ final class Task {
     required this.scheduledDate,
     required this.category,
     required this.quadrant,
-    required this.checklistItems,
+    required this.legacySteps,
     required this.createdAt,
     required this.updatedAt,
     this.description,
@@ -52,7 +52,7 @@ final class Task {
     int? estimatedDurationMinutes,
     TaskFocusPlan? focusPlan,
     TaskPlacement? placement,
-    List<ChecklistItem> checklistItems = const <ChecklistItem>[],
+    List<LegacyTaskStep> legacySteps = const <LegacyTaskStep>[],
     DateTime? completedAt,
     DateTime? completionChangedAt,
     DateTime? updatedAt,
@@ -71,7 +71,7 @@ final class Task {
     estimatedDurationMinutes: estimatedDurationMinutes,
     focusPlan: focusPlan,
     placement: placement,
-    checklistItems: checklistItems,
+    legacySteps: legacySteps,
     completedAt: completedAt,
     completionChangedAt: completionChangedAt,
     createdAt: createdAt,
@@ -95,7 +95,7 @@ final class Task {
     int? estimatedDurationMinutes,
     TaskFocusPlan? focusPlan,
     TaskPlacement? placement,
-    List<ChecklistItem> checklistItems = const <ChecklistItem>[],
+    List<LegacyTaskStep> legacySteps = const <LegacyTaskStep>[],
     DateTime? completedAt,
     DateTime? completionChangedAt,
     DateTime? updatedAt,
@@ -164,8 +164,6 @@ final class Task {
         'must not precede updatedAt',
       );
     }
-    _validateChecklist(checklistItems);
-
     return Task._(
       id: id,
       accountId: accountId,
@@ -186,7 +184,7 @@ final class Task {
       estimatedDurationMinutes: estimatedDurationMinutes,
       focusPlan: focusPlan,
       placement: placement,
-      checklistItems: List<ChecklistItem>.unmodifiable(checklistItems),
+      legacySteps: List<LegacyTaskStep>.unmodifiable(legacySteps),
       completedAt: normalizedCompletedAt,
       completionChangedAt: normalizedCompletionChangedAt,
       createdAt: createdAt,
@@ -217,7 +215,12 @@ final class Task {
 
   /// Where the task sits in a project; null for a standalone task (011).
   final TaskPlacement? placement;
-  final List<ChecklistItem> checklistItems;
+
+  /// Steps an older build stored in this task. A task has no steps any more
+  /// (011 FR-029a): they are only read so `DetachTaskLinks` can hand their
+  /// state to the ideas that stood for them, then written away. Nothing
+  /// creates one.
+  final List<LegacyTaskStep> legacySteps;
   final DateTime? completedAt;
   final DateTime completionChangedAt;
   final DateTime createdAt;
@@ -240,7 +243,7 @@ final class Task {
     Object? estimatedDurationMinutes = _unchanged,
     Object? focusPlan = _unchanged,
     Object? placement = _unchanged,
-    List<ChecklistItem>? checklistItems,
+    List<LegacyTaskStep>? legacySteps,
     Object? completedAt = _unchanged,
     DateTime? completionChangedAt,
     DateTime? updatedAt,
@@ -279,7 +282,7 @@ final class Task {
           ? this.focusPlan
           : focusPlan as TaskFocusPlan?,
       placement: nextPlacement,
-      checklistItems: checklistItems ?? this.checklistItems,
+      legacySteps: legacySteps ?? this.legacySteps,
       completedAt: identical(completedAt, _unchanged)
           ? this.completedAt
           : completedAt as DateTime?,
@@ -318,7 +321,7 @@ final class Task {
     );
   }
 
-  /// Clears the current completion state without touching checklist progress.
+  /// Clears the current completion state.
   Task reopen(DateTime instant) {
     _requireUtc(instant, 'instant');
     if (!isCompleted) {
@@ -330,84 +333,6 @@ final class Task {
       completionChangedAt: instant,
       updatedAt: instant,
     );
-  }
-
-  /// Adds one simple step to this aggregate without changing completion or XP.
-  Task addChecklistItem({
-    required String id,
-    required String text,
-    required DateTime updatedAt,
-  }) {
-    _requireUtc(updatedAt, 'updatedAt');
-    _requireNewerVersion(updatedAt);
-    if (checklistItems.any((item) => item.id == id.trim())) {
-      throw ArgumentError.value(id, 'id', 'duplicate');
-    }
-    final nextOrder = checklistItems.isEmpty
-        ? 0
-        : checklistItems
-                  .map((item) => item.order)
-                  .reduce((left, right) => left > right ? left : right) +
-              1;
-    return copyWith(
-      checklistItems: <ChecklistItem>[
-        ...checklistItems,
-        ChecklistItem.create(id: id, text: text, order: nextOrder),
-      ],
-      updatedAt: updatedAt,
-    );
-  }
-
-  /// Edits one owned step while retaining its identity and stable order.
-  Task editChecklistItem({
-    required String itemId,
-    required String text,
-    required DateTime updatedAt,
-  }) {
-    _requireUtc(updatedAt, 'updatedAt');
-    _requireNewerVersion(updatedAt);
-    final index = _checklistIndex(itemId);
-    final changed = List<ChecklistItem>.of(checklistItems);
-    changed[index] = changed[index].editText(text);
-    return copyWith(checklistItems: changed, updatedAt: updatedAt);
-  }
-
-  /// Changes only a step's checked state; parent completion remains explicit.
-  Task setChecklistItemCompleted({
-    required String itemId,
-    required bool completed,
-    required DateTime updatedAt,
-  }) {
-    _requireUtc(updatedAt, 'updatedAt');
-    _requireNewerVersion(updatedAt);
-    final index = _checklistIndex(itemId);
-    final changed = List<ChecklistItem>.of(checklistItems);
-    changed[index] = changed[index].setCompleted(completed);
-    return copyWith(checklistItems: changed, updatedAt: updatedAt);
-  }
-
-  /// Removes one owned step without renumbering the remaining stable order.
-  Task removeChecklistItem({
-    required String itemId,
-    required DateTime updatedAt,
-  }) {
-    _requireUtc(updatedAt, 'updatedAt');
-    _requireNewerVersion(updatedAt);
-    final index = _checklistIndex(itemId);
-    final changed = List<ChecklistItem>.of(checklistItems)..removeAt(index);
-    return copyWith(checklistItems: changed, updatedAt: updatedAt);
-  }
-
-  int _checklistIndex(String itemId) {
-    final normalizedId = itemId.trim();
-    if (normalizedId.isEmpty) {
-      throw ArgumentError.value(itemId, 'itemId', 'must not be blank');
-    }
-    final index = checklistItems.indexWhere((item) => item.id == normalizedId);
-    if (index == -1) {
-      throw ArgumentError.value(itemId, 'itemId', 'not found');
-    }
-    return index;
   }
 
   void _requireNewerVersion(DateTime instant) {
@@ -447,38 +372,6 @@ final class Task {
     }
   }
 
-  static void _validateChecklist(List<ChecklistItem> items) {
-    final ids = <String>{};
-    final orders = <int>{};
-    for (final item in items) {
-      _requireNonBlank(item.id, 'checklistItem.id');
-      if (item.text.trim().isEmpty) {
-        throw ArgumentError.value(
-          item.text,
-          'checklistItem.text',
-          'must not be blank',
-        );
-      }
-      if (item.order < 0) {
-        throw ArgumentError.value(
-          item.order,
-          'checklistItem.order',
-          'must not be negative',
-        );
-      }
-      if (!ids.add(item.id)) {
-        throw ArgumentError.value(item.id, 'checklistItem.id', 'duplicate');
-      }
-      if (!orders.add(item.order)) {
-        throw ArgumentError.value(
-          item.order,
-          'checklistItem.order',
-          'duplicate',
-        );
-      }
-    }
-  }
-
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -497,7 +390,7 @@ final class Task {
           estimatedDurationMinutes == other.estimatedDurationMinutes &&
           focusPlan == other.focusPlan &&
           placement == other.placement &&
-          _listEquals(checklistItems, other.checklistItems) &&
+          _listEquals(legacySteps, other.legacySteps) &&
           completedAt == other.completedAt &&
           completionChangedAt == other.completionChangedAt &&
           createdAt == other.createdAt &&
@@ -519,7 +412,7 @@ final class Task {
     estimatedDurationMinutes,
     focusPlan,
     placement,
-    ...checklistItems,
+    ...legacySteps,
     completedAt,
     completionChangedAt,
     createdAt,

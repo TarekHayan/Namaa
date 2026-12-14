@@ -5,7 +5,6 @@ import '../application/map_queries.dart';
 import '../application/map_reconciliation.dart';
 import '../application/map_repository.dart';
 import '../application/map_sync_service.dart';
-import '../application/map_task_link_port.dart';
 
 sealed class MapEditorState {
   const MapEditorState();
@@ -28,13 +27,14 @@ final class MapEditorReady extends MapEditorState {
     required this.canRedo,
     required this.busy,
     this.failure,
-    this.linkedTasks = const {},
     this.syncStatus = MapSyncStatus.idle,
     this.conflicts = const [],
     this.rules,
-  }) : summary = MapQueries.summary(graph, tasks: linkedTasks);
+  }) : summary = MapQueries.summary(graph, taskIds: rules?.link.tickable);
 
   final MapGraph graph;
+
+  /// The map's progress; on a map a project holds it is the project's.
   final MapSummary summary;
 
   /// The selected idea, or null when nothing is selected.
@@ -43,7 +43,6 @@ final class MapEditorReady extends MapEditorState {
   final bool canRedo;
   final bool busy;
   final AppFailure? failure;
-  final Map<String, MapLinkedTask> linkedTasks;
   final MapSyncStatus syncStatus;
   final List<MapConflictView> conflicts;
 

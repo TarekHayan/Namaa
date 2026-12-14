@@ -13,9 +13,7 @@ import 'package:namma_project/app/widgets/app_dashed_border.dart';
 import '../../application/linked_map_rules.dart';
 import '../../application/map_drop_rules.dart';
 import '../../application/map_keyboard_nav.dart';
-import '../../application/map_queries.dart';
 import '../../application/map_repository.dart';
-import '../../application/map_task_link_port.dart';
 import '../../domain/map_connection.dart';
 import '../../domain/map_graph.dart';
 import '../../domain/map_layout.dart';
@@ -106,7 +104,6 @@ class MapCanvas extends StatefulWidget {
     required this.graph,
     required this.strings,
     required this.selectedId,
-    required this.linkedTasks,
     required this.onSelect,
     required this.onMove,
     required this.onReparent,
@@ -127,7 +124,6 @@ class MapCanvas extends StatefulWidget {
   final MapGraph graph;
   final MindMapsStrings strings;
   final String? selectedId;
-  final Map<String, MapLinkedTask> linkedTasks;
 
   /// The rules of the project that holds the map; null on a free map.
   final LinkedMapRules? rules;
@@ -283,7 +279,6 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
           node,
           style,
           hasMark: !style.central && !style.square,
-          hasLink: node.isLinked,
         );
       }
       _nodeSizes = sizes;
@@ -422,22 +417,8 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
       // A reminder has no status to announce.
       return [node.title, kind, parent].join(' - ');
     }
-    final linked = node.isLinked;
-    final state = strings.statusName(
-      status ?? MindMapNodeStatus.notStarted,
-      linked: linked,
-    );
-    if (!linked) {
-      return strings.nodeAnnouncement(node.title, kind, state, parent);
-    }
-    final available = widget.linkedTasks[node.linkRef]?.available ?? false;
-    return strings.nodeAnnouncementLinked(
-      node.title,
-      kind,
-      state,
-      parent,
-      available ? strings.nodeLinkedTask : strings.taskUnavailable,
-    );
+    final state = strings.statusName(status ?? MindMapNodeStatus.notStarted);
+    return strings.nodeAnnouncement(node.title, kind, state, parent);
   }
 
   Widget _nodeWidget(MindMapNode node, AppColors colors, MapScene scene) {
@@ -450,13 +431,7 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
         ? null
         : rules != null
         ? rules.visibleStatus(node)
-        : MapQueries.visibleStatus(node, widget.linkedTasks);
-    final task = node.linkRef == null ? null : widget.linkedTasks[node.linkRef];
-    final link = node.linkRef == null
-        ? MapNodeLink.none
-        : (task?.available ?? false)
-        ? MapNodeLink.linked
-        : MapNodeLink.unavailable;
+        : node.status;
     final dragState = node.id == _draggingId
         ? MapNodeDragState.dragging
         : node.id == _dropTargetId
@@ -509,7 +484,6 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
             colors: colors,
             metrics: _textMetrics[node.id] ?? motion!.exits[node.id]!.metrics,
             status: status,
-            link: link,
             level: level,
             selected: node.id == widget.selectedId,
             highlighted: node.id == widget.highlightedNode,
@@ -517,7 +491,6 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
             semanticsLabel: _announcement(node, status),
             statusLabel: strings.statusName(
               status ?? MindMapNodeStatus.notStarted,
-              linked: node.isLinked,
             ),
             statusKey: ValueKey('mind-map-node-status-badge-${node.id}'),
             dragState: dragState,

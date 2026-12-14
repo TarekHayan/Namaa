@@ -22,13 +22,11 @@ extension MapLabels on MindMapsStrings {
     MindMapNodeKind.note => kindNote,
   };
 
-  /// A status; [linked] ideas say «مفتوحة» where the others say «لم تبدأ».
-  String statusName(MindMapNodeStatus status, {bool linked = false}) =>
-      switch (status) {
-        MindMapNodeStatus.notStarted => linked ? statusOpen : statusNotStarted,
-        MindMapNodeStatus.inProgress => statusInProgress,
-        MindMapNodeStatus.completed => statusCompleted,
-      };
+  String statusName(MindMapNodeStatus status) => switch (status) {
+    MindMapNodeStatus.notStarted => statusNotStarted,
+    MindMapNodeStatus.inProgress => statusInProgress,
+    MindMapNodeStatus.completed => statusCompleted,
+  };
 
   String priorityName(MindMapNodePriority priority) => switch (priority) {
     MindMapNodePriority.low => priorityLow,

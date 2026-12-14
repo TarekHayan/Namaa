@@ -30,7 +30,6 @@ class AppCheckMark extends StatelessWidget {
     this.inkKey,
     this.emphasized = false,
     this.quiet = false,
-    this.small = false,
   });
 
   final bool done;
@@ -40,12 +39,9 @@ class AppCheckMark extends StatelessWidget {
   final bool emphasized;
   final bool quiet;
 
-  /// A small mark in a 32 px tap area, for a step inside a task row.
-  final bool small;
-
   @override
   Widget build(BuildContext context) {
-    final area = small ? AppSizes.markAreaSmall : AppSizes.completeButton;
+    const area = AppSizes.completeButton;
     final colors = AppColors.of(context);
     final motion = AppMotion.of(colors.world);
     final ring = emphasized ? colors.primary : colors.textMuted;
@@ -75,7 +71,6 @@ class AppCheckMark extends StatelessWidget {
               child: Center(
                 child: _Circle(
                   frame: frame,
-                  small: small,
                   ring: ring,
                   fill: quiet ? colors.textMuted : colors.primary,
                   fillDuration: reduceMotion ? Duration.zero : motion.duration,
@@ -94,7 +89,6 @@ class AppCheckMark extends StatelessWidget {
 class _Circle extends StatelessWidget {
   const _Circle({
     required this.frame,
-    required this.small,
     required this.ring,
     required this.fill,
     required this.fillDuration,
@@ -102,7 +96,6 @@ class _Circle extends StatelessWidget {
   });
 
   final AppCompleteFrame frame;
-  final bool small;
   final Color ring;
   final Color fill;
   final Duration fillDuration;
@@ -136,8 +129,8 @@ class _Circle extends StatelessWidget {
             AppMotion.standard,
           )
         : 0.0;
-    final size = small ? AppSizes.markCircleSmall : AppSizes.markCircle;
-    final iconSize = small ? AppSizes.markIconSmall : AppSizes.markIcon;
+    const size = AppSizes.markCircle;
+    const iconSize = AppSizes.markIcon;
     return SizedBox.square(
       dimension: size,
       child: Stack(

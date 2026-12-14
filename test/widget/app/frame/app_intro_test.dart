@@ -330,7 +330,7 @@ void main() {
         'Here a big idea branches into smaller ones.',
         'Every map starts from one central idea.',
         'Branches are added with “+”, and an idea dragged onto another moves under it.',
-        'Any idea can be linked to a task, so it becomes a step.',
+        'A map can become a project, and a project can become a map.',
         'Got it',
       ]) {
         expect(

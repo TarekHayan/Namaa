@@ -48,6 +48,52 @@ final class MapProjectBridge implements MapProjectPort {
       _links.watchLinks(ownerId).map((links) => links.values.toSet());
 
   @override
+  Stream<Map<String, Set<String>>> watchLinkedTasks(String ownerId) =>
+      _projects.watchTrees(ownerId).asyncMap((trees) async {
+        final links = await _links.readLinks(ownerId);
+        return {
+          for (final tree in trees)
+            ?links[tree.project.id]: {
+              for (final task in tree.allTasks) task.id,
+            },
+        };
+      });
+
+  @override
+  Stream<List<MapProjectChoice>> watchProjectsWithoutMap(String ownerId) =>
+      _projects
+          .watchTrees(ownerId)
+          .asyncMap((trees) async {
+            final links = await _links.readLinks(ownerId);
+            return [
+              for (final tree in trees)
+                if (!links.containsKey(tree.project.id))
+                  MapProjectChoice(
+                    id: tree.project.id,
+                    name: tree.project.name,
+                    taskCount: tree.allTasks.length,
+                  ),
+            ];
+          })
+          .distinct(_sameChoices);
+
+  static bool _sameChoices(List<MapProjectChoice> a, List<MapProjectChoice> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  Future<AppResult<String>> mapFromProject(
+    String ownerId,
+    String projectId, {
+    required bool rtl,
+  }) =>
+      _converter.mapFromProject(projectId, rtl: rtl, expectedOwnerId: ownerId);
+
+  @override
   Future<AppResult<String>> projectOf(String ownerId, String mapId) =>
       _converter.projectFromMap(mapId, expectedOwnerId: ownerId);
 }

@@ -1,5 +1,7 @@
 # Feature Specification: Focus (Pomodoro) in «إنجاز»
 
+> **Replaced by spec 011 (2026-12-14):** FR-029 of `specs/011-projects/spec.md` replaces FR-050 to FR-052 of this spec: a standalone task no longer turns into a map, «خريطة جديدة» no longer offers «من مهمة موجودة» (it offers a project with no map instead), and an idea is no longer linked to a task step. FR-029a (no steps) removes the task steps that FR-050 and FR-052 relied on. The text below is kept as history.
+
 **Feature Branch**: `namaa/ui-worlds-foundation` (owner decision 2026-11-24: Focus is built on top of the UI-worlds work so the whole «إنجاز» world closes together)
 
 **Created**: 2026-11-24

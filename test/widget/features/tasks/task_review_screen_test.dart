@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
+import 'package:namma_project/features/tasks/domain/legacy_task_step.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
 
@@ -35,13 +35,8 @@ void main() {
       harness.repository.replace(<Task>[
         testTask(
           id: 'parent',
-          checklistItems: const <ChecklistItem>[
-            ChecklistItem(
-              id: 'step-a',
-              text: 'Existing step',
-              completed: false,
-              order: 0,
-            ),
+          legacySteps: const <LegacyTaskStep>[
+            LegacyTaskStep(id: 'step-a', completed: false),
           ],
         ),
       ]);
@@ -61,8 +56,7 @@ void main() {
 
       final saved = harness.repository.task('parent');
       expect(saved.title, 'Renamed');
-      expect(saved.checklistItems.single.text, 'Existing step');
-      expect(saved.checklistItems.single.completed, isFalse);
+      expect(saved.legacySteps.single.completed, isFalse);
       expect(saved.isCompleted, isFalse);
       expect(harness.awardLedger.awards, isEmpty);
 
@@ -74,7 +68,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       final completed = harness.repository.task('parent');
       expect(completed.isCompleted, isTrue);
-      expect(completed.checklistItems.single.completed, isFalse);
+      expect(completed.legacySteps.single.completed, isFalse);
       expect(harness.awardLedger.awards, hasLength(1));
       expect(harness.awardLedger.awards.single.sourceId, 'parent');
       await tester.pumpAndSettle();

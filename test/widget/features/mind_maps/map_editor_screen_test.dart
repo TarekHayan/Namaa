@@ -14,7 +14,6 @@ import '../../../support/mind_maps_editor_fixture.dart';
 import '../../../support/mind_maps_widget_harness.dart';
 
 void main() {
-  late FakeMapTasks tasks;
   late EditorFixture fx;
 
   /// The distance between two ideas on screen: it grows with the zoom.
@@ -24,8 +23,7 @@ void main() {
           .distance;
 
   setUp(() {
-    tasks = FakeMapTasks();
-    fx = EditorFixture(tasks);
+    fx = EditorFixture();
   });
   tearDown(() => fx.harness.dispose());
 
@@ -634,48 +632,6 @@ void main() {
       );
     });
 
-    testWidgets('a linked idea completes the real task, with an undo toast', (
-      tester,
-    ) async {
-      await fx.seed();
-      await fx.harness.link(fx.site.mapId, fx.site.contentId, 'task');
-      await fx.mount(tester);
-      final badge = find.byKey(
-        ValueKey('mind-map-node-status-badge-${fx.site.contentId}'),
-      );
-      await tester.tap(badge);
-      await tester.pumpAndSettle();
-      expect(tasks.completes, 1);
-      expect(find.text('Task “Write proposal” is done'), findsOneWidget);
-      expect(find.text('Undo'), findsOneWidget);
-      // It never passes through «in progress».
-      expect(
-        fx.state.graph.nodes
-            .firstWhere((node) => node.id == fx.site.contentId)
-            .status,
-        MindMapNodeStatus.notStarted,
-      );
-      await tester.tap(find.text('Undo'));
-      await tester.pumpAndSettle();
-      expect(tasks.reopens, 1);
-      expect(tasks.completed, isFalse);
-    });
-
-    testWidgets('a completed linked idea reopens the task on a tap', (
-      tester,
-    ) async {
-      tasks.completed = true;
-      await fx.seed();
-      await fx.harness.link(fx.site.mapId, fx.site.contentId, 'task');
-      await fx.mount(tester);
-      await tester.tap(
-        find.byKey(ValueKey('mind-map-node-status-badge-${fx.site.contentId}')),
-      );
-      await tester.pumpAndSettle();
-      expect(tasks.reopens, 1);
-      expect(find.text('Undo'), findsNothing);
-    });
-
     testWidgets('a failed save shows the calm toast', (tester) async {
       await fx.mount(tester);
       fx.harness.repo.failCommits = true;
@@ -935,24 +891,6 @@ void main() {
   });
 
   group('banners and states', () {
-    testWidgets('an idea unavailable task shows a broken link mark', (
-      tester,
-    ) async {
-      await fx.seed();
-      await fx.harness.link(fx.site.mapId, fx.site.contentId, 'task');
-      await fx.mount(tester);
-      tasks.unavailable = true;
-      tasks.publish();
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: fx.node(fx.site.contentId),
-          matching: find.byIcon(AppIcons.unlink),
-        ),
-        findsOneWidget,
-      );
-    });
-
     testWidgets('a conflict banner opens the read-only differences page', (
       tester,
     ) async {

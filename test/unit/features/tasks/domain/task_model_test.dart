@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/features/tasks/data/task_payload_codec.dart';
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
+import 'package:namma_project/features/tasks/domain/legacy_task_step.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/domain/task_rules.dart';
 import 'package:namma_project/features/xp/domain/task_completion_award.dart';
@@ -20,7 +20,7 @@ void main() {
     DateTime? targetDeadline,
     int? targetDeadlineUtcOffsetMinutes,
     int? estimatedDurationMinutes,
-    List<ChecklistItem> checklistItems = const <ChecklistItem>[],
+    List<LegacyTaskStep> legacySteps = const <LegacyTaskStep>[],
   }) => Task.create(
     id: kTasksTestTaskId,
     accountId: kTasksTestAccountA,
@@ -31,7 +31,7 @@ void main() {
     targetDeadline: targetDeadline,
     targetDeadlineUtcOffsetMinutes: targetDeadlineUtcOffsetMinutes,
     estimatedDurationMinutes: estimatedDurationMinutes,
-    checklistItems: checklistItems,
+    legacySteps: legacySteps,
     createdAt: createdAt,
   );
 
@@ -55,7 +55,7 @@ void main() {
       expect(task.category, TaskCategory.work);
       expect(task.quadrant, EisenhowerQuadrant.urgentImportant);
       expect(task.estimatedDurationMinutes, isNull);
-      expect(task.checklistItems, isEmpty);
+      expect(task.legacySteps, isEmpty);
     });
 
     test('rejects blank titles and invalid numeric snapshots', () {
@@ -89,12 +89,7 @@ void main() {
     test('preserves supported optional values', () {
       final scheduledTime = DateTime(2026, 10, 8, 14, 30);
       final deadline = DateTime.utc(2026, 10, 9, 18);
-      const item = ChecklistItem(
-        id: 'step-1',
-        text: 'Collect notes',
-        completed: false,
-        order: 0,
-      );
+      const item = LegacyTaskStep(id: 'step-1', completed: false);
 
       final task = buildTask(
         description: 'Use the current project notes',
@@ -102,7 +97,7 @@ void main() {
         targetDeadline: deadline,
         targetDeadlineUtcOffsetMinutes: 120,
         estimatedDurationMinutes: 45,
-        checklistItems: const <ChecklistItem>[item],
+        legacySteps: const <LegacyTaskStep>[item],
       );
 
       expect(task.description, 'Use the current project notes');
@@ -110,7 +105,7 @@ void main() {
       expect(task.targetDeadline, deadline);
       expect(task.targetDeadlineUtcOffsetMinutes, 120);
       expect(task.estimatedDurationMinutes, 45);
-      expect(task.checklistItems, const <ChecklistItem>[item]);
+      expect(task.legacySteps, const <LegacyTaskStep>[item]);
     });
   });
 
@@ -262,7 +257,7 @@ void main() {
       expect(codec.encode(decoded), codec.encode(task));
     });
 
-    test('round-trips all optional values, checklist order and tombstone', () {
+    test('round-trips all optional values and tombstone', () {
       final deletedAt = createdAt.add(const Duration(hours: 2));
       final source = Task.create(
         id: kTasksTestTaskId,
@@ -276,15 +271,6 @@ void main() {
         category: TaskCategory.study,
         quadrant: EisenhowerQuadrant.notUrgentImportant,
         estimatedDurationMinutes: 45,
-        checklistItems: const <ChecklistItem>[
-          ChecklistItem(id: 'step-1', text: 'First', completed: true, order: 0),
-          ChecklistItem(
-            id: 'step-2',
-            text: 'Second',
-            completed: false,
-            order: 1,
-          ),
-        ],
         completedAt: DateTime.utc(2026, 10, 8, 10),
         createdAt: createdAt,
         updatedAt: deletedAt,
@@ -300,10 +286,39 @@ void main() {
       expect(decoded.scheduledTime, DateTime(2026, 10, 8, 14, 30));
       expect(decoded.targetDeadline?.isUtc, isTrue);
       expect(decoded.targetDeadlineUtcOffsetMinutes, 120);
-      expect(decoded.checklistItems.map((item) => item.id), <String>[
-        'step-1',
-        'step-2',
+    });
+
+    test('a task is written with no steps, and old steps still decode', () {
+      final source = buildTask(
+        legacySteps: const <LegacyTaskStep>[
+          LegacyTaskStep(id: 'step-1', completed: true),
+          LegacyTaskStep(id: 'step-2', completed: false),
+        ],
+      );
+
+      final payload = jsonDecode(codec.encode(source)) as Map<String, dynamic>;
+      expect(payload['checklistItems'], isEmpty);
+
+      payload['checklistItems'] = [
+        {
+          'id': 'step-1',
+          'text': 'First',
+          'completed': true,
+          'order': 0,
+          'extra': 1,
+        },
+        {'id': 'step-2', 'text': 'Second', 'completed': false, 'order': 1},
+        'junk',
+      ];
+      final decoded = codec.decode(jsonEncode(payload));
+      expect(decoded.legacySteps, const <LegacyTaskStep>[
+        LegacyTaskStep(id: 'step-1', completed: true),
+        LegacyTaskStep(id: 'step-2', completed: false),
       ]);
+      expect(
+        (jsonDecode(codec.encode(decoded)) as Map)['checklistItems'],
+        isEmpty,
+      );
     });
 
     test('preserves absent optional values and normalizes versions to UTC', () {

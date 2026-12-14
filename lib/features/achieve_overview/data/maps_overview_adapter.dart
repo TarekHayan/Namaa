@@ -2,29 +2,29 @@ library;
 
 import 'dart:async';
 
+import 'package:namma_project/features/mind_maps/application/map_project_port.dart';
 import 'package:namma_project/features/mind_maps/application/map_queries.dart';
 import 'package:namma_project/features/mind_maps/application/map_repository.dart';
-import 'package:namma_project/features/mind_maps/application/map_task_link_port.dart';
 
 import '../application/overview_ports.dart';
 import '../domain/overview_models.dart';
 
 /// Finds the owner's most recently edited map with the same progress the Mind
-/// Maps library shows (a node linked to a task follows that task).
+/// Maps library shows (a map a project holds counts only its tasks).
 final class MapsOverviewAdapter implements OverviewMapsPort {
-  const MapsOverviewAdapter(this._repository, {MapTaskLinkPort? tasks})
-    : _tasks = tasks;
+  const MapsOverviewAdapter(this._repository, {MapProjectPort? project})
+    : _project = project;
 
   final MapRepository _repository;
-  final MapTaskLinkPort? _tasks;
+  final MapProjectPort? _project;
 
   @override
   Stream<OverviewMap?> watchLatest(String ownerId) {
     late StreamController<OverviewMap?> controller;
     StreamSubscription<List<MapGraph>>? graphSub;
-    StreamSubscription<List<MapLinkedTask>>? taskSub;
+    StreamSubscription<Map<String, Set<String>>>? projectSub;
     List<MapGraph>? graphs;
-    var linked = const <String, MapLinkedTask>{};
+    var projectTasks = const <String, Set<String>>{};
     var stopped = false;
 
     void emit() {
@@ -34,7 +34,7 @@ final class MapsOverviewAdapter implements OverviewMapsPort {
         ownerId: ownerId,
         graphs: current,
         text: '',
-        tasks: linked,
+        projectTasks: projectTasks,
       );
       controller.add(
         latest.isEmpty
@@ -54,7 +54,7 @@ final class MapsOverviewAdapter implements OverviewMapsPort {
       stopped = true;
       controller.addError(error, stack);
       unawaited(graphSub?.cancel());
-      unawaited(taskSub?.cancel());
+      unawaited(projectSub?.cancel());
       unawaited(controller.close());
     }
 
@@ -64,16 +64,16 @@ final class MapsOverviewAdapter implements OverviewMapsPort {
           graphs = value;
           emit();
         }, onError: fail);
-        taskSub = _tasks
-            ?.watchAccessibleTasks(ownerId)
+        projectSub = _project
+            ?.watchLinkedTasks(ownerId)
             .listen(
-              (items) {
-                linked = indexMapLinkedTasks(items);
+              (value) {
+                projectTasks = value;
                 emit();
               },
               onError: (Object error, StackTrace stack) {
-                // A task source that fails only hides linked progress.
-                linked = const {};
+                // A project source that fails only shows the map's own count.
+                projectTasks = const {};
                 emit();
               },
             );
@@ -81,7 +81,7 @@ final class MapsOverviewAdapter implements OverviewMapsPort {
       onCancel: () async {
         stopped = true;
         await graphSub?.cancel();
-        await taskSub?.cancel();
+        await projectSub?.cancel();
       },
     );
     return controller.stream;

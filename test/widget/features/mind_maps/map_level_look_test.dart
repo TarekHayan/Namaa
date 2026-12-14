@@ -16,13 +16,9 @@ import '../../../support/mind_maps_editor_fixture.dart';
 import '../../../support/mind_maps_widget_harness.dart';
 
 void main() {
-  late FakeMapTasks tasks;
   late EditorFixture fx;
 
-  setUp(() {
-    tasks = FakeMapTasks();
-    fx = EditorFixture(tasks);
-  });
+  setUp(() => fx = EditorFixture());
   tearDown(() => fx.harness.dispose());
 
   Finder viewOf(String id) =>
@@ -366,7 +362,6 @@ void main() {
                                 n,
                                 style,
                                 hasMark: level != 0,
-                                hasLink: level != 0,
                               );
                               return MapNodeView(
                                 key: ValueKey('case-$level-$kind-$title'),
@@ -375,9 +370,6 @@ void main() {
                                 colors: colors,
                                 metrics: metrics,
                                 status: MindMapNodeStatus.inProgress,
-                                link: level == 0
-                                    ? MapNodeLink.none
-                                    : MapNodeLink.linked,
                                 level: level,
                                 selected: false,
                                 detail: true,
@@ -427,28 +419,6 @@ void main() {
         });
       }
     }
-
-    testWidgets('Task-linked ideas show the status in every kind, with the '
-        'screen-reader label', (tester) async {
-      await fx.mount(tester, size: const Size(1440, 900));
-      await fx.harness.link(fx.site.mapId, fx.site.contentId, 'task-1');
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      final view = find.descendant(
-        of: fx.node(fx.site.contentId),
-        matching: find.byType(MapNodeView),
-      );
-      expect(view, findsOneWidget);
-      expect(
-        find.descendant(
-          of: view,
-          matching: find.byKey(
-            ValueKey('mind-map-node-status-badge-${fx.site.contentId}'),
-          ),
-        ),
-        findsOneWidget,
-      );
-    });
   });
 
   group('the central idea follows its appearance', () {

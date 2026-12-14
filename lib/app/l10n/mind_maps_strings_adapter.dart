@@ -205,11 +205,7 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String linkHint(String title) => _l10n.mindMapLinkHint(title);
   @override
-  String taskCompleted(String title) => _l10n.mindMapTaskCompleted(title);
-  @override
   String get statusNotStarted => _l10n.mindMapStatusNotStarted;
-  @override
-  String get statusOpen => _l10n.mindMapStatusOpen;
   @override
   String get statusInProgress => _l10n.mindMapStatusInProgress;
   @override
@@ -225,22 +221,12 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get nodeIndependent => _l10n.mindMapNodeIndependent;
   @override
-  String get nodeLinkedTask => _l10n.mindMapNodeLinkedTask;
-  @override
   String nodeAnnouncement(
     String title,
     String kind,
     String status,
     String parent,
   ) => _l10n.mindMapNodeAnnouncement(title, kind, status, parent);
-  @override
-  String nodeAnnouncementLinked(
-    String title,
-    String kind,
-    String status,
-    String parent,
-    String link,
-  ) => _l10n.mindMapNodeAnnouncementLinked(title, kind, status, parent, link);
   @override
   String get ideaSheetTitle => _l10n.mindMapIdeaSheetTitle;
   @override
@@ -250,43 +236,9 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get statusLabel => _l10n.mindMapStatusLabel;
   @override
-  String get statusFollowsTask => _l10n.mindMapStatusFollowsTask;
-  @override
   String get priorityLabel => _l10n.mindMapPriorityLabel;
   @override
-  String get linkedTask => _l10n.mindMapLinkedTask;
-  @override
-  String get linkTask => _l10n.mindMapLinkTask;
-  @override
-  String get completeTask => _l10n.mindMapCompleteTask;
-  @override
-  String get reopenTask => _l10n.mindMapReopenTask;
-  @override
-  String get changeTask => _l10n.mindMapChangeTask;
-  @override
-  String get unlinkTask => _l10n.mindMapUnlinkTask;
-  @override
-  String get taskUnavailable => _l10n.mindMapTaskUnavailable;
-  @override
-  String get pickTask => _l10n.mindMapPickTask;
-  @override
-  String get taskOpen => _l10n.mindMapTaskOpen;
-  @override
-  String get taskDone => _l10n.mindMapTaskDone;
-  @override
-  String get chooserTitle => _l10n.mindMapChooserTitle;
-  @override
-  String get searchTasks => _l10n.mindMapSearchTasks;
-  @override
-  String get noTasks => _l10n.mindMapNoTasks;
-  @override
-  String get loadingTasks => _l10n.mindMapLoadingTasks;
-  @override
-  String get tasksFailure => _l10n.mindMapTasksFailure;
-  @override
   String get back => _l10n.mindMapBack;
-  @override
-  String get linkAction => _l10n.mindMapLinkAction;
   @override
   String get newMapTitle => _l10n.mindMapNewTitle;
   @override
@@ -294,13 +246,17 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get newFromScratchHint => _l10n.mindMapNewFromScratchHint;
   @override
-  String get newFromTask => _l10n.mindMapNewFromTask;
+  String get newFromProject => _l10n.mindMapNewFromProject;
   @override
-  String get newFromTaskHint => _l10n.mindMapNewFromTaskHint;
+  String get newFromProjectHint => _l10n.mindMapNewFromProjectHint;
   @override
-  String get pickTaskTitle => _l10n.mindMapPickTaskTitle;
+  String get pickProjectTitle => _l10n.mindMapPickProjectTitle;
   @override
-  String get createFromTask => _l10n.mindMapCreateFromTask;
+  String get searchProjects => _l10n.mindMapSearchProjects;
+  @override
+  String get noProjects => _l10n.mindMapNoProjects;
+  @override
+  String get createFromProject => _l10n.mindMapCreateFromProject;
   @override
   String get linksLabel => _l10n.mindMapLinksLabel;
   @override

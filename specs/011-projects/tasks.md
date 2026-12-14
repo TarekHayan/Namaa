@@ -108,8 +108,8 @@
 - [x] T048 [P] [US3] Repair tests: each kind of gap, seen once and seen twice, an action uploaded by halves, two devices repairing at once, a stale map undo refused.
 - [x] T049 [US3] `LinkedPairReconciler` and the pass order of contracts/projects-sync.md. Depends: T019, T047, T048.
 - [x] T050 [US3] `MapProjectPort` and the editor rules for a linked map: who can be ticked, who takes ideas, worked-out branch states, deleting a branch with its count. Free maps keep every existing test. Depends: T047.
-- [ ] T051 [US3] Map and project menus, the linked strip, «خريطة جديدة» from a project, and their strings. Depends: T050.
-- [ ] T052 [US3] Opening and converting go to the Mind Maps editor, and back returns to the project at its place. Depends: T030, T051.
+- [x] T051 [US3] Map and project menus, the linked strip, «خريطة جديدة» from a project, and their strings. Depends: T050.
+- [x] T052 [US3] Opening and converting go to the Mind Maps editor, and back returns to the project at its place. Depends: T030, T051.
 - [ ] T053 [US3] `integration_test/projects_map_pair_test.dart` and `projects_offline_sync_test.dart`, with 10 offline trials on two local sessions. Depends: T049, T051.
 
 **Checkpoint**: both sides match in every trial, and nothing is duplicated or silently lost.
@@ -118,11 +118,11 @@
 
 **Independent test**: quickstart 13.
 
-- [ ] T054 [P] [US4] `DetachTaskLinks` tests: ideas linked to open, finished, deleted and missing tasks and to steps; running twice; two devices; an idea takes its step's state before the steps go; a task loses its steps and nothing else.
-- [ ] T055 [US4] `DetachTaskLinks`, at start and after a complete pull. Depends: T049, T054.
-- [ ] T056 [US4] Remove the task link: `map_task_link_port.dart`, `map_task_link_commands.dart`, `map_from_task_commands.dart`, `tasks_map_link_adapter.dart`, their UI, strings and tests, `integration_test/mind_maps_task_link_test.dart` and its places in `.github/`. Depends: T051, T055.
-- [ ] T065 [US4] Remove `ChecklistItem`, its commands, strings, UI and tests; `checklistItems` is always written empty. Cover `integration_test/tasks_checklist_history_test.dart` (keep its history part) and its places in `.github/`. Depends: T055.
-- [ ] T057 [US4] Note in specs 005 and 010 which of their requirements FR-029 and FR-029a replace (003 included). Depends: T056, T065.
+- [x] T054 [P] [US4] `DetachTaskLinks` tests: ideas linked to open, finished, deleted and missing tasks and to steps; running twice; two devices; an idea takes its step's state before the steps go; a task loses its steps and nothing else.
+- [x] T055 [US4] `DetachTaskLinks`, at start and after a complete pull. Depends: T049, T054.
+- [x] T056 [US4] Remove the task link: `map_task_link_port.dart`, `map_task_link_commands.dart`, `map_from_task_commands.dart`, `tasks_map_link_adapter.dart`, their UI, strings and tests, `integration_test/mind_maps_task_link_test.dart` and its places in `.github/`. Depends: T051, T055.
+- [x] T065 [US4] Remove `ChecklistItem`, its commands, strings, UI and tests; `checklistItems` is always written empty. Cover `integration_test/tasks_checklist_history_test.dart` (keep its history part) and its places in `.github/`. Depends: T055.
+- [x] T057 [US4] Note in specs 005 and 010 which of their requirements FR-029 and FR-029a replace (003 included). Depends: T056, T065.
 
 **Checkpoint**: no task offers a map or steps, and every old map and task is still there.
 

@@ -2309,23 +2309,11 @@ abstract class FoundationLocalizations {
   /// **'Choose the idea to link with “{title}”'**
   String mindMapLinkHint(String title);
 
-  /// No description provided for @mindMapTaskCompleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Task “{title}” is done'**
-  String mindMapTaskCompleted(String title);
-
   /// No description provided for @mindMapStatusNotStarted.
   ///
   /// In en, this message translates to:
   /// **'Not started'**
   String get mindMapStatusNotStarted;
-
-  /// No description provided for @mindMapStatusOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Open'**
-  String get mindMapStatusOpen;
 
   /// No description provided for @mindMapStatusInProgress.
   ///
@@ -2369,12 +2357,6 @@ abstract class FoundationLocalizations {
   /// **'independent'**
   String get mindMapNodeIndependent;
 
-  /// No description provided for @mindMapNodeLinkedTask.
-  ///
-  /// In en, this message translates to:
-  /// **'linked to a task'**
-  String get mindMapNodeLinkedTask;
-
   /// No description provided for @mindMapNodeAnnouncement.
   ///
   /// In en, this message translates to:
@@ -2384,18 +2366,6 @@ abstract class FoundationLocalizations {
     String kind,
     String status,
     String parent,
-  );
-
-  /// No description provided for @mindMapNodeAnnouncementLinked.
-  ///
-  /// In en, this message translates to:
-  /// **'{title}, {kind}, {status}, {parent}, {link}'**
-  String mindMapNodeAnnouncementLinked(
-    String title,
-    String kind,
-    String status,
-    String parent,
-    String link,
   );
 
   /// No description provided for @mindMapIdeaSheetTitle.
@@ -2422,119 +2392,17 @@ abstract class FoundationLocalizations {
   /// **'Status'**
   String get mindMapStatusLabel;
 
-  /// No description provided for @mindMapStatusFollowsTask.
-  ///
-  /// In en, this message translates to:
-  /// **'“Done” follows the linked task.'**
-  String get mindMapStatusFollowsTask;
-
   /// No description provided for @mindMapPriorityLabel.
   ///
   /// In en, this message translates to:
   /// **'Priority'**
   String get mindMapPriorityLabel;
 
-  /// No description provided for @mindMapLinkedTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Linked task'**
-  String get mindMapLinkedTask;
-
-  /// No description provided for @mindMapLinkTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Link a task'**
-  String get mindMapLinkTask;
-
-  /// No description provided for @mindMapCompleteTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Complete task'**
-  String get mindMapCompleteTask;
-
-  /// No description provided for @mindMapReopenTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Reopen task'**
-  String get mindMapReopenTask;
-
-  /// No description provided for @mindMapChangeTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Change linked task'**
-  String get mindMapChangeTask;
-
-  /// No description provided for @mindMapUnlinkTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlink task'**
-  String get mindMapUnlinkTask;
-
-  /// No description provided for @mindMapTaskUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'The linked task is not available'**
-  String get mindMapTaskUnavailable;
-
-  /// No description provided for @mindMapPickTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a task'**
-  String get mindMapPickTask;
-
-  /// No description provided for @mindMapTaskOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Open task'**
-  String get mindMapTaskOpen;
-
-  /// No description provided for @mindMapTaskDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Done task'**
-  String get mindMapTaskDone;
-
-  /// No description provided for @mindMapChooserTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Link a task'**
-  String get mindMapChooserTitle;
-
-  /// No description provided for @mindMapSearchTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'Search tasks'**
-  String get mindMapSearchTasks;
-
-  /// No description provided for @mindMapNoTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'No tasks available'**
-  String get mindMapNoTasks;
-
-  /// No description provided for @mindMapLoadingTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'Loading tasks…'**
-  String get mindMapLoadingTasks;
-
-  /// No description provided for @mindMapTasksFailure.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load tasks. Try again.'**
-  String get mindMapTasksFailure;
-
   /// No description provided for @mindMapBack.
   ///
   /// In en, this message translates to:
   /// **'Back'**
   String get mindMapBack;
-
-  /// No description provided for @mindMapLinkAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Link'**
-  String get mindMapLinkAction;
 
   /// No description provided for @mindMapNewTitle.
   ///
@@ -2554,29 +2422,41 @@ abstract class FoundationLocalizations {
   /// **'Start with an empty map and build it yourself'**
   String get mindMapNewFromScratchHint;
 
-  /// No description provided for @mindMapNewFromTask.
+  /// No description provided for @mindMapNewFromProject.
   ///
   /// In en, this message translates to:
-  /// **'From an existing task'**
-  String get mindMapNewFromTask;
+  /// **'From a project'**
+  String get mindMapNewFromProject;
 
-  /// No description provided for @mindMapNewFromTaskHint.
+  /// No description provided for @mindMapNewFromProjectHint.
   ///
   /// In en, this message translates to:
-  /// **'The task is the central idea and its steps are branches'**
-  String get mindMapNewFromTaskHint;
+  /// **'The project becomes a map: its branches, tasks and notes are the ideas'**
+  String get mindMapNewFromProjectHint;
 
-  /// No description provided for @mindMapPickTaskTitle.
+  /// No description provided for @mindMapPickProjectTitle.
   ///
   /// In en, this message translates to:
-  /// **'Choose a task'**
-  String get mindMapPickTaskTitle;
+  /// **'Choose a project'**
+  String get mindMapPickProjectTitle;
 
-  /// No description provided for @mindMapCreateFromTask.
+  /// No description provided for @mindMapSearchProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Search projects'**
+  String get mindMapSearchProjects;
+
+  /// No description provided for @mindMapNoProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'No projects'**
+  String get mindMapNoProjects;
+
+  /// No description provided for @mindMapCreateFromProject.
   ///
   /// In en, this message translates to:
   /// **'Create map'**
-  String get mindMapCreateFromTask;
+  String get mindMapCreateFromProject;
 
   /// No description provided for @mindMapLinksLabel.
   ///
@@ -5503,7 +5383,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @introMapsPoint3.
   ///
   /// In en, this message translates to:
-  /// **'Any idea can be linked to a task, so it becomes a step.'**
+  /// **'A map can become a project, and a project can become a map.'**
   String get introMapsPoint3;
 
   /// No description provided for @introFocusLead.

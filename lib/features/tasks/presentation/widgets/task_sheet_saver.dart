@@ -58,8 +58,7 @@ final class TaskSaveFailed extends TaskSaveOutcome {
 
 /// Saves a [TaskDraft] through the cubit, as the sheet's «حفظ»: one command
 /// writes the task's fields as a single local write, so a failure saves
-/// nothing and the sheet can simply retry. The task's checklist is never
-/// touched by the sheet.
+/// nothing and the sheet can simply retry.
 Future<TaskSaveOutcome> saveTaskDraft({
   required TasksCubit cubit,
   required Task? existing,

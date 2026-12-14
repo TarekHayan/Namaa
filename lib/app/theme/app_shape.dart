@@ -83,15 +83,8 @@ abstract final class AppSizes {
   static const double markCircle = 24;
   static const double markIcon = 16;
 
-  /// The same mark, small: a step shown inside a task row, its tap area and
-  /// the glyph inside it.
-  static const double markCircleSmall = 18;
-  static const double markIconSmall = 12;
-  static const double markAreaSmall = 32;
-
-  /// The square check box of a task step, and the glyph inside it.
-  static const double stepBox = 20;
-  static const double stepBoxIcon = 14;
+  /// The round radio of a single-choice list row.
+  static const double choiceRadio = 20;
 
   /// The dot of a priority tag, a priority option and a priority menu entry.
   static const double dotSm = 8;

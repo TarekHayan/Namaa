@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
+import 'package:namma_project/features/project_map/application/detach_task_links.dart';
 import 'package:namma_project/features/project_map/application/map_side_planner.dart';
 import 'package:namma_project/features/project_map/application/pair_snapshot.dart';
 import 'package:namma_project/features/project_map/application/pair_store.dart';
@@ -161,15 +162,19 @@ enum PairPassSource { projects, maps, tasks }
 /// Lets the reconciler run only after a complete pass of all three sync
 /// services (projects with their items, maps, tasks): each service reports its
 /// complete pass here, and the reconciler runs when all three have. Hooks
-/// passed to the services are [hook]s of this gate.
+/// passed to the services are [hook]s of this gate. [detach], when given,
+/// runs right after the repair on the same complete pass (011 R11).
 final class LinkedPairPassGate {
   /// [run] replaces the repair, for tests of the queue.
   LinkedPairPassGate(
     LinkedPairReconciler reconciler, {
     Future<AppResult<PairRepairSummary>> Function(String owner)? run,
-  }) : _run = run ?? reconciler.run;
+    DetachTaskLinks? detach,
+  }) : _run = run ?? reconciler.run,
+       _detach = detach;
 
   final Future<AppResult<PairRepairSummary>> Function(String owner) _run;
+  final DetachTaskLinks? _detach;
   final Set<PairPassSource> _done = {};
   String? _owner;
   Future<void> _queue = Future<void>.value();
@@ -194,10 +199,12 @@ final class LinkedPairPassGate {
         }
         _done.clear();
         final result = await _run(owner);
+        final detached = await _detach?.run(owner);
+        final failure = result.failureOrNull ?? detached?.failureOrNull;
         completer.complete(
-          result.failureOrNull == null
+          failure == null
               ? const AppResult.success(null)
-              : AppResult.failure(result.failureOrNull!),
+              : AppResult.failure(failure),
         );
       } on Object catch (error) {
         if (!completer.isCompleted) {

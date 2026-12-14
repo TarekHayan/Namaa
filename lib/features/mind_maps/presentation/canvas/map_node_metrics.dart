@@ -151,21 +151,15 @@ final class MapTextMetrics {
     return size;
   }
 
-  /// The size of [node] drawn in [style]; [hasLink] and [hasMark] say which
-  /// of its small marks take room beside (or above) the text.
-  Size measure(
-    MindMapNode node,
-    MapNodeStyle style, {
-    required bool hasMark,
-    required bool hasLink,
-  }) {
+  /// The size of [node] drawn in [style]; [hasMark] says whether its status
+  /// mark takes room beside (or above) the text.
+  Size measure(MindMapNode node, MapNodeStyle style, {required bool hasMark}) {
     final spec = style.spec;
     final central = style.central;
     final description = central ? '' : node.description?.trim() ?? '';
     final hasMarkNow = hasMark && !central;
-    final hasLinkNow = hasLink && !central;
     // A circle and a note carry their marks in a row above the title.
-    final markRow = (hasMarkNow || hasLinkNow)
+    final markRow = hasMarkNow
         ? AppMapSizes.statusMark + AppMapLevelLooks.roundRowBottom
         : 0.0;
     if (style.round) {
@@ -175,8 +169,7 @@ final class MapTextMetrics {
     }
     final extras = style.square
         ? 0.0
-        : (hasMarkNow ? AppMapSizes.statusMark + AppMapSizes.nodeGap : 0) +
-              (hasLinkNow ? AppMapSizes.linkMark + AppMapSizes.nodeGap : 0);
+        : (hasMarkNow ? AppMapSizes.statusMark + AppMapSizes.nodeGap : 0);
     final inner = math.max(
       0.0,
       spec.maxWidth - spec.horizontalPadding * 2 - extras,

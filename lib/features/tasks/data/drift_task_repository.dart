@@ -8,12 +8,13 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/tasks/application/project_task_records_port.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
+import 'package:namma_project/features/tasks/application/task_step_records_port.dart';
 import 'package:namma_project/features/tasks/data/task_payload_codec.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 
 /// Encrypted Drift implementation of the canonical account-scoped Task store.
 final class DriftTaskRepository
-    implements TaskRepository, ProjectTaskRecordsPort {
+    implements TaskRepository, ProjectTaskRecordsPort, TaskStepRecordsPort {
   DriftTaskRepository({
     required FoundationDatabase database,
     required TaskPayloadCodec codec,
@@ -77,6 +78,27 @@ final class DriftTaskRepository
               .get();
       return AppResult<List<Task>>.success(
         List<Task>.unmodifiable(rows.map(_fromRow)),
+      );
+    } catch (error) {
+      return AppResult<List<Task>>.failure(_failure(error));
+    }
+  }
+
+  @override
+  Future<AppResult<List<Task>>> readLiveTasksWithSteps(String accountId) async {
+    try {
+      final rows =
+          await (_database.select(_database.taskRecords)..where(
+                (table) =>
+                    table.accountId.equals(accountId) &
+                    table.deletedAt.isNull() &
+                    table.checklistJson.equals('[]').not(),
+              ))
+              .get();
+      return AppResult<List<Task>>.success(
+        List<Task>.unmodifiable(
+          rows.map(_fromRow).where((task) => task.legacySteps.isNotEmpty),
+        ),
       );
     } catch (error) {
       return AppResult<List<Task>>.failure(_failure(error));
@@ -269,7 +291,9 @@ final class DriftTaskRepository
       projectId: Value(task.placement?.projectId),
       branchId: Value(task.placement?.branchId),
       sortKey: Value(task.placement?.sortKey),
-      checklistJson: Value(jsonEncode(payload['checklistItems'])),
+      checklistJson: Value(
+        TaskPayloadCodec.encodeLegacySteps(task.legacySteps),
+      ),
       completedAt: Value(task.completedAt),
       completionChangedAt: Value(task.completionChangedAt),
       createdAt: task.createdAt,

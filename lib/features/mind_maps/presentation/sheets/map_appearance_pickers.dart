@@ -244,7 +244,7 @@ class MapNodePreview extends StatelessWidget {
           Theme.of(context).textTheme.bodyMedium ??
           DefaultTextStyle.of(context).style,
     );
-    final size = metrics.measure(node, style, hasMark: false, hasLink: false);
+    final size = metrics.measure(node, style, hasMark: false);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.s4),
       alignment: Alignment.center,
@@ -263,7 +263,6 @@ class MapNodePreview extends StatelessWidget {
             colors: colors,
             metrics: metrics,
             status: null,
-            link: MapNodeLink.none,
             level: level,
             selected: false,
             detail: true,

@@ -14,7 +14,7 @@ void main() {
   late String copyId;
 
   setUp(() {
-    fx = EditorFixture(FakeMapTasks());
+    fx = EditorFixture();
     project = FakeMapProject(projectId: 'p1', projectName: 'Launch');
   });
   tearDown(() => fx.harness.dispose());

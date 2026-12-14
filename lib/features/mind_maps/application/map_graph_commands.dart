@@ -140,8 +140,7 @@ final class MapGraphCommands {
     if (old == null ||
         (title != null && title.trim().isEmpty) ||
         (x != null && !x.isFinite) ||
-        (y != null && !y.isFinite) ||
-        (old.isLinked && status == MindMapNodeStatus.completed)) {
+        (y != null && !y.isFinite)) {
       throw const _InvalidGraph();
     }
     final updated = copyMapNode(

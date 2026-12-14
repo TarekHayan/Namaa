@@ -5,12 +5,11 @@ import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/canvas/map_canvas.dart';
 
 import '../../../support/mind_maps_editor_fixture.dart';
-import '../../../support/mind_maps_widget_harness.dart';
 
 void main() {
   late EditorFixture fx;
 
-  setUp(() => fx = EditorFixture(FakeMapTasks()));
+  setUp(() => fx = EditorFixture());
   tearDown(() => fx.harness.dispose());
 
   String? parentOf(String id) =>

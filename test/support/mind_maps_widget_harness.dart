@@ -1,5 +1,5 @@
 /// A widget-test harness for the Mind Maps screens: an in-memory graph store
-/// behind the real commands and cubits, a controllable Tasks port, and a
+/// behind the real commands and cubits, a controllable project port, and a
 /// `pump` that mounts a screen in the Achieve world with the app's themes.
 library;
 
@@ -15,14 +15,11 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/mind_maps/application/map_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_editor_history.dart';
-import 'package:namma_project/features/mind_maps/application/map_from_task_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_graph_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_project_port.dart';
 import 'package:namma_project/features/mind_maps/application/map_reconciliation.dart';
 import 'package:namma_project/features/mind_maps/application/map_repository.dart';
 import 'package:namma_project/features/mind_maps/application/map_settings_commands.dart';
-import 'package:namma_project/features/mind_maps/application/map_task_link_commands.dart';
-import 'package:namma_project/features/mind_maps/application/map_task_link_port.dart';
 import 'package:namma_project/features/mind_maps/domain/map_connection.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
@@ -135,133 +132,6 @@ final class MemoryMapRepository implements MapRepository {
   Future<void> close() => _changes.close();
 }
 
-/// A Tasks port the test controls: a linked task and another one to choose.
-class FakeMapTasks implements MapTaskLinkPort {
-  final StreamController<List<MapLinkedTask>> _changes =
-      StreamController<List<MapLinkedTask>>.broadcast(sync: true);
-  bool completed = false;
-  bool unavailable = false;
-  bool pickerFails = false;
-  int completes = 0;
-  int reopens = 0;
-
-  /// The linked task's checklist steps, in order. Tests change them with
-  /// [setSteps]; the port's step actions change them too.
-  List<MapLinkedStep> steps = const [];
-
-  /// Replaces the steps and tells the watchers, as a Task edit would.
-  void setSteps(List<MapLinkedStep> value) {
-    steps = value;
-    publish();
-  }
-
-  MapLinkedTask get task => unavailable
-      ? const MapLinkedTask.unavailable('task')
-      : MapLinkedTask.available(
-          id: 'task',
-          title: 'Write proposal',
-          completed: completed,
-          completionChangedAt: DateTime.utc(2026),
-          steps: steps,
-        );
-
-  MapLinkedTask get other => MapLinkedTask.available(
-    id: 'other',
-    title: 'Other task',
-    completed: false,
-    completionChangedAt: DateTime.utc(2026),
-  );
-
-  void publish() => _changes.add([task, other]);
-
-  @override
-  Future<AppResult<void>> ensurePickerReady(String expectedOwner) async =>
-      pickerFails
-      ? AppResult.failure(
-          AppFailure.recoverable(
-            category: AppFailureCategory.persistence,
-            messageKey: 'mind_maps.test.picker',
-            occurredAt: DateTime.utc(2026),
-          ),
-        )
-      : const AppResult.success(null);
-
-  @override
-  Stream<List<MapLinkedTask>> watchAccessibleTasks(String expectedOwner) {
-    late StreamController<List<MapLinkedTask>> controller;
-    StreamSubscription<List<MapLinkedTask>>? subscription;
-    controller = StreamController<List<MapLinkedTask>>(
-      onListen: () {
-        subscription = _changes.stream.listen(controller.add);
-        controller.add([task, other]);
-      },
-      onCancel: () => subscription?.cancel(),
-    );
-    return controller.stream;
-  }
-
-  @override
-  Future<AppResult<MapLinkedTask>> readLinkedTask(
-    String expectedOwner,
-    String taskId,
-  ) async => AppResult.success(taskId == 'task' ? task : other);
-
-  @override
-  Future<AppResult<void>> setStepCompleted(
-    String expectedOwner,
-    String taskId,
-    String stepId, {
-    required bool completed,
-  }) async {
-    stepCompletions++;
-    setSteps([
-      for (final step in steps)
-        step.id == stepId
-            ? MapLinkedStep(id: step.id, text: step.text, completed: completed)
-            : step,
-    ]);
-    return const AppResult.success(null);
-  }
-
-  int stepCompletions = 0;
-  int stepRenames = 0;
-
-  @override
-  Future<AppResult<void>> renameStep(
-    String expectedOwner,
-    String taskId,
-    String stepId,
-    String text,
-  ) async {
-    stepRenames++;
-    setSteps([
-      for (final step in steps)
-        step.id == stepId
-            ? MapLinkedStep(id: step.id, text: text, completed: step.completed)
-            : step,
-    ]);
-    return const AppResult.success(null);
-  }
-
-  @override
-  Future<AppResult<void>> complete(String expectedOwner, String taskId) async {
-    completed = true;
-    completes++;
-    publish();
-    return const AppResult.success(null);
-  }
-
-  @override
-  Future<AppResult<void>> reopen(String expectedOwner, String taskId) async {
-    completed = false;
-    reopens++;
-    publish();
-    return const AppResult.success(null);
-  }
-
-  Future<void> close() => _changes.close();
-}
-
 /// The ids of the map [MindMapsHarness.seedSite] builds.
 final class SiteMap {
   const SiteMap({
@@ -281,7 +151,7 @@ final class SiteMap {
 
 /// The whole fixture of a Mind Maps widget test.
 final class MindMapsHarness {
-  MindMapsHarness({this.tasks}) {
+  MindMapsHarness() {
     commands = MapCommands(
       repository: repo,
       session: session,
@@ -296,7 +166,6 @@ final class MindMapsHarness {
     );
   }
 
-  final FakeMapTasks? tasks;
   final MindMapsTestSession session = MindMapsTestSession();
   final MindMapsTestIds ids = MindMapsTestIds();
   final MindMapsTestClock clock = MindMapsTestClock();
@@ -304,16 +173,6 @@ final class MindMapsHarness {
   late final MapCommands commands;
   late final MapGraphCommands graph;
 
-  /// Makes a map from a Task (null without a Tasks port).
-  late final MapFromTaskCommands? fromTask = tasks == null
-      ? null
-      : MapFromTaskCommands(
-          repository: repo,
-          tasks: tasks!,
-          session: session,
-          nextId: ids.nextOperationId,
-          nowUtc: clock.nextVersion,
-        );
   final List<MapEditorCubit> _editors = [];
   final List<MapLibraryCubit> _libraries = [];
 
@@ -394,22 +253,6 @@ final class MindMapsHarness {
     );
   }
 
-  Future<void> link(String mapId, String nodeId, String? taskId) async {
-    final port = tasks!;
-    await MapTaskLinkCommands(
-      repository: repo,
-      tasks: port,
-      session: session,
-      nextId: ids.nextOperationId,
-      nowUtc: clock.nextVersion,
-    ).setLink(
-      ownerId: kMindMapsTestAccountA,
-      mapId: mapId,
-      nodeId: nodeId,
-      taskId: taskId,
-    );
-  }
-
   MapEditorCubit editor(
     String mapId, {
     MapConflictReaderPort? conflicts,
@@ -433,16 +276,6 @@ final class MindMapsHarness {
         nextId: ids.nextOperationId,
         nowUtc: clock.nextVersion,
       ),
-      tasks: tasks,
-      taskLinks: tasks == null
-          ? null
-          : MapTaskLinkCommands(
-              repository: repo,
-              tasks: tasks!,
-              session: session,
-              nextId: ids.nextOperationId,
-              nowUtc: clock.nextVersion,
-            ),
       session: session,
       conflictReader: conflicts,
       ownerId: kMindMapsTestAccountA,
@@ -452,13 +285,12 @@ final class MindMapsHarness {
     return cubit;
   }
 
-  MapLibraryCubit library() {
+  MapLibraryCubit library({MapProjectPort? project}) {
     final cubit = MapLibraryCubit(
       repository: repo,
       commands: commands,
       session: session,
-      tasks: tasks,
-      fromTask: fromTask,
+      project: project,
     );
     _libraries.add(cubit);
     return cubit;
@@ -473,7 +305,6 @@ final class MindMapsHarness {
     for (final cubit in _libraries) {
       if (!cubit.isClosed) unawaited(cubit.close());
     }
-    unawaited(tasks?.close());
     await session.dispose();
     unawaited(repo.close());
   }
@@ -521,6 +352,9 @@ final class FakeMapProject implements MapProjectPort {
     required this.projectName,
     Set<String> tickable = const {},
     this.linkedMaps = const {},
+    this.linkedTasks = const {},
+    this.withoutMap = const [],
+    this.onMapFromProject,
   }) : _link = MapProjectLink(
          projectId: projectId,
          projectName: projectName,
@@ -536,6 +370,18 @@ final class FakeMapProject implements MapProjectPort {
 
   /// The maps the library shows as held by a project.
   final Set<String> linkedMaps;
+
+  /// For each map a project holds, the ids of its tasks (the library's
+  /// progress counts only these).
+  final Map<String, Set<String>> linkedTasks;
+
+  /// The projects with no map, as «خريطة جديدة» lists them.
+  final List<MapProjectChoice> withoutMap;
+
+  /// Makes the map of a project (the test decides what it writes); null fails.
+  final Future<AppResult<String>> Function(String projectId, bool rtl)?
+  onMapFromProject;
+  final List<String> converted = [];
 
   void tickableIs(Set<String> ids) {
     _link = MapProjectLink(
@@ -555,6 +401,34 @@ final class FakeMapProject implements MapProjectPort {
   @override
   Stream<Set<String>> watchLinkedMaps(String ownerId) =>
       Stream.value(linkedMaps);
+
+  @override
+  Stream<Map<String, Set<String>>> watchLinkedTasks(String ownerId) =>
+      Stream.value(linkedTasks);
+
+  @override
+  Stream<List<MapProjectChoice>> watchProjectsWithoutMap(String ownerId) =>
+      Stream.value(withoutMap);
+
+  @override
+  Future<AppResult<String>> mapFromProject(
+    String ownerId,
+    String projectId, {
+    required bool rtl,
+  }) async {
+    converted.add(projectId);
+    final make = onMapFromProject;
+    if (make == null) {
+      return AppResult.failure(
+        AppFailure.recoverable(
+          category: AppFailureCategory.persistence,
+          messageKey: 'project_map.error.invalid',
+          occurredAt: DateTime.utc(2026),
+        ),
+      );
+    }
+    return make(projectId, rtl);
+  }
 
   @override
   Future<AppResult<String>> projectOf(String ownerId, String mapId) async {

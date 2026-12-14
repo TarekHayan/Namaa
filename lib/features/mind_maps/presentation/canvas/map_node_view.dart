@@ -27,9 +27,6 @@ enum MapNodeDragState {
   dropInvalid,
 }
 
-/// The link of an idea to a Task.
-enum MapNodeLink { none, linked, unavailable }
-
 /// The idea color a kind draws when no color was chosen (central: the
 /// theme's accent, which is not one of the six): a main idea is blue, a branch
 /// purple, a task green and a note yellow. Position in the six idea colors.
@@ -79,7 +76,6 @@ class MapNodeView extends StatelessWidget {
     required this.colors,
     required this.metrics,
     required this.status,
-    required this.link,
     required this.level,
     required this.selected,
     required this.detail,
@@ -99,10 +95,9 @@ class MapNodeView extends StatelessWidget {
   final AppColors colors;
   final MapTextMetrics metrics;
 
-  /// What the idea shows: its own status, the Task's for a linked idea, or
-  /// null when the Task is not available.
+  /// What the idea shows: its own status, or a branch's worked-out state on a
+  /// map a project holds; null for a note.
   final MindMapNodeStatus? status;
-  final MapNodeLink link;
 
   /// The idea's level in the map: 0 for the central idea, 1 for a main idea,
   /// 2 and deeper below (from `MapLevelLook.levelsOf`).
@@ -244,13 +239,6 @@ class MapNodeView extends StatelessWidget {
             tapKey: statusKey,
             cell: !round,
           );
-    final linkIcon = link == MapNodeLink.none
-        ? null
-        : Icon(
-            link == MapNodeLink.linked ? AppIcons.link : AppIcons.unlink,
-            size: AppMapSizes.linkMark,
-            color: muted,
-          );
     final Widget content;
     if (central) {
       content = Padding(
@@ -263,7 +251,7 @@ class MapNodeView extends StatelessWidget {
         child: Center(child: title()),
       );
     } else if (round) {
-      final marks = [?mark, ?linkIcon];
+      final marks = [?mark];
       content = Padding(
         padding: square
             ? EdgeInsets.symmetric(
@@ -310,10 +298,6 @@ class MapNodeView extends StatelessWidget {
                 children: [title(), ?body()],
               ),
             ),
-            if (linkIcon != null) ...[
-              const SizedBox(width: AppMapSizes.nodeGap),
-              linkIcon,
-            ],
           ],
         ),
       );

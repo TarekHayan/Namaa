@@ -150,19 +150,16 @@ import 'package:namma_project/features/habits/data/supabase_habit_sync_adapter.d
 import 'package:namma_project/features/habits/domain/habit.dart';
 import 'package:namma_project/features/habits/presentation/habits_cubit.dart';
 import 'package:namma_project/features/mind_maps/application/map_commands.dart';
-import 'package:namma_project/features/mind_maps/application/map_from_task_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_project_port.dart';
 import 'package:namma_project/features/mind_maps/application/map_reconciliation.dart';
 import 'package:namma_project/features/mind_maps/application/map_remote_reader.dart';
 import 'package:namma_project/features/mind_maps/application/map_repository.dart';
 import 'package:namma_project/features/mind_maps/application/map_sync_service.dart';
-import 'package:namma_project/features/mind_maps/application/map_task_link_port.dart';
 import 'package:namma_project/features/mind_maps/data/drift_map_repository.dart';
 import 'package:namma_project/features/mind_maps/data/map_payload_codec.dart';
 import 'package:namma_project/features/mind_maps/data/map_reconciler.dart';
 import 'package:namma_project/features/mind_maps/data/supabase_map_reader.dart';
 import 'package:namma_project/features/mind_maps/data/supabase_map_sync_adapter.dart';
-import 'package:namma_project/features/mind_maps/data/tasks_map_link_adapter.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_cubit.dart';
 import 'package:namma_project/features/prayer/application/prayer_annual_schedule_port.dart';
 import 'package:namma_project/features/prayer/application/prayer_clock_port.dart';
@@ -193,6 +190,7 @@ import 'package:namma_project/features/prayer/data/supabase_prayer_sync_adapter.
 import 'package:namma_project/features/prayer/data/uuid_prayer_report_identity.dart';
 import 'package:namma_project/features/prayer/data/zoned_prayer_clock.dart';
 import 'package:namma_project/features/prayer/presentation/prayer_cubit.dart';
+import 'package:namma_project/features/project_map/application/detach_task_links.dart';
 import 'package:namma_project/features/project_map/application/linked_pair_reconciler.dart';
 import 'package:namma_project/features/project_map/application/map_project_bridge.dart';
 import 'package:namma_project/features/project_map/application/mirroring_map_repository.dart';
@@ -649,8 +647,18 @@ Future<void> configureDependencies({
         links: getIt<ProjectMapLinks>(),
       ),
     );
+    getIt.registerLazySingleton<DetachTaskLinks>(
+      () => DetachTaskLinks(
+        store: getIt<PairStore>(),
+        tasks: innerTasks,
+        steps: innerTasks,
+      ),
+    );
     getIt.registerLazySingleton<LinkedPairPassGate>(
-      () => LinkedPairPassGate(getIt<LinkedPairReconciler>()),
+      () => LinkedPairPassGate(
+        getIt<LinkedPairReconciler>(),
+        detach: getIt<DetachTaskLinks>(),
+      ),
     );
     getIt.registerLazySingleton<MapReconciliationStorePort>(
       () => mapRepository,
@@ -667,10 +675,9 @@ Future<void> configureDependencies({
         repository: getIt<MapRepository>(),
         commands: getIt<MapCommands>(),
         session: getIt<CloudSessionPort>(),
-        tasks: getIt<MapTaskLinkPort>(),
+        project: getIt<MapProjectPort>(),
         syncService: preview ? null : getIt<MapSyncService>(),
         conflictReader: getIt<MapConflictReaderPort>(),
-        fromTask: getIt<MapFromTaskCommands>(),
       ),
     );
     final habitRepository = DriftHabitRepository(
@@ -1033,7 +1040,9 @@ Future<void> configureDependencies({
     getIt.registerLazySingleton<OverviewMapsPort>(
       () => MapsOverviewAdapter(
         getIt<MapRepository>(),
-        tasks: getIt<MapTaskLinkPort>(),
+        project: getIt.isRegistered<MapProjectPort>()
+            ? getIt<MapProjectPort>()
+            : null,
       ),
     );
     getIt.registerLazySingleton<OverviewFocusPort>(
@@ -1255,6 +1264,18 @@ Future<void> configureDependencies({
       );
     }
 
+    // Old links between ideas and tasks, and old steps, end once at start on
+    // the local data, before any task can be edited (011 R11). A failure
+    // never stops the app: the next complete pull runs it again.
+    try {
+      final context = (await session.obtainSyncContext()).valueOrNull;
+      if (context != null) {
+        await getIt<DetachTaskLinks>().run(context.accountId);
+      }
+    } on Object {
+      // Nothing to do: it runs again after the next complete pull.
+    }
+
     _registerUseCasesAndCubits(getIt, enableTaskSync: !preview);
   } catch (error) {
     // If vault access, database opening, migration, or cloud configuration fails,
@@ -1365,24 +1386,6 @@ void _registerUseCasesAndCubits(
     ),
   );
   _registerProjects(getIt, enableSync: enableTaskSync);
-  if (getIt.isRegistered<MapRepository>()) {
-    getIt.registerLazySingleton<MapTaskLinkPort>(
-      () => TasksMapLinkAdapter(
-        repository: getIt<TaskRepository>(),
-        completionService: getIt<TaskCompletionService>(),
-        commands: getIt<TaskCommands>(),
-        session: getIt<CloudSessionPort>(),
-        syncService: enableTaskSync ? getIt<TaskSyncService>() : null,
-      ),
-    );
-    getIt.registerLazySingleton<MapFromTaskCommands>(
-      () => MapFromTaskCommands(
-        repository: getIt<MapRepository>(),
-        tasks: getIt<MapTaskLinkPort>(),
-        session: getIt<CloudSessionPort>(),
-      ),
-    );
-  }
   getIt.registerLazySingleton<BootstrapUseCase>(
     () => BootstrapUseCase(
       cloudSession: getIt<CloudSessionPort>(),

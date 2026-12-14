@@ -1340,15 +1340,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   }
 
   @override
-  String mindMapTaskCompleted(String title) {
-    return 'اكتملت المهمة «$title»';
-  }
-
-  @override
   String get mindMapStatusNotStarted => 'لم تبدأ';
-
-  @override
-  String get mindMapStatusOpen => 'مفتوحة';
 
   @override
   String get mindMapStatusInProgress => 'قيد التنفيذ';
@@ -1374,9 +1366,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapNodeIndependent => 'مستقلة';
 
   @override
-  String get mindMapNodeLinkedTask => 'مرتبطة بمهمة';
-
-  @override
   String mindMapNodeAnnouncement(
     String title,
     String kind,
@@ -1384,17 +1373,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
     String parent,
   ) {
     return '$title، $kind، $status، $parent';
-  }
-
-  @override
-  String mindMapNodeAnnouncementLinked(
-    String title,
-    String kind,
-    String status,
-    String parent,
-    String link,
-  ) {
-    return '$title، $kind، $status، $parent، $link';
   }
 
   @override
@@ -1410,61 +1388,10 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapStatusLabel => 'الحالة';
 
   @override
-  String get mindMapStatusFollowsTask => '«مكتملة» تتبع المهمة المرتبطة.';
-
-  @override
   String get mindMapPriorityLabel => 'الأولوية';
 
   @override
-  String get mindMapLinkedTask => 'المهمة المرتبطة';
-
-  @override
-  String get mindMapLinkTask => 'ربط مهمة';
-
-  @override
-  String get mindMapCompleteTask => 'إكمال المهمة';
-
-  @override
-  String get mindMapReopenTask => 'إعادة فتح المهمة';
-
-  @override
-  String get mindMapChangeTask => 'تغيير المهمة المرتبطة';
-
-  @override
-  String get mindMapUnlinkTask => 'فصل المهمة';
-
-  @override
-  String get mindMapTaskUnavailable => 'المهمة المرتبطة غير متاحة';
-
-  @override
-  String get mindMapPickTask => 'اختر مهمة';
-
-  @override
-  String get mindMapTaskOpen => 'مهمة مفتوحة';
-
-  @override
-  String get mindMapTaskDone => 'مهمة مكتملة';
-
-  @override
-  String get mindMapChooserTitle => 'ربط مهمة';
-
-  @override
-  String get mindMapSearchTasks => 'ابحث في المهام';
-
-  @override
-  String get mindMapNoTasks => 'لا توجد مهام متاحة';
-
-  @override
-  String get mindMapLoadingTasks => 'جارٍ تحميل المهام…';
-
-  @override
-  String get mindMapTasksFailure => 'تعذر تحميل المهام. حاول مرة أخرى.';
-
-  @override
   String get mindMapBack => 'رجوع';
-
-  @override
-  String get mindMapLinkAction => 'ربط';
 
   @override
   String get mindMapNewTitle => 'خريطة جديدة';
@@ -1476,17 +1403,23 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapNewFromScratchHint => 'ابدأ بخريطة فاضية وابنِها بنفسك';
 
   @override
-  String get mindMapNewFromTask => 'من مهمة موجودة';
+  String get mindMapNewFromProject => 'من مشروع';
 
   @override
-  String get mindMapNewFromTaskHint =>
-      'المهمة هي الفكرة المركزية وخطواتها فروع';
+  String get mindMapNewFromProjectHint =>
+      'يتحول المشروع إلى خريطة، وتصبح فروعه ومهامه وملاحظاته أفكارًا';
 
   @override
-  String get mindMapPickTaskTitle => 'اختر مهمة';
+  String get mindMapPickProjectTitle => 'اختر مشروعًا';
 
   @override
-  String get mindMapCreateFromTask => 'إنشاء الخريطة';
+  String get mindMapSearchProjects => 'ابحث في المشاريع';
+
+  @override
+  String get mindMapNoProjects => 'لا توجد مشاريع';
+
+  @override
+  String get mindMapCreateFromProject => 'إنشاء الخريطة';
 
   @override
   String get mindMapLinksLabel => 'الروابط';
@@ -3157,7 +3090,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
 
   @override
   String get introMapsPoint3 =>
-      'ويمكن ربط أي فكرة بمهمة، فتتحول الفكرة إلى خطوة.';
+      'ويمكن تحويل الخريطة إلى مشروع، والمشروع إلى خريطة.';
 
   @override
   String get introFocusLead =>

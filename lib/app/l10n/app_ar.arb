@@ -632,14 +632,7 @@
       "title": {"type": "String"}
     }
   },
-  "mindMapTaskCompleted": "اكتملت المهمة «{title}»",
-  "@mindMapTaskCompleted": {
-    "placeholders": {
-      "title": {"type": "String"}
-    }
-  },
   "mindMapStatusNotStarted": "لم تبدأ",
-  "mindMapStatusOpen": "مفتوحة",
   "mindMapStatusInProgress": "قيد التنفيذ",
   "mindMapStatusCompleted": "مكتملة",
   "mindMapPriorityLow": "منخفضة",
@@ -652,7 +645,6 @@
     }
   },
   "mindMapNodeIndependent": "مستقلة",
-  "mindMapNodeLinkedTask": "مرتبطة بمهمة",
   "mindMapNodeAnnouncement": "{title}، {kind}، {status}، {parent}",
   "@mindMapNodeAnnouncement": {
     "placeholders": {
@@ -662,46 +654,21 @@
       "parent": {"type": "String"}
     }
   },
-  "mindMapNodeAnnouncementLinked": "{title}، {kind}، {status}، {parent}، {link}",
-  "@mindMapNodeAnnouncementLinked": {
-    "placeholders": {
-      "title": {"type": "String"},
-      "kind": {"type": "String"},
-      "status": {"type": "String"},
-      "parent": {"type": "String"},
-      "link": {"type": "String"}
-    }
-  },
   "mindMapIdeaSheetTitle": "العقدة",
   "mindMapIdeaTitleLabel": "العنوان",
   "mindMapIdeaDescriptionHint": "وصف قصير (اختياري)",
   "mindMapStatusLabel": "الحالة",
-  "mindMapStatusFollowsTask": "«مكتملة» تتبع المهمة المرتبطة.",
   "mindMapPriorityLabel": "الأولوية",
-  "mindMapLinkedTask": "المهمة المرتبطة",
-  "mindMapLinkTask": "ربط مهمة",
-  "mindMapCompleteTask": "إكمال المهمة",
-  "mindMapReopenTask": "إعادة فتح المهمة",
-  "mindMapChangeTask": "تغيير المهمة المرتبطة",
-  "mindMapUnlinkTask": "فصل المهمة",
-  "mindMapTaskUnavailable": "المهمة المرتبطة غير متاحة",
-  "mindMapPickTask": "اختر مهمة",
-  "mindMapTaskOpen": "مهمة مفتوحة",
-  "mindMapTaskDone": "مهمة مكتملة",
-  "mindMapChooserTitle": "ربط مهمة",
-  "mindMapSearchTasks": "ابحث في المهام",
-  "mindMapNoTasks": "لا توجد مهام متاحة",
-  "mindMapLoadingTasks": "جارٍ تحميل المهام…",
-  "mindMapTasksFailure": "تعذر تحميل المهام. حاول مرة أخرى.",
   "mindMapBack": "رجوع",
-  "mindMapLinkAction": "ربط",
   "mindMapNewTitle": "خريطة جديدة",
   "mindMapNewFromScratch": "من الصفر",
   "mindMapNewFromScratchHint": "ابدأ بخريطة فاضية وابنِها بنفسك",
-  "mindMapNewFromTask": "من مهمة موجودة",
-  "mindMapNewFromTaskHint": "المهمة هي الفكرة المركزية وخطواتها فروع",
-  "mindMapPickTaskTitle": "اختر مهمة",
-  "mindMapCreateFromTask": "إنشاء الخريطة",
+  "mindMapNewFromProject": "من مشروع",
+  "mindMapNewFromProjectHint": "يتحول المشروع إلى خريطة، وتصبح فروعه ومهامه وملاحظاته أفكارًا",
+  "mindMapPickProjectTitle": "اختر مشروعًا",
+  "mindMapSearchProjects": "ابحث في المشاريع",
+  "mindMapNoProjects": "لا توجد مشاريع",
+  "mindMapCreateFromProject": "إنشاء الخريطة",
   "mindMapLinksLabel": "الروابط",
   "mindMapParentIdea": "العقدة الأم",
   "mindMapIndependent": "مستقلة",
@@ -1299,7 +1266,7 @@
   "introMapsLead": "هنا تتفرّع الفكرة الكبيرة إلى أفكار أصغر.",
   "introMapsPoint1": "كل خريطة تبدأ من فكرة مركزية واحدة.",
   "introMapsPoint2": "تُضاف الفروع بزر «+»، وتُنقل الفكرة بسحبها فوق أخرى لتصير تحتها.",
-  "introMapsPoint3": "ويمكن ربط أي فكرة بمهمة، فتتحول الفكرة إلى خطوة.",
+  "introMapsPoint3": "ويمكن تحويل الخريطة إلى مشروع، والمشروع إلى خريطة.",
   "introFocusLead": "هنا تعمل على شيء واحد في كل مرة، بجلسات قصيرة تتخللها استراحات.",
   "introFocusPoint1": "اختر 25/5 أو 50/10، أو عدّل الدقائق بنفسك.",
   "introFocusPoint2": "اربط الجلسة بمهمة مفتوحة، أو ابدأ بدون مهمة.",

@@ -1334,15 +1334,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   }
 
   @override
-  String mindMapTaskCompleted(String title) {
-    return 'Task “$title” is done';
-  }
-
-  @override
   String get mindMapStatusNotStarted => 'Not started';
-
-  @override
-  String get mindMapStatusOpen => 'Open';
 
   @override
   String get mindMapStatusInProgress => 'In progress';
@@ -1368,9 +1360,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapNodeIndependent => 'independent';
 
   @override
-  String get mindMapNodeLinkedTask => 'linked to a task';
-
-  @override
   String mindMapNodeAnnouncement(
     String title,
     String kind,
@@ -1378,17 +1367,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
     String parent,
   ) {
     return '$title, $kind, $status, $parent';
-  }
-
-  @override
-  String mindMapNodeAnnouncementLinked(
-    String title,
-    String kind,
-    String status,
-    String parent,
-    String link,
-  ) {
-    return '$title, $kind, $status, $parent, $link';
   }
 
   @override
@@ -1404,61 +1382,10 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapStatusLabel => 'Status';
 
   @override
-  String get mindMapStatusFollowsTask => '“Done” follows the linked task.';
-
-  @override
   String get mindMapPriorityLabel => 'Priority';
 
   @override
-  String get mindMapLinkedTask => 'Linked task';
-
-  @override
-  String get mindMapLinkTask => 'Link a task';
-
-  @override
-  String get mindMapCompleteTask => 'Complete task';
-
-  @override
-  String get mindMapReopenTask => 'Reopen task';
-
-  @override
-  String get mindMapChangeTask => 'Change linked task';
-
-  @override
-  String get mindMapUnlinkTask => 'Unlink task';
-
-  @override
-  String get mindMapTaskUnavailable => 'The linked task is not available';
-
-  @override
-  String get mindMapPickTask => 'Choose a task';
-
-  @override
-  String get mindMapTaskOpen => 'Open task';
-
-  @override
-  String get mindMapTaskDone => 'Done task';
-
-  @override
-  String get mindMapChooserTitle => 'Link a task';
-
-  @override
-  String get mindMapSearchTasks => 'Search tasks';
-
-  @override
-  String get mindMapNoTasks => 'No tasks available';
-
-  @override
-  String get mindMapLoadingTasks => 'Loading tasks…';
-
-  @override
-  String get mindMapTasksFailure => 'Could not load tasks. Try again.';
-
-  @override
   String get mindMapBack => 'Back';
-
-  @override
-  String get mindMapLinkAction => 'Link';
 
   @override
   String get mindMapNewTitle => 'New mind map';
@@ -1471,17 +1398,23 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
       'Start with an empty map and build it yourself';
 
   @override
-  String get mindMapNewFromTask => 'From an existing task';
+  String get mindMapNewFromProject => 'From a project';
 
   @override
-  String get mindMapNewFromTaskHint =>
-      'The task is the central idea and its steps are branches';
+  String get mindMapNewFromProjectHint =>
+      'The project becomes a map: its branches, tasks and notes are the ideas';
 
   @override
-  String get mindMapPickTaskTitle => 'Choose a task';
+  String get mindMapPickProjectTitle => 'Choose a project';
 
   @override
-  String get mindMapCreateFromTask => 'Create map';
+  String get mindMapSearchProjects => 'Search projects';
+
+  @override
+  String get mindMapNoProjects => 'No projects';
+
+  @override
+  String get mindMapCreateFromProject => 'Create map';
 
   @override
   String get mindMapLinksLabel => 'Links';
@@ -3139,7 +3072,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get introMapsPoint3 =>
-      'Any idea can be linked to a task, so it becomes a step.';
+      'A map can become a project, and a project can become a map.';
 
   @override
   String get introFocusLead =>

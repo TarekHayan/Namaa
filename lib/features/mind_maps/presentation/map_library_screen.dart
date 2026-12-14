@@ -25,7 +25,6 @@ import 'package:namma_project/features/mind_maps/application/map_project_port.da
 import 'package:namma_project/features/mind_maps/application/map_queries.dart';
 import 'package:namma_project/features/mind_maps/application/map_settings_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_sync_service.dart';
-import 'package:namma_project/features/mind_maps/application/map_task_link_commands.dart';
 
 import 'map_editor_cubit.dart';
 import 'map_editor_screen.dart';
@@ -210,7 +209,6 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
     final session = widget.cubit.session;
     if (session == null) return;
     final repository = widget.cubit.repository;
-    final tasks = widget.cubit.tasks;
     final editor = MapEditorCubit(
       repository: repository,
       commands: MapGraphCommands(repository: repository, session: session),
@@ -224,18 +222,10 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
         repository: repository,
         session: session,
       ),
-      tasks: tasks,
       project: widget.project,
       syncService: widget.cubit.syncService,
       conflictReader: widget.cubit.conflictReader,
       session: session,
-      taskLinks: tasks == null
-          ? null
-          : MapTaskLinkCommands(
-              repository: repository,
-              tasks: tasks,
-              session: session,
-            ),
       ownerId: widget.ownerId,
       mapId: mapId,
     );
@@ -326,9 +316,20 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
 
   // Sheets and card actions ------------------------------------------------
 
-  /// «خريطة جديدة»: from scratch (the map sheet) or from one of the tasks.
+  /// «خريطة جديدة»: empty (the map sheet), or from a project that has no map.
+  /// With no such project, the map sheet opens at once.
   Future<void> _newMap() async {
-    if (widget.cubit.fromTask == null || widget.cubit.tasks == null) {
+    final port = widget.project;
+    var projects = const <MapProjectChoice>[];
+    if (port != null) {
+      try {
+        projects = await port.watchProjectsWithoutMap(widget.ownerId).first;
+      } on Object {
+        projects = const [];
+      }
+    }
+    if (!mounted) return;
+    if (projects.isEmpty) {
       await _showSheet();
       return;
     }
@@ -338,20 +339,24 @@ class _MapLibraryScreenState extends State<MapLibraryScreen> {
       builder: (close) => MapNewSheet(
         strings: strings,
         onClose: close,
-        ownerId: widget.ownerId,
-        tasks: widget.cubit.tasks,
+        projects: projects,
         onScratch: () {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) unawaited(_showSheet());
           });
         },
-        onFromTask: (taskId) async {
+        onFromProject: (projectId) async {
           final rtl = Directionality.of(context) == TextDirection.rtl;
-          final created = await widget.cubit.createFromTask(taskId, rtl: rtl);
-          final map = created.valueOrNull;
-          if (map != null && mounted) {
+          final created = await port!.mapFromProject(
+            widget.ownerId,
+            projectId,
+            rtl: rtl,
+          );
+          final mapId = created.valueOrNull;
+          if (mapId != null && mounted) {
+            unawaited(widget.cubit.syncService?.synchronize());
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _openMap(map.id);
+              if (mounted) _openMap(mapId);
             });
           }
           return created.failureOrNull == null;

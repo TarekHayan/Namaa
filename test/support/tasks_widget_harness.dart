@@ -22,7 +22,7 @@ import 'package:namma_project/features/tasks/application/task_completion_service
 import 'package:namma_project/features/tasks/application/task_completion_unit_of_work.dart';
 import 'package:namma_project/features/tasks/application/task_placement_names.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
-import 'package:namma_project/features/tasks/domain/checklist_item.dart';
+import 'package:namma_project/features/tasks/domain/legacy_task_step.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/domain/task_focus_plan.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
@@ -46,7 +46,7 @@ Task testTask({
   DateTime? targetDeadline,
   TaskCategory category = TaskCategory.work,
   EisenhowerQuadrant quadrant = EisenhowerQuadrant.urgentImportant,
-  List<ChecklistItem> checklistItems = const <ChecklistItem>[],
+  List<LegacyTaskStep> legacySteps = const <LegacyTaskStep>[],
   DateTime? completedAt,
   int? durationMinutes,
 }) => Task.create(
@@ -61,7 +61,7 @@ Task testTask({
   targetDeadlineUtcOffsetMinutes: targetDeadline == null ? null : 0,
   category: category,
   quadrant: quadrant,
-  checklistItems: checklistItems,
+  legacySteps: legacySteps,
   completedAt: completedAt,
   estimatedDurationMinutes: durationMinutes,
   createdAt: DateTime.utc(2026, 10),
@@ -92,7 +92,6 @@ final class TasksWidgetHarness {
         localDate: clock.localDate,
         nextTaskId: ids.nextTaskId,
         nextOperationId: ids.nextOperationId,
-        nextChecklistItemId: ids.nextTaskId,
       ),
       completionService: TaskCompletionService(
         repository: repository,

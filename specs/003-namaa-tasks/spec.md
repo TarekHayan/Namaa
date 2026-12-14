@@ -1,5 +1,7 @@
 # Feature Specification: Tasks
 
+> **Replaced by spec 011 (2026-12-14):** FR-029a of `specs/011-projects/spec.md` says a task has no steps anywhere in the app and that steps already stored are deleted. It replaces FR-008 of this spec and every other checklist requirement in it (checklist items, their commands, views and acceptance scenarios). The text below is kept as history.
+
 **Feature Branch**: `namaa/003-tasks`
 
 **Created**: 2026-10-07

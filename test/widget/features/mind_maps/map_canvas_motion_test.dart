@@ -7,12 +7,11 @@ import 'package:namma_project/features/mind_maps/presentation/canvas/map_canvas.
 import 'package:namma_project/features/mind_maps/presentation/canvas/map_edge_painter.dart';
 
 import '../../../support/mind_maps_editor_fixture.dart';
-import '../../../support/mind_maps_widget_harness.dart';
 
 void main() {
   late EditorFixture fx;
 
-  setUp(() => fx = EditorFixture(FakeMapTasks()));
+  setUp(() => fx = EditorFixture());
   tearDown(() => fx.harness.dispose());
 
   Future<void> ms(WidgetTester tester, int ms) =>

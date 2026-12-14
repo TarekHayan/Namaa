@@ -25,7 +25,7 @@ void main() {
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
   testWidgets(
-    'offline checklist edits survive restart and converge without step XP',
+    'offline task edits survive restart and converge, with one task in every view and no XP',
     (tester) async {
       final remote = _SharedRemote();
       final clock = TasksTestClock();
@@ -48,38 +48,19 @@ void main() {
         ),
       )).valueOrNull!;
       clock.advance(const Duration(minutes: 1));
-      final first = (await clientA.commands.addChecklistItem(
-        taskId: created.id,
-        text: 'First step',
-      )).valueOrNull!.checklistItems.single;
-      clock.advance(const Duration(minutes: 1));
-      final second = (await clientA.commands.addChecklistItem(
-        taskId: created.id,
-        text: 'Second step',
-      )).valueOrNull!.checklistItems.last;
-      clock.advance(const Duration(minutes: 1));
-      await clientA.commands.editChecklistItem(
-        taskId: created.id,
-        itemId: first.id,
-        text: 'Edited first step',
+      await clientA.commands.editTask(
+        EditTaskInput(taskId: created.id, title: 'Edited offline'),
       );
       clock.advance(const Duration(minutes: 1));
-      await clientA.commands.setChecklistItemCompleted(
-        taskId: created.id,
-        itemId: second.id,
-        completed: true,
-      );
-      clock.advance(const Duration(minutes: 1));
-      await clientA.commands.removeChecklistItem(
-        taskId: created.id,
-        itemId: first.id,
+      await clientA.commands.editTask(
+        EditTaskInput(taskId: created.id, description: 'Written offline'),
       );
 
       expect(remote.tasksFor(kTasksTestAccountA), isEmpty);
       expect(
         await clientA.awards.watchAwards(kTasksTestAccountA).first,
         isEmpty,
-        reason: 'checklist progress has no XP side effect',
+        reason: 'editing a task has no XP side effect',
       );
 
       final databasePath = clientA.database.resolvedPath;
@@ -93,9 +74,9 @@ void main() {
         accountId: kTasksTestAccountA,
         taskId: created.id,
       )).valueOrNull!;
-      expect(restored.checklistItems, hasLength(1));
-      expect(restored.checklistItems.single.id, second.id);
-      expect(restored.checklistItems.single.completed, isTrue);
+      expect(restored.title, 'Edited offline');
+      expect(restored.description, 'Written offline');
+      expect(restored.legacySteps, isEmpty);
       expect(restored.isCompleted, isFalse);
 
       clientA.connectivity.goOnline();
@@ -214,7 +195,6 @@ final class _Client {
       awardLedger: awards,
     );
     final ids = TasksTestIds();
-    var checklistId = 0;
     final commands = TaskCommands(
       repository: tasks,
       session: session,
@@ -222,7 +202,6 @@ final class _Client {
       localDate: clock.localDate,
       nextTaskId: ids.nextTaskId,
       nextOperationId: ids.nextOperationId,
-      nextChecklistItemId: () => 'integration-step-${++checklistId}',
     );
     return _Client._(
       database: database,

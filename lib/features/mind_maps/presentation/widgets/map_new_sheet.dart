@@ -12,19 +12,19 @@ import 'package:namma_project/app/widgets/app_sheet_frame.dart';
 import 'package:namma_project/app/widgets/app_sheet_host.dart';
 import 'package:namma_project/app/widgets/app_sheets.dart';
 
-import '../../application/map_task_link_port.dart';
+import '../../application/map_project_port.dart';
 import '../mind_maps_strings.dart';
 import '../sheets/map_idea_sheet_parts.dart';
 
 const Key kMapNewSheetKey = Key('mind_map_new_sheet');
 const Key kMapNewSheetCloseKey = Key('mind_map_new_sheet_close');
 const Key kMapNewFromScratchKey = Key('mind_map_new_from_scratch');
-const Key kMapNewFromTaskKey = Key('mind_map_new_from_task');
-const Key kMapNewTaskSearchKey = Key('mind_map_new_task_search');
-const Key kMapNewTaskConfirmKey = Key('mind_map_new_task_confirm');
+const Key kMapNewFromProjectKey = Key('mind_map_new_from_project');
+const Key kMapNewProjectSearchKey = Key('mind_map_new_project_search');
+const Key kMapNewProjectConfirmKey = Key('mind_map_new_project_confirm');
 const Key kMapNewFailureKey = Key('mind_map_new_failure');
 
-enum _NewPage { choice, tasks }
+enum _NewPage { choice, projects }
 
 /// Opens «خريطة جديدة» as a content-sized sheet: a bottom sheet on a phone and
 /// a [AppLayout.pickerDialogWidth] dialog from the wide breakpoint. [builder]
@@ -38,10 +38,10 @@ Future<void> showMapNewSheet(
   (sheetContext) => builder(() => Navigator.of(sheetContext).pop()),
 );
 
-/// «خريطة جديدة»: asks whether to start from scratch or from one of the
-/// user's tasks. From scratch closes the sheet and runs [onScratch] (the map
-/// sheet). From a task shows a searchable list of the open tasks; choosing one
-/// runs [onFromTask] (which makes the map and opens it) and resolves to
+/// «خريطة جديدة»: asks whether to start empty or from one of the projects that
+/// has no map (011 FR-030). Empty closes the sheet and runs [onScratch] (the
+/// map sheet). From a project shows a searchable list of [projects]; choosing
+/// one runs [onFromProject] (which makes the map and opens it) and resolves to
 /// whether it worked.
 class MapNewSheet extends StatefulWidget {
   const MapNewSheet({
@@ -49,19 +49,17 @@ class MapNewSheet extends StatefulWidget {
     required this.strings,
     required this.onClose,
     required this.onScratch,
-    required this.onFromTask,
-    required this.ownerId,
-    this.tasks,
+    required this.onFromProject,
+    required this.projects,
   });
 
   final MindMapsStrings strings;
   final VoidCallback onClose;
   final VoidCallback onScratch;
-  final Future<bool> Function(String taskId) onFromTask;
-  final String ownerId;
+  final Future<bool> Function(String projectId) onFromProject;
 
-  /// Null hides «من مهمة موجودة» (no Tasks in this build).
-  final MapTaskLinkPort? tasks;
+  /// The projects with no map; the sheet is only opened when there is one.
+  final List<MapProjectChoice> projects;
 
   @override
   State<MapNewSheet> createState() => _MapNewSheetState();
@@ -73,23 +71,14 @@ class _MapNewSheetState extends State<MapNewSheet> {
   String? _picked;
   bool _busy = false;
   bool _failed = false;
-  Future<bool>? _ready;
 
   MindMapsStrings get _s => widget.strings;
 
-  Future<bool> _load() async {
-    final port = widget.tasks;
-    if (port == null) return false;
-    final result = await port.ensurePickerReady(widget.ownerId);
-    return result.failureOrNull == null;
-  }
-
-  void _openTasks() => setState(() {
-    _page = _NewPage.tasks;
+  void _openProjects() => setState(() {
+    _page = _NewPage.projects;
     _picked = null;
     _query = '';
     _failed = false;
-    _ready = _load();
   });
 
   Future<void> _create() async {
@@ -99,7 +88,7 @@ class _MapNewSheetState extends State<MapNewSheet> {
       _busy = true;
       _failed = false;
     });
-    final done = await widget.onFromTask(id);
+    final done = await widget.onFromProject(id);
     if (!mounted) return;
     if (done) {
       widget.onClose();
@@ -120,7 +109,7 @@ class _MapNewSheetState extends State<MapNewSheet> {
         (phone
             ? AppLayout.pickerPhoneMaxHeightFactor
             : AppLayout.pickerDialogMaxHeightFactor);
-    final onTasks = _page == _NewPage.tasks;
+    final onProjects = _page == _NewPage.projects;
     return Padding(
       padding: EdgeInsets.only(
         bottom: phone ? MediaQuery.viewInsetsOf(context).bottom : 0,
@@ -134,7 +123,7 @@ class _MapNewSheetState extends State<MapNewSheet> {
             child: AppSheetFrame(
               sheetKey: kMapNewSheetKey,
               closeKey: kMapNewSheetCloseKey,
-              title: onTasks ? _s.pickTaskTitle : _s.newMapTitle,
+              title: onProjects ? _s.pickProjectTitle : _s.newMapTitle,
               closeLabel: _s.close,
               placement: phone
                   ? AppSheetPlacement.bottomSheet
@@ -142,8 +131,8 @@ class _MapNewSheetState extends State<MapNewSheet> {
               onRequestClose: widget.onClose,
               canPop: !_busy,
               sizeToContent: true,
-              body: onTasks ? _tasks(context) : _choice(context),
-              footer: onTasks ? _footer(context) : null,
+              body: onProjects ? _projects(context) : _choice(context),
+              footer: onProjects ? _footer(context) : null,
             ),
           ),
         ),
@@ -212,13 +201,12 @@ class _MapNewSheetState extends State<MapNewSheet> {
         widget.onScratch();
       },
     );
-    if (widget.tasks == null) return scratch;
-    final fromTask = _option(
-      key: kMapNewFromTaskKey,
-      icon: AppIcons.tasks,
-      title: _s.newFromTask,
-      hint: _s.newFromTaskHint,
-      onTap: _openTasks,
+    final fromProject = _option(
+      key: kMapNewFromProjectKey,
+      icon: AppIcons.project,
+      title: _s.newFromProject,
+      hint: _s.newFromProjectHint,
+      onTap: _openProjects,
     );
     return LayoutBuilder(
       builder: (context, box) {
@@ -228,7 +216,7 @@ class _MapNewSheetState extends State<MapNewSheet> {
             children: [
               scratch,
               const SizedBox(height: AppSpacing.s3),
-              fromTask,
+              fromProject,
             ],
           );
         }
@@ -238,7 +226,7 @@ class _MapNewSheetState extends State<MapNewSheet> {
             children: [
               Expanded(child: scratch),
               const SizedBox(width: AppSpacing.s3),
-              Expanded(child: fromTask),
+              Expanded(child: fromProject),
             ],
           ),
         );
@@ -246,8 +234,12 @@ class _MapNewSheetState extends State<MapNewSheet> {
     );
   }
 
-  Widget _tasks(BuildContext context) {
-    final port = widget.tasks;
+  Widget _projects(BuildContext context) {
+    final query = _query.trim().toLowerCase();
+    final matches = [
+      for (final project in widget.projects)
+        if (project.name.toLowerCase().contains(query)) project,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -259,68 +251,26 @@ class _MapNewSheetState extends State<MapNewSheet> {
           ),
         ),
         AppSearchField(
-          hint: _s.searchTasks,
+          hint: _s.searchProjects,
           clearLabel: _s.clearSearch,
-          fieldKey: kMapNewTaskSearchKey,
+          fieldKey: kMapNewProjectSearchKey,
           onChanged: (value) => setState(() => _query = value),
         ),
         const SizedBox(height: AppSpacing.s3),
-        if (port == null)
-          MapChooserMessage(text: _s.tasksFailure, icon: AppIcons.alert)
+        if (matches.isEmpty)
+          MapChooserMessage(text: _s.noProjects, icon: AppIcons.project)
         else
-          FutureBuilder<bool>(
-            future: _ready,
-            builder: (context, ready) {
-              if (!ready.hasData) {
-                return MapChooserMessage(text: _s.loadingTasks, loading: true);
-              }
-              if (ready.data != true) {
-                return MapChooserMessage(
-                  text: _s.tasksFailure,
-                  icon: AppIcons.alert,
-                  actionLabel: _s.retry,
-                  onAction: () => setState(() => _ready = _load()),
-                );
-              }
-              return StreamBuilder<List<MapLinkedTask>>(
-                stream: port.watchAccessibleTasks(widget.ownerId),
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return MapChooserMessage(
-                      text: _s.tasksFailure,
-                      icon: AppIcons.alert,
-                    );
-                  }
-                  final query = _query.trim().toLowerCase();
-                  final matches = [
-                    for (final task in snapshot.data ?? const <MapLinkedTask>[])
-                      if (task.available &&
-                          !task.completed &&
-                          (task.title ?? '').toLowerCase().contains(query))
-                        task,
-                  ];
-                  if (matches.isEmpty) {
-                    return MapChooserMessage(
-                      text: _s.noTasks,
-                      icon: AppIcons.tasks,
-                    );
-                  }
-                  return MapChoiceList(
-                    selectedId: _picked,
-                    onSelect: (id) => setState(() => _picked = id),
-                    choices: [
-                      for (final task in matches)
-                        MapChoice(
-                          id: task.id,
-                          title: task.title!,
-                          meta: _s.taskOpen,
-                          key: ValueKey('mind-map-new-task-${task.id}'),
-                        ),
-                    ],
-                  );
-                },
-              );
-            },
+          MapChoiceList(
+            selectedId: _picked,
+            onSelect: (id) => setState(() => _picked = id),
+            choices: [
+              for (final project in matches)
+                MapChoice(
+                  id: project.id,
+                  title: project.name,
+                  key: ValueKey('mind-map-new-project-${project.id}'),
+                ),
+            ],
           ),
       ],
     );
@@ -346,8 +296,8 @@ class _MapNewSheetState extends State<MapNewSheet> {
               ),
             ),
           AppButton(
-            key: kMapNewTaskConfirmKey,
-            label: _busy ? _s.saving : _s.createFromTask,
+            key: kMapNewProjectConfirmKey,
+            label: _busy ? _s.saving : _s.createFromProject,
             look: AppButtonLook.refined,
             expanded: true,
             onPressed: _picked == null || _busy ? null : _create,
