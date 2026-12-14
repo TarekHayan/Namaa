@@ -160,6 +160,8 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   @override
   String get centralHintDesktop => _l10n.mindMapCentralHintDesktop;
   @override
+  String get addNote => _l10n.mindMapAddNote;
+  @override
   String get addMainIdea => _l10n.mindMapAddMainIdea;
   @override
   String get addBranch => _l10n.mindMapAddBranch;
@@ -181,6 +183,8 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   String get add => _l10n.mindMapAdd;
   @override
   String get ideaTitle => _l10n.mindMapIdeaTitle;
+  @override
+  String get quickAddNoteHint => _l10n.mindMapQuickAddNoteHint;
   @override
   String get quickAddHint => _l10n.mindMapQuickAddHint;
   @override
@@ -320,7 +324,9 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   String get spacingLabel => _l10n.mindMapSpacingLabel;
 
   @override
-  String get dropInvalidProject => _l10n.mindMapDropInvalidProject;
+  String get dropInvalidTask => _l10n.mindMapDropInvalidTask;
+  @override
+  String get dropInvalidNoteHome => _l10n.mindMapDropInvalidNoteHome;
   @override
   String get statusFollowsBranchTasks => _l10n.mindMapStatusFollowsBranchTasks;
   @override
@@ -332,8 +338,6 @@ final class _AppMindMapsStrings implements MindMapsStrings {
   String get openProject => _l10n.mindMapOpenProject;
   @override
   String get convertToProject => _l10n.mindMapConvertToProject;
-  @override
-  String get deleteLinkedQuestion => _l10n.mindMapDeleteLinkedQuestion;
   @override
   String deleteLinkedBody(int tasks) => _l10n.mindMapDeleteLinkedBody(tasks);
   @override

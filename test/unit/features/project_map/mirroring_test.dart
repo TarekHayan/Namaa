@@ -245,7 +245,7 @@ void main() {
         mapId: p.mapId,
         kind: MindMapNodeKind.note,
         title: 'Remember',
-        parentId: main,
+        parentId: t,
       )).valueOrNull!.nodes.first.after.id;
       final branch = (await env.innerProjects.readItem(
         owner,
@@ -311,6 +311,54 @@ void main() {
         parentId: null,
       );
       expect((await task(p.t2)).placement!.branchId, isNull);
+    });
+
+    test(
+      'deleting a branch alone moves its tasks up, on the map and the project',
+      () async {
+        final deleted = await env.graphCommands.deleteNode(
+          mapId: p.mapId,
+          nodeId: p.b1,
+          confirmed: true,
+          lift: true,
+        );
+        expect(deleted.failureOrNull, isNull);
+        final graph = (await env.innerMaps.readStoredGraph(
+          ownerId: owner,
+          mapId: p.mapId,
+        )).valueOrNull!;
+        expect(
+          graph.parentSlots
+              .singleWhere((s) => s.childNodeId == p.t1 && !s.isDeleted)
+              .parentNodeId,
+          graph.map.centralNodeId,
+        );
+        expect((await p.node(p.b1)).isDeleted, isTrue);
+        final kept = await task(p.t1);
+        expect(kept.isDeleted, isFalse);
+        expect(kept.placement!.projectId, p.projectId);
+        expect(kept.placement!.branchId, isNull);
+      },
+    );
+
+    test('a note added to a task keeps the task a task', () async {
+      final added = (await env.graphCommands.addNode(
+        mapId: p.mapId,
+        kind: MindMapNodeKind.note,
+        title: 'Blue only',
+        parentId: p.t1,
+      )).valueOrNull!;
+      expect(added.nodes.single.after.kind, MindMapNodeKind.note);
+      final kept = await task(p.t1);
+      expect(kept.isDeleted, isFalse);
+      expect(kept.placement!.branchId, p.b1);
+      final refused = await env.graphCommands.addNode(
+        mapId: p.mapId,
+        kind: MindMapNodeKind.task,
+        title: 'Under a task',
+        parentId: p.t1,
+      );
+      expect(refused.failureOrNull, isNotNull);
     });
 
     test(

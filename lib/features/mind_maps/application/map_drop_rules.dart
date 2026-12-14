@@ -22,11 +22,14 @@ enum MapDropVerdict {
   /// A note cannot have ideas under it.
   invalidNote,
 
-  /// An idea already has a note (one note per idea).
+  /// The task already has a note (one note per task).
   invalidNoteLimit,
 
-  /// On a map a project holds, a task cannot have ideas under it either.
-  invalidProject,
+  /// A task takes a note and nothing else.
+  invalidTask,
+
+  /// A note goes only under a task.
+  invalidNoteHome,
 }
 
 abstract final class MapDropRules {
@@ -53,12 +56,18 @@ abstract final class MapDropRules {
     if (rules.node(targetId)!.kind == MindMapNodeKind.note) {
       return MapDropVerdict.invalidNote;
     }
-    if (canHold != null && !canHold(targetId)) {
-      return MapDropVerdict.invalidProject;
+    if (!rules.canHoldKind(targetId, dragged.kind, exceptNodeId: draggedId)) {
+      if (dragged.kind != MindMapNodeKind.note) {
+        return MapDropVerdict.invalidTask;
+      }
+      return rules.node(targetId)!.kind == MindMapNodeKind.task
+          ? MapDropVerdict.invalidNoteLimit
+          : MapDropVerdict.invalidNoteHome;
     }
-    if (dragged.kind == MindMapNodeKind.note &&
-        rules.hasNoteChild(targetId, exceptNodeId: draggedId)) {
-      return MapDropVerdict.invalidNoteLimit;
+    if (dragged.kind != MindMapNodeKind.note &&
+        canHold != null &&
+        !canHold(targetId)) {
+      return MapDropVerdict.invalidTask;
     }
     if (rules.canParent(draggedId, targetId)) return MapDropVerdict.valid;
     return rules.sideLink(draggedId, targetId) != null

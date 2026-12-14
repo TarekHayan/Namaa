@@ -4,21 +4,23 @@ part of 'map_editor_screen.dart';
 extension _MapEditorQuickAdd on _MapEditorScreenState {
   void _startQuick(String parentId) {
     final parent = _node(parentId);
-    // A note is a reminder: nothing goes under it.
-    if (parent == null || parent.kind == MindMapNodeKind.note) return;
-    // On a map a project holds, ideas go only under a branch.
-    final rules = _ready?.rules;
-    if (rules != null && !rules.canHold(parentId)) return;
+    final ready = _ready;
+    if (parent == null || ready == null || !_canAddUnder(ready, parentId)) {
+      return;
+    }
     _closeQuick(notify: false);
     _stopRename();
-    final ready = _ready;
-    final allowNote =
-        ready == null || !MapGraphRules(ready.graph).hasNoteChild(parentId);
     final quick = MapQuickAdd(
       parentId: parentId,
       parentTitle: parent.title,
-      underCentral: parentId == _centralId,
-      allowNote: allowNote,
+      kinds: switch (parent.kind) {
+        MindMapNodeKind.central => const [
+          MindMapNodeKind.mainIdea,
+          MindMapNodeKind.task,
+        ],
+        MindMapNodeKind.task => const [MindMapNodeKind.note],
+        _ => const [MindMapNodeKind.branch, MindMapNodeKind.task],
+      },
     );
     _update(() {
       _quick = quick;
@@ -104,12 +106,13 @@ extension _MapEditorQuickAdd on _MapEditorScreenState {
     );
     _adding = false;
     if (!mounted || _quick != quick || !added) return;
+    // A task takes one note, so there is no next one to write.
+    if (quick.kind == MindMapNodeKind.note) {
+      _closeQuick();
+      return;
+    }
     quick.controller.clear();
     quick.added = true;
-    if (quick.kind == MindMapNodeKind.note) {
-      quick.allowNote = false;
-      quick.kind = quick.positionalKind;
-    }
     quick.focusNode.requestFocus();
     _update(() {});
   }

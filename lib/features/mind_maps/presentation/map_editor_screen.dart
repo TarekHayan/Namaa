@@ -34,6 +34,7 @@ import 'canvas/map_node_metrics.dart';
 import 'canvas/map_node_view.dart';
 import 'map_editor_cubit.dart';
 import 'map_editor_state.dart';
+import 'map_labels.dart';
 import 'mind_maps_strings.dart';
 import 'sheets/map_idea_sheet.dart';
 import 'widgets/map_arrange_panel.dart';
@@ -360,33 +361,23 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
 
   void _back() => widget.onBack?.call();
 
-  /// Whether an idea may be added under [id] (the central idea when null):
-  /// not under a note, and on a map a project holds only under a branch.
+  /// Whether anything may be added under [id] (the central idea when null): a
+  /// task takes its one note, a note takes nothing, and on a map a project
+  /// holds an idea goes only under a branch.
   bool _canAddUnder(MapEditorReady state, String? id) {
-    final node = _node(id);
-    if (node?.kind == MindMapNodeKind.note) return false;
-    final rules = state.rules;
-    return rules == null || rules.canHold(id ?? state.graph.map.centralNodeId);
+    final parentId = id ?? state.graph.map.centralNodeId;
+    if (_node(parentId)?.kind == MindMapNodeKind.task) {
+      return MapGraphRules(
+        state.graph,
+      ).canHoldKind(parentId, MindMapNodeKind.note);
+    }
+    return _node(parentId)?.kind != MindMapNodeKind.note &&
+        (state.rules?.canHold(parentId) ?? true);
   }
 
-  /// On a linked map, deleting an idea with ideas under it deletes them too,
-  /// so the question says so with the number of tasks.
-  bool _deletesBelow(MapEditorReady state, String? id) =>
-      id != null && state.rules != null && state.rules!.below(id).isNotEmpty;
-
-  String? _deleteTitle(MapEditorReady state, String? id) =>
-      _deletesBelow(state, id) ? _s.deleteLinkedQuestion : null;
-
-  /// On a free map, an idea with ideas under it can go with them or alone.
+  /// An idea with ideas under it can go with them or alone.
   bool _asksBelow(MapEditorReady state, String? id) =>
-      id != null &&
-      state.rules == null &&
-      MapGraphRules(state.graph).hasIdeasBelow(id);
-
-  String? _deleteBody(MapEditorReady state, String? id) =>
-      _deletesBelow(state, id)
-      ? _s.deleteLinkedBody(state.rules!.tasksBelow(id!))
-      : null;
+      id != null && MapGraphRules(state.graph).hasIdeasBelow(id);
 
   void _openTask(String taskId) =>
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -532,6 +523,8 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     final central = selected != null && selected == graph.map.centralNodeId;
     final addLabel = selected == null || central
         ? strings.addMainIdea
+        : selectedNode?.kind == MindMapNodeKind.task
+        ? strings.addNote
         : strings.addBranch;
     final canAdd = _canAddUnder(state, selected);
     final canLink =
@@ -804,8 +797,9 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
                           canAdd: canAdd,
                           canLink: canLink,
                           confirmingDelete: _confirmDelete,
-                          deleteTitle: _deleteTitle(state, selected),
-                          deleteBody: _deleteBody(state, selected),
+                          deleteBody: _asksBelow(state, selected)
+                              ? strings.deleteBelowBody(state.rules, selected)
+                              : null,
                           onAdd: _addFromSelection,
                           onEdit: () => unawaited(_openSheet(selected)),
                           onLink: () => _enterLink(selected),
@@ -908,8 +902,9 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
               canAdd: canAdd,
               canLink: canLink,
               confirmingDelete: _confirmDelete,
-              deleteTitle: _deleteTitle(state, selected),
-              deleteBody: _deleteBody(state, selected),
+              deleteBody: _asksBelow(state, selected)
+                  ? strings.deleteBelowBody(state.rules, selected!)
+                  : null,
               topClearance: topClearance,
               onAdd: _addFromSelection,
               onEdit: () => unawaited(_openSheet(selected!)),

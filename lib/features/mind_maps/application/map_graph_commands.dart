@@ -71,9 +71,7 @@ final class MapGraphCommands {
         !x.isFinite ||
         !y.isFinite ||
         (parentId != null &&
-            (!_canTakeChild(graph, parentId) ||
-                (kind == MindMapNodeKind.note &&
-                    MapGraphRules(graph).hasNoteChild(parentId))))) {
+            !MapGraphRules(graph).canHoldKind(parentId, kind))) {
       throw const _InvalidGraph();
     }
     final id = _nextId();
@@ -120,12 +118,6 @@ final class MapGraphCommands {
     );
   });
 
-  /// A note is a reminder: no idea goes under it.
-  bool _canTakeChild(MapGraph graph, String parentId) {
-    final parent = MapGraphRules(graph).node(parentId);
-    return parent != null && parent.kind != MindMapNodeKind.note;
-  }
-
   Future<AppResult<GraphEdit>> editNode({
     required String mapId,
     required String nodeId,
@@ -169,11 +161,15 @@ final class MapGraphCommands {
   /// Deletes the idea. With [cascade] (a map a project holds, research R10)
   /// everything under it goes too, in one edit; without it the children stay
   /// as loose ideas.
+  /// Deletes an idea and the notes stuck to it. With [cascade] everything under
+  /// it goes too. Otherwise what is under it stays as independent ideas, or,
+  /// with [lift], takes its place under its parent.
   Future<AppResult<GraphEdit>> deleteNode({
     required String mapId,
     required String nodeId,
     required bool confirmed,
     bool cascade = false,
+    bool lift = false,
     MapAutoArrange? arrange,
     String? expectedOwnerId,
   }) => _run(mapId, expectedOwnerId, (graph, now) {
@@ -200,6 +196,35 @@ final class MapGraphCommands {
     final nodes = <GraphDelta<MindMapNode>>[];
     final slots = <String, GraphDelta<ParentSlot>>{};
     final links = <String, GraphDelta<SideLink>>{};
+    final newParent = lift ? rules.parentSlot(nodeId)?.parentNodeId : null;
+    if (newParent != null) {
+      for (final slot in rules.incidentParentSlots(nodeId)) {
+        final child = slot.childNodeId;
+        if (slot.parentNodeId != nodeId || doomed.contains(child)) continue;
+        final at = _after(now, slot.updatedAt);
+        slots[child] = GraphDelta(
+          slot,
+          copyParentSlot(
+            slot,
+            revisionId: _nextId(),
+            updatedAt: at,
+            parentNodeId: newParent,
+          ),
+        );
+        // Two ideas are joined by a side link or by a parent, never both.
+        final link = rules.sideLink(child, newParent);
+        if (link == null) continue;
+        links['${link.firstNodeId}|${link.secondNodeId}'] = GraphDelta(
+          link,
+          copySideLink(
+            link,
+            revisionId: _nextId(),
+            updatedAt: _after(now, link.updatedAt),
+            deletedAt: _after(now, link.updatedAt),
+          ),
+        );
+      }
+    }
     for (final id in doomed) {
       final node = rules.node(id)!;
       final at = _after(now, node.updatedAt);
@@ -533,6 +558,7 @@ ParentSlot copyParentSlot(
   ParentSlot old, {
   required String revisionId,
   required DateTime updatedAt,
+  String? parentNodeId,
   MapConnectionAppearance? appearance,
   DateTime? deletedAt,
   bool restore = false,
@@ -540,7 +566,7 @@ ParentSlot copyParentSlot(
   ownerId: old.ownerId,
   mapId: old.mapId,
   childNodeId: old.childNodeId,
-  parentNodeId: old.parentNodeId,
+  parentNodeId: parentNodeId ?? old.parentNodeId,
   appearance: appearance ?? old.appearance,
   revisionId: revisionId,
   updatedAt: updatedAt,

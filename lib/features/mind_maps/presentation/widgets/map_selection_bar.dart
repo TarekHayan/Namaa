@@ -24,12 +24,10 @@ class MapDeleteConfirm extends StatelessWidget {
     required this.onConfirm,
     required this.onCancel,
     this.onDeleteAlone,
-    this.title,
     this.body,
   });
 
   final MindMapsStrings strings;
-  final String? title;
   final String? body;
   final VoidCallback onConfirm;
 
@@ -39,8 +37,8 @@ class MapDeleteConfirm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppInlineConfirmation(
-    title: title ?? strings.deleteIdeaQuestion,
-    body: onDeleteAlone == null ? body : strings.deleteIdeaBelowBody,
+    title: strings.deleteIdeaQuestion,
+    body: body,
     confirmLabel: onDeleteAlone == null
         ? strings.delete
         : strings.deleteIdeaWithBelow,
@@ -64,7 +62,6 @@ class MapSelectionBar extends StatelessWidget {
     this.canAdd = true,
     this.canLink = true,
     required this.confirmingDelete,
-    this.deleteTitle,
     this.deleteBody,
     required this.onAdd,
     required this.onEdit,
@@ -78,7 +75,6 @@ class MapSelectionBar extends StatelessWidget {
   final bool canAdd;
   final bool canLink;
   final bool confirmingDelete;
-  final String? deleteTitle;
   final String? deleteBody;
   final VoidCallback onAdd;
   final VoidCallback onEdit;
@@ -112,7 +108,6 @@ class MapSelectionBar extends StatelessWidget {
                   padding: const EdgeInsets.all(AppSpacing.s2),
                   child: MapDeleteConfirm(
                     strings: strings,
-                    title: deleteTitle,
                     body: deleteBody,
                     onConfirm: onConfirmDelete,
                     onDeleteAlone: onDeleteAlone,

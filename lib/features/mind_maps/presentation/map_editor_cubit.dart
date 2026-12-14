@@ -14,6 +14,7 @@ import '../application/map_reconciliation.dart';
 import '../application/map_repository.dart';
 import '../application/map_settings_commands.dart';
 import '../application/map_sync_service.dart';
+import '../domain/map_graph_rules.dart';
 import '../domain/map_node_sizing.dart';
 import '../domain/mind_map.dart';
 import '../domain/mind_map_node.dart';
@@ -163,7 +164,10 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
     double y = 0,
   }) async {
     final rules = _rules();
-    if (rules != null && parentId != null && !rules.canHold(parentId)) {
+    if (rules != null &&
+        parentId != null &&
+        kind != MindMapNodeKind.note &&
+        !rules.canHold(parentId)) {
       return _refuse();
     }
     return _perform(
@@ -255,8 +259,9 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
       mapId: mapId,
       nodeId: id,
       confirmed: true,
-      // On a map a project holds, deleting an idea deletes what is under it.
-      cascade: withBelow || _link != null,
+      cascade: withBelow,
+      // On a map a project holds, what stays keeps a place in the project.
+      lift: _link != null,
       arrange: arrangeContext?.call(),
       expectedOwnerId: ownerId,
     ),
@@ -265,7 +270,10 @@ final class MapEditorCubit extends Cubit<MapEditorState> {
 
   Future<bool> setParent(String child, String? parent) {
     final rules = _rules();
-    if (rules != null && parent != null && !rules.canHold(parent)) {
+    if (rules != null &&
+        parent != null &&
+        MapGraphRules(rules.graph).node(child)?.kind != MindMapNodeKind.note &&
+        !rules.canHold(parent)) {
       return Future.value(_refuse());
     }
     return _perform(

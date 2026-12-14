@@ -1283,6 +1283,12 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapAddBranch => 'Add branch';
 
   @override
+  String get mindMapAddNote => 'Add note';
+
+  @override
+  String get mindMapQuickAddNoteHint => 'Write the task\'s note';
+
+  @override
   String get mindMapEdit => 'Edit';
 
   @override
@@ -1362,11 +1368,13 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapDropInvalidNote => 'Ideas cannot go under a note';
 
   @override
-  String get mindMapDropInvalidNoteLimit => 'This idea already has a note';
+  String get mindMapDropInvalidNoteLimit => 'This task already has a note';
 
   @override
-  String get mindMapDropInvalidProject =>
-      'Ideas cannot go under a task or a note on a project\'s map';
+  String get mindMapDropInvalidTask => 'Only a note can go under a task';
+
+  @override
+  String get mindMapDropInvalidNoteHome => 'A note goes only under a task';
 
   @override
   String get mindMapStatusFollowsBranchTasks =>
@@ -1387,24 +1395,20 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get mindMapConvertToProject => 'Turn into a project';
 
   @override
-  String get mindMapDeleteLinkedQuestion =>
-      'Delete this idea and everything under it?';
-
-  @override
   String mindMapDeleteLinkedBody(int tasks) {
     String _temp0 = intl.Intl.pluralLogic(
       tasks,
       locale: localeName,
-      other: '$tasks tasks under it will be deleted from the project too.',
-      one: '1 task under it will be deleted from the project too.',
-      zero: 'No tasks are under it.',
+      other: 'It has $tasks project tasks under it.',
+      one: 'It has 1 project task under it.',
+      zero: 'It has ideas under it.',
     );
-    return '$_temp0';
+    return '$_temp0 If you delete it alone, what is under it takes its place.';
   }
 
   @override
   String get mindMapLinkedRuleRefused =>
-      'A project\'s map does not allow this: only a task is ticked, and nothing goes under a task or a note.';
+      'A project\'s map does not allow this: only a task is ticked, and only a note goes under a task.';
 
   @override
   String get mindMapProjectOpenFailed =>

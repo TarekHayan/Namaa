@@ -23,7 +23,6 @@ class MapFloatingToolbar extends StatelessWidget {
     this.canAdd = true,
     this.canLink = true,
     required this.confirmingDelete,
-    this.deleteTitle,
     this.deleteBody,
     required this.onAdd,
     required this.onEdit,
@@ -39,7 +38,6 @@ class MapFloatingToolbar extends StatelessWidget {
   final bool canAdd;
   final bool canLink;
   final bool confirmingDelete;
-  final String? deleteTitle;
   final String? deleteBody;
   final VoidCallback onAdd;
   final VoidCallback onEdit;
@@ -76,7 +74,6 @@ class MapFloatingToolbar extends StatelessWidget {
                     padding: const EdgeInsets.all(AppSpacing.s2),
                     child: MapDeleteConfirm(
                       strings: strings,
-                      title: deleteTitle,
                       body: deleteBody,
                       onConfirm: onConfirmDelete,
                       onDeleteAlone: onDeleteAlone,

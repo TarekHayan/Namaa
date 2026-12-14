@@ -25,21 +25,18 @@ final class MapQuickAdd {
   MapQuickAdd({
     required this.parentId,
     required this.parentTitle,
-    required this.underCentral,
-    this.allowNote = true,
-  }) : kind = underCentral ? MindMapNodeKind.mainIdea : MindMapNodeKind.branch;
+    required this.kinds,
+  }) : kind = kinds.first;
 
   final String parentId;
   final String parentTitle;
-  final bool underCentral;
-  bool allowNote;
+
+  /// What may go under the parent, the usual one first.
+  final List<MindMapNodeKind> kinds;
   final TextEditingController controller = TextEditingController();
   final FocusNode focusNode = FocusNode(debugLabel: 'Mind map quick add');
   MindMapNodeKind kind;
   bool added = false;
-
-  MindMapNodeKind get positionalKind =>
-      underCentral ? MindMapNodeKind.mainIdea : MindMapNodeKind.branch;
 
   void dispose() {
     controller.dispose();
@@ -68,11 +65,7 @@ class MapKindChips extends StatelessWidget {
       spacing: AppSpacing.s1 + 2,
       runSpacing: AppSpacing.s1 + 2,
       children: [
-        for (final kind in [
-          quick.positionalKind,
-          MindMapNodeKind.task,
-          if (quick.allowNote) MindMapNodeKind.note,
-        ])
+        for (final kind in quick.kinds)
           _KindShapeChip(
             key: ValueKey('mind_map_quick_kind_${kind.name}'),
             kind: kind,
@@ -279,7 +272,11 @@ Widget _quickField(
         style: AppTypography.role(AppTextRole.bodyStrong, colors.textPrimary),
         decoration: appFilledFieldDecoration(
           colors,
-          hint: quick.added ? strings.quickAddNextHint : strings.quickAddHint,
+          hint: quick.kinds.first == MindMapNodeKind.note
+              ? strings.quickAddNoteHint
+              : quick.added
+              ? strings.quickAddNextHint
+              : strings.quickAddHint,
         ),
       ),
     ),
@@ -304,7 +301,6 @@ class _QuickAddBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final filled = quick.controller.text.trim().isNotEmpty;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -331,11 +327,14 @@ class _QuickAddBody extends StatelessWidget {
               child: _quickField(context, strings, quick, onSubmit, onClose),
             ),
             const SizedBox(width: AppSpacing.s2),
-            AppButton(
-              key: kMindMapQuickAddSubmitKey,
-              label: strings.add,
-              look: AppButtonLook.refined,
-              onPressed: filled ? onSubmit : null,
+            ValueListenableBuilder(
+              valueListenable: quick.controller,
+              builder: (context, text, _) => AppButton(
+                key: kMindMapQuickAddSubmitKey,
+                label: strings.add,
+                look: AppButtonLook.refined,
+                onPressed: text.text.trim().isEmpty ? null : onSubmit,
+              ),
             ),
           ],
         ),
@@ -343,15 +342,17 @@ class _QuickAddBody extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(
-                strings.quickAddNextHint,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.role(
-                  AppTextRole.caption,
-                  colors.textMuted,
-                ),
-              ),
+              child: quick.kinds.first == MindMapNodeKind.note
+                  ? const SizedBox.shrink()
+                  : Text(
+                      strings.quickAddNextHint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.role(
+                        AppTextRole.caption,
+                        colors.textMuted,
+                      ),
+                    ),
             ),
             const SizedBox(width: AppSpacing.s2),
             Semantics(

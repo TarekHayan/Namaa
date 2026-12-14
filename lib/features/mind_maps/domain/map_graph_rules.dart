@@ -68,13 +68,29 @@ final class MapGraphRules {
   bool hasIdeasBelow(String parentId) =>
       _childrenOf(parentId).length > stuckNotesOf(parentId).length;
 
-  /// Whether the user may put [childId] under [parentId] now: a valid link,
-  /// and at most one note per idea. Stored and synced links are checked with
-  /// [canParent] only, so older ideas with several notes stay valid.
+  /// Whether the user may put an idea of [kind] under [parentId] now: a task
+  /// takes one note and nothing else, and a note goes only under a task. A note
+  /// takes nothing. [exceptNodeId] is the idea being moved.
+  bool canHoldKind(
+    String parentId,
+    MindMapNodeKind kind, {
+    String? exceptNodeId,
+  }) {
+    final isNote = kind == MindMapNodeKind.note;
+    return switch (node(parentId)?.kind) {
+      null || MindMapNodeKind.note => false,
+      MindMapNodeKind.task =>
+        isNote && !hasNoteChild(parentId, exceptNodeId: exceptNodeId),
+      _ => !isNote,
+    };
+  }
+
+  /// Whether the user may put [childId] under [parentId] now. Stored and synced
+  /// links are checked with [canParent] only, so older maps that break
+  /// [canHoldKind] stay valid.
   bool canMoveUnder(String childId, String parentId) =>
       canParent(childId, parentId) &&
-      (node(childId)!.kind != MindMapNodeKind.note ||
-          !hasNoteChild(parentId, exceptNodeId: childId));
+      canHoldKind(parentId, node(childId)!.kind, exceptNodeId: childId);
 
   bool canParent(String childId, String parentId) {
     final child = node(childId);

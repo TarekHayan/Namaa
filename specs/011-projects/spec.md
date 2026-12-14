@@ -125,9 +125,9 @@ Standalone tasks no longer offer anything about mind maps.
 
 - A branch with no tasks is not finished, and neither is a project with nothing in it. An empty branch keeps its project unfinished.
 - A project holding only notes has no progress and is not finished.
-- Deleting a branch deletes what is under it. The confirmation says how many tasks go.
+- Deleting a branch from the project's list deletes what is under it, and the confirmation says how many tasks go. On a map (linked or not) the confirmation asks: delete it with everything under it, or alone. On a linked map what stays moves up to the deleted idea's place, in the project too (owner, 2026-12-15).
 - Deleting a project leaves its linked map as a free map. Deleting the map leaves the project. The confirmation says so.
-- In a map, a task may have ideas under it. On conversion that idea becomes a branch, because its work is under it.
+- In every map a task takes one note and nothing else, and a note goes only under a task (owner, 2026-12-15). Older maps may still have ideas under a task or a note under a branch; they stay as they are. On conversion of a task with ideas under it, that idea becomes a branch, because its work is under it.
 - In a map, a branch or main idea with nothing under it may already be marked finished. On conversion it becomes a finished task, so its state is not lost.
 - A linked map cannot add ideas under a task or a note.
 - A task in a linked map may be "in progress". That state stays in the map only; the project shows it as not finished.

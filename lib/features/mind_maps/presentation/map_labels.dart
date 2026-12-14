@@ -1,11 +1,18 @@
 import 'package:intl/intl.dart';
 
+import '../application/linked_map_rules.dart';
 import '../domain/mind_map.dart';
 import '../domain/mind_map_node.dart';
 import 'mind_maps_strings.dart';
 
 /// The translated names of the map's values, in one place.
 extension MapLabels on MindMapsStrings {
+  /// What happens to the ideas under [id] when it is deleted alone; [rules] on
+  /// a map a project holds, where the tasks are the project's too.
+  String deleteBelowBody(LinkedMapRules? rules, String id) => rules == null
+      ? deleteIdeaBelowBody
+      : deleteLinkedBody(rules.tasksBelow(id));
+
   String layoutName(MapLayout layout) => switch (layout) {
     MapLayout.radial => layoutRadial,
     MapLayout.tree => layoutTree,

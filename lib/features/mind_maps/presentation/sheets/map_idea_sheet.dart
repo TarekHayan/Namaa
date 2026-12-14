@@ -761,31 +761,17 @@ class _MapIdeaSheetState extends State<MapIdeaSheet> {
     textSize: _appearance.textSize,
   );
 
-  /// On a map a project holds, deleting an idea takes what is under it.
-  bool get _deletesBelow {
-    final rules = _ready?.rules;
-    return rules != null && rules.below(_saved.id).isNotEmpty;
-  }
-
   Widget _deleteBlock(AppColors colors) {
     final graph = _ready?.graph;
-    // On a free map, an idea with ideas under it can go with them or alone.
+    // An idea with ideas under it can go with them or alone.
     final asksBelow =
-        graph != null &&
-        _ready?.rules == null &&
-        MapGraphRules(graph).hasIdeasBelow(_saved.id);
+        graph != null && MapGraphRules(graph).hasIdeasBelow(_saved.id);
     if (_confirmDelete) {
       return KeyedSubtree(
         key: kMindMapSheetDeleteConfirmationKey,
         child: AppInlineConfirmation(
-          title: _deletesBelow
-              ? _s.deleteLinkedQuestion
-              : _s.deleteIdeaQuestion,
-          body: _deletesBelow
-              ? _s.deleteLinkedBody(_ready!.rules!.tasksBelow(_saved.id))
-              : asksBelow
-              ? _s.deleteIdeaBelowBody
-              : null,
+          title: _s.deleteIdeaQuestion,
+          body: asksBelow ? _s.deleteBelowBody(_ready!.rules, _saved.id) : null,
           confirmLabel: asksBelow ? _s.deleteIdeaWithBelow : _s.delete,
           alternateLabel: _s.deleteIdeaAlone,
           alternateKey: kMindMapSheetDeleteAloneKey,

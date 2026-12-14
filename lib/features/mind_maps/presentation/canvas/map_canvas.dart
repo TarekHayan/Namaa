@@ -806,7 +806,8 @@ class _MapCanvasState extends State<MapCanvas> with TickerProviderStateMixin {
         MapDropVerdict.invalidLinked => strings.dropInvalidLinked,
         MapDropVerdict.invalidNote => strings.dropInvalidNote,
         MapDropVerdict.invalidNoteLimit => strings.dropInvalidNoteLimit,
-        MapDropVerdict.invalidProject => strings.dropInvalidProject,
+        MapDropVerdict.invalidTask => strings.dropInvalidTask,
+        MapDropVerdict.invalidNoteHome => strings.dropInvalidNoteHome,
         _ => strings.dropInvalidBranch,
       };
     }

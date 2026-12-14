@@ -6,8 +6,8 @@ import 'map_project_port.dart';
 /// out from the graph and the project's link. Free maps never build one.
 ///
 /// - Only an idea whose project record is a task can be ticked.
-/// - A task or a note takes no ideas under it, and neither does a finished idea
-///   that stands for a task.
+/// - No idea goes under a task, nor under a finished idea that stands for one.
+///   The note a task takes follows the rule of every map.
 /// - A branch has no tick of its own: it is finished exactly when it has at
 ///   least one task at any depth, every task under it is finished and no
 ///   branch under it is empty (FR-005).
@@ -57,7 +57,7 @@ final class LinkedMapRules {
         !link.tickable.contains(id);
   }
 
-  /// Whether a new idea may go under [id]: the central idea and a branch.
+  /// Whether an idea other than a note may go under [id]: the central idea and a branch.
   bool canHold(String id) {
     final node = _nodes[id];
     if (node == null) return false;

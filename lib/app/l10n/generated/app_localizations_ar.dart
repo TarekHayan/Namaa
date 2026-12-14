@@ -1285,6 +1285,12 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapAddBranch => 'إضافة فرع';
 
   @override
+  String get mindMapAddNote => 'إضافة ملاحظة';
+
+  @override
+  String get mindMapQuickAddNoteHint => 'اكتب ملاحظة المهمة';
+
+  @override
   String get mindMapEdit => 'تعديل';
 
   @override
@@ -1364,11 +1370,13 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapDropInvalidNote => 'لا يمكن نقل فكرة تحت ملاحظة';
 
   @override
-  String get mindMapDropInvalidNoteLimit => 'هذه الفكرة لديها ملاحظة بالفعل';
+  String get mindMapDropInvalidNoteLimit => 'هذه المهمة لديها ملاحظة بالفعل';
 
   @override
-  String get mindMapDropInvalidProject =>
-      'لا يمكن وضع فكرة تحت مهمة أو ملاحظة في خريطة مشروع';
+  String get mindMapDropInvalidTask => 'المهمة لا يوضع تحتها إلا ملاحظة';
+
+  @override
+  String get mindMapDropInvalidNoteHome => 'الملاحظة توضع تحت مهمة فقط';
 
   @override
   String get mindMapStatusFollowsBranchTasks => 'تُحسب من المهام التي تحتها.';
@@ -1388,26 +1396,23 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapConvertToProject => 'تحويل لمشروع';
 
   @override
-  String get mindMapDeleteLinkedQuestion => 'حذف هذه الفكرة وكل ما تحتها؟';
-
-  @override
   String mindMapDeleteLinkedBody(int tasks) {
     String _temp0 = intl.Intl.pluralLogic(
       tasks,
       locale: localeName,
-      other: 'ستُحذف $tasks مهمة تحتها من المشروع أيضًا.',
-      many: 'ستُحذف $tasks مهمة تحتها من المشروع أيضًا.',
-      few: 'ستُحذف $tasks مهام تحتها من المشروع أيضًا.',
-      two: 'ستُحذف مهمتان تحتها من المشروع أيضًا.',
-      one: 'ستُحذف مهمة واحدة تحتها من المشروع أيضًا.',
-      zero: 'لا مهام تحتها.',
+      other: 'تحتها $tasks مهمة من المشروع.',
+      many: 'تحتها $tasks مهمة من المشروع.',
+      few: 'تحتها $tasks مهام من المشروع.',
+      two: 'تحتها مهمتان من المشروع.',
+      one: 'تحتها مهمة واحدة من المشروع.',
+      zero: 'تحتها عقد أخرى.',
     );
-    return '$_temp0';
+    return '$_temp0 إذا حذفتها وحدها، ينتقل ما تحتها إلى مكانها.';
   }
 
   @override
   String get mindMapLinkedRuleRefused =>
-      'خريطة المشروع لا تسمح بهذا: تُنجَز المهام فقط، ولا شيء يوضع تحت مهمة أو ملاحظة.';
+      'خريطة المشروع لا تسمح بهذا: تُنجَز المهام فقط، ولا يوضع تحت المهمة إلا ملاحظة.';
 
   @override
   String get mindMapProjectOpenFailed => 'تعذّر فتح المشروع. حاول مرة أخرى.';

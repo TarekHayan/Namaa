@@ -2255,6 +2255,18 @@ abstract class FoundationLocalizations {
   /// **'Add branch'**
   String get mindMapAddBranch;
 
+  /// No description provided for @mindMapAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add note'**
+  String get mindMapAddNote;
+
+  /// No description provided for @mindMapQuickAddNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the task\'s note'**
+  String get mindMapQuickAddNoteHint;
+
   /// No description provided for @mindMapEdit.
   ///
   /// In en, this message translates to:
@@ -2402,14 +2414,20 @@ abstract class FoundationLocalizations {
   /// No description provided for @mindMapDropInvalidNoteLimit.
   ///
   /// In en, this message translates to:
-  /// **'This idea already has a note'**
+  /// **'This task already has a note'**
   String get mindMapDropInvalidNoteLimit;
 
-  /// No description provided for @mindMapDropInvalidProject.
+  /// No description provided for @mindMapDropInvalidTask.
   ///
   /// In en, this message translates to:
-  /// **'Ideas cannot go under a task or a note on a project\'s map'**
-  String get mindMapDropInvalidProject;
+  /// **'Only a note can go under a task'**
+  String get mindMapDropInvalidTask;
+
+  /// No description provided for @mindMapDropInvalidNoteHome.
+  ///
+  /// In en, this message translates to:
+  /// **'A note goes only under a task'**
+  String get mindMapDropInvalidNoteHome;
 
   /// No description provided for @mindMapStatusFollowsBranchTasks.
   ///
@@ -2441,22 +2459,16 @@ abstract class FoundationLocalizations {
   /// **'Turn into a project'**
   String get mindMapConvertToProject;
 
-  /// No description provided for @mindMapDeleteLinkedQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete this idea and everything under it?'**
-  String get mindMapDeleteLinkedQuestion;
-
   /// No description provided for @mindMapDeleteLinkedBody.
   ///
   /// In en, this message translates to:
-  /// **'{tasks, plural, =0{No tasks are under it.} =1{1 task under it will be deleted from the project too.} other{{tasks} tasks under it will be deleted from the project too.}}'**
+  /// **'{tasks, plural, =0{It has ideas under it.} =1{It has 1 project task under it.} other{It has {tasks} project tasks under it.}} If you delete it alone, what is under it takes its place.'**
   String mindMapDeleteLinkedBody(int tasks);
 
   /// No description provided for @mindMapLinkedRuleRefused.
   ///
   /// In en, this message translates to:
-  /// **'A project\'s map does not allow this: only a task is ticked, and nothing goes under a task or a note.'**
+  /// **'A project\'s map does not allow this: only a task is ticked, and only a note goes under a task.'**
   String get mindMapLinkedRuleRefused;
 
   /// No description provided for @mindMapProjectOpenFailed.

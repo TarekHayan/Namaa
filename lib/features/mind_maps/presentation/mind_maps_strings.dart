@@ -80,6 +80,7 @@ abstract interface class MindMapsStrings {
   String get centralHintDesktop;
   String get addMainIdea;
   String get addBranch;
+  String get addNote;
   String get edit;
   String get link;
   String get deleteIdea;
@@ -90,6 +91,7 @@ abstract interface class MindMapsStrings {
   String get add;
   String get ideaTitle;
   String get quickAddHint;
+  String get quickAddNoteHint;
   String get quickAddNextHint;
   String quickAddUnder(String title);
   String get kindCentral;
@@ -105,7 +107,8 @@ abstract interface class MindMapsStrings {
   String get dropInvalidLinked;
   String get dropInvalidNote;
   String get dropInvalidNoteLimit;
-  String get dropInvalidProject;
+  String get dropInvalidTask;
+  String get dropInvalidNoteHome;
 
   // A map a project holds (011).
   String get statusFollowsBranchTasks;
@@ -113,7 +116,6 @@ abstract interface class MindMapsStrings {
   String linkedStripProject(String name);
   String get openProject;
   String get convertToProject;
-  String get deleteLinkedQuestion;
   String deleteLinkedBody(int tasks);
   String get linkedRuleRefused;
   String get projectOpenFailed;
