@@ -230,9 +230,7 @@ void main() {
       expect((cubit.state as MapLibraryReady).maps, hasLength(2));
     });
 
-    testWidgets('delete asks inside the card and keeps linked tasks', (
-      tester,
-    ) async {
+    testWidgets('delete asks inside the card', (tester) async {
       final id = await seed('Doomed');
       await open(tester);
       await tester.tap(find.byKey(ValueKey('mind-map-menu-$id')));
@@ -241,7 +239,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Delete “Doomed”?'), findsOneWidget);
       expect(
-        find.text('Its linked tasks stay in your task list.'),
+        find.text('The map and all its ideas will be deleted.'),
         findsOneWidget,
       );
       expect(find.byType(AlertDialog), findsNothing);

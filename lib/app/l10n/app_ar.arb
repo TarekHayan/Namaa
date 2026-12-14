@@ -516,7 +516,8 @@
       "title": {"type": "String"}
     }
   },
-  "mindMapDeleteMapBody": "ستبقى المهام المرتبطة بها في قائمة مهامك.",
+  "mindMapDeleteMapBody": "ستُحذف الخريطة وكل أفكارها.",
+  "mindMapDeleteLinkedMapBody": "ستُحذف الخريطة، ويبقى المشروع بكل مهامه كما هو.",
   "mindMapCancel": "إلغاء",
   "mindMapSyncing": "جارٍ المزامنة…",
   "mindMapSyncFailed": "تعذّرت المزامنة؛ تغييراتك محفوظة على هذا الجهاز وستُعاد المحاولة تلقائيًا.",
@@ -662,7 +663,7 @@
   "mindMapBack": "رجوع",
   "mindMapNewTitle": "خريطة جديدة",
   "mindMapNewFromScratch": "من الصفر",
-  "mindMapNewFromScratchHint": "ابدأ بخريطة فاضية وابنِها بنفسك",
+  "mindMapNewFromScratchHint": "ابدأ بخريطة فارغة وابنِها بنفسك",
   "mindMapNewFromProject": "من مشروع",
   "mindMapNewFromProjectHint": "يتحول المشروع إلى خريطة، وتصبح فروعه ومهامه وملاحظاته أفكارًا",
   "mindMapPickProjectTitle": "اختر مشروعًا",

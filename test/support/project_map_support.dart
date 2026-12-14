@@ -31,13 +31,17 @@ import 'projects_store_support.dart';
 import 'tasks_test_support.dart';
 
 final class PairTestEnv {
-  PairTestEnv._(this.path, this.database, this.hook);
+  PairTestEnv._(this.path, this.database, this.hook, this.device);
 
   final TemporaryDatabasePath path;
   final FoundationDatabase database;
 
   /// Makes outbox writes of the project, item and map stores throw.
   final OutboxFailureHook hook;
+
+  /// 0 for the ordinary single-device tests; another number gives a second
+  /// device its own ids and operation ids, so two devices never collide.
+  final int device;
 
   final TasksTestClock clock = TasksTestClock();
   final TasksTestIds ids = TasksTestIds();
@@ -46,7 +50,13 @@ final class PairTestEnv {
 
   /// Fresh unique ids (revisions, operations, converter ids).
   String fresh() =>
-      '00000000-0000-4000-9000-${(++_fresh).toRadixString(16).padLeft(12, '0')}';
+      '0000000$device-0000-4000-9000-${(++_fresh).toRadixString(16).padLeft(12, '0')}';
+
+  int _ops = 0;
+  late final String Function() _taskId = device == 0 ? ids.nextTaskId : fresh;
+  late final String Function() _operationId = device == 0
+      ? ids.nextOperationId
+      : () => 'device$device-op-${++_ops}';
 
   late final DriftTaskRepository innerTasks = DriftTaskRepository(
     database: database,
@@ -106,21 +116,21 @@ final class PairTestEnv {
     session: session,
     nowUtc: clock.utcNow,
     currentLocalDate: clock.localDate,
-    nextOperationId: ids.nextOperationId,
+    nextOperationId: _operationId,
   );
   late final ProjectCommands projectCommands = ProjectCommands(
     repository: projects,
     session: session,
     nowUtc: clock.utcNow,
-    nextId: ids.nextTaskId,
-    nextOperationId: ids.nextOperationId,
+    nextId: _taskId,
+    nextOperationId: _operationId,
   );
   late final TaskCommands taskCommands = TaskCommands(
     repository: tasks,
     session: session,
     nowUtc: clock.utcNow,
-    nextTaskId: ids.nextTaskId,
-    nextOperationId: ids.nextOperationId,
+    nextTaskId: _taskId,
+    nextOperationId: _operationId,
   );
   late final MapCommands mapCommands = MapCommands(
     repository: maps,
@@ -148,13 +158,13 @@ final class PairTestEnv {
     links: links,
   );
 
-  static Future<PairTestEnv> open() async {
+  static Future<PairTestEnv> open({int device = 0}) async {
     final path = TemporaryDatabasePath();
     final database = await FoundationDatabase.openEncrypted(
       path: path.allocate(),
       key: List<int>.generate(32, (index) => 0x50 + index),
     );
-    return PairTestEnv._(path, database, OutboxFailureHook());
+    return PairTestEnv._(path, database, OutboxFailureHook(), device);
   }
 
   Future<void> close() async {

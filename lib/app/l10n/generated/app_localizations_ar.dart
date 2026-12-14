@@ -1056,8 +1056,11 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   }
 
   @override
-  String get mindMapDeleteMapBody =>
-      'ستبقى المهام المرتبطة بها في قائمة مهامك.';
+  String get mindMapDeleteMapBody => 'ستُحذف الخريطة وكل أفكارها.';
+
+  @override
+  String get mindMapDeleteLinkedMapBody =>
+      'ستُحذف الخريطة، ويبقى المشروع بكل مهامه كما هو.';
 
   @override
   String get mindMapCancel => 'إلغاء';
@@ -1400,7 +1403,7 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get mindMapNewFromScratch => 'من الصفر';
 
   @override
-  String get mindMapNewFromScratchHint => 'ابدأ بخريطة فاضية وابنِها بنفسك';
+  String get mindMapNewFromScratchHint => 'ابدأ بخريطة فارغة وابنِها بنفسك';
 
   @override
   String get mindMapNewFromProject => 'من مشروع';

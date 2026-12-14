@@ -354,7 +354,8 @@ final class DriftMapRepository
   @override
   Stream<List<MapGraph>> watchGraphs(String ownerId) => _db
       .customSelect(
-        'SELECT 1',
+        // One stream per SQL text in drift: keep this text its own.
+        'SELECT 1 /* map graphs */',
         readsFrom: {
           _db.mindMapRecords,
           _db.mindMapNodeRecords,

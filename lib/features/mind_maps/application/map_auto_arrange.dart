@@ -70,6 +70,11 @@ GraphEdit autoArranged(
   }
 
   final inEdit = {for (final delta in edit.nodes) delta.after.id};
+  // Ideas that only move get their version ids from [nextId] in this order.
+  // The stored order of the ideas differs from device to device, so the walk
+  // is by id: two devices arranging the same map then write the same versions
+  // (a repair of a linked pair must meet as one version).
+  final stored = [...graph.nodes]..sort((a, b) => a.id.compareTo(b.id));
   return GraphEdit(
     ownerId: edit.ownerId,
     mapId: edit.mapId,
@@ -81,7 +86,7 @@ GraphEdit autoArranged(
         !delta.after.isDeleted && moved(delta.after)
             ? GraphDelta(delta.before, placed(delta.after))
             : delta,
-      for (final node in graph.nodes)
+      for (final node in stored)
         if (!node.isDeleted && !inEdit.contains(node.id) && moved(node))
           GraphDelta(
             node,

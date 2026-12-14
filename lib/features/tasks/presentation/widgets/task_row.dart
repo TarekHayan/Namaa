@@ -703,18 +703,22 @@ class _XpBadge extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: AppSizes.countBadge),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2),
-      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: colors.surfaceSecondary,
         borderRadius: AppRadii.smAll,
       ),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: Text(
-          l10n.taskXpBadge(kTaskCompletionXp),
-          style: AppTypography.role(
-            AppTextRole.captionStrong,
-            colors.accentText,
+      // As wide as its text: an `alignment` would stretch it over the line.
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text(
+            l10n.taskXpBadge(kTaskCompletionXp),
+            style: AppTypography.role(
+              AppTextRole.captionStrong,
+              colors.accentText,
+            ),
           ),
         ),
       ),

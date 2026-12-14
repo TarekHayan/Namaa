@@ -228,7 +228,7 @@ echo 'All tests passed'
     def test_sigkill_before_test_retries_once_then_runs_suite(self):
         result, calls = self.run_probe("startup-kill")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(len(calls), 8)
+        self.assertEqual(len(calls), 11)
         self.assertEqual(calls[0], calls[1])
 
     def test_real_test_failure_is_not_retried(self):
@@ -239,7 +239,7 @@ echo 'All tests passed'
     def test_driver_drop_after_on_device_pass_is_accepted(self):
         result, calls = self.run_probe("driver-drop")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(len(calls), 7)
+        self.assertEqual(len(calls), 10)
         self.assertIn("accepting the on-device result", result.stdout)
 
     def test_driver_drop_after_on_device_failure_still_fails(self):
@@ -270,7 +270,7 @@ class TodaySuiteSelectionTest(unittest.TestCase):
         for suite in ("today-dashboard", "today-sync"):
             self.assertIn(suite, today)
         self.assertIn(
-            'tasks-*|habits-*|mind-maps-*|today-*|focus-*|prayer-*|adhkar-qiyam-*)', group_runner)
+            'tasks-*|habits-*|mind-maps-*|today-*|focus-*|projects-*|prayer-*|adhkar-qiyam-*)', group_runner)
         self.assertIn('run-ios-integration.py "$result_bundle"', group_runner)
         self.assertIn('CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-', group_runner)
         self.assertIn('stabilizeNativeIosSemantics(binding)', group_runner)
@@ -332,6 +332,19 @@ class PrayerSuiteRegistrationTest(unittest.TestCase):
             self.assertEqual(android.count(file), 1, file)
             self.assertEqual(ios_group.count(f"focus-{suite}"), 1, suite)
             self.assertEqual(ios.count(f"focus-{suite}"), 1 + (suite == "offline-sync"), suite)
+
+    def test_android_and_ios_register_every_projects_entry_once(self):
+        android = (ROOT / ".github/scripts/run-android-integration.sh").read_text()
+        ios = (ROOT / ".github/scripts/run-ios-integration-group.sh").read_text()
+        android_group = android.split("  tasks)", 1)[1].split("    ;;", 1)[0]
+        ios_group = ios.split("  tasks)", 1)[1].split("    ;;", 1)[0]
+        for suite in ("flow", "map-pair", "offline-sync"):
+            file = f"integration_test/projects_{suite.replace('-', '_')}_test.dart"
+            self.assertTrue((ROOT / file).is_file(), file)
+            self.assertEqual(android_group.count(file), 1, file)
+            self.assertEqual(android.count(file), 1, file)
+            self.assertEqual(ios_group.count(f"projects-{suite}"), 1, suite)
+            self.assertEqual(ios.count(f"projects-{suite}"), 1, suite)
 
     def test_ios_gives_the_hosted_focus_sync_the_prayer_sync_treatment(self):
         ios = (ROOT / ".github/scripts/run-ios-integration-group.sh").read_text()

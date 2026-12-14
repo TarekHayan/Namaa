@@ -220,27 +220,32 @@ class _AddFieldState extends State<_AddField> {
                   ),
             ),
           ),
-          Semantics(
-            container: true,
-            label: l10n.addKindGroup,
-            child: Wrap(
-              spacing: AppSpacing.s2,
-              children: [
-                for (final kind in ProjectAddKind.values)
-                  AppChipButton(
-                    key: addKindKey(kind.name),
-                    label: switch (kind) {
-                      ProjectAddKind.task => l10n.addKindTask,
-                      ProjectAddKind.branch => l10n.addKindBranch,
-                      ProjectAddKind.note => l10n.addKindNote,
-                    },
-                    selected: widget.kind == kind,
-                    onTap: () {
-                      widget.onKind(kind);
-                      _focus.requestFocus();
-                    },
-                  ),
-              ],
+          // The buttons belong to the field: a click on one is not a click
+          // outside it, which on desktop would unfocus the empty field and
+          // close it before the button gets the click.
+          TextFieldTapRegion(
+            child: Semantics(
+              container: true,
+              label: l10n.addKindGroup,
+              child: Wrap(
+                spacing: AppSpacing.s2,
+                children: [
+                  for (final kind in ProjectAddKind.values)
+                    AppChipButton(
+                      key: addKindKey(kind.name),
+                      label: switch (kind) {
+                        ProjectAddKind.task => l10n.addKindTask,
+                        ProjectAddKind.branch => l10n.addKindBranch,
+                        ProjectAddKind.note => l10n.addKindNote,
+                      },
+                      selected: widget.kind == kind,
+                      onTap: () {
+                        widget.onKind(kind);
+                        _focus.requestFocus();
+                      },
+                    ),
+                ],
+              ),
             ),
           ),
         ],

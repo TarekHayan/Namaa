@@ -131,6 +131,16 @@ void main() {
         find.descendant(of: freeCard, matching: find.text('33%')),
         findsOneWidget,
       );
+
+      // Deleting the map of a project says that the project stays.
+      await tester.tap(find.byKey(ValueKey('mind-map-menu-${linked.id}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('mind-map-delete-${linked.id}')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('The project and all its tasks stay'),
+        findsOneWidget,
+      );
     },
   );
 

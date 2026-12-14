@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/features/projects/application/project_commands.dart';
@@ -176,6 +178,36 @@ void main() {
       await tester.tap(find.byKey(addLineKey(null)));
       await tester.pumpAndSettle();
       expect(find.byKey(kProjectAddFieldKey), findsOneWidget);
+    });
+
+    testWidgets('a mouse click on a kind button keeps the empty add field open '
+        '(desktop: a click outside a text field unfocuses it)', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      try {
+        final s = await _seed(env);
+        final cubit = await pumpProjectPage(
+          tester,
+          env,
+          s.project,
+          size: const Size(1280, 800),
+        );
+        await tester.tap(find.byKey(addLineKey(s.design)));
+        await tester.pumpAndSettle();
+        final mouse = await tester.startGesture(
+          tester.getCenter(find.byKey(addKindKey('note'))),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump();
+        await mouse.up();
+        await tester.pumpAndSettle();
+        expect(find.byKey(kProjectAddFieldKey), findsOneWidget);
+        expect(
+          (cubit.state as ProjectPageReady).adding?.kind,
+          ProjectAddKind.note,
+        );
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     });
 
     testWidgets('the project menu lists edit, map, note and delete', (

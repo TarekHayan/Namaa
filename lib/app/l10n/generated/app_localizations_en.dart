@@ -1050,7 +1050,12 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   }
 
   @override
-  String get mindMapDeleteMapBody => 'Its linked tasks stay in your task list.';
+  String get mindMapDeleteMapBody =>
+      'The map and all its ideas will be deleted.';
+
+  @override
+  String get mindMapDeleteLinkedMapBody =>
+      'The map will be deleted. The project and all its tasks stay as they are.';
 
   @override
   String get mindMapCancel => 'Cancel';

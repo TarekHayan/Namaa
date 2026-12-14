@@ -87,7 +87,9 @@ class _MapLibraryCardState extends State<MapLibraryCard> {
     if (_confirming) {
       return AppInlineConfirmation(
         title: strings.deleteMapQuestion(map.title),
-        body: strings.deleteMapBody,
+        body: widget.linked
+            ? strings.deleteLinkedMapBody
+            : strings.deleteMapBody,
         confirmLabel: strings.delete,
         cancelLabel: strings.cancel,
         confirmKey: kMapLibraryConfirmDeleteKey,

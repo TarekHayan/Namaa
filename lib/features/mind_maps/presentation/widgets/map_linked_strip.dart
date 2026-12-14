@@ -35,55 +35,58 @@ class MapLinkedStrip extends StatelessWidget {
         borderRadius: AppRadii.lgAll,
         border: Border.all(color: colors.border),
       ),
-      child: Row(
-        children: [
-          Icon(
-            AppIcons.project,
-            size: AppSizes.iconMd,
-            color: colors.accentText,
-          ),
-          const SizedBox(width: AppSpacing.s2),
-          Expanded(
-            child: Text(
-              message,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textDirection: AppTypography.directionFor(message, direction),
-              style: AppTypography.role(
-                AppTextRole.labelStrong,
-                colors.textPrimary,
+      child: LayoutBuilder(
+        builder: (context, limits) => Row(
+          children: [
+            Icon(
+              AppIcons.project,
+              size: AppSizes.iconMd,
+              color: colors.accentText,
+            ),
+            const SizedBox(width: AppSpacing.s2),
+            Expanded(
+              child: Text(
+                message,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textDirection: AppTypography.directionFor(message, direction),
+                style: AppTypography.role(
+                  AppTextRole.labelStrong,
+                  colors.textPrimary,
+                ),
               ),
             ),
-          ),
-          if (actionLabel != null && onAction != null)
-            Flexible(
-              flex: 2,
-              child: Semantics(
-                button: true,
-                label: actionLabel,
-                excludeSemantics: true,
-                onTap: onAction,
-                child: InkWell(
-                  key: kMindMapLinkedStripOpenKey,
+            if (actionLabel != null && onAction != null)
+              // Its own width, up to half the strip: the name gets the rest.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: limits.maxWidth / 2),
+                child: Semantics(
+                  button: true,
+                  label: actionLabel,
+                  excludeSemantics: true,
                   onTap: onAction,
-                  borderRadius: AppRadii.mdAll,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: AppSizes.touchTarget,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.s3,
+                  child: InkWell(
+                    key: kMindMapLinkedStripOpenKey,
+                    onTap: onAction,
+                    borderRadius: AppRadii.mdAll,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: AppSizes.touchTarget,
                       ),
-                      child: Center(
-                        widthFactor: 1,
-                        child: Text(
-                          actionLabel!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.role(
-                            AppTextRole.labelStrong,
-                            colors.accentText,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.s3,
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(
+                            actionLabel!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.role(
+                              AppTextRole.labelStrong,
+                              colors.accentText,
+                            ),
                           ),
                         ),
                       ),
@@ -91,8 +94,8 @@ class MapLinkedStrip extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

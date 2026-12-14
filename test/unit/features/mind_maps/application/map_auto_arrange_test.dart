@@ -296,4 +296,34 @@ void main() {
     expect((await read()).map.settings.autoArrange, isFalse);
     expect(await positions(), before);
   });
+
+  test(
+    'ideas that only move get the same version ids whatever their stored order',
+    () async {
+      await add('A', x: 700, y: 700);
+      await add('B', x: -500, y: 400);
+      await add('C', x: 30, y: -800);
+      final g = await read();
+      Map<String, String> revisions(List<MindMapNode> order) {
+        var counter = 0;
+        final edit = autoArranged(
+          MapGraph(
+            map: g.map,
+            nodes: order,
+            parentSlots: g.parentSlots,
+            sideLinks: g.sideLinks,
+          ),
+          GraphEdit(ownerId: g.map.ownerId, mapId: g.map.id),
+          arrange: arrange,
+          nextId: () => 'revision-${counter++}',
+          now: DateTime.utc(2026, 12, 14, 12),
+        );
+        return {for (final d in edit.nodes) d.after.id: d.after.revisionId};
+      }
+
+      final forward = revisions(g.nodes);
+      expect(forward, isNotEmpty);
+      expect(revisions(g.nodes.reversed.toList()), forward);
+    },
+  );
 }

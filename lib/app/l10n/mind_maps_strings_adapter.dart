@@ -61,6 +61,9 @@ final class _AppMindMapsStrings implements MindMapsStrings {
       _l10n.mindMapDeleteMapQuestion(title);
   @override
   String get deleteMapBody => _l10n.mindMapDeleteMapBody;
+
+  @override
+  String get deleteLinkedMapBody => _l10n.mindMapDeleteLinkedMapBody;
   @override
   String get cancel => _l10n.mindMapCancel;
   @override

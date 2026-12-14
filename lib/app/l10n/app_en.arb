@@ -516,7 +516,8 @@
       "title": {"type": "String"}
     }
   },
-  "mindMapDeleteMapBody": "Its linked tasks stay in your task list.",
+  "mindMapDeleteMapBody": "The map and all its ideas will be deleted.",
+  "mindMapDeleteLinkedMapBody": "The map will be deleted. The project and all its tasks stay as they are.",
   "mindMapCancel": "Cancel",
   "mindMapSyncing": "Syncing…",
   "mindMapSyncFailed": "Sync failed; your changes are saved on this device and will retry automatically.",

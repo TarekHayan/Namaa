@@ -28,6 +28,9 @@ abstract interface class MindMapsStrings {
   String get duplicated;
   String deleteMapQuestion(String title);
   String get deleteMapBody;
+
+  /// The same question for a map a project holds: the project stays.
+  String get deleteLinkedMapBody;
   String get cancel;
   String get syncing;
   String get syncFailed;

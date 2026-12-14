@@ -111,6 +111,25 @@ class IosGroupRegistrationTest(unittest.TestCase):
             self.assertIn("NAMAA_SUPABASE_ENV=non-production", job)
         self.assertNotIn("rngnesbyoomuywfvncoe", workflow)
 
+    def test_projects_files_are_in_every_desktop_gate(self):
+        workflow = (ROOT / ".github/workflows/foundation-ci.yml").read_text()
+        desktop_jobs = {
+            name: workflow.split(f"\n  {name}:\n", 1)[1].split(f"\n  {next_name}:\n", 1)[0]
+            for name, next_name in (("linux", "windows"), ("windows", "macos"),
+                                    ("macos", "ios"))
+        }
+        for suite in ("flow", "map_pair", "offline_sync"):
+            for name, job in desktop_jobs.items():
+                # The Projects sync file uses an in-memory cloud: it is named
+                # once and needs no staging condition.
+                self.assertEqual(
+                    job.count(f"integration_test/projects_{suite}_test.dart"),
+                    1,
+                    f"{name} {suite}",
+                )
+        self.assertIn("'specs/011-projects/**'", workflow)
+        self.assertNotIn("\npush:", workflow)
+
     def test_the_five_target_gate_still_depends_on_every_job(self):
         workflow = (ROOT / ".github/workflows/foundation-ci.yml").read_text()
         gate = workflow.split("  foundation-gate:", 1)[1]
@@ -219,8 +238,8 @@ exit 0
     def test_failing_file_does_not_stop_the_rest(self):
         result, calls = self.run_group("tasks", fail_test=("tasks_completion_sync",))
         self.assertEqual(result.returncode, 1)
-        self.assertEqual(len([c for c in calls if c.startswith("test ")]), 7)
-        self.assertIn("1 of 7 files failed: tasks-completion-sync", result.stderr)
+        self.assertEqual(len([c for c in calls if c.startswith("test ")]), 10)
+        self.assertIn("1 of 10 files failed: tasks-completion-sync", result.stderr)
 
     def test_build_failure_skips_only_that_files_run(self):
         result, calls = self.run_group("habits", fail_build=("habits_edit_delete",))

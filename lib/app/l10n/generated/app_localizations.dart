@@ -1814,8 +1814,14 @@ abstract class FoundationLocalizations {
   /// No description provided for @mindMapDeleteMapBody.
   ///
   /// In en, this message translates to:
-  /// **'Its linked tasks stay in your task list.'**
+  /// **'The map and all its ideas will be deleted.'**
   String get mindMapDeleteMapBody;
+
+  /// No description provided for @mindMapDeleteLinkedMapBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The map will be deleted. The project and all its tasks stay as they are.'**
+  String get mindMapDeleteLinkedMapBody;
 
   /// No description provided for @mindMapCancel.
   ///

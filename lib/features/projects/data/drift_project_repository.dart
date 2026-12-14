@@ -68,7 +68,9 @@ final class DriftProjectRepository
 
   Stream<T> _watchAll<T>(Future<T> Function() read) => _db
       .customSelect(
-        'SELECT 1',
+        // Drift shares one stream per SQL text, whatever `readsFrom` says, so
+        // each watcher of another table set needs its own text.
+        'SELECT 1 /* project trees */',
         readsFrom: {_db.projects, _db.projectItems, _db.taskRecords},
       )
       .watch()
@@ -87,7 +89,10 @@ final class DriftProjectRepository
 
   @override
   Stream<ProjectNameIndex> watchNameIndex(String ownerId) => _db
-      .customSelect('SELECT 1', readsFrom: {_db.projects, _db.projectItems})
+      .customSelect(
+        'SELECT 1 /* project names */',
+        readsFrom: {_db.projects, _db.projectItems},
+      )
       .watch()
       .asyncMap((_) => _nameIndex(ownerId));
 

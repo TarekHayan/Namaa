@@ -589,6 +589,35 @@ void main() {
     );
   });
 
+  test('a name-index stream open first does not starve the tree stream '
+      '(drift shares one stream per SQL text)', () async {
+    final names = env.projects.watchNameIndex(owner).listen((_) {});
+    addTearDown(names.cancel);
+    expect(
+      (await env.projects.commit(
+        batch(projects: [change(project())]),
+      )).failureOrNull,
+      isNull,
+    );
+    await settle();
+    final counts = <int>[];
+    final trees = env.projects.watchTree(owner, 'p1').listen((tree) {
+      counts.add(tree?.allTasks.length ?? -1);
+    });
+    addTearDown(trees.cancel);
+    await settle();
+    for (var i = 1; i <= 3; i += 1) {
+      expect(
+        (await env.projects.commit(
+          batch(tasks: [taskWrite(task('t$i', key: 1000.0 * i))]),
+        )).failureOrNull,
+        isNull,
+      );
+      await settle();
+    }
+    expect(counts.last, 3);
+  });
+
   group('names', () {
     test('the index holds live project and branch names', () async {
       await env.projects.commit(

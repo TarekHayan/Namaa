@@ -21,6 +21,9 @@ case "${ANDROID_SUITE:-}" in
       integration_test/focus_flow_test.dart
       integration_test/focus_offline_sync_test.dart
       integration_test/focus_localized_route_test.dart
+      integration_test/projects_flow_test.dart
+      integration_test/projects_map_pair_test.dart
+      integration_test/projects_offline_sync_test.dart
     )
     ;;
   habits-today)
