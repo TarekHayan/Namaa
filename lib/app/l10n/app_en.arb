@@ -401,6 +401,7 @@
   },
   "habitCheckIn": "Check in today",
   "habitUndoCheckIn": "Undo today’s check-in",
+  "habitUndoOne": "Undo one count",
   "habitAddOne": "Add one  +1",
   "habitDoneButton": "Done",
   "habitPlusOne": "Add 1",

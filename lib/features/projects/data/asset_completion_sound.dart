@@ -1,56 +1,19 @@
 import 'package:audioplayers/audioplayers.dart';
+import 'package:namma_project/core/platform/asset_sound_player.dart';
 import 'package:namma_project/features/projects/application/completion_sound_port.dart';
 
-/// Thin seam over `AudioPlayer` so tests can check the asset, the audio
-/// context, reuse and error swallowing without platform channels.
-abstract interface class CompletionSoundPlayer {
-  Future<void> stop();
+export 'package:namma_project/core/platform/asset_sound_player.dart'
+    show AssetSoundPlayer, nonExclusiveSoundAudioContext;
 
-  Future<void> playAsset(String path, {required AudioContext context});
-
-  /// Loads [path] without playing it.
-  Future<void> prepareAsset(String path, {required AudioContext context});
-}
-
-final class _AudioPlayersSoundPlayer implements CompletionSoundPlayer {
-  _AudioPlayersSoundPlayer() : _player = AudioPlayer();
-
-  final AudioPlayer _player;
-
-  /// The asset the player holds, ready to start.
-  String? _loaded;
-
-  @override
-  Future<void> stop() => _player.stop();
-
-  @override
-  Future<void> playAsset(String path, {required AudioContext context}) async {
-    await prepareAsset(path, context: context);
-    await _player.resume();
-  }
-
-  @override
-  Future<void> prepareAsset(
-    String path, {
-    required AudioContext context,
-  }) async {
-    if (_loaded == path) return;
-    if (_loaded == null) {
-      // Keep the sound loaded when it ends: the next tick starts at once.
-      await _player.setReleaseMode(ReleaseMode.stop);
-      await _player.setAudioContext(context);
-    }
-    await _player.setSource(AssetSource(path));
-    _loaded = path;
-  }
-}
+/// Thin seam over [AssetSoundPlayer] kept under its original name for tests.
+typedef CompletionSoundPlayer = AssetSoundPlayer;
 
 /// Plays the bundled completion sounds over `audioplayers` with a
 /// non-exclusive audio context, so the user's music keeps playing and the
 /// phone's silent mode is respected. One player: a new sound stops the last.
 final class AssetCompletionSound implements CompletionSoundPort {
   AssetCompletionSound({CompletionSoundPlayer Function()? playerFactory})
-    : _playerFactory = playerFactory ?? _AudioPlayersSoundPlayer.new;
+    : _playerFactory = playerFactory ?? AudioPlayersAssetSoundPlayer.new;
 
   /// Relative to `assets/`, matching `audioplayers`'s `AssetSource` prefix.
   static const Map<CompletionSound, String> assetPaths = {
@@ -62,14 +25,7 @@ final class AssetCompletionSound implements CompletionSoundPort {
   final CompletionSoundPlayer Function() _playerFactory;
   CompletionSoundPlayer? _player;
 
-  static AudioContext _audioContext() => AudioContext(
-    android: const AudioContextAndroid(
-      contentType: AndroidContentType.sonification,
-      usageType: AndroidUsageType.assistanceSonification,
-      audioFocus: AndroidAudioFocus.none,
-    ),
-    iOS: AudioContextIOS(category: AVAudioSessionCategory.ambient),
-  );
+  static AudioContext _audioContext() => nonExclusiveSoundAudioContext();
 
   @override
   Future<void> prepare() async {

@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:namma_project/app/composition/adhkar_preview_adapters.dart';
 import 'package:namma_project/app/composition/focus_preview_adapters.dart';
 import 'package:namma_project/app/composition/habits_preview_adapters.dart';
+import 'package:namma_project/app/composition/habits_sound_control.dart';
 import 'package:namma_project/app/composition/map_task_details.dart';
 import 'package:namma_project/app/composition/prayer_preview_adapters.dart';
 import 'package:namma_project/app/composition/qiyam_preview_adapters.dart';
@@ -61,6 +62,8 @@ import 'package:namma_project/features/foundation/presentation/state/foundation_
 import 'package:namma_project/features/foundation/presentation/state/foundation_state.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
 import 'package:namma_project/features/foundation/presentation/state/synchronization_cubit.dart';
+import 'package:namma_project/features/habits/application/habit_sound_service.dart';
+import 'package:namma_project/features/habits/presentation/habit_sound_control.dart';
 import 'package:namma_project/features/habits/presentation/habits_cubit.dart';
 import 'package:namma_project/features/habits/presentation/habits_screen.dart';
 import 'package:namma_project/features/mind_maps/application/map_project_port.dart';
@@ -1013,6 +1016,10 @@ class _HabitsRouteScope extends StatefulWidget {
 
 class _HabitsRouteScopeState extends State<_HabitsRouteScope> {
   late final HabitsCubit _cubit = GetIt.instance<HabitsCubit>();
+  late final HabitSoundControl? _sound =
+      GetIt.instance.isRegistered<HabitSoundService>()
+      ? AppHabitsSoundControl(GetIt.instance<HabitSoundService>()..prepare())
+      : null;
 
   @override
   void dispose() {
@@ -1029,6 +1036,7 @@ class _HabitsRouteScopeState extends State<_HabitsRouteScope> {
         ? GetIt.instance<HabitsPreviewSession>()
         : GetIt.instance<CloudSessionPort>(),
     entryIntent: OwnerEntryIntentScope.maybeOf(context),
+    sound: _sound,
   );
 }
 

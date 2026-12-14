@@ -266,13 +266,23 @@ abstract final class AppSizes {
   /// Habit Today summary card geometry and typography overrides.
   static const double habitTodayCountSize = 56;
   static const double habitTodayCountCompactSize = 40;
+  static const double habitTodayCountTracking = -1.0;
   static const double habitTodayTextSize = 15;
   static const double habitTodayDoneIcon = 56;
+  static const double habitTodayDoneCheck = 40;
   static const double habitTodayButtonHeight = 44;
+  static const double habitTodayButtonPaddingH = 14;
+  static const double habitTodayPaddingH = 2;
   static const double habitTodayBarHeight = 6;
 
-  /// Habit list card geometry.
+  /// Habit list card and sheet shared text-scale/spacing geometry.
   static const double habitCardGap = 10;
+  static const double habitCardHeaderGap = 14;
+  static const double habitTextGap = 2;
+  static const double habitGhostCheckAlpha = 0.5;
+  static const double habitBaseTextSize = 16;
+  static const double habitLargeTextSize = 24;
+  static const double habitTargetMinField = 56;
   static const double habitCardRing = 56;
   static const double habitCardRingStroke = 5;
   static const double habitCardRingFillInset = 3;

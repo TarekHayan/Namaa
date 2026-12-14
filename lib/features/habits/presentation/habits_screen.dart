@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
@@ -18,14 +19,19 @@ import 'package:namma_project/app/widgets/app_toast.dart';
 import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
+import 'package:namma_project/features/habits/application/habit_overview.dart';
 import 'package:namma_project/features/habits/application/habit_queries.dart';
+import 'package:namma_project/features/habits/application/habit_sound_service.dart';
 import 'package:namma_project/features/habits/application/habit_sync_service.dart';
 import 'package:namma_project/features/habits/domain/habit.dart';
+import 'package:namma_project/features/habits/domain/habit_day.dart';
 import 'package:namma_project/features/habits/presentation/habit_actions.dart';
+import 'package:namma_project/features/habits/presentation/habit_sound_control.dart';
 import 'package:namma_project/features/habits/presentation/habits_cubit.dart';
 import 'package:namma_project/features/habits/presentation/habits_state.dart';
 import 'package:namma_project/features/habits/presentation/habits_strings.dart';
 import 'package:namma_project/features/habits/presentation/widgets/habit_list_view.dart';
+import 'package:namma_project/features/habits/presentation/widgets/habit_motion.dart';
 import 'package:namma_project/features/habits/presentation/widgets/habit_sheet.dart';
 
 export 'widgets/habit_history_section.dart'
@@ -82,10 +88,9 @@ const Key kHabitsConflictsPageKey = Key('habits_conflicts_page');
 const Key kHabitsConflictsBackKey = Key('habits_conflicts_back');
 const Key kHabitsSyncFailedBannerKey = Key('habits_sync_failed_banner');
 
-/// The Habits tab of «إنجاز»: the «عادة جديدة» button pinned on top, the
-/// summary and the two groups of habits below, and the habit sheet as a bottom
-/// sheet, a dialog or, from 1100 px, a panel beside the list. It draws no app
-/// bar or title: the world's header and tabs do.
+/// The Habits tab of «إنجاز» (Direction A): Today's summary card, due and
+/// not-due habit cards, coordinated tap feedback (motion, haptics, and
+/// preloaded sounds), and the create/edit sheet or 440 px desktop side panel.
 class HabitsScreen extends StatefulWidget {
   const HabitsScreen({
     super.key,
@@ -94,6 +99,7 @@ class HabitsScreen extends StatefulWidget {
     required this.stringsResolver,
     this.session,
     this.entryIntent,
+    this.sound,
   });
 
   final HabitsCubit cubit;
@@ -104,19 +110,34 @@ class HabitsScreen extends StatefulWidget {
   final CloudSessionPort? session;
   final OwnerEntryIntent? entryIntent;
 
+  /// Plays habit sounds on forward user taps; null stays silent.
+  final HabitSoundControl? sound;
+
   @override
   State<HabitsScreen> createState() => _HabitsScreenState();
 }
 
 class _HabitsScreenState extends State<HabitsScreen>
-    with WidgetsBindingObserver
+    with WidgetsBindingObserver, TickerProviderStateMixin
     implements HabitActions {
   bool _intentConsumed = false;
   bool _showConflicts = false;
   bool _syncingVisible = false;
   Timer? _syncingTimer;
   final Map<String, FocusNode> _rowNodes = {};
+  final Map<String, GlobalKey> _ringAnchorKeys = {};
+  final Map<String, GlobalKey> _titleAnchorKeys = {};
   String? _returnFocusTo;
+
+  late final HabitEntranceController _entrance;
+
+  // Optimistic counts keyed by habit id, kept until their latest write lands
+  // or reverts cleanly on failure.
+  final Map<String, int> _optimisticCounts = {};
+  final Map<String, int> _opTokens = {};
+  final Map<String, HabitMotionEvent> _cardMotions = {};
+  HabitMotionEvent? _todayMotion;
+  int _motionNonce = 0;
 
   /// The habit the side panel is open for (null creates); the panel is closed
   /// while [_panelOpen] is false.
@@ -128,7 +149,9 @@ class _HabitsScreenState extends State<HabitsScreen>
   @override
   void initState() {
     super.initState();
+    _entrance = HabitEntranceController(vsync: this);
     WidgetsBinding.instance.addObserver(this);
+    widget.sound?.prepare();
     if (widget.accountId != null) widget.cubit.load(widget.accountId!);
   }
 
@@ -142,6 +165,7 @@ class _HabitsScreenState extends State<HabitsScreen>
     WidgetsBinding.instance.removeObserver(this);
     widget.cubit.pause();
     _syncingTimer?.cancel();
+    _entrance.dispose();
     for (final node in _rowNodes.values) {
       node.dispose();
     }
@@ -158,6 +182,10 @@ class _HabitsScreenState extends State<HabitsScreen>
     if (widget.accountId != oldWidget.accountId) {
       _panelOpen = false;
       _showConflicts = false;
+      _optimisticCounts.clear();
+      _opTokens.clear();
+      _cardMotions.clear();
+      _todayMotion = null;
     }
     if (widget.accountId != null && widget.accountId != oldWidget.accountId) {
       widget.cubit.load(widget.accountId!);
@@ -169,11 +197,14 @@ class _HabitsScreenState extends State<HabitsScreen>
   FocusNode _focusNodeFor(String habitId) =>
       _rowNodes.putIfAbsent(habitId, FocusNode.new);
 
-  // Reacting to the cubit -------------------------------------------------
+  GlobalKey _ringKeyFor(String habitId) =>
+      _ringAnchorKeys.putIfAbsent(habitId, GlobalKey.new);
+
+  GlobalKey _titleKeyFor(String habitId) =>
+      _titleAnchorKeys.putIfAbsent(habitId, GlobalKey.new);
 
   void _onState(HabitsState state) {
     if (state is! HabitsReady) return;
-    // «جارٍ المزامنة…» only shows after a sync has lasted a while.
     if (state.syncSnapshot.status == HabitSyncStatus.synchronizing) {
       _syncingTimer ??= Timer(AppMotion.syncNoteDelay, () {
         if (mounted) setState(() => _syncingVisible = true);
@@ -189,6 +220,13 @@ class _HabitsScreenState extends State<HabitsScreen>
         if (!known.contains(id)) id,
     ];
     if (gone.isNotEmpty) {
+      for (final id in gone) {
+        _ringAnchorKeys.remove(id);
+        _titleAnchorKeys.remove(id);
+        _optimisticCounts.remove(id);
+        _opTokens.remove(id);
+        _cardMotions.remove(id);
+      }
       final nodes = [for (final id in gone) _rowNodes.remove(id)!];
       WidgetsBinding.instance.addPostFrameCallback((_) {
         for (final node in nodes) {
@@ -196,6 +234,75 @@ class _HabitsScreenState extends State<HabitsScreen>
         }
       });
     }
+  }
+
+  List<HabitToday> _displayEntries(HabitsReady state) {
+    if (_optimisticCounts.isEmpty) return state.today;
+    final accountId = widget.accountId ?? state.accountId;
+    return [
+      for (final item in state.today) _applyOptimistic(item, accountId, state),
+    ];
+  }
+
+  HabitToday _applyOptimistic(
+    HabitToday item,
+    String accountId,
+    HabitsReady state,
+  ) {
+    final overrideCount = _optimisticCounts[item.habit.id];
+    if (overrideCount == null) return item;
+    final habit = item.habit;
+    final target = habit.dailyTarget;
+    final wasDone = item.isCompleted;
+    final nowDone = item.isDue && overrideCount >= target;
+    final nextCount = overrideCount.clamp(0, target);
+    final rawStreak = item.currentStreak;
+    final nextStreak = !wasDone && nowDone
+        ? rawStreak + 1
+        : wasDone && !nowDone && rawStreak > 0
+        ? rawStreak - 1
+        : rawStreak;
+
+    final now = DateTime.now().toUtc();
+    final day = HabitDay.restore(
+      accountId: accountId,
+      habitId: habit.id,
+      localDate: state.localDate,
+      completedAt: nowDone ? now : null,
+      count: nextCount,
+      earnedWhileDue: item.isDue,
+      earnedAgainstRevisionId: habit.currentRevision.revisionId,
+      recordedUtcOffsetMinutes: now.toLocal().timeZoneOffset.inMinutes,
+      updatedAt: now,
+    );
+
+    final dates = List<String>.of(item.history.completedDates);
+    if (nowDone && !dates.contains(state.localDate)) {
+      dates.insert(0, state.localDate);
+    } else if (!nowDone) {
+      dates.remove(state.localDate);
+    }
+
+    return HabitToday(
+      habit: habit,
+      isDue: item.isDue,
+      day: day,
+      history: HabitHistory(
+        habit: habit,
+        currentStreak: nextStreak,
+        isTodayPending: item.isDue && !nowDone,
+        completedDates: dates,
+      ),
+    );
+  }
+
+  HabitToday? _currentDisplayEntry(String habitId) {
+    final state = widget.cubit.state;
+    if (state is! HabitsReady) return null;
+    for (final item in _displayEntries(state)) {
+      if (item.habit.id == habitId) return item;
+    }
+    return null;
   }
 
   void _consumeIntent(HabitsReady state) {
@@ -213,7 +320,11 @@ class _HabitsScreenState extends State<HabitsScreen>
     });
   }
 
-  // The sheet ---------------------------------------------------------------
+  Rect? _rectOf(GlobalKey key) {
+    final ro = key.currentContext?.findRenderObject();
+    if (ro is! RenderBox || !ro.hasSize) return null;
+    return ro.localToGlobal(Offset.zero) & ro.size;
+  }
 
   Widget _sheet(
     AppSheetPlacement placement,
@@ -221,6 +332,8 @@ class _HabitsScreenState extends State<HabitsScreen>
     Key? key,
     Habit? habit,
     AppSheetController? handle,
+    Rect? sourceRingRect,
+    Rect? sourceTitleRect,
   }) => HabitSheet(
     key: key,
     cubit: widget.cubit,
@@ -232,9 +345,15 @@ class _HabitsScreenState extends State<HabitsScreen>
     onClose: close,
     handle: handle,
     habit: habit,
+    entryFor: _currentDisplayEntry,
+    motionFor: (id) => _cardMotions[id],
+    sourceRingRect: sourceRingRect,
+    sourceTitleRect: sourceTitleRect,
   );
 
   Future<void> _openSheet({Habit? habit}) async {
+    _entrance.interrupt();
+    unawaited(HapticFeedback.selectionClick());
     _returnFocusTo = habit?.id;
     if (MediaQuery.sizeOf(context).width >= AppLayout.sideBarBreakpoint) {
       if (_panelOpen && _panelHandle.isDirty) {
@@ -249,9 +368,17 @@ class _HabitsScreenState extends State<HabitsScreen>
       });
       return;
     }
+    final ringRect = habit == null ? null : _rectOf(_ringKeyFor(habit.id));
+    final titleRect = habit == null ? null : _rectOf(_titleKeyFor(habit.id));
     await showAppSheetHost(
       context,
-      (placement, close) => _sheet(placement, close, habit: habit),
+      (placement, close) => _sheet(
+        placement,
+        close,
+        habit: habit,
+        sourceRingRect: ringRect,
+        sourceTitleRect: titleRect,
+      ),
       heightFactor: AppLayout.habitSheetHeightFactor,
     );
     _restoreFocus();
@@ -272,10 +399,6 @@ class _HabitsScreenState extends State<HabitsScreen>
     });
   }
 
-  // Actions: rows and sheet ---------------------------------------------------
-
-  /// Resolves to whether [result] succeeded; a failure shows the calm toast
-  /// and the screen refreshes when the day turned over under it.
   bool _report(AppResult<Object?> result, AppToast toast, HabitsStrings l10n) {
     final failure = result.failureOrNull;
     if (failure == null) return true;
@@ -286,29 +409,140 @@ class _HabitsScreenState extends State<HabitsScreen>
     return false;
   }
 
-  @override
-  Future<bool> checkIn(String habitId) async {
+  Future<bool> _performCountChange(
+    String habitId,
+    int Function(HabitToday current) nextCount,
+    Future<AppResult<HabitDay>> Function() execute,
+  ) async {
+    _entrance.interrupt();
     final toast = AppToast.of(context);
     final l10n = _l10n;
-    return _report(await widget.cubit.completeToday(habitId), toast, l10n);
+    final state = widget.cubit.state;
+    if (state is! HabitsReady) {
+      return _report(await execute(), toast, l10n);
+    }
+
+    final display = _displayEntries(state);
+    HabitToday? entry;
+    for (final item in display) {
+      if (item.habit.id == habitId) {
+        entry = item;
+        break;
+      }
+    }
+    if (entry == null) {
+      return _report(await execute(), toast, l10n);
+    }
+
+    final target = entry.habit.dailyTarget;
+    final fromCount = (entry.day?.count ?? 0).clamp(0, target);
+    final toCount = nextCount(entry).clamp(0, target);
+    final completesHabit =
+        entry.isDue && fromCount < target && toCount >= target;
+    final undoneHabit = entry.isDue && fromCount >= target && toCount < target;
+    final due = HabitGroups.of(display).due;
+    final completesAllDue =
+        completesHabit &&
+        due.isNotEmpty &&
+        due.every((h) => h.habit.id == habitId || h.isCompleted);
+    final streakAfter = completesHabit
+        ? entry.currentStreak + 1
+        : entry.currentStreak;
+    final reachedMilestone =
+        completesHabit && HabitSoundService.milestones.contains(streakAfter);
+
+    if (entry.isDue && toCount > fromCount) {
+      final soundRequest = habitTapSoundRequest(
+        countBefore: fromCount,
+        countAfter: toCount,
+        target: target,
+        isDue: entry.isDue,
+        currentStreakBefore: entry.currentStreak,
+        completesAllDue: completesAllDue,
+      );
+      widget.sound?.play(soundRequest);
+      if (completesAllDue || reachedMilestone) {
+        unawaited(HapticFeedback.mediumImpact());
+      } else if (completesHabit) {
+        unawaited(HapticFeedback.lightImpact());
+      } else {
+        unawaited(HapticFeedback.selectionClick());
+      }
+    }
+
+    HabitMotionEvent? event;
+    if (toCount != fromCount) {
+      final nonce = ++_motionNonce;
+      event = HabitMotionEvent(
+        nonce: nonce,
+        fromCount: fromCount,
+        toCount: toCount,
+        target: target,
+        completedAllDue: completesAllDue,
+        reachedMilestone: reachedMilestone,
+      );
+      setState(() {
+        _optimisticCounts[habitId] = toCount;
+        _cardMotions[habitId] = event!;
+        if (completesHabit || undoneHabit) _todayMotion = event;
+      });
+    }
+
+    final op = (_opTokens[habitId] ?? 0) + 1;
+    _opTokens[habitId] = op;
+    final result = await execute();
+    if (!mounted) return result.failureOrNull == null;
+
+    if (_opTokens[habitId] == op) {
+      if (result.failureOrNull == null) {
+        _optimisticCounts.remove(habitId);
+      } else {
+        setState(() {
+          _optimisticCounts.remove(habitId);
+          if (event != null) {
+            final nonce = ++_motionNonce;
+            final revert = HabitMotionEvent(
+              nonce: nonce,
+              fromCount: toCount,
+              toCount: fromCount,
+              target: target,
+              completedAllDue: false,
+              reachedMilestone: false,
+              isRevert: true,
+            );
+            _cardMotions[habitId] = revert;
+            if (completesHabit || undoneHabit) _todayMotion = revert;
+          }
+        });
+      }
+    }
+    return _report(result, toast, l10n);
   }
 
   @override
-  Future<bool> undo(String habitId) async {
-    final toast = AppToast.of(context);
-    final l10n = _l10n;
-    return _report(await widget.cubit.undoToday(habitId), toast, l10n);
-  }
+  Future<bool> checkIn(String habitId) => _performCountChange(
+    habitId,
+    (current) => current.habit.dailyTarget,
+    () => widget.cubit.completeToday(habitId),
+  );
 
   @override
-  Future<bool> adjust(String habitId, int delta) async {
-    final toast = AppToast.of(context);
-    final l10n = _l10n;
-    return _report(await widget.cubit.adjustToday(habitId, delta), toast, l10n);
-  }
+  Future<bool> undo(String habitId) => _performCountChange(
+    habitId,
+    (_) => 0,
+    () => widget.cubit.undoToday(habitId),
+  );
+
+  @override
+  Future<bool> adjust(String habitId, int delta) => _performCountChange(
+    habitId,
+    (current) => (current.day?.count ?? 0) + delta,
+    () => widget.cubit.adjustToday(habitId, delta),
+  );
 
   @override
   Future<bool> delete(String habitId) async {
+    _entrance.interrupt();
     final toast = AppToast.of(context);
     final l10n = _l10n;
     return _report(
@@ -338,8 +572,6 @@ class _HabitsScreenState extends State<HabitsScreen>
     }
     return false;
   }
-
-  // Building ----------------------------------------------------------------
 
   EdgeInsets _pagePadding(BuildContext context) => EdgeInsets.fromLTRB(
     AppLayout.pagePaddingFor(MediaQuery.sizeOf(context).width),
@@ -385,13 +617,13 @@ class _HabitsScreenState extends State<HabitsScreen>
                   label: l10n.loading,
                   child: ListView(
                     padding: padding,
-                    children: [
+                    children: const [
                       _SkeletonBlock(height: AppSizes.habitSkeletonTodayHeight),
-                      const SizedBox(height: AppSizes.habitCardGap),
+                      SizedBox(height: AppSizes.habitCardGap),
                       _SkeletonBlock(height: AppSizes.habitSkeletonCardHeight),
-                      const SizedBox(height: AppSizes.habitCardGap),
+                      SizedBox(height: AppSizes.habitCardGap),
                       _SkeletonBlock(height: AppSizes.habitSkeletonCardHeight),
-                      const SizedBox(height: AppSizes.habitCardGap),
+                      SizedBox(height: AppSizes.habitCardGap),
                       _SkeletonBlock(height: AppSizes.habitSkeletonCardHeight),
                     ],
                   ),
@@ -475,8 +707,6 @@ class _HabitsScreenState extends State<HabitsScreen>
         };
       },
     );
-    // Outside a Router (a bare MaterialApp) there is no dispatcher to
-    // listen to.
     if (Router.maybeOf(context) == null) return page;
     return BackButtonListener(onBackButtonPressed: _onBack, child: page);
   }
@@ -515,10 +745,12 @@ class _HabitsScreenState extends State<HabitsScreen>
     final panelMode = width >= AppLayout.sideBarBreakpoint;
     final padding = _pagePadding(context);
     final sidePadding = padding.left;
+    final displayToday = _displayEntries(state);
     final actions = HabitRowActions(
       onOpen: (item) => _openSheet(habit: item.habit),
       onToggleCheck: _toggleCheck,
       onIncrement: (item) => adjust(item.habit.id, 1),
+      onDecrement: (item) => adjust(item.habit.id, -1),
     );
     final hasBanners =
         state.conflicts.isNotEmpty ||
@@ -572,7 +804,7 @@ class _HabitsScreenState extends State<HabitsScreen>
             ?pinned,
             Expanded(
               child: HabitListView(
-                today: state.today,
+                today: displayToday,
                 strings: l10n,
                 actions: actions,
                 focusNodeFor: _focusNodeFor,
@@ -582,6 +814,11 @@ class _HabitsScreenState extends State<HabitsScreen>
                 selectedHabitId: panelMode && _panelOpen
                     ? _panelHabit?.id
                     : null,
+                entranceController: _entrance,
+                motionFor: (id) => _cardMotions[id],
+                todayMotion: _todayMotion,
+                ringKeyFor: _ringKeyFor,
+                titleKeyFor: _titleKeyFor,
                 padding: hasBanners
                     ? EdgeInsets.fromLTRB(
                         sidePadding,

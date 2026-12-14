@@ -829,7 +829,10 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get habitUndoCheckIn => 'التراجع عن إنجاز اليوم';
 
   @override
-  String get habitAddOne => 'زِد واحدًا  +1';
+  String get habitUndoOne => 'التراجع عن زيادة واحدة';
+
+  @override
+  String get habitAddOne => 'زِد واحدًا  ⁦+1⁩';
 
   @override
   String get habitDoneButton => 'تم';
@@ -3151,7 +3154,8 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
       'لكل عادة أيامها وهدفها اليومي: مرة واحدة أو عدّ.';
 
   @override
-  String get introHabitsPoint2 => 'يُسجَّل إنجاز اليوم بلمسة، أو «+1» للعدّاد.';
+  String get introHabitsPoint2 =>
+      'يُسجَّل إنجاز اليوم بلمسة، أو «⁦+1⁩» للعدّاد.';
 
   @override
   String get introHabitsPoint3 =>

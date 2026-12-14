@@ -490,6 +490,109 @@ abstract final class AppMotion {
   /// A pressed row card shrinks to this.
   static const double matrixRowPressScale = 0.99;
 
+  // Habits tab (HabitsSpec.dc.html, step 2). Reuses [standard],
+  // [accelerate], [itemEntrance] (160 ms), [itemRise] (8 px),
+  // [itemEntranceReduced] (100 ms), [completeCircle] (160 ms),
+  // [sheetFadeReduced] (100 ms), [tabSlide] (24 px), and [matrixHover] (120 ms).
+
+  /// Tab entrance: Today bar fills over [habitEnterBar], cards enter over
+  /// [itemEntrance] staggered by [habitEnterStagger] capped at
+  /// [habitEnterStaggerCap] items.
+  static const Duration habitEnterBar = Duration(milliseconds: 300);
+  static const Duration habitEnterStagger = Duration(milliseconds: 36);
+  static const int habitEnterStaggerCap = 4;
+
+  /// Check-in (target 1): filled circle scales from [habitFillFrom] over
+  /// [completeCircle]; check draws over [habitCheckDraw] after
+  /// [habitCheckDelay]; streak rolls [habitStreakRollDistance] px over
+  /// [habitStreakRoll] after [habitStreakDelay]; Today bar moves over
+  /// [habitTodayProgress] after [habitTodayDelay]. Total [habitCheckDoneTotal].
+  static const double habitFillFrom = 0.82;
+  static const Duration habitCheckDraw = Duration(milliseconds: 140);
+  static const Duration habitCheckDelay = Duration(milliseconds: 40);
+  static const Duration habitStreakRoll = Duration(milliseconds: 200);
+  static const Duration habitStreakDelay = Duration(milliseconds: 220);
+  static const double habitStreakRollDistance = 10;
+  static const Duration habitTodayProgress = Duration(milliseconds: 240);
+  static const Duration habitTodayDelay = Duration(milliseconds: 360);
+  static const Duration habitCheckDoneTotal = Duration(milliseconds: 600);
+
+  /// Counter +1: ring advances over [habitRingStep] and the number rolls
+  /// [habitCountDistance] px over [habitCountRoll]. Reaching the target delays
+  /// the check-in chain by [habitCounterDoneDelay] for [habitCounterDoneTotal].
+  static const Duration habitRingStep = Duration(milliseconds: 160);
+  static const Duration habitCountRoll = Duration(milliseconds: 120);
+  static const double habitCountDistance = 8;
+  static const Duration habitCounterDoneDelay = Duration(milliseconds: 140);
+  static const Duration habitCounterDoneTotal = Duration(milliseconds: 740);
+
+  /// Streak milestone (7 / 30 / 100): badge scales to [habitMilestoneScale]
+  /// and an expanding green ring grows from [habitMilestoneRingFrom] to
+  /// [habitMilestoneRingTo] with peak alpha [habitMilestoneRingAlpha] over
+  /// [habitMilestone].
+  static const Duration habitMilestone = Duration(milliseconds: 900);
+  static const double habitMilestoneScale = 1.14;
+  static const double habitMilestoneRingFrom = 0.9;
+  static const double habitMilestoneRingTo = 1.5;
+  static const double habitMilestoneRingAlpha = 0.6;
+
+  /// All habits of the day done: Today card border transitions over
+  /// [habitAllDoneBorder], checkmark draws over [habitAllDoneCheck], and the
+  /// card gently settles via [habitAllDoneScale] over [habitAllDoneCard] after
+  /// [habitAllDoneDelay].
+  static const Duration habitAllDoneCard = Duration(milliseconds: 480);
+  static const Duration habitAllDoneDelay = Duration(milliseconds: 420);
+  static const Duration habitAllDoneBorder = Duration(milliseconds: 200);
+  static const Duration habitAllDoneCheck = Duration(milliseconds: 240);
+  static const double habitAllDoneScale = 1.015;
+
+  /// Undo / −1 / reset (silent, no haptic): fill empties over
+  /// [habitUndoCircle] to [habitUndoCircleScale] on [accelerate], streak rolls
+  /// down over [habitUndoStreak], Today bar drops over [habitUndoProgress].
+  static const Duration habitUndoCircle = Duration(milliseconds: 100);
+  static const double habitUndoCircleScale = 0.9;
+  static const Duration habitUndoStreak = Duration(milliseconds: 140);
+  static const Duration habitUndoProgress = Duration(milliseconds: 160);
+
+  /// Opening a habit sheet / side panel: rises [habitSheetContentRise] px on
+  /// phones (plus local ring/name transition bounded to
+  /// [habitSheetFlightMinScale]..[habitSheetFlightMaxScale]) or slides
+  /// [tabSlide] px from the end edge on desktop over [habitSheetOpen].
+  static const Duration habitSheetOpen = Duration(milliseconds: 200);
+  static const double habitSheetContentRise = 28;
+  static const double habitSheetFadeFrom = 0.4;
+  static const double habitSheetFlightMinScale = 0.4;
+  static const double habitSheetFlightMaxScale = 1.4;
+  static const double habitSheetFlightMinAlpha = 0.7;
+
+  /// Five-week calendar in the sheet: each cell opens from
+  /// [habitCalendarScaleFrom] over [habitCalendarCell], staggered by
+  /// [habitCalendarStagger] per day (<= 340 ms); live today updates take
+  /// [habitCalendarTodayChange].
+  static const Duration habitCalendarCell = Duration(milliseconds: 90);
+  static const Duration habitCalendarStagger = Duration(milliseconds: 7);
+  static const double habitCalendarScaleFrom = 0.7;
+  static const Duration habitCalendarTodayChange = Duration(milliseconds: 160);
+
+  /// Weekdays and goal stepper: tap compresses to [habitToggleScale] over
+  /// [habitTapCompress], toggle color transitions over [habitToggleColor],
+  /// target number rolls over [habitGoalRoll].
+  static const Duration habitTapCompress = Duration(milliseconds: 80);
+  static const double habitToggleScale = 0.94;
+  static const Duration habitToggleColor = Duration(milliseconds: 120);
+  static const Duration habitGoalRoll = Duration(milliseconds: 140);
+
+  /// Failed save field flash: peaks softly at [habitFieldFlashPeakShare] then
+  /// settles back over [habitFieldFlash].
+  static const Duration habitFieldFlash = Duration(milliseconds: 240);
+  static const double habitFieldFlashPeakShare = 0.4;
+
+  /// Hover and press: card scales to [habitCardPressScale] and primary button
+  /// to [habitButtonPressScale] over [habitTapCompress]; desktop hover tint
+  /// glides over [matrixHover].
+  static const double habitCardPressScale = 0.995;
+  static const double habitButtonPressScale = 0.98;
+
   /// Whether the user asked the platform to reduce motion.
   static bool reduced(BuildContext context) =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false;

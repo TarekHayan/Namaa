@@ -120,6 +120,8 @@ final class _AppHabitsStrings implements HabitsStrings {
   @override
   String get undoCheckIn => _l10n.habitUndoCheckIn;
   @override
+  String get undoOne => _l10n.habitUndoOne;
+  @override
   String get addOne => _l10n.habitAddOne;
   @override
   String get doneButton => _l10n.habitDoneButton;

@@ -9,6 +9,7 @@ import 'package:namma_project/features/habits/application/habit_overview.dart';
 import 'package:namma_project/features/habits/application/habit_queries.dart';
 import 'package:namma_project/features/habits/presentation/habits_strings.dart';
 import 'package:namma_project/features/habits/presentation/widgets/habit_card.dart';
+import 'package:namma_project/features/habits/presentation/widgets/habit_motion.dart';
 import 'package:namma_project/features/habits/presentation/widgets/habit_today_card.dart';
 
 const Key kHabitsEmptyKey = Key('habits_empty');
@@ -26,11 +27,13 @@ final class HabitRowActions {
     required this.onOpen,
     required this.onToggleCheck,
     required this.onIncrement,
+    required this.onDecrement,
   });
 
   final ValueChanged<HabitToday> onOpen;
   final ValueChanged<HabitToday> onToggleCheck;
   final ValueChanged<HabitToday> onIncrement;
+  final ValueChanged<HabitToday> onDecrement;
 }
 
 /// The scrolling body of the Habits tab (Direction A): Today's summary card,
@@ -48,6 +51,11 @@ class HabitListView extends StatelessWidget {
     required this.padding,
     required this.addButtonKey,
     this.selectedHabitId,
+    this.entranceController,
+    this.motionFor,
+    this.todayMotion,
+    this.ringKeyFor,
+    this.titleKeyFor,
   });
 
   final List<HabitToday> today;
@@ -61,6 +69,11 @@ class HabitListView extends StatelessWidget {
   final EdgeInsets padding;
   final Key addButtonKey;
   final String? selectedHabitId;
+  final HabitEntranceController? entranceController;
+  final HabitMotionEvent? Function(String habitId)? motionFor;
+  final HabitMotionEvent? todayMotion;
+  final GlobalKey Function(String habitId)? ringKeyFor;
+  final GlobalKey Function(String habitId)? titleKeyFor;
 
   @override
   Widget build(BuildContext context) {
@@ -68,75 +81,97 @@ class HabitListView extends StatelessWidget {
       return ListView(
         padding: padding,
         children: [
-          KeyedSubtree(
-            key: kHabitsEmptyKey,
-            child: AppEmptyCard(
-              motif: true,
-              icon: AppIcons.habits,
-              title: strings.empty,
-              body: strings.emptyHint,
-              actionLabel: strings.create,
-              actionKey: kHabitsEmptyCreateKey,
-              onAction: onCreate,
+          HabitEntranceItem(
+            index: 0,
+            child: KeyedSubtree(
+              key: kHabitsEmptyKey,
+              child: AppEmptyCard(
+                motif: true,
+                icon: AppIcons.habits,
+                title: strings.empty,
+                body: strings.emptyHint,
+                actionLabel: strings.create,
+                actionKey: kHabitsEmptyCreateKey,
+                onAction: onCreate,
+              ),
             ),
           ),
         ],
       );
     }
     final groups = HabitGroups.of(today);
-    return ListView(
-      padding: padding,
-      children: [
-        HabitTodayCard(
-          done: groups.doneCount,
-          total: groups.due.length,
-          strings: strings,
-          onCreate: onCreate,
-          addButtonKey: addButtonKey,
-          summaryKey: kHabitsSummaryKey,
-          progressKey: kHabitsProgressKey,
-          syncingVisible: syncingVisible,
-          syncingKey: kHabitsSyncingKey,
-        ),
-        if (groups.due.isNotEmpty)
-          _Group(
-            key: kHabitsDueGroupKey,
-            label: strings.groupDue,
-            rows: [for (final item in groups.due) _row(item)],
+    var entranceIndex = 0;
+    return HabitEntranceScope(
+      controller: entranceController,
+      child: ListView(
+        padding: padding,
+        children: [
+          HabitTodayCard(
+            done: groups.doneCount,
+            total: groups.due.length,
+            strings: strings,
+            onCreate: onCreate,
+            addButtonKey: addButtonKey,
+            summaryKey: kHabitsSummaryKey,
+            progressKey: kHabitsProgressKey,
+            syncingVisible: syncingVisible,
+            syncingKey: kHabitsSyncingKey,
+            motion: todayMotion,
           ),
-        if (groups.notDue.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.s2),
-          Opacity(
-            opacity: AppSizes.habitNotDueGroupOpacity,
-            child: _Group(
-              key: kHabitsNotDueGroupKey,
-              label: strings.groupNotDue,
-              rows: [for (final item in groups.notDue) _row(item)],
+          if (groups.due.isNotEmpty)
+            _Group(
+              key: kHabitsDueGroupKey,
+              label: strings.groupDue,
+              rows: [
+                for (final item in groups.due) _row(item, entranceIndex++),
+              ],
             ),
-          ),
+          if (groups.notDue.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.s2),
+            Opacity(
+              opacity: AppSizes.habitNotDueGroupOpacity,
+              child: _Group(
+                key: kHabitsNotDueGroupKey,
+                label: strings.groupNotDue,
+                rows: [
+                  for (final item in groups.notDue) _row(item, entranceIndex++),
+                ],
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 
-  AppRowItem _row(HabitToday item) => AppRowItem(
-    id: item.habit.id,
-    child: HabitCard(
-      key: ValueKey<String>('habit-tile-${item.habit.id}'),
-      entry: item,
-      strings: strings,
-      focusNode: focusNodeFor(item.habit.id),
-      selected: selectedHabitId == item.habit.id,
-      onOpen: () => actions.onOpen(item),
-      onPrimaryAction: () {
-        if (item.habit.dailyTarget <= 1) {
-          actions.onToggleCheck(item);
-        } else {
-          actions.onIncrement(item);
-        }
-      },
-    ),
-  );
+  AppRowItem _row(HabitToday item, int index) {
+    final habit = item.habit;
+    return AppRowItem(
+      id: habit.id,
+      child: HabitEntranceItem(
+        index: index,
+        child: HabitCard(
+          key: ValueKey<String>('habit-tile-${habit.id}'),
+          entry: item,
+          strings: strings,
+          focusNode: focusNodeFor(habit.id),
+          selected: selectedHabitId == habit.id,
+          motion: motionFor?.call(habit.id),
+          ringAnchorKey: ringKeyFor?.call(habit.id),
+          titleAnchorKey: titleKeyFor?.call(habit.id),
+          onOpen: () => actions.onOpen(item),
+          onPrimaryAction: () {
+            if (habit.dailyTarget <= 1) {
+              actions.onToggleCheck(item);
+            } else {
+              actions.onIncrement(item);
+            }
+          },
+          onUndoOne: () => actions.onDecrement(item),
+        ),
+      ),
+    );
+  }
 }
 
 class _Group extends StatelessWidget {
@@ -153,9 +188,9 @@ class _Group extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            2,
+            AppSizes.habitTodayPaddingH,
             AppSpacing.s4,
-            2,
+            AppSizes.habitTodayPaddingH,
             AppSpacing.s2,
           ),
           child: Semantics(

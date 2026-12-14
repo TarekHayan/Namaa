@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
-import 'package:namma_project/app/widgets/app_progress_ring.dart';
 import 'package:namma_project/features/habits/application/habit_overview.dart';
 import 'package:namma_project/features/habits/application/habit_queries.dart';
 import 'package:namma_project/features/habits/presentation/habit_labels.dart';
 import 'package:namma_project/features/habits/presentation/habits_strings.dart';
+import 'package:namma_project/features/habits/presentation/widgets/habit_motion.dart';
+import 'package:namma_project/features/habits/presentation/widgets/habit_ring_mark.dart';
 import 'package:namma_project/features/habits/presentation/widgets/habit_streak_badge.dart';
 
 /// A habit card in the Habits list (Direction A).
@@ -24,7 +26,11 @@ class HabitCard extends StatefulWidget {
     required this.focusNode,
     required this.onOpen,
     required this.onPrimaryAction,
+    this.onUndoOne,
     this.selected = false,
+    this.motion,
+    this.ringAnchorKey,
+    this.titleAnchorKey,
   });
 
   final HabitToday entry;
@@ -32,7 +38,11 @@ class HabitCard extends StatefulWidget {
   final FocusNode focusNode;
   final VoidCallback onOpen;
   final VoidCallback onPrimaryAction;
+  final VoidCallback? onUndoOne;
   final bool selected;
+  final HabitMotionEvent? motion;
+  final Key? ringAnchorKey;
+  final Key? titleAnchorKey;
 
   String get id => entry.habit.id;
 
@@ -45,10 +55,8 @@ class _HabitCardState extends State<HabitCard> {
   bool _hovered = false;
 
   @override
-  Widget build(BuildContext context) {
-    final entry = widget.entry;
-    return entry.isDue ? _dueCard(context) : _notDueCard(context);
-  }
+  Widget build(BuildContext context) =>
+      widget.entry.isDue ? _dueCard(context) : _notDueCard(context);
 
   Widget _dueCard(BuildContext context) {
     final colors = AppColors.of(context);
@@ -88,8 +96,21 @@ class _HabitCardState extends State<HabitCard> {
         children: [
           Row(
             children: [
-              _ring(colors, done: done, count: count, target: target),
-              const SizedBox(width: AppSpacing.s3 + 2),
+              KeyedSubtree(
+                key: widget.ringAnchorKey,
+                child: HabitRingMark(
+                  count: count,
+                  target: target,
+                  done: done,
+                  size: AppSizes.habitCardRing,
+                  strokeWidth: AppSizes.habitCardRingStroke,
+                  checkSize: AppSizes.habitCardRingCheck,
+                  countFontSize: AppSizes.habitCardCounterCountSize,
+                  targetFontSize: AppSizes.habitCardCounterTargetSize,
+                  motion: widget.motion,
+                ),
+              ),
+              const SizedBox(width: AppSizes.habitCardHeaderGap),
               Expanded(
                 child: _middle(
                   context: context,
@@ -160,7 +181,7 @@ class _HabitCardState extends State<HabitCard> {
                 ),
               ),
             ),
-            const SizedBox(width: AppSpacing.s3 + 2),
+            const SizedBox(width: AppSizes.habitCardHeaderGap),
             Expanded(
               child: _middle(
                 context: context,
@@ -187,124 +208,46 @@ class _HabitCardState extends State<HabitCard> {
     required EdgeInsetsGeometry padding,
     required Widget child,
   }) {
-    return FocusableActionDetector(
-      focusNode: widget.focusNode,
-      shortcuts: const <ShortcutActivator, Intent>{
-        SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
-        SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
-      },
-      actions: <Type, Action<Intent>>{
-        ActivateIntent: CallbackAction<ActivateIntent>(
-          onInvoke: (_) {
-            widget.onOpen();
-            return null;
-          },
-        ),
-      },
-      onShowFocusHighlight: (focused) => setState(() => _focused = focused),
-      onShowHoverHighlight: (hovered) => setState(() => _hovered = hovered),
-      child: AnimatedContainer(
-        duration: Duration.zero,
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: AppRadii.habitCardAll,
-          border: Border.all(color: borderColor),
-          boxShadow: _focused ? colors.focusRing : null,
-        ),
-        child: Material(
-          color: colors.clear,
-          child: InkWell(
-            key: ValueKey<String>('habit-$habitId'),
-            onTap: widget.onOpen,
-            borderRadius: AppRadii.habitCardAll,
-            canRequestFocus: false,
-            hoverColor: colors.habitHoverSurface,
-            child: Padding(padding: padding, child: child),
+    final reduced = AppMotion.reduced(context);
+    return HabitPressScale(
+      scale: AppMotion.habitCardPressScale,
+      child: FocusableActionDetector(
+        focusNode: widget.focusNode,
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onOpen();
+              return null;
+            },
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _ring(
-    AppColors colors, {
-    required bool done,
-    required int count,
-    required int target,
-  }) {
-    final progress = done
-        ? 1.0
-        : target > 1
-        ? (count / target).clamp(0.0, 1.0)
-        : 0.0;
-
-    final Widget inner;
-    if (done) {
-      inner = Container(
-        margin: const EdgeInsets.all(AppSizes.habitCardRingFillInset),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: colors.primary,
-        ),
-        alignment: Alignment.center,
-        child: Icon(
-          AppIcons.check,
-          size: AppSizes.habitCardRingCheck,
-          color: colors.onAccentStrong,
-        ),
-      );
-    } else if (target <= 1) {
-      inner = Center(
-        child: Icon(
-          AppIcons.check,
-          size: AppSizes.habitCardRingCheck,
-          color: colors.textMuted.withValues(alpha: 0.5),
-        ),
-      );
-    } else {
-      inner = Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.s2),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Directionality(
-              textDirection: TextDirection.ltr,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '$count',
-                    style: AppTypography.fixed(
-                      AppSizes.habitCardCounterCountSize,
-                      FontWeight.w700,
-                      colors.textPrimary,
-                      height: 1.05,
-                    ),
-                  ),
-                  Text(
-                    '$target',
-                    style: AppTypography.fixed(
-                      AppSizes.habitCardCounterTargetSize,
-                      FontWeight.w500,
-                      colors.textMuted,
-                      height: 1.1,
-                    ),
-                  ),
-                ],
-              ),
+        },
+        onShowFocusHighlight: (focused) => setState(() => _focused = focused),
+        onShowHoverHighlight: (hovered) => setState(() => _hovered = hovered),
+        child: AnimatedContainer(
+          duration: reduced ? Duration.zero : AppMotion.matrixHover,
+          curve: AppMotion.standard,
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: AppRadii.habitCardAll,
+            border: Border.all(color: borderColor),
+            boxShadow: _focused ? colors.focusRing : null,
+          ),
+          child: Material(
+            color: colors.clear,
+            child: InkWell(
+              key: ValueKey<String>('habit-$habitId'),
+              onTap: widget.onOpen,
+              borderRadius: AppRadii.habitCardAll,
+              canRequestFocus: false,
+              hoverColor: colors.habitHoverSurface,
+              child: Padding(padding: padding, child: child),
             ),
           ),
         ),
-      );
-    }
-
-    return ExcludeSemantics(
-      child: AppProgressRing(
-        progress: progress,
-        strokeWidth: AppSizes.habitCardRingStroke,
-        strokeCap: StrokeCap.round,
-        size: AppSizes.habitCardRing,
-        child: inner,
       ),
     );
   }
@@ -327,26 +270,30 @@ class _HabitCardState extends State<HabitCard> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          name,
-          textDirection: nameDirection,
-          style: AppTypography.fixed(
-            AppSizes.habitCardNameSize,
-            nameWeight,
-            nameColor,
-            height: 1.4,
+        KeyedSubtree(
+          key: widget.titleAnchorKey,
+          child: Text(
+            name,
+            textDirection: nameDirection,
+            style: AppTypography.fixed(
+              AppSizes.habitCardNameSize,
+              nameWeight,
+              nameColor,
+              height: 1.4,
+            ),
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: AppSizes.habitTextGap),
         Text(
           statusLine,
           style: AppTypography.role(AppTextRole.label, colors.textSecondary),
         ),
-        const SizedBox(height: AppSpacing.s1 + 2),
+        const SizedBox(height: AppSizes.habitCalendarGap),
         HabitStreakBadge(
           streak: streak,
           strings: widget.strings,
           outerGapColor: outerGapColor,
+          motion: widget.motion,
         ),
       ],
     );
@@ -359,38 +306,46 @@ class _HabitCardState extends State<HabitCard> {
     required bool done,
   }) {
     final isCheck = target <= 1;
-    final buttonKey = isCheck
+    final buttonKey = (isCheck || done)
         ? ValueKey<String>(
             done ? 'habit-undo-$habitId' : 'habit-complete-$habitId',
           )
         : ValueKey<String>('habit-increment-$habitId');
-    final enabled = isCheck || !done;
-    final VoidCallback? onTap = enabled ? widget.onPrimaryAction : null;
+    final VoidCallback? onTap = (done && !isCheck)
+        ? widget.onUndoOne
+        : widget.onPrimaryAction;
 
     final label = done
         ? widget.strings.doneButton
         : (isCheck ? widget.strings.checkIn : widget.strings.addOne);
     final semanticLabel = isCheck
         ? (done ? widget.strings.undoCheckIn : widget.strings.checkIn)
-        : widget.strings.plusOne;
+        : (done ? widget.strings.undoOne : widget.strings.plusOne);
 
     final background = done ? colors.accentSoft : colors.primary;
     final foreground = done ? colors.accentText : colors.onAccentStrong;
+    final reduced = AppMotion.reduced(context);
 
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: semanticLabel,
-      child: Material(
-        color: colors.clear,
-        child: InkWell(
-          key: buttonKey,
-          onTap: onTap,
-          borderRadius: AppRadii.lgAll,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSizes.buttonMedium),
-            child: Container(
+    return HabitPressScale(
+      scale: AppMotion.habitButtonPressScale,
+      enabled: onTap != null,
+      child: Semantics(
+        button: true,
+        enabled: onTap != null,
+        label: semanticLabel,
+        child: Material(
+          color: colors.clear,
+          child: InkWell(
+            key: buttonKey,
+            onTap: onTap,
+            borderRadius: AppRadii.lgAll,
+            child: AnimatedContainer(
+              duration: reduced ? Duration.zero : AppMotion.habitToggleColor,
+              curve: AppMotion.standard,
               width: double.infinity,
+              constraints: const BoxConstraints(
+                minHeight: AppSizes.buttonMedium,
+              ),
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.s3,
                 vertical: AppSpacing.s2,
@@ -409,7 +364,7 @@ class _HabitCardState extends State<HabitCard> {
                       size: AppSizes.iconSm,
                       color: foreground,
                     ),
-                    const SizedBox(width: AppSpacing.s1 + 2),
+                    const SizedBox(width: AppSizes.habitCalendarGap),
                   ],
                   Flexible(
                     child: Text(

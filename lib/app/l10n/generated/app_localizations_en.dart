@@ -824,6 +824,9 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get habitUndoCheckIn => 'Undo today’s check-in';
 
   @override
+  String get habitUndoOne => 'Undo one count';
+
+  @override
   String get habitAddOne => 'Add one  +1';
 
   @override

@@ -96,10 +96,93 @@ SOUNDS = {
         1480),
 }
 
+HABIT_ATTACK = 0.007
+HABIT_FLOOR = 0.0008
+HABIT_END_FADE = 0.03
+HABIT_MASTER = 0.9
+
+
+def render_habit(notes, length_ms, target_peak):
+    n = int(RATE * length_ms / 1000)
+    buf = [0.0] * n
+    for name, start_ms, ring_s, gain in notes:
+        f = freq(name)
+        first = int(RATE * start_ms / 1000)
+        for i in range(first, n):
+            t = (i - first) / RATE
+            if t >= ring_s:
+                break
+            env = gain * (HABIT_FLOOR ** (t / ring_s))
+            if t < HABIT_ATTACK:
+                env *= t / HABIT_ATTACK
+            tail = ring_s - t
+            if tail < 0.035:
+                env *= tail / 0.035
+            w = 2 * math.pi * f * t
+            buf[i] += env * (0.80 * math.sin(w) + 0.16 * math.sin(2 * w))
+    fade = int(RATE * HABIT_END_FADE)
+    for k in range(fade):
+        buf[n - 1 - k] *= k / fade
+    buf[n - 1] = 0.0
+    peak = max(abs(v) for v in buf)
+    scale = (target_peak * HABIT_MASTER) / peak if peak > 0 else 1.0
+    return [max(-0.98, min(0.98, v * scale)) for v in buf]
+
+
+HABIT_TICK_NOTES = ['C5', 'D5', 'E5', 'G5', 'A5', 'C6']
+
+HABIT_SOUNDS = {
+    **{
+        f'habit_tick_{name.lower()}.wav': (
+            [(name, 0, 0.11, 0.9)],
+            130,
+            0.22,
+        )
+        for name in HABIT_TICK_NOTES
+    },
+    'habit_done.wav': (
+        [('G4', 0, 0.26, 0.9), ('D5', 85, 0.26, 0.9), ('G5', 170, 0.34, 0.9)],
+        420,
+        0.30,
+    ),
+    'habit_milestone.wav': (
+        [
+            ('G4', 0, 0.28, 0.9),
+            ('D5', 85, 0.28, 0.9),
+            ('G5', 170, 0.30, 0.9),
+            ('B5', 280, 0.34, 0.9),
+            ('D6', 400, 0.50, 0.9),
+            ('G3', 400, 0.70, 0.9),
+        ],
+        900,
+        0.34,
+    ),
+    'habit_all_done.wav': (
+        [
+            ('G4', 0, 0.28, 0.9),
+            ('D5', 90, 0.28, 0.9),
+            ('G5', 180, 0.30, 0.9),
+            ('B5', 300, 0.32, 0.9),
+            ('D6', 420, 0.40, 0.9),
+            ('G6', 540, 0.60, 0.9),
+            ('G3', 540, 0.90, 0.9),
+            ('D5', 700, 0.80, 0.9),
+            ('G5', 700, 0.80, 0.9),
+            ('B5', 700, 0.80, 0.9),
+        ],
+        1190,
+        0.38,
+    ),
+}
+
 if __name__ == '__main__':
     target = sys.argv[1] if len(sys.argv) > 1 else os.path.join('assets', 'sounds')
     os.makedirs(target, exist_ok=True)
     for name, (notes, length) in SOUNDS.items():
         samples = render(notes, length)
+        write(os.path.join(target, name), samples)
+        print(name, length, 'ms, peak', round(max(abs(s) for s in samples) * 32767))
+    for name, (notes, length, peak) in HABIT_SOUNDS.items():
+        samples = render_habit(notes, length, peak)
         write(os.path.join(target, name), samples)
         print(name, length, 'ms, peak', round(max(abs(s) for s in samples) * 32767))

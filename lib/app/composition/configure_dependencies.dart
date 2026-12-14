@@ -141,7 +141,10 @@ import 'package:namma_project/features/habits/application/habit_commands.dart';
 import 'package:namma_project/features/habits/application/habit_reconciliation.dart';
 import 'package:namma_project/features/habits/application/habit_remote_reader.dart';
 import 'package:namma_project/features/habits/application/habit_repository.dart';
+import 'package:namma_project/features/habits/application/habit_sound_port.dart';
+import 'package:namma_project/features/habits/application/habit_sound_service.dart';
 import 'package:namma_project/features/habits/application/habit_sync_service.dart';
+import 'package:namma_project/features/habits/data/asset_habit_sound.dart';
 import 'package:namma_project/features/habits/data/drift_habit_repository.dart';
 import 'package:namma_project/features/habits/data/habit_payload_codec.dart';
 import 'package:namma_project/features/habits/data/habit_reconciler.dart';
@@ -710,6 +713,13 @@ Future<void> configureDependencies({
             utcOffsetMinutes: now.timeZoneOffset.inMinutes,
           );
         },
+      ),
+    );
+    getIt.registerLazySingleton<HabitSoundPort>(AssetHabitSound.new);
+    getIt.registerLazySingleton<HabitSoundService>(
+      () => HabitSoundService(
+        sound: getIt<HabitSoundPort>(),
+        isEnabled: () => getIt<CompletionSoundPreferencePort>().isEnabled(),
       ),
     );
     getIt.registerLazySingleton<DriftAwardLedger>(

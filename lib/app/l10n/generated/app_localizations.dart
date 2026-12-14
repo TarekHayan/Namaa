@@ -1451,6 +1451,12 @@ abstract class FoundationLocalizations {
   /// **'Undo today’s check-in'**
   String get habitUndoCheckIn;
 
+  /// No description provided for @habitUndoOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo one count'**
+  String get habitUndoOne;
+
   /// No description provided for @habitAddOne.
   ///
   /// In en, this message translates to:

@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
-import 'package:namma_project/app/theme/app_layout.dart';
+import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/features/habits/presentation/habits_strings.dart';
+import 'package:namma_project/features/habits/presentation/widgets/habit_motion.dart';
 
 /// The most a daily target can be.
 const int kHabitMaxTarget = 9999;
@@ -84,74 +85,84 @@ class _DayToggleState extends State<_DayToggle> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final reduced = AppMotion.reduced(context);
     final on = widget.on;
-    return Semantics(
-      button: true,
-      toggled: on,
-      label: widget.strings.weekday(widget.weekday),
-      excludeSemantics: true,
-      onTap: widget.onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: AppSizes.touchTarget,
-          maxWidth: AppSizes.dayToggle,
-          maxHeight: AppSizes.touchTarget,
-        ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AppSizes.dayToggle,
-              maxHeight: AppSizes.dayToggle,
-              minWidth: AppSizes.dayToggle / 2,
-            ),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: on ? colors.primary : colors.surfaceSecondary,
-                  border: Border.all(
-                    color: on
-                        ? colors.primary
-                        : widget.error
-                        ? colors.error
-                        : colors.border,
-                    width: widget.error && !on ? AppSizes.dotRingThin : 1,
+    return HabitPressScale(
+      scale: AppMotion.habitToggleScale,
+      child: Semantics(
+        button: true,
+        toggled: on,
+        label: widget.strings.weekday(widget.weekday),
+        excludeSemantics: true,
+        onTap: widget.onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppSizes.touchTarget,
+            maxWidth: AppSizes.dayToggle,
+            maxHeight: AppSizes.touchTarget,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppSizes.dayToggle,
+                maxHeight: AppSizes.dayToggle,
+                minWidth: AppSizes.dayToggle / 2,
+              ),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: AnimatedContainer(
+                  duration: reduced
+                      ? Duration.zero
+                      : AppMotion.habitToggleColor,
+                  curve: AppMotion.standard,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: on ? colors.primary : colors.surfaceSecondary,
+                    border: Border.all(
+                      color: on
+                          ? colors.primary
+                          : widget.error
+                          ? colors.error
+                          : colors.border,
+                      width: widget.error && !on ? AppSizes.dotRingThin : 1,
+                    ),
                   ),
-                ),
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    key: ValueKey<String>('habit-weekday-${widget.weekday}'),
-                    focusNode: widget.focusNode,
-                    customBorder: const CircleBorder(),
-                    onTap: widget.onTap,
-                    onFocusChange: (focused) =>
-                        setState(() => _focused = focused),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: _focused
-                            ? Border.all(
-                                color: on
-                                    ? colors.onAccentStrong
-                                    : colors.primary,
-                                width: AppSizes.outline,
-                              )
-                            : null,
-                      ),
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(2),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              widget.strings.weekdayLetter(widget.weekday),
-                              style: AppTypography.role(
-                                AppTextRole.labelStrong,
-                                on
-                                    ? colors.onAccentStrong
-                                    : colors.textSecondary,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      key: ValueKey<String>('habit-weekday-${widget.weekday}'),
+                      focusNode: widget.focusNode,
+                      customBorder: const CircleBorder(),
+                      onTap: widget.onTap,
+                      onFocusChange: (focused) =>
+                          setState(() => _focused = focused),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: _focused
+                              ? Border.all(
+                                  color: on
+                                      ? colors.onAccentStrong
+                                      : colors.primary,
+                                  width: AppSizes.outline,
+                                )
+                              : null,
+                        ),
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(
+                              AppSizes.habitTextGap,
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                widget.strings.weekdayLetter(widget.weekday),
+                                style: AppTypography.role(
+                                  AppTextRole.labelStrong,
+                                  on
+                                      ? colors.onAccentStrong
+                                      : colors.textSecondary,
+                                ),
                               ),
                             ),
                           ),
@@ -196,16 +207,21 @@ class HabitLatinDigitsFormatter extends TextInputFormatter {
       }
     }
     final text = buffer.toString();
-    return TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: offset.clamp(0, text.length)),
-    );
+    return TextSelection.collapsed(
+      offset: offset.clamp(0, text.length),
+    ).let((sel) => TextEditingValue(text: text, selection: sel));
   }
 }
 
+extension _SelectionExt on TextSelection {
+  T let<T>(T Function(TextSelection) fn) => fn(this);
+}
+
 /// «الهدف اليومي» when creating (Direction A): −10, −, number field (1–9999),
-/// +, +10 inside a 52 px `surfaceSecondary` bar.
-class HabitTargetStepper extends StatelessWidget {
+/// +, +10 on ONE row down to 320 px at normal text, wrapping only when the
+/// scaled buttons and number box cannot fit. Each step button keeps a 48 px
+/// touch target and rolls the number cleanly in step direction.
+class HabitTargetStepper extends StatefulWidget {
   const HabitTargetStepper({
     super.key,
     required this.strings,
@@ -219,6 +235,7 @@ class HabitTargetStepper extends StatelessWidget {
     this.increaseKey,
     this.decreaseTenKey,
     this.increaseTenKey,
+    this.flashColor,
   });
 
   final HabitsStrings strings;
@@ -232,32 +249,86 @@ class HabitTargetStepper extends StatelessWidget {
   final Key? increaseKey;
   final Key? decreaseTenKey;
   final Key? increaseTenKey;
+  final Color? flashColor;
+
+  @override
+  State<HabitTargetStepper> createState() => _HabitTargetStepperState();
+}
+
+class _HabitTargetStepperState extends State<HabitTargetStepper>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _roll;
+  int _rollDir = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _roll = AnimationController(
+      vsync: this,
+      duration: AppMotion.habitGoalRoll,
+      value: 1,
+    );
+  }
+
+  @override
+  void dispose() {
+    _roll.dispose();
+    super.dispose();
+  }
+
+  void _step(int delta) {
+    if (!AppMotion.reduced(context)) {
+      _rollDir = delta >= 0 ? 1 : -1;
+      _roll.forward(from: 0);
+    }
+    widget.onStep(delta);
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final scaledText = MediaQuery.textScalerOf(context).scale(16) >= 24;
+    final textScale =
+        MediaQuery.textScalerOf(context).scale(AppSizes.habitBaseTextSize) /
+        AppSizes.habitBaseTextSize;
+    final minRowWidth =
+        AppSizes.touchTarget * 4 +
+        AppSizes.habitTargetMinField * textScale +
+        AppSpacing.s1 * 2;
 
     final minusTen = _StepButton(
-      key: decreaseTenKey,
-      label: strings.targetDecreaseTen,
+      key: widget.decreaseTenKey,
+      label: widget.strings.targetDecreaseTen,
       text: '−10',
-      onTap: () => onStep(-10),
+      onTap: () => _step(-10),
     );
     final minusOne = _StepButton(
-      key: decreaseKey,
+      key: widget.decreaseKey,
       icon: AppIcons.minus,
-      label: strings.targetDecrease,
-      onTap: () => onStep(-1),
+      label: widget.strings.targetDecrease,
+      onTap: () => _step(-1),
     );
-    final numberField = SizedBox(
-      width: AppSizes.habitTargetField,
-      child: Semantics(
-        label: strings.targetLabel,
+    final numberField = Semantics(
+      label: widget.strings.targetLabel,
+      child: AnimatedBuilder(
+        animation: _roll,
+        builder: (context, child) {
+          if (_roll.value >= 1.0) return child!;
+          final t = AppMotion.standard.transform(_roll.value);
+          final dir = _rollDir >= 0 ? 1.0 : -1.0;
+          return ClipRect(
+            child: Opacity(
+              opacity: t,
+              child: Transform.translate(
+                offset: Offset(0, dir * AppMotion.habitCountDistance * (1 - t)),
+                child: child,
+              ),
+            ),
+          );
+        },
         child: TextField(
-          key: fieldKey,
-          controller: controller,
-          focusNode: focusNode,
+          key: widget.fieldKey,
+          controller: widget.controller,
+          focusNode: widget.focusNode,
           keyboardType: TextInputType.number,
           textAlign: TextAlign.center,
           textDirection: TextDirection.ltr,
@@ -280,59 +351,69 @@ class HabitTargetStepper extends StatelessWidget {
               vertical: AppSpacing.s2,
             ),
           ),
-          onChanged: (_) => onChanged(),
+          onChanged: (_) => widget.onChanged(),
         ),
       ),
     );
     final plusOne = _StepButton(
-      key: increaseKey,
+      key: widget.increaseKey,
       icon: AppIcons.add,
-      label: strings.targetIncrease,
-      onTap: () => onStep(1),
+      label: widget.strings.targetIncrease,
+      onTap: () => _step(1),
     );
     final plusTen = _StepButton(
-      key: increaseTenKey,
-      label: strings.targetIncreaseTen,
+      key: widget.increaseTenKey,
+      label: widget.strings.targetIncreaseTen,
       text: '+10',
-      onTap: () => onStep(10),
+      onTap: () => _step(10),
     );
 
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(minHeight: AppSizes.buttonMedium),
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s2,
+        horizontal: AppSpacing.s1,
         vertical: AppSpacing.s1 / 2,
       ),
       decoration: BoxDecoration(
-        color: colors.surfaceSecondary,
+        color: widget.flashColor ?? colors.surfaceSecondary,
         borderRadius: AppRadii.mdLgAll,
         border: Border.all(
-          color: error ? colors.error : colors.border,
-          width: error ? AppSizes.dotRingThin : 1,
+          color: widget.error ? colors.error : colors.border,
+          width: widget.error ? AppSizes.dotRingThin : 1,
         ),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final wrap =
-              scaledText || constraints.maxWidth < AppLayout.habitCompactWidth;
-          if (wrap) {
+          if (constraints.maxWidth < minRowWidth) {
             return Wrap(
               alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: AppSpacing.s1,
               runSpacing: AppSpacing.s1,
-              children: [minusTen, minusOne, numberField, plusOne, plusTen],
+              children: [
+                minusTen,
+                minusOne,
+                SizedBox(width: AppSizes.habitTargetField, child: numberField),
+                plusOne,
+                plusTen,
+              ],
             );
           }
           return Row(
             children: [
               minusTen,
-              const SizedBox(width: AppSpacing.s1),
               minusOne,
-              Expanded(child: Center(child: numberField)),
+              Expanded(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: AppSizes.habitTargetMinField,
+                    maxWidth: AppSizes.habitTargetField,
+                  ),
+                  child: numberField,
+                ),
+              ),
               plusOne,
-              const SizedBox(width: AppSpacing.s1),
               plusTen,
             ],
           );
@@ -359,49 +440,52 @@ class _StepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minWidth: AppSizes.touchTarget,
-          minHeight: AppSizes.touchTarget,
-        ),
+    return HabitPressScale(
+      scale: AppMotion.habitToggleScale,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: onTap,
         child: Material(
           color: colors.clear,
           child: InkWell(
             customBorder: RoundedRectangleBorder(borderRadius: AppRadii.mdAll),
             onTap: onTap,
-            child: Center(
-              child: Container(
-                width: AppSizes.habitStepSmall,
-                height: AppSizes.habitStepSmall,
-                decoration: BoxDecoration(
-                  color: colors.surfaceTertiary,
-                  borderRadius: AppRadii.mdAll,
-                ),
-                alignment: Alignment.center,
-                child: icon != null
-                    ? Icon(
-                        icon,
-                        size: AppSizes.iconSm,
-                        color: colors.textPrimary,
-                      )
-                    : Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            text ?? '',
-                            style: AppTypography.role(
-                              AppTextRole.captionStrong,
-                              colors.textPrimary,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: AppSizes.touchTarget,
+                minHeight: AppSizes.touchTarget,
+              ),
+              child: Center(
+                child: Container(
+                  width: AppSizes.habitStepSmall,
+                  height: AppSizes.habitStepSmall,
+                  decoration: BoxDecoration(
+                    color: colors.surfaceTertiary,
+                    borderRadius: AppRadii.mdAll,
+                  ),
+                  alignment: Alignment.center,
+                  child: icon != null
+                      ? Icon(
+                          icon,
+                          size: AppSizes.iconSm,
+                          color: colors.textPrimary,
+                        )
+                      : Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              text ?? '',
+                              style: AppTypography.role(
+                                AppTextRole.captionStrong,
+                                colors.textPrimary,
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                ),
               ),
             ),
           ),

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_icons.dart';
+import 'package:namma_project/app/theme/app_motion.dart';
 import 'package:namma_project/app/theme/app_shape.dart';
 import 'package:namma_project/app/theme/app_typography.dart';
 import 'package:namma_project/features/habits/application/habit_overview.dart';
 import 'package:namma_project/features/habits/application/habit_queries.dart';
 import 'package:namma_project/features/habits/presentation/habit_labels.dart';
 import 'package:namma_project/features/habits/presentation/habits_strings.dart';
+import 'package:namma_project/features/habits/presentation/widgets/habit_motion.dart';
 
 const Key kHabitHistorySectionKey = Key('habit_history_section');
 const Key kHabitStreakKey = Key('habit_streak');
@@ -16,7 +18,7 @@ const Key kHabitHistoryEmptyKey = Key('habit_history_empty');
 /// the 35-cell five-week square calendar starting on Saturday with 6 px gaps,
 /// legend swatches, «لا توجد أيام مكتملة بعد» when empty, and the schedule
 /// change log.
-class HabitHistorySection extends StatelessWidget {
+class HabitHistorySection extends StatefulWidget {
   const HabitHistorySection({
     super.key,
     required this.history,
@@ -31,14 +33,71 @@ class HabitHistorySection extends StatelessWidget {
   final HabitsStrings strings;
 
   @override
+  State<HabitHistorySection> createState() => _HabitHistorySectionState();
+}
+
+class _HabitHistorySectionState extends State<HabitHistorySection>
+    with SingleTickerProviderStateMixin {
+  static const int _cellCount = 35;
+  static final Duration _calendarRevealTotal =
+      AppMotion.habitCalendarStagger * (_cellCount - 1) +
+      AppMotion.habitCalendarCell;
+
+  late final AnimationController _calendar;
+  bool _started = false;
+  int _streakNonce = 0;
+  int _streakDir = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _calendar = AnimationController(
+      vsync: this,
+      duration: _calendarRevealTotal,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      if (AppMotion.reduced(context)) {
+        _calendar.value = 1;
+      } else {
+        _calendar.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void didUpdateWidget(HabitHistorySection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.history.currentStreak != widget.history.currentStreak &&
+        !AppMotion.reduced(context)) {
+      _streakNonce++;
+      _streakDir =
+          widget.history.currentStreak >= oldWidget.history.currentStreak
+          ? 1
+          : -1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _calendar.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final habit = history.habit;
+    final habit = widget.history.habit;
     final order = habitWeekOrder(DateTime.saturday);
     final cells = habitHistoryStrip(
       habit: habit,
-      completedDates: history.completedDates,
-      today: localDate,
+      completedDates: widget.history.completedDates,
+      today: widget.localDate,
       weekOrder: order,
     );
     final changes = habitScheduleChanges(habit);
@@ -47,7 +106,7 @@ class HabitHistorySection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          strings.history,
+          widget.strings.history,
           style: AppTypography.role(
             AppTextRole.labelStrong,
             colors.textSecondary,
@@ -58,20 +117,29 @@ class HabitHistorySection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            Text(
-              '${history.currentStreak}',
-              key: kHabitStreakKey,
-              style: AppTypography.fixed(
-                AppSizes.habitSheetStreakSize,
-                FontWeight.w700,
-                colors.streak,
-                height: 1.15,
+            HabitRollText(
+              text: '${widget.history.currentStreak}',
+              eventNonce: _streakNonce,
+              direction: _streakDir,
+              duration: _streakDir > 0
+                  ? AppMotion.habitStreakRoll
+                  : AppMotion.habitUndoStreak,
+              distance: AppMotion.habitStreakRollDistance,
+              builder: (context, value) => Text(
+                value,
+                key: kHabitStreakKey,
+                style: AppTypography.fixed(
+                  AppSizes.habitSheetStreakSize,
+                  FontWeight.w700,
+                  colors.streak,
+                  height: 1.15,
+                ),
               ),
             ),
             const SizedBox(width: AppSpacing.s2),
             Expanded(
               child: Text(
-                strings.currentStreak,
+                widget.strings.currentStreak,
                 style: AppTypography.role(
                   AppTextRole.label,
                   colors.textSecondary,
@@ -81,30 +149,40 @@ class HabitHistorySection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.s3),
-        _Grid(habitId: habit.id, order: order, cells: cells, strings: strings),
-        if (history.completedDates.isEmpty) ...[
+        _Grid(
+          habitId: habit.id,
+          order: order,
+          cells: cells,
+          strings: widget.strings,
+          reveal: _calendar,
+        ),
+        if (widget.history.completedDates.isEmpty) ...[
           const SizedBox(height: AppSpacing.s2),
           Text(
-            strings.noCompletedDays,
+            widget.strings.noCompletedDays,
             key: kHabitHistoryEmptyKey,
             style: AppTypography.role(AppTextRole.label, colors.textSecondary),
           ),
         ],
         const SizedBox(height: AppSpacing.s3),
-        _Legend(strings: strings),
+        _Legend(strings: widget.strings),
         if (changes.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.s3),
           for (var i = 0; i < changes.length; i++) ...[
             if (i > 0) const SizedBox(height: AppSpacing.s1 + 2),
             _ChangeLine(
               key: ValueKey<String>('habit-schedule-change-$i'),
-              date: strings.fromDate(
+              date: widget.strings.fromDate(
                 HabitLabels.date(
                   changes[i].revision.effectiveLocalDate,
-                  strings,
+                  widget.strings,
                 ),
               ),
-              text: HabitLabels.scheduleChange(changes[i], order, strings),
+              text: HabitLabels.scheduleChange(
+                changes[i],
+                order,
+                widget.strings,
+              ),
             ),
           ],
         ],
@@ -119,17 +197,20 @@ class _Grid extends StatelessWidget {
     required this.order,
     required this.cells,
     required this.strings,
+    required this.reveal,
   });
 
   final String habitId;
   final List<int> order;
   final List<HabitStripCell> cells;
   final HabitsStrings strings;
+  final AnimationController reveal;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final weeks = cells.length ~/ 7;
+    final reduced = AppMotion.reduced(context);
     return Padding(
       padding: const EdgeInsets.all(AppSizes.outline),
       child: Column(
@@ -167,10 +248,15 @@ class _Grid extends StatelessWidget {
                   if (column > 0)
                     const SizedBox(width: AppSizes.habitCalendarGap),
                   Expanded(
-                    child: _Cell(
-                      habitId: habitId,
-                      cell: cells[week * 7 + column],
-                      strings: strings,
+                    child: _AnimatedCell(
+                      index: week * 7 + column,
+                      reveal: reveal,
+                      reduced: reduced,
+                      child: _Cell(
+                        habitId: habitId,
+                        cell: cells[week * 7 + column],
+                        strings: strings,
+                      ),
                     ),
                   ),
                 ],
@@ -179,6 +265,49 @@ class _Grid extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _AnimatedCell extends StatelessWidget {
+  const _AnimatedCell({
+    required this.index,
+    required this.reveal,
+    required this.reduced,
+    required this.child,
+  });
+
+  final int index;
+  final AnimationController reveal;
+  final bool reduced;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (reduced) return child;
+    final totalUs =
+        (reveal.duration ?? AppMotion.habitCalendarCell).inMicroseconds;
+    final startUs = AppMotion.habitCalendarStagger.inMicroseconds * index;
+    final endUs = startUs + AppMotion.habitCalendarCell.inMicroseconds;
+    final interval = Interval(
+      (startUs / totalUs).clamp(0.0, 1.0),
+      (endUs / totalUs).clamp(0.0, 1.0),
+      curve: AppMotion.standard,
+    );
+    return AnimatedBuilder(
+      animation: reveal,
+      child: child,
+      builder: (context, child) {
+        if (reveal.value >= 1.0) return child!;
+        final t = interval.transform(reveal.value);
+        final scale =
+            AppMotion.habitCalendarScaleFrom +
+            (1 - AppMotion.habitCalendarScaleFrom) * t;
+        return Opacity(
+          opacity: t,
+          child: Transform.scale(scale: scale, child: child),
+        );
+      },
     );
   }
 }
@@ -208,6 +337,7 @@ class _Cell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final reduced = AppMotion.reduced(context);
     final key = ValueKey<String>(
       'habit-history-date-$habitId-${cell.localDate}',
     );
@@ -226,6 +356,9 @@ class _Cell extends StatelessWidget {
           ? colors.primary
           : notDue
           ? colors.surfaceSecondary
+          // An opaque fill: the outline around today must not shine through.
+          : isToday
+          ? colors.surface
           : null,
       borderRadius: AppRadii.smAll,
       border: open
@@ -279,7 +412,17 @@ class _Cell extends StatelessWidget {
       excludeSemantics: true,
       child: AspectRatio(
         aspectRatio: 1,
-        child: DecoratedBox(key: key, decoration: decoration, child: child),
+        child: isToday
+            ? AnimatedContainer(
+                key: key,
+                duration: reduced
+                    ? Duration.zero
+                    : AppMotion.habitCalendarTodayChange,
+                curve: AppMotion.standard,
+                decoration: decoration,
+                child: child,
+              )
+            : DecoratedBox(key: key, decoration: decoration, child: child),
       ),
     );
   }
@@ -372,8 +515,8 @@ class _ChangeLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return RichText(
-      text: TextSpan(
+    return Text.rich(
+      TextSpan(
         style: AppTypography.role(AppTextRole.caption, colors.textSecondary),
         children: [
           TextSpan(

@@ -48,6 +48,7 @@ abstract interface class HabitsStrings {
   String rowLine(String days, String streak);
   String get checkIn;
   String get undoCheckIn;
+  String get undoOne;
   String get addOne;
   String get doneButton;
   String get plusOne;
