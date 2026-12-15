@@ -407,7 +407,11 @@ void main() {
     final completeAction = find.byKey(
       ValueKey('habit-complete-${previewHabitId()}'),
     );
-    await tester.ensureVisible(completeAction);
+    // In the middle of the list, away from the bottom bar on a phone.
+    await Scrollable.ensureVisible(
+      tester.element(completeAction),
+      alignment: 0.5,
+    );
     await tester.pumpAndSettle();
     await tester.tap(completeAction);
     await waitForPreviewHabit(completed: true);
@@ -426,7 +430,7 @@ void main() {
     expect(find.text('Preview reading'), findsOneWidget);
     final undoAction = find.byKey(ValueKey('habit-undo-${previewHabitId()}'));
     expect(undoAction, findsOneWidget);
-    await tester.ensureVisible(undoAction);
+    await Scrollable.ensureVisible(tester.element(undoAction), alignment: 0.5);
     await tester.pumpAndSettle();
     await tester.tap(undoAction);
     await waitForPreviewHabit(completed: false);

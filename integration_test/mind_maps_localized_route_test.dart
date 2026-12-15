@@ -140,8 +140,10 @@ void main() {
 
     // The tools show for a chosen idea: «إضافة» on the central idea adds a
     // main idea under it.
+    // (Choosing it by touch is in the editor's widget tests; on a phone the
+    // central idea can sit under the top bar.)
     final centralId = (editor.state as MapEditorReady).graph.map.centralNodeId;
-    await tester.tap(find.byKey(ValueKey('mind-map-canvas-node-$centralId')));
+    editor.select(centralId);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(kMindMapAddNodeKey));
     await tester.pumpAndSettle();

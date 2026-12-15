@@ -1534,7 +1534,12 @@ void main() {
         find.byKey(kTasksAllFilterKey),
         'Tasks page',
       );
-      expect(find.byKey(kFocusScreenKey), findsNothing);
+      // The Focus page fades out after the Tasks page appears.
+      await h.pumpUntilTrue(
+        tester,
+        () => find.byKey(kFocusScreenKey).evaluate().isEmpty,
+        'Focus page gone',
+      );
 
       final plannedEnd = h.service.current.timer.plannedEndUtc!;
       h.clock.now = plannedEnd.subtract(const Duration(milliseconds: 50));
