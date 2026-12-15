@@ -579,7 +579,6 @@ class _HabitSheetState extends State<HabitSheet> with TickerProviderStateMixin {
                 label: l10n.deleteConfirm,
                 look: AppButtonLook.refined,
                 variant: AppButtonVariant.danger,
-                loading: _busy,
                 tuning: const AppButtonTuning(radius: AppRadii.lg),
                 onPressed: _busy ? null : _delete,
               ),
