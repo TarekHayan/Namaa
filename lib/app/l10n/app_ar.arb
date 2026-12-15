@@ -1233,6 +1233,8 @@
   "soonCountersBody": "عدّادات التسبيح والأذكار الحرة. لا شيء لتفعله هنا الآن.",
   "soonBalanceTitle": "ميزان قريبًا",
   "soonBalanceBody": "المصروفات والدخل والميزانيات في مكان واحد. لا شيء لتفعله هنا الآن.",
+  "soonTrialTitle": "قريبًا",
+  "soonTrialBody": "هذا القسم يُفتح في نسخة قادمة. جرّب الآن عالم «إنجاز».",
   "overviewGreetingMorning": "صباح الخير",
   "overviewGreetingEvening": "مساء الخير",
   "overviewDatePattern": "EEEE d MMMM",

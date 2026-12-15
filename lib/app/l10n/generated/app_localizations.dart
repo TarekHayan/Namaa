@@ -5158,6 +5158,18 @@ abstract class FoundationLocalizations {
   /// **'Expenses, income and budgets in one place. Nothing to do here yet.'**
   String get soonBalanceBody;
 
+  /// No description provided for @soonTrialTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get soonTrialTitle;
+
+  /// No description provided for @soonTrialBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This part opens in a coming version. Try the “Achieve” world for now.'**
+  String get soonTrialBody;
+
   /// No description provided for @overviewGreetingMorning.
   ///
   /// In en, this message translates to:

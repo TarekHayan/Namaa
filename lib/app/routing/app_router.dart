@@ -22,6 +22,11 @@ import 'owner_entry_intent.dart';
 export 'app_routes.dart';
 
 /// Key used by tests and diagnostics to identify handled route failures.
+/// A trial build of the «إنجاز» world alone:
+/// `--dart-define=NAMAA_ACHIEVE_ONLY=true`. The app opens on «إنجاز», and the
+/// other worlds show a «قريبًا» page.
+const bool kAchieveOnly = bool.fromEnvironment('NAMAA_ACHIEVE_ONLY');
+
 const Key kFoundationUnknownRouteKey = Key('foundation_unknown_route');
 
 /// Keys used to verify that account data is never opened before a session is
@@ -118,8 +123,17 @@ class FoundationAppRouter {
       );
     }
 
+    // In an «إنجاز» trial build the other worlds are closed.
+    Widget closed(
+      BuildContext context,
+      String Function(FoundationLocalizations) world,
+      Widget Function() open,
+    ) => kAchieveOnly
+        ? soon(context, world, (l) => l.soonTrialTitle, (l) => l.soonTrialBody)
+        : open();
+
     router = GoRouter(
-      initialLocation: kFoundationRootRoute,
+      initialLocation: kAchieveOnly ? kAchieveRoute : kFoundationRootRoute,
       errorBuilder: (context, state) =>
           _FrameHost(frame: frame, location: null, child: const _NotFound()),
       routes: [
@@ -148,7 +162,11 @@ class FoundationAppRouter {
                 GoRoute(
                   path: kFoundationRootRoute,
                   name: 'foundation-root',
-                  builder: (context, _) => rootBuilder(context),
+                  builder: (context, _) => closed(
+                    context,
+                    (l) => l.worldHome,
+                    () => rootBuilder(context),
+                  ),
                 ),
               ],
             ),
@@ -234,29 +252,42 @@ class FoundationAppRouter {
                 _tab(
                   AppWorld.serenity,
                   kSerenityRoute,
-                  (context, _) =>
-                      frame.serenityOverview?.call(context) ??
-                      const _UnavailablePage(),
+                  (context, _) => closed(
+                    context,
+                    (l) => l.worldSerenity,
+                    () =>
+                        frame.serenityOverview?.call(context) ??
+                        const _UnavailablePage(),
+                  ),
                 ),
                 _tab(
                   AppWorld.serenity,
                   kPrayerRoute,
-                  (context, _) =>
-                      gate(prayerSession, prayerBuilder, _GateKind.prayer),
+                  (context, _) => closed(
+                    context,
+                    (l) => l.worldSerenity,
+                    () => gate(prayerSession, prayerBuilder, _GateKind.prayer),
+                  ),
                   name: 'prayer',
                 ),
                 _tab(
                   AppWorld.serenity,
                   kAdhkarRoute,
-                  (context, _) =>
-                      gate(adhkarSession, adhkarBuilder, _GateKind.adhkar),
+                  (context, _) => closed(
+                    context,
+                    (l) => l.worldSerenity,
+                    () => gate(adhkarSession, adhkarBuilder, _GateKind.adhkar),
+                  ),
                   name: 'adhkar',
                 ),
                 _tab(
                   AppWorld.serenity,
                   kQiyamRoute,
-                  (context, _) =>
-                      gate(qiyamSession, qiyamBuilder, _GateKind.qiyam),
+                  (context, _) => closed(
+                    context,
+                    (l) => l.worldSerenity,
+                    () => gate(qiyamSession, qiyamBuilder, _GateKind.qiyam),
+                  ),
                   name: 'qiyam',
                 ),
                 _tab(

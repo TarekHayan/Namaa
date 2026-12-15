@@ -2942,6 +2942,13 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
       'المصروفات والدخل والميزانيات في مكان واحد. لا شيء لتفعله هنا الآن.';
 
   @override
+  String get soonTrialTitle => 'قريبًا';
+
+  @override
+  String get soonTrialBody =>
+      'هذا القسم يُفتح في نسخة قادمة. جرّب الآن عالم «إنجاز».';
+
+  @override
   String get overviewGreetingMorning => 'صباح الخير';
 
   @override

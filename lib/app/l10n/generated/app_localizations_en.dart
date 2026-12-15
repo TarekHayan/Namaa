@@ -2922,6 +2922,13 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
       'Expenses, income and budgets in one place. Nothing to do here yet.';
 
   @override
+  String get soonTrialTitle => 'Coming soon';
+
+  @override
+  String get soonTrialBody =>
+      'This part opens in a coming version. Try the “Achieve” world for now.';
+
+  @override
   String get overviewGreetingMorning => 'Good morning';
 
   @override
