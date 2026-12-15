@@ -352,8 +352,7 @@ class FoundationAppRouter {
   /// With error reports on, each navigator notes which page was opened, so
   /// a report shows the steps before it (page names only).
   static List<NavigatorObserver> _reportSteps() => [
-    if (kSentryDsn.isNotEmpty)
-      SentryNavigatorObserver(enableAutoTransactions: false),
+    if (kSentryDsn.isNotEmpty) ErrorReportSteps(),
   ];
 
   static GoRoute _tab(

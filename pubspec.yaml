@@ -64,7 +64,7 @@ dependencies:
   path_provider: ^2.1.5
 
   # Raw connection for post-mortem migration-journal writes (T030).
-  sentry_flutter: ^8.14.2
+  sentry: 9.30.2
   sqlite3: ^3.5.2
 
   # Remote infrastructure only; used exclusively by core/data/cloud adapters
