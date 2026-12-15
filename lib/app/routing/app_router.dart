@@ -10,6 +10,7 @@ import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/application/ports/intro_store_port.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 
+import '../error_reports.dart';
 import '../frame/app_frame.dart';
 import '../frame/app_frame_destinations.dart';
 import '../frame/app_frame_pages.dart';
@@ -133,6 +134,7 @@ class FoundationAppRouter {
         : open();
 
     router = GoRouter(
+      observers: _reportSteps(),
       initialLocation: kAchieveOnly ? kAchieveRoute : kFoundationRootRoute,
       errorBuilder: (context, state) =>
           _FrameHost(frame: frame, location: null, child: const _NotFound()),
@@ -158,6 +160,7 @@ class FoundationAppRouter {
               ),
           branches: [
             StatefulShellBranch(
+              observers: _reportSteps(),
               routes: [
                 GoRoute(
                   path: kFoundationRootRoute,
@@ -171,6 +174,7 @@ class FoundationAppRouter {
               ],
             ),
             StatefulShellBranch(
+              observers: _reportSteps(),
               routes: [
                 _tab(
                   AppWorld.achieve,
@@ -248,6 +252,7 @@ class FoundationAppRouter {
               ],
             ),
             StatefulShellBranch(
+              observers: _reportSteps(),
               routes: [
                 _tab(
                   AppWorld.serenity,
@@ -313,6 +318,7 @@ class FoundationAppRouter {
               ],
             ),
             StatefulShellBranch(
+              observers: _reportSteps(),
               routes: [
                 _tab(
                   AppWorld.balance,
@@ -342,6 +348,13 @@ class FoundationAppRouter {
   void go(String location) => router.go(location);
 
   void dispose() => router.dispose();
+
+  /// With error reports on, each navigator notes which page was opened, so
+  /// a report shows the steps before it (page names only).
+  static List<NavigatorObserver> _reportSteps() => [
+    if (kSentryDsn.isNotEmpty)
+      SentryNavigatorObserver(enableAutoTransactions: false),
+  ];
 
   static GoRoute _tab(
     AppWorld world,

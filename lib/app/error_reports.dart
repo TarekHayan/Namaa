@@ -1,5 +1,8 @@
 import 'package:sentry_flutter/sentry_flutter.dart';
 
+export 'package:sentry_flutter/sentry_flutter.dart'
+    show SentryNavigatorObserver;
+
 /// Where crash and error reports go. It comes only from the build:
 /// `--dart-define=NAMAA_SENTRY_DSN=...`, so it never sits in the repository.
 /// A build without it sends nothing.
