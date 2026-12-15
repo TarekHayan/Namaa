@@ -3391,21 +3391,23 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
       'We turn what you want into small steps, and watch them grow day by day.';
 
   @override
-  String get introAchieveLineOverview => 'We gather your day in one glance.';
+  String get introAchieveLineOverview =>
+      'Your daily secretary: what is on you today, your numbers, and what you achieved this week.';
 
   @override
   String get introAchieveLineTasks =>
-      'We write down what you want done, and gather the bigger things into projects.';
+      'Two parts: “Tasks” for things done once, and “Projects” for bigger goals.';
 
   @override
-  String get introAchieveLineMatrix => 'We tell the important from the urgent.';
+  String get introAchieveLineMatrix =>
+      'We tell the important from the urgent, for your tasks and your projects\' tasks.';
 
   @override
   String get introAchieveLineHabits => 'We build the small things that repeat.';
 
   @override
   String get introAchieveLineMaps =>
-      'We open a big idea into branches, and turn it into a project.';
+      'We open a big idea into branches and tasks, and turn it into a project.';
 
   @override
   String get introAchieveLineFocus =>
@@ -3427,19 +3429,19 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get introTasksLead =>
-      'Here we turn what’s in your head into clear tasks and projects.';
+      'There are two parts at the top: “Tasks” and “Projects”.';
 
   @override
   String get introTasksPoint1 =>
-      'A task is one thing to get done: it takes one line to add, and its details can wait.';
+      '“Tasks”: each task is one thing to get done. It takes one line to add and has no steps.';
 
   @override
   String get introTasksPoint2 =>
-      'A project is a bigger goal: branches and tasks, and it fills up as you finish them.';
+      '“Projects”: a bigger goal with branches and tasks that fills up as you finish them. A project can have a map if you want one.';
 
   @override
   String get introTasksPoint3 =>
-      'Complete it for the first time and you earn points. Undo is always there.';
+      'Dated project tasks show in Today and the matrix with their project\'s name, and earn points the first time you complete them.';
 
   @override
   String get introMatrixLead => 'Here we tell the important from the urgent.';
@@ -3454,7 +3456,7 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
 
   @override
   String get introMatrixPoint3 =>
-      'A task can also be added straight into any quadrant.';
+      'Dated project tasks show here with their project\'s name, and you can add a task right inside any quadrant.';
 
   @override
   String get introHabitsLead => 'Here we build the small things that repeat.';
@@ -3475,15 +3477,16 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get introMapsLead => 'Here a big idea branches into smaller ones.';
 
   @override
-  String get introMapsPoint1 => 'Every map starts from one central idea.';
+  String get introMapsPoint1 =>
+      'Every map starts from a central idea, and each kind has its own shape: main idea, branch, task and note.';
 
   @override
   String get introMapsPoint2 =>
-      'Branches are added with “+”, and an idea dragged onto another moves under it.';
+      'Ideas are added with the “+” beside them. Nothing branches from a task, and it takes one note only.';
 
   @override
   String get introMapsPoint3 =>
-      'A map can become a project and a project a map, and a change in one shows in the other.';
+      'Turn a map into a project to give its tasks a priority and dates, and a change in one shows in the other.';
 
   @override
   String get introFocusLead =>

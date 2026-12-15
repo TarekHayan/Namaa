@@ -5809,19 +5809,19 @@ abstract class FoundationLocalizations {
   /// No description provided for @introAchieveLineOverview.
   ///
   /// In en, this message translates to:
-  /// **'We gather your day in one glance.'**
+  /// **'Your daily secretary: what is on you today, your numbers, and what you achieved this week.'**
   String get introAchieveLineOverview;
 
   /// No description provided for @introAchieveLineTasks.
   ///
   /// In en, this message translates to:
-  /// **'We write down what you want done, and gather the bigger things into projects.'**
+  /// **'Two parts: “Tasks” for things done once, and “Projects” for bigger goals.'**
   String get introAchieveLineTasks;
 
   /// No description provided for @introAchieveLineMatrix.
   ///
   /// In en, this message translates to:
-  /// **'We tell the important from the urgent.'**
+  /// **'We tell the important from the urgent, for your tasks and your projects\' tasks.'**
   String get introAchieveLineMatrix;
 
   /// No description provided for @introAchieveLineHabits.
@@ -5833,7 +5833,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @introAchieveLineMaps.
   ///
   /// In en, this message translates to:
-  /// **'We open a big idea into branches, and turn it into a project.'**
+  /// **'We open a big idea into branches and tasks, and turn it into a project.'**
   String get introAchieveLineMaps;
 
   /// No description provided for @introAchieveLineFocus.
@@ -5869,25 +5869,25 @@ abstract class FoundationLocalizations {
   /// No description provided for @introTasksLead.
   ///
   /// In en, this message translates to:
-  /// **'Here we turn what’s in your head into clear tasks and projects.'**
+  /// **'There are two parts at the top: “Tasks” and “Projects”.'**
   String get introTasksLead;
 
   /// No description provided for @introTasksPoint1.
   ///
   /// In en, this message translates to:
-  /// **'A task is one thing to get done: it takes one line to add, and its details can wait.'**
+  /// **'“Tasks”: each task is one thing to get done. It takes one line to add and has no steps.'**
   String get introTasksPoint1;
 
   /// No description provided for @introTasksPoint2.
   ///
   /// In en, this message translates to:
-  /// **'A project is a bigger goal: branches and tasks, and it fills up as you finish them.'**
+  /// **'“Projects”: a bigger goal with branches and tasks that fills up as you finish them. A project can have a map if you want one.'**
   String get introTasksPoint2;
 
   /// No description provided for @introTasksPoint3.
   ///
   /// In en, this message translates to:
-  /// **'Complete it for the first time and you earn points. Undo is always there.'**
+  /// **'Dated project tasks show in Today and the matrix with their project\'s name, and earn points the first time you complete them.'**
   String get introTasksPoint3;
 
   /// No description provided for @introMatrixLead.
@@ -5911,7 +5911,7 @@ abstract class FoundationLocalizations {
   /// No description provided for @introMatrixPoint3.
   ///
   /// In en, this message translates to:
-  /// **'A task can also be added straight into any quadrant.'**
+  /// **'Dated project tasks show here with their project\'s name, and you can add a task right inside any quadrant.'**
   String get introMatrixPoint3;
 
   /// No description provided for @introHabitsLead.
@@ -5947,19 +5947,19 @@ abstract class FoundationLocalizations {
   /// No description provided for @introMapsPoint1.
   ///
   /// In en, this message translates to:
-  /// **'Every map starts from one central idea.'**
+  /// **'Every map starts from a central idea, and each kind has its own shape: main idea, branch, task and note.'**
   String get introMapsPoint1;
 
   /// No description provided for @introMapsPoint2.
   ///
   /// In en, this message translates to:
-  /// **'Branches are added with “+”, and an idea dragged onto another moves under it.'**
+  /// **'Ideas are added with the “+” beside them. Nothing branches from a task, and it takes one note only.'**
   String get introMapsPoint2;
 
   /// No description provided for @introMapsPoint3.
   ///
   /// In en, this message translates to:
-  /// **'A map can become a project and a project a map, and a change in one shows in the other.'**
+  /// **'Turn a map into a project to give its tasks a priority and dates, and a change in one shows in the other.'**
   String get introMapsPoint3;
 
   /// No description provided for @introFocusLead.

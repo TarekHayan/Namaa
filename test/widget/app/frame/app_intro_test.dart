@@ -308,10 +308,10 @@ void main() {
       await _openWorld(tester, _achieve);
       await _openTab(tester, kTasksRoute);
       for (final text in [
-        'هنا نحوّل ما في رأسك إلى مهام ومشاريع واضحة.',
-        'المهمة شيء واحد تنجزه: تُضاف بسطر واحد، وتفاصيلها يمكن أن تنتظر.',
-        'المشروع هدف أكبر: فروع ومهام، ويكتمل كلما أنجزت مهامه.',
-        'عند إكمالها أول مرة تنال نقاطًا، والتراجع متاح دائمًا.',
+        'هنا جزءان في أعلى الصفحة: «مهام» و«مشاريع».',
+        '«مهام»: كل مهمة شيء واحد تنجزه، تُضاف بسطر واحد ولا تنقسم إلى خطوات.',
+        '«مشاريع»: هدف أكبر فيه فروع ومهام، ويكتمل كلما أنجزت مهامه. ولكل مشروع خريطة إن أردت.',
+        'مهام المشاريع المؤرَّخة تظهر في «اليوم» والمصفوفة باسم مشروعها، وتنال نقاطًا عند إكمالها أول مرة.',
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
@@ -328,9 +328,9 @@ void main() {
       for (final text in [
         'Mind Maps',
         'Here a big idea branches into smaller ones.',
-        'Every map starts from one central idea.',
-        'Branches are added with “+”, and an idea dragged onto another moves under it.',
-        'A map can become a project, and a project can become a map.',
+        'Every map starts from a central idea, and each kind has its own shape: main idea, branch, task and note.',
+        'Ideas are added with the “+” beside them. Nothing branches from a task, and it takes one note only.',
+        'Turn a map into a project to give its tasks a priority and dates, and a change in one shows in the other.',
         'Got it',
       ]) {
         expect(
@@ -532,7 +532,9 @@ void main() {
         );
       }
       expect(
-        find.text('نكتب ما تريد إنجازه، ونجمع الكبير منه في مشاريع.'),
+        find.text(
+          'جزءان: «مهام» لما تنجزه مرة واحدة، و«مشاريع» للأهداف الأكبر.',
+        ),
         findsOneWidget,
       );
       expect(

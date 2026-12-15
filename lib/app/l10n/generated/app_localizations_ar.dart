@@ -3460,21 +3460,23 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
       'نحوّل ما تريده إلى خطوات صغيرة، ونراها تكبر يومًا بعد يوم.';
 
   @override
-  String get introAchieveLineOverview => 'نجمع يومك في نظرة واحدة.';
+  String get introAchieveLineOverview =>
+      'سكرتيرك اليومي: ما عليك اليوم، وأرقامك، وما أنجزته هذا الأسبوع.';
 
   @override
   String get introAchieveLineTasks =>
-      'نكتب ما تريد إنجازه، ونجمع الكبير منه في مشاريع.';
+      'جزءان: «مهام» لما تنجزه مرة واحدة، و«مشاريع» للأهداف الأكبر.';
 
   @override
-  String get introAchieveLineMatrix => 'نفرّق بين الأهم والأعجل.';
+  String get introAchieveLineMatrix =>
+      'نفرّق بين الأهم والأعجل، لمهامك ومهام مشاريعك.';
 
   @override
   String get introAchieveLineHabits => 'نبني الأشياء الصغيرة التي تتكرر.';
 
   @override
   String get introAchieveLineMaps =>
-      'نفتح الفكرة الكبيرة إلى فروع، ونحوّلها إلى مشروع.';
+      'نفتح الفكرة الكبيرة إلى فروع ومهام، ونحوّلها إلى مشروع.';
 
   @override
   String get introAchieveLineFocus =>
@@ -3494,19 +3496,19 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
       'اختر «لا تعرض هذا مرة أخرى» فلا يظهر هذا التعريف ثانية.';
 
   @override
-  String get introTasksLead => 'هنا نحوّل ما في رأسك إلى مهام ومشاريع واضحة.';
+  String get introTasksLead => 'هنا جزءان في أعلى الصفحة: «مهام» و«مشاريع».';
 
   @override
   String get introTasksPoint1 =>
-      'المهمة شيء واحد تنجزه: تُضاف بسطر واحد، وتفاصيلها يمكن أن تنتظر.';
+      '«مهام»: كل مهمة شيء واحد تنجزه، تُضاف بسطر واحد ولا تنقسم إلى خطوات.';
 
   @override
   String get introTasksPoint2 =>
-      'المشروع هدف أكبر: فروع ومهام، ويكتمل كلما أنجزت مهامه.';
+      '«مشاريع»: هدف أكبر فيه فروع ومهام، ويكتمل كلما أنجزت مهامه. ولكل مشروع خريطة إن أردت.';
 
   @override
   String get introTasksPoint3 =>
-      'عند إكمالها أول مرة تنال نقاطًا، والتراجع متاح دائمًا.';
+      'مهام المشاريع المؤرَّخة تظهر في «اليوم» والمصفوفة باسم مشروعها، وتنال نقاطًا عند إكمالها أول مرة.';
 
   @override
   String get introMatrixLead => 'هنا نفرّق بين الأهم والأعجل.';
@@ -3520,7 +3522,8 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
       'تنتقل المهمة بين الأقسام بالسحب كلما تغيّرت أولويتها. على الهاتف تفتح القسم لترى مهامه.';
 
   @override
-  String get introMatrixPoint3 => 'ويمكن إضافة مهمة مباشرة داخل أي قسم.';
+  String get introMatrixPoint3 =>
+      'وتظهر هنا مهام المشاريع المؤرَّخة باسم مشروعها، ويمكن إضافة مهمة مباشرة داخل أي قسم.';
 
   @override
   String get introHabitsLead => 'هنا نبني الأشياء الصغيرة التي تتكرر.';
@@ -3541,15 +3544,16 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get introMapsLead => 'هنا تتفرّع الفكرة الكبيرة إلى أفكار أصغر.';
 
   @override
-  String get introMapsPoint1 => 'كل خريطة تبدأ من فكرة مركزية واحدة.';
+  String get introMapsPoint1 =>
+      'كل خريطة تبدأ من فكرة مركزية، ولكل نوع شكله: فكرة رئيسية، وفرع، ومهمة، وملاحظة.';
 
   @override
   String get introMapsPoint2 =>
-      'تُضاف الفروع بزر «+»، وتُنقل الفكرة بسحبها فوق أخرى لتصير تحتها.';
+      'تُضاف الأفكار بزر «+» بجانبها. المهمة لا يتفرّع منها شيء، ولها ملاحظة واحدة فقط.';
 
   @override
   String get introMapsPoint3 =>
-      'تتحوّل الخريطة إلى مشروع والمشروع إلى خريطة، وما تغيّره في أحدهما يظهر في الآخر.';
+      'حوّل الخريطة إلى مشروع لتحدد لمهامها الأولوية والتواريخ، وما تغيّره في أحدهما يظهر في الآخر.';
 
   @override
   String get introFocusLead =>
