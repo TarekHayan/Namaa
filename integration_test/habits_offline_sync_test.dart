@@ -394,7 +394,7 @@ void main() {
     expect(find.byKey(kTodayScreenKey), findsOneWidget);
     await openHabitsFromToday();
     expect(find.byKey(kHabitsEmptyKey), findsOneWidget);
-    await tester.tap(find.byKey(kHabitAddButtonKey));
+    await tester.tap(find.byKey(kHabitsEmptyCreateKey));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(kHabitNameFieldKey), 'Preview reading');
     // A new habit repeats every day by default.

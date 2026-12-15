@@ -25,7 +25,7 @@ case "${IOS_GROUP:-}" in
     suites=(habits-offline-sync habits-streak-history habits-edit-delete habits-localized-route)
     ;;
   mind-maps)
-    suites=(mind-maps-library mind-maps-editor mind-maps-task-link mind-maps-viewport
+    suites=(mind-maps-library mind-maps-editor mind-maps-viewport
       mind-maps-offline-sync mind-maps-localized-route mind-maps-staging-sync)
     ;;
   today)

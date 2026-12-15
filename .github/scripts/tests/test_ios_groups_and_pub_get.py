@@ -315,7 +315,7 @@ exit 0
             "tasks-offline-sync", "tasks-completion-sync", "tasks-checklist-history",
             "tasks-localized-route", "habits-offline-sync", "habits-streak-history",
             "habits-edit-delete", "habits-localized-route", "mind-maps-library",
-            "mind-maps-editor", "mind-maps-task-link", "mind-maps-viewport",
+            "mind-maps-editor", "mind-maps-viewport",
             "mind-maps-offline-sync", "mind-maps-localized-route", "mind-maps-staging-sync",
             "today-dashboard", "today-sync",
         ]

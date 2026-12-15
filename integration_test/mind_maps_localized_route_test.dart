@@ -134,39 +134,57 @@ void main() {
           .timeout(const Duration(seconds: 10));
     }
 
-    expect(find.text('0 من 1 · 0%'), findsOneWidget);
+    // Progress counts tasks only: a new map has none (the bar and the
+    // central idea both say so).
+    expect(find.text('لا مهام بعد'), findsWidgets);
 
-    // «إضافة فكرة رئيسية» with nothing selected adds under the central idea.
+    // The tools show for a chosen idea: «إضافة» on the central idea adds a
+    // main idea under it.
+    final centralId = (editor.state as MapEditorReady).graph.map.centralNodeId;
+    await tester.tap(find.byKey(ValueKey('mind-map-canvas-node-$centralId')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(kMindMapAddNodeKey));
     await tester.pumpAndSettle();
     await addIdea(tester, 'فرع Alpha');
-    await waitForEditor((ready) => ready.summary.nodeCount == 2);
+    await waitForEditor((ready) => ready.graph.nodes.length == 2);
     await tester.pumpAndSettle();
-    expect(find.text('0 من 2 · 0%'), findsOneWidget);
+    expect(find.text('لا مهام بعد'), findsWidgets);
 
     // Escape closes the field.
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.byKey(kMindMapNodeTitleFieldKey), findsNothing);
-    // A note is a kind the field offers; here it is added by the command. It
-    // does not count in the progress.
+    // A task counts in the progress; a note beside it (added by the command)
+    // does not.
     expect(
       await editor.addNode(
-        kind: MindMapNodeKind.note,
-        title: 'ملاحظة Beta',
+        kind: MindMapNodeKind.task,
+        title: 'مهمة Gamma',
         parentId: (editor.state as MapEditorReady).graph.map.centralNodeId,
       ),
       isTrue,
     );
     await waitForEditor((ready) => ready.graph.nodes.length == 3);
+    final arTask = (editor.state as MapEditorReady).graph.nodes.singleWhere(
+      (node) => node.kind == MindMapNodeKind.task,
+    );
+    expect(
+      await editor.addNode(
+        kind: MindMapNodeKind.note,
+        title: 'ملاحظة Beta',
+        parentId: arTask.id,
+      ),
+      isTrue,
+    );
+    await waitForEditor((ready) => ready.graph.nodes.length == 4);
     await tester.pumpAndSettle();
-    expect(find.text('0 من 2 · 0%'), findsOneWidget);
+    expect(find.text('0 من 1 · 0%'), findsWidgets);
     final graph = (await maps.readGraph(
       ownerId: kTasksPreviewAccountId,
       mapId:
           (await maps.watchGraphs(kTasksPreviewAccountId).first).single.map.id,
     )).valueOrNull!;
-    expect(graph.parentSlots, hasLength(2));
+    expect(graph.parentSlots, hasLength(3));
     expect(graph.nodes.any((node) => node.kind == MindMapNodeKind.note), true);
     expect(
       graph.nodes.where((node) => node.kind == MindMapNodeKind.mainIdea),
@@ -177,7 +195,7 @@ void main() {
     await tester.pumpWidget(app(const Locale('en')));
     await tester.pumpAndSettle();
     expect(find.byKey(kMindMapEditorKey), findsOneWidget);
-    expect(find.textContaining(' of 2 · '), findsOneWidget);
+    expect(find.text('0 of 1 · 0%'), findsWidgets);
     expect(find.byKey(kMindMapCanvasKey), findsOneWidget);
     expect(
       Directionality.of(tester.element(find.byKey(kMindMapCanvasKey))),
@@ -306,21 +324,33 @@ void main() {
     await tester.pumpAndSettle();
     await addIdea(tester, 'Child idea');
     await tester.pumpAndSettle();
-    expect(find.text('0 of 2 · 0%'), findsOneWidget);
+    // Progress counts tasks only, and there is none yet.
+    expect(find.text('No tasks yet'), findsWidgets);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.byKey(kMindMapNodeTitleFieldKey), findsNothing);
     expect(
       await editor.addNode(
-        kind: MindMapNodeKind.note,
-        title: 'Keyboard note',
+        kind: MindMapNodeKind.task,
+        title: 'Keyboard task',
         parentId: graph.map.centralNodeId,
       ),
       isTrue,
     );
+    final enTask = (editor.state as MapEditorReady).graph.nodes.singleWhere(
+      (node) => node.kind == MindMapNodeKind.task,
+    );
+    expect(
+      await editor.addNode(
+        kind: MindMapNodeKind.note,
+        title: 'Keyboard note',
+        parentId: enTask.id,
+      ),
+      isTrue,
+    );
     await tester.pumpAndSettle();
-    expect(find.text('0 of 2 · 0%'), findsOneWidget);
+    expect(find.text('0 of 1 · 0%'), findsWidgets);
     expect(
       (await maps.readGraph(
         ownerId: kTasksPreviewAccountId,
@@ -337,6 +367,6 @@ void main() {
     expect(find.byKey(kMindMapIdeaSheetKey), findsOneWidget);
     await enter(find.byKey(kMindMapIdeaCancelKey));
     expect(find.byKey(kMindMapIdeaSheetKey), findsNothing);
-    expect(find.text('0 of 2 · 0%'), findsOneWidget);
+    expect(find.text('0 of 1 · 0%'), findsWidgets);
   });
 }

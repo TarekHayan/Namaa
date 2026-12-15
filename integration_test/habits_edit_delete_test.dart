@@ -111,14 +111,20 @@ void main() {
       expect(
         find.descendant(
           of: row,
-          matching: find.text('Wednesday · 1-day streak'),
+          matching: find.text('Not due today · Wednesday'),
         ),
         findsOneWidget,
       );
       await tester.tap(row);
       await tester.pumpAndSettle();
       expect(find.byKey(kHabitSheetKey), findsOneWidget);
-      expect(find.text('1-day streak'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(kHabitSheetKey),
+          matching: find.text('1-day streak'),
+        ),
+        findsOneWidget,
+      );
       // The delete action is at the end of the sheet's scrolling body.
       await tester.ensureVisible(find.byKey(kHabitSheetDeleteKey));
       await tester.pumpAndSettle();

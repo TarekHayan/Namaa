@@ -128,23 +128,30 @@ void main() {
       final walkingRow = find.byKey(ValueKey('habit-${walking.id}'));
       await tester.scrollUntilVisible(readingRow, 200, scrollable: list);
       expect(
-        find.descendant(
-          of: readingRow,
-          matching: find.text('Mon, Wed · 2-day streak'),
-        ),
+        find.descendant(of: readingRow, matching: find.text('Done today')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: readingRow, matching: find.text('2-day streak')),
         findsOneWidget,
       );
       await tester.scrollUntilVisible(walkingRow, 200, scrollable: list);
-      // A streak of zero is not shown on the row.
+      // With no streak yet the row says it starts today.
       expect(
-        find.descendant(of: walkingRow, matching: find.text('Every day')),
+        find.descendant(of: walkingRow, matching: find.text('Starts today')),
         findsOneWidget,
       );
       await tester.scrollUntilVisible(readingRow, -200, scrollable: list);
       await tester.tap(readingRow);
       await tester.pumpAndSettle();
       // The history strip keeps the completed days after a restart.
-      expect(find.text('2-day streak'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(kHabitSheetKey),
+          matching: find.text('2-day streak'),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.byKey(ValueKey('habit-history-date-${reading.id}-2026-10-12')),
         findsOneWidget,

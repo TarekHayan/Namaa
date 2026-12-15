@@ -282,13 +282,15 @@ void main() {
     await h.openTasks(tester);
     await h.tap(tester, find.byKey(kTasksTodayFilterKey));
     await h.pumpUntil(tester, find.text('مراجعة العقد'), 'under today');
-    // Project tasks are not in «الكل» or «المكتملة»: they live in their project.
+    // A dated project task also shows under «المكتملة» and «الكل» by its day,
+    // once each (011 FR-017).
+    final row = find.byKey(ValueKey<String>('task-${task.id}'));
     await h.tap(tester, find.byKey(kTasksCompletedFilterKey));
-    await h.settle(tester);
-    expect(find.text('مراجعة العقد'), findsNothing);
+    await h.pumpUntil(tester, row, 'under completed');
+    expect(row, findsOneWidget);
     await h.tap(tester, find.byKey(kTasksAllFilterKey));
-    await h.settle(tester);
-    expect(find.text('مراجعة العقد'), findsNothing);
+    await h.pumpUntil(tester, row, 'under all');
+    expect(row, findsOneWidget);
     expect(await awards(), 1);
 
     // A second dated, unfinished project task: under «اليوم», not «الكل» twice.

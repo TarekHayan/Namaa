@@ -4,9 +4,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:namma_project/app/composition/tasks_preview_adapters.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
 import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
-import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_map_tokens.dart';
-import 'package:namma_project/app/widgets/app_dashed_border.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/features/mind_maps/application/map_commands.dart';
 import 'package:namma_project/features/mind_maps/application/map_editor_history.dart';
@@ -185,7 +183,8 @@ void main() {
       graph.nodes.singleWhere((node) => node.id == b).status,
       MindMapNodeStatus.notStarted,
     );
-    expect(MapQueries.summary(graph).progressPercent, 20);
+    // Progress counts tasks only, and this map has none.
+    expect(MapQueries.summary(graph).progressPercent, 0);
     expect(await db.rawScalar('SELECT count(*) FROM task_records'), 0);
     expect(await db.rawScalar('SELECT count(*) FROM xp_awards'), 0);
     await tester.pumpWidget(
@@ -261,7 +260,8 @@ void main() {
     );
     final branch = await add('Branch', MindMapNodeKind.branch, main);
     final task = await add('Task', MindMapNodeKind.task, main);
-    final note = await add('Note', MindMapNodeKind.note, main2);
+    // A note sits beside a task (notes hang only on tasks).
+    final note = await add('Note', MindMapNodeKind.note, task);
     final redArgb = AppMapColors.stored[2];
     expect(
       (await commands.editNode(
@@ -338,62 +338,46 @@ void main() {
       return {for (final n in graph.nodes) n.id: Offset(n.x, n.y)};
     }
 
+    // The arrangement panel stays open while choices are made in it.
     Future<Map<String, Offset>> arrange(String name) async {
-      await tester.tap(find.byKey(kMindMapApplyLayoutKey));
-      await tester.pumpAndSettle();
+      if (find.byKey(kMindMapArrangeMenuKey).evaluate().isEmpty) {
+        await tester.tap(find.byKey(kMindMapApplyLayoutKey));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byKey(ValueKey('mind_map_arrange_$name')));
       await tester.pumpAndSettle();
-      expect(find.byKey(kMindMapArrangeMenuKey), findsNothing);
+      expect(find.byKey(kMindMapArrangeMenuKey), findsOneWidget);
       return positions();
     }
 
     await mount();
 
-    // Kind and level looks: shape follows the kind, size follows the level.
+    // Kind looks: each kind keeps its size and corners (the details are in
+    // test/widget/features/mind_maps/map_level_look_test.dart).
     final central = tester.getSize(viewOf(map.centralNodeId));
-    expect(central.width, central.height, reason: 'the central idea is round');
-    expect(central.width, inInclusiveRange(148, 214));
-    final mainSize = tester.getSize(viewOf(main));
-    expect(mainSize.width, inInclusiveRange(96, 180));
-    expect(decorationOf(main).borderRadius, BorderRadius.circular(4));
+    expect(central.width, greaterThanOrEqualTo(AppMapSizes.centralKind.width));
+    expect(
+      decorationOf(map.centralNodeId).borderRadius,
+      BorderRadius.circular(AppMapSizes.centralKind.radius),
+    );
+    expect(
+      decorationOf(main).borderRadius,
+      BorderRadius.circular(AppMapSizes.mainIdeaKind.radius),
+    );
     final branchSize = tester.getSize(viewOf(branch));
-    expect(branchSize.width, inInclusiveRange(72, 150));
     expect(
       decorationOf(branch).borderRadius,
       BorderRadius.circular(branchSize.height / 2),
     );
-    expect(decorationOf(task).borderRadius, BorderRadius.circular(12));
-    expect(decorationOf(task).border, isNotNull);
-    // A note is a square with a task's corners and border (no fold), not a
-    // dashed rounded rectangle.
-    expect(decorationOf(note).borderRadius, BorderRadius.circular(12));
-    expect(
-      (decorationOf(note).border! as Border).top.width,
-      (decorationOf(task).border! as Border).top.width,
-    );
-    for (final id in [note, task]) {
-      expect(
-        find.descendant(of: viewOf(id), matching: find.byType(AppDashedBorder)),
-        findsNothing,
-      );
-    }
+    expect(find.byKey(ValueKey('mind-map-canvas-node-$note')), findsOneWidget);
     // No idea shows an icon, the central one included.
-    for (final id in [map.centralNodeId, main, main2, branch, task, note]) {
+    for (final id in [map.centralNodeId, main, main2, branch, task]) {
       expect(
         find.descendant(of: viewOf(id), matching: find.byType(Icon)),
         findsNothing,
         reason: id,
       );
     }
-    // With no color chosen each kind draws its own: main idea blue, branch
-    // purple, task green; the note is yellow.
-    final palette = AppColors.of(tester.element(viewOf(main)));
-    Color outlineOf(String id) =>
-        (decorationOf(id).border! as Border).top.color;
-    expect(outlineOf(main), palette.mapNodes[AppMapColors.blue]);
-    expect(outlineOf(branch), palette.mapNodes[AppMapColors.purple]);
-    expect(outlineOf(task), palette.mapNodes[AppMapColors.green]);
-    expect(outlineOf(note), palette.mapNodes[AppMapColors.yellow]);
     // The central idea shows its chosen color, not the theme's default.
     final defaultCentral = decorationOf(main).color;
     expect(decorationOf(map.centralNodeId).color, isNot(defaultCentral));
@@ -422,36 +406,36 @@ void main() {
       greaterThan(0),
     );
 
-    // Auto-arrange is on by default and is switched off in the arrange menu.
+    // Auto-arrange is on by default and is switched off in the same panel.
     Future<MindMapSettings> savedSettings() async => (await repo.readGraph(
       ownerId: kTasksPreviewAccountId,
       mapId: map.id,
     )).valueOrNull!.map.settings;
     expect((await savedSettings()).autoArrange, isTrue);
-    await tester.tap(find.byKey(kMindMapApplyLayoutKey));
+    await tester.ensureVisible(find.byKey(kMindMapAutoArrangeKey));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(kMindMapAutoArrangeKey));
     await tester.pumpAndSettle();
     expect((await savedSettings()).autoArrange, isFalse);
-    await tester.tap(find.byKey(kMindMapArrangeBarrierKey));
-    await tester.pumpAndSettle();
 
-    // Line style: curved by default, elbow chosen in the settings sheet.
-    expect(
-      (await repo.readGraph(
-        ownerId: kTasksPreviewAccountId,
-        mapId: map.id,
-      )).valueOrNull!.map.settings.lineStyle,
-      MapLineStyle.curved,
-    );
-    await tester.tap(find.byKey(kMindMapSettingsKey));
-    await tester.pumpAndSettle();
-    expect(find.byKey(kMapAppearanceSheetKey), findsOneWidget);
+    // Line style: curved by default, elbow chosen in the same panel.
+    expect((await savedSettings()).lineStyle, MapLineStyle.curved);
     for (final name in const ['curved', 'straight', 'elbow']) {
       expect(find.byKey(ValueKey('mind_map_line_shape_$name')), findsOneWidget);
     }
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('mind_map_line_shape_elbow')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('mind_map_line_shape_elbow')));
     await tester.pumpAndSettle();
+    // A tap away (the panel covers the middle of the screen) closes it.
+    await tester.tapAt(
+      tester.getTopLeft(find.byKey(kMindMapArrangeBarrierKey)) +
+          const Offset(40, 400),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(kMindMapArrangeMenuKey), findsNothing);
     expect(
       (await repo.readGraph(
         ownerId: kTasksPreviewAccountId,

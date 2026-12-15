@@ -88,7 +88,7 @@ void main() {
       expect(find.byType(AppBar), findsNothing);
       expect(
         find.descendant(
-          of: find.byKey(kHabitAddButtonKey),
+          of: find.byKey(kHabitsEmptyCreateKey),
           matching: find.text('عادة جديدة'),
         ),
         findsOneWidget,
@@ -108,7 +108,7 @@ void main() {
         await tester.tap(target);
       }
 
-      await tester.tap(find.byKey(kHabitAddButtonKey));
+      await tester.tap(find.byKey(kHabitsEmptyCreateKey));
       await tester.pumpAndSettle();
       await tapWhenHittable(kHabitNameFieldKey);
       expect(
@@ -136,7 +136,7 @@ void main() {
       expect(find.byType(AppBar), findsNothing);
       expect(
         find.descendant(
-          of: find.byKey(kHabitAddButtonKey),
+          of: find.byKey(kHabitsEmptyCreateKey),
           matching: find.text('New habit'),
         ),
         findsOneWidget,

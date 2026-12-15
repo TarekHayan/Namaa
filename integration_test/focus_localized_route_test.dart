@@ -21,22 +21,19 @@ import 'package:namma_project/core/domain/failures/app_failure.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/core/platform/secure_credential_vault.dart';
 import 'package:namma_project/features/achieve_overview/presentation/overview_screen.dart';
-import 'package:namma_project/features/achieve_overview/presentation/widgets/overview_cards.dart';
 import 'package:namma_project/features/focus/application/focus_timer_service.dart';
 import 'package:namma_project/features/focus/data/local_notification_focus_alerts.dart';
 import 'package:namma_project/features/focus/domain/focus_timer.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
 import 'package:namma_project/features/focus/presentation/widgets/focus_countdown_text.dart';
 import 'package:namma_project/features/foundation/presentation/state/locale_cubit.dart';
-import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/today/presentation/today_dashboard_view.dart';
 import '../test/support/focus_test_support.dart' show findCountdown;
 
 /// T042 & T077: the Focus route on the real debug-preview graph (real encrypted
 /// database, no network), in Arabic and English, by touch and keyboard.
 ///
-/// From «إنجاز», tapping the «التركيز» tab then Start — and tapping the
-/// overview Focus card (`kOverviewFocusCardKey`) then Start — yield a running
+/// From «إنجاز», tapping the «التركيز» tab then Start yields a running
 /// 25:00 countdown in 2 taps (SC-001), verify RTL/LTR app directionality, keep
 /// `mm:ss` left-to-right with Latin digits, check device back to Home, and
 /// verify the signed-out gate.
@@ -48,9 +45,8 @@ void main() {
 
   Future<void> runTwoTapStartVariant(
     WidgetTester tester,
-    _Variant variant, {
-    required bool viaOverviewCard,
-  }) async {
+    _Variant variant,
+  ) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = variant.wide
         ? const Size(1280, 900)
@@ -86,14 +82,6 @@ void main() {
         for (final route in achieveIntro.cards.keys) achieveIntro.cardId(route),
       ]);
       await GetIt.instance<LocaleCubit>().selectLanguage(variant.languageCode);
-      if (viaOverviewCard) {
-        // An empty account sees the «خطوتك الأولى» overview, which has no
-        // cards (canvas); one task makes it a returning user.
-        final created = await GetIt.instance<TaskCommands>().createTask(
-          const CreateTaskInput(title: 'Overview Focus card'),
-        );
-        expect(created.failureOrNull, isNull);
-      }
     });
 
     Future<void> pumpUntilTrue(bool Function() done, String what) async {
@@ -190,16 +178,12 @@ void main() {
     await activate(openAchieve);
     await pumpUntil(find.byKey(kOverviewScreenKey), 'Achieve overview');
 
-    // Tap 1: open «التركيز» (via tab or overview Focus card).
-    if (viaOverviewCard) {
-      await activate(find.byKey(kOverviewFocusCardKey));
-    } else {
-      final focusTab = achieve.tabFor(kFocusRoute)!;
-      final openFocus = variant.wide
-          ? find.byKey(focusTab.sideBarKey)
-          : find.byKey(focusTab.key);
-      await activate(openFocus);
-    }
+    // Tap 1: open «التركيز». The overview's Focus card shows only once there
+    // is a session (focus_flow_test scenario 18 opens Focus from it).
+    final focusTab = achieve.tabFor(kFocusRoute)!;
+    await activate(
+      variant.wide ? find.byKey(focusTab.sideBarKey) : find.byKey(focusTab.key),
+    );
     await pumpUntil(find.byKey(kFocusStartPauseKey), 'Focus page');
     expect(find.byKey(kFocusScreenKey), findsOneWidget);
     expect(find.byType(BackButton), findsNothing);
@@ -285,20 +269,7 @@ void main() {
     testWidgets('Focus localized route & 2-tap start: $variant', (
       tester,
     ) async {
-      await runTwoTapStartVariant(tester, variant, viaOverviewCard: false);
-    });
-  }
-
-  for (final variant in const [
-    _Variant('ar', keyboard: false, wide: false),
-    _Variant('en', keyboard: false, wide: false),
-    _Variant('ar', keyboard: true, wide: true),
-    _Variant('en', keyboard: true, wide: true),
-  ]) {
-    testWidgets('Overview Focus card -> Focus -> Start in 2 taps: $variant', (
-      tester,
-    ) async {
-      await runTwoTapStartVariant(tester, variant, viaOverviewCard: true);
+      await runTwoTapStartVariant(tester, variant);
     });
   }
 

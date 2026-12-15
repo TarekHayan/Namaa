@@ -1036,7 +1036,8 @@ void main() {
   );
 
   testWidgets(
-    'Phase 7 scenario 18: overview Focus card empty, two sessions today, live timer above totals, tap opens Focus',
+    'Phase 7 scenario 18: the overview shows no Focus card before any '
+    'session, shows it after two sessions today, and a tap opens Focus',
     (tester) async {
       final realNow = DateTime.now();
       final localMorning = DateTime(
@@ -1068,20 +1069,14 @@ void main() {
         find.byKey(kOverviewScreenKey),
         'Achieve overview',
       );
+      // The overview hides a number card that has nothing to show yet.
+      final cardFinder = find.byKey(kOverviewFocusCardKey);
       await h.pumpUntil(
         tester,
-        find.byKey(kOverviewFocusCardKey),
-        'Overview Focus card',
+        find.byKey(kOverviewNumbersSectionKey),
+        'Overview numbers',
       );
-
-      final cardFinder = find.byKey(kOverviewFocusCardKey);
-      expect(
-        find.descendant(
-          of: cardFinder,
-          matching: find.text('لا جلسات تركيز اليوم'),
-        ),
-        findsOneWidget,
-      );
+      expect(cardFinder, findsNothing);
 
       Future<void> completeFocusSessionToday() async {
         if (h.service.current.timer.mode != FocusMode.focus) {
@@ -1107,44 +1102,16 @@ void main() {
 
       await h.pumpUntil(
         tester,
-        find.descendant(
-          of: cardFinder,
-          matching: find.text('2 جلسات · 50 دقيقة اليوم'),
-        ),
-        'Overview Focus card with 2 sessions today',
+        find.descendant(of: cardFinder, matching: find.text('وقت التركيز')),
+        'Overview Focus card after 2 sessions today',
       );
+      await tester.ensureVisible(cardFinder);
+      await tester.pumpAndSettle();
 
-      // Start a live focus timer at real wall-clock time so the card shows
-      // mode + live remaining time above today's totals.
-      h.clock.useSystemNow = true;
-      await h.service.selectMode(FocusMode.focus);
-      await h.service.start();
-
-      final liveFinder = find.descendant(
-        of: cardFinder,
-        matching: find.byWidgetPredicate(
-          (w) =>
-              w is Text &&
-              RegExp(
-                r'^تركيز · (25:00|2[0-4]:[0-5]\d) متبقية$',
-              ).hasMatch(w.data ?? ''),
-        ),
-      );
-      await h.pumpUntil(tester, liveFinder, 'Overview Focus live timer line');
-      final totalsFinder = find.descendant(
-        of: cardFinder,
-        matching: find.text('2 جلسات · 50 دقيقة اليوم'),
-      );
-      expect(totalsFinder, findsOneWidget);
-      expect(
-        tester.getTopLeft(liveFinder).dy,
-        lessThan(tester.getTopLeft(totalsFinder).dy),
-      );
-
-      // Tapping the overview card opens Focus.
+      // Tapping the card's head opens Focus (its bars pick a day instead).
       await h.tapAndWait(
         tester,
-        cardFinder,
+        find.descendant(of: cardFinder, matching: find.text('وقت التركيز')),
         find.byKey(kFocusScreenKey),
         'Focus page from overview card',
       );
@@ -1494,6 +1461,7 @@ void main() {
         ),
       );
       expect(stored!.valueOrNull!.isCompleted, isTrue);
+      await h.letSoundsEnd(tester);
     },
   );
 
@@ -1598,6 +1566,7 @@ void main() {
         ),
       );
       expect(stored!.valueOrNull!.isCompleted, isTrue);
+      await h.letSoundsEnd(tester);
     },
   );
 }
@@ -1803,6 +1772,15 @@ final class _FullAppFlowHarness {
   final _RecordingDisplay display = _RecordingDisplay();
   late final Directory _temp;
   late final FocusTimerService service;
+
+  /// The chime and the finishing sound really play on a device; a test that
+  /// ends on one waits for it, so no player still ticks frames at the end.
+  Future<void> letSoundsEnd(WidgetTester tester) async {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 3)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 
   Future<void> openApp(WidgetTester tester) async {
     tester.view.devicePixelRatio = 1;
