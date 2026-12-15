@@ -26,6 +26,14 @@ case "${ANDROID_SUITE:-}" in
       integration_test/projects_offline_sync_test.dart
     )
     ;;
+  habits)
+    tests=(
+      integration_test/habits_edit_delete_test.dart
+      integration_test/habits_localized_route_test.dart
+      integration_test/habits_offline_sync_test.dart
+      integration_test/habits_streak_history_test.dart
+    )
+    ;;
   habits-today)
     tests=(
       integration_test/habits_edit_delete_test.dart

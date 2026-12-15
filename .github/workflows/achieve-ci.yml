@@ -1,0 +1,257 @@
+name: Achieve CI
+
+# The «إنجاز» world on its own (owner, 2026-12-15): Tasks, Matrix, Projects,
+# Habits, Mind Maps, Focus and the overview, on Android and Windows. It runs on
+# every push to the Achieve branch, before its PR and the full five-target
+# Foundation CI.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - namaa/011-projects
+    paths:
+      - '.github/workflows/achieve-ci.yml'
+      - '.github/scripts/**'
+      - 'android/**'
+      - 'integration_test/**'
+      - 'lib/**'
+      - 'pubspec.lock'
+      - 'pubspec.yaml'
+      - 'test/**'
+      - 'windows/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: achieve-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.41.8'
+  SUPABASE_CLI_VERSION: '2.119.0'
+
+jobs:
+  quality:
+    name: Achieve quality and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+
+      - name: Resolve dependencies
+        run: python3 .github/scripts/pub-get-with-retry.py
+
+      - name: Verify source formatting
+        run: dart format --output=none --set-exit-if-changed lib test integration_test
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run Achieve unit, widget and architecture tests
+        run: >-
+          flutter test --no-pub --reporter compact
+          test/architecture
+          test/unit/app
+          test/widget/app
+          test/unit/features/tasks test/widget/features/tasks
+          test/unit/features/projects test/widget/features/projects
+          test/unit/features/project_map
+          test/unit/features/habits test/widget/features/habits
+          test/unit/features/mind_maps test/widget/features/mind_maps
+          test/unit/features/focus test/widget/features/focus
+          test/unit/features/achieve_overview test/widget/features/achieve_overview
+          test/unit/features/xp
+
+  android:
+    name: Android integration (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # tasks also runs Focus and Projects.
+        suite: [tasks, habits, mind-maps]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Android Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+
+      - name: Resolve dependencies
+        run: python3 .github/scripts/pub-get-with-retry.py
+
+      - name: Install Android compile SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager_path="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager_path"
+          yes | "$sdkmanager_path" --licenses >/dev/null || true
+          "$sdkmanager_path" 'platforms;android-36'
+
+      - name: Prepare and verify Flutter NDK with isolated download retries
+        timeout-minutes: 12
+        run: python3 .github/scripts/prepare-android-ndk.py
+
+      - name: Prepare and verify Android emulator with bounded download retries
+        timeout-minutes: 25
+        env:
+          ANDROID_SYSTEM_IMAGE: system-images;android-35;google_apis;x86_64
+        run: python3 .github/scripts/prepare-android-emulator.py
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Start local Supabase and export its publishable key
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/scripts/reserve-supabase-ports.sh
+          supabase start -x mailpit
+          local_key="$(supabase status -o env | sed -n 's/^PUBLISHABLE_KEY=//p' | tr -d '\"')"
+          test -n "$local_key"
+          echo "::add-mask::$local_key"
+          echo "NAMAA_LOCAL_SUPABASE_PUBLISHABLE_KEY=$local_key" >> "$GITHUB_ENV"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Android integration suite
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        env:
+          ANDROID_SUITE: ${{ matrix.suite }}
+          NAMAA_STAGING_SUPABASE_URL: ${{ secrets.NAMAA_STAGING_SUPABASE_URL }}
+          NAMAA_STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NAMAA_STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          NAMAA_STAGING_TEST_USER_A_EMAIL: ${{ secrets.NAMAA_STAGING_TEST_USER_A_EMAIL }}
+          NAMAA_STAGING_TEST_USER_A_PASSWORD: ${{ secrets.NAMAA_STAGING_TEST_USER_A_PASSWORD }}
+          NAMAA_STAGING_TEST_USER_B_EMAIL: ${{ secrets.NAMAA_STAGING_TEST_USER_B_EMAIL }}
+          NAMAA_STAGING_TEST_USER_B_PASSWORD: ${{ secrets.NAMAA_STAGING_TEST_USER_B_PASSWORD }}
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/scripts/run-android-integration.sh
+
+  windows:
+    name: Windows integration
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+
+      - name: Enable Windows desktop and resolve dependencies
+        shell: pwsh
+        run: |
+          flutter config --enable-windows-desktop
+          flutter pub get
+
+      - name: Build Windows application
+        run: flutter build windows --debug
+
+      - name: Run Windows Achieve integration entry points
+        shell: pwsh
+        env:
+          NAMAA_STAGING_SUPABASE_URL: ${{ secrets.NAMAA_STAGING_SUPABASE_URL }}
+          NAMAA_STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NAMAA_STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          NAMAA_STAGING_TEST_USER_A_EMAIL: ${{ secrets.NAMAA_STAGING_TEST_USER_A_EMAIL }}
+          NAMAA_STAGING_TEST_USER_A_PASSWORD: ${{ secrets.NAMAA_STAGING_TEST_USER_A_PASSWORD }}
+          NAMAA_STAGING_TEST_USER_B_EMAIL: ${{ secrets.NAMAA_STAGING_TEST_USER_B_EMAIL }}
+          NAMAA_STAGING_TEST_USER_B_PASSWORD: ${{ secrets.NAMAA_STAGING_TEST_USER_B_PASSWORD }}
+        run: |
+          $tests = @(
+            'integration_test/tasks_offline_sync_test.dart',
+            'integration_test/tasks_completion_sync_test.dart',
+            'integration_test/tasks_checklist_history_test.dart',
+            'integration_test/tasks_localized_route_test.dart',
+            'integration_test/habits_offline_sync_test.dart',
+            'integration_test/habits_streak_history_test.dart',
+            'integration_test/habits_edit_delete_test.dart',
+            'integration_test/habits_localized_route_test.dart',
+            'integration_test/mind_maps_library_test.dart',
+            'integration_test/mind_maps_editor_test.dart',
+            'integration_test/mind_maps_viewport_test.dart',
+            'integration_test/mind_maps_offline_sync_test.dart',
+            'integration_test/mind_maps_localized_route_test.dart',
+            'integration_test/focus_flow_test.dart',
+            'integration_test/focus_offline_sync_test.dart',
+            'integration_test/focus_localized_route_test.dart',
+            'integration_test/projects_flow_test.dart',
+            'integration_test/projects_map_pair_test.dart',
+            'integration_test/projects_offline_sync_test.dart'
+          )
+          foreach ($test in $tests) {
+            $testDefines = @()
+            if ($test -eq 'integration_test/focus_offline_sync_test.dart') {
+              $testDefines = @(
+                '--dart-define=NAMAA_SUPABASE_ENV=non-production',
+                "--dart-define=NAMAA_SUPABASE_URL=$env:NAMAA_STAGING_SUPABASE_URL",
+                "--dart-define=NAMAA_SUPABASE_PUBLISHABLE_KEY=$env:NAMAA_STAGING_SUPABASE_PUBLISHABLE_KEY",
+                "--dart-define=NAMAA_STAGING_TEST_USER_A_EMAIL=$env:NAMAA_STAGING_TEST_USER_A_EMAIL",
+                "--dart-define=NAMAA_STAGING_TEST_USER_A_PASSWORD=$env:NAMAA_STAGING_TEST_USER_A_PASSWORD",
+                "--dart-define=NAMAA_STAGING_TEST_USER_B_EMAIL=$env:NAMAA_STAGING_TEST_USER_B_EMAIL",
+                "--dart-define=NAMAA_STAGING_TEST_USER_B_PASSWORD=$env:NAMAA_STAGING_TEST_USER_B_PASSWORD"
+              )
+            }
+            flutter test --no-pub @testDefines -d windows $test --reporter expanded
+            if ($LASTEXITCODE -ne 0) { throw "Integration test failed: $test" }
+          }
+          flutter test --no-pub `
+            --dart-define="NAMAA_SUPABASE_URL=$env:NAMAA_STAGING_SUPABASE_URL" `
+            --dart-define="NAMAA_SUPABASE_PUBLISHABLE_KEY=$env:NAMAA_STAGING_SUPABASE_PUBLISHABLE_KEY" `
+            --dart-define="NAMAA_STAGING_TEST_USER_A_EMAIL=$env:NAMAA_STAGING_TEST_USER_A_EMAIL" `
+            --dart-define="NAMAA_STAGING_TEST_USER_A_PASSWORD=$env:NAMAA_STAGING_TEST_USER_A_PASSWORD" `
+            --dart-define="NAMAA_STAGING_TEST_USER_B_EMAIL=$env:NAMAA_STAGING_TEST_USER_B_EMAIL" `
+            --dart-define="NAMAA_STAGING_TEST_USER_B_PASSWORD=$env:NAMAA_STAGING_TEST_USER_B_PASSWORD" `
+            -d windows integration_test/mind_maps_staging_sync_test.dart --reporter expanded
+          if ($LASTEXITCODE -ne 0) { throw 'Mind Maps staging sync failed on Windows' }
+
+  achieve-gate:
+    name: Achieve gate
+    if: ${{ always() }}
+    needs: [quality, android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All Achieve jobs passed
+        run: |
+          test "${{ needs.quality.result }}" = success
+          test "${{ needs.android.result }}" = success
+          test "${{ needs.windows.result }}" = success
