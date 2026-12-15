@@ -270,8 +270,11 @@ class _HabitsScreenState extends State<HabitsScreen>
       localDate: state.localDate,
       completedAt: nowDone ? now : null,
       count: nextCount,
-      earnedWhileDue: item.isDue,
-      earnedAgainstRevisionId: habit.currentRevision.revisionId,
+      // An undone day keeps no due-state evidence.
+      earnedWhileDue: nowDone,
+      earnedAgainstRevisionId: nowDone
+          ? habit.currentRevision.revisionId
+          : null,
       recordedUtcOffsetMinutes: now.toLocal().timeZoneOffset.inMinutes,
       updatedAt: now,
     );

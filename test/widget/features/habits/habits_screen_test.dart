@@ -180,6 +180,24 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
+    habitTest('undo while the store is slow shows the habit open, with no '
+        'error', (tester) async {
+      harness.repository.seed(
+        habits: [testHabit(id: 'a', name: 'A')],
+        days: [testDay(testHabit(id: 'a', name: 'A'), kHabitsToday)],
+      );
+      await harness.pump(tester);
+      harness.repository.dayWriteGate = Completer<void>();
+      await tester.tap(find.byKey(undoOne('a')));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(check('a')), findsOneWidget);
+      harness.repository.dayWriteGate!.complete();
+      await tester.pumpAndSettle();
+      expect(harness.repository.day('a', kHabitsToday)?.isCompleted, isFalse);
+      expect(find.byKey(check('a')), findsOneWidget);
+    });
+
     habitTest('a counter goes up by one and switches to done/undo at target', (
       tester,
     ) async {

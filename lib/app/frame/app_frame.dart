@@ -136,6 +136,11 @@ class AppFrame extends StatefulWidget {
 class _AppFrameState extends State<AppFrame> {
   final ValueNotifier<int> _fullScreen = AppFullScreenRequests();
   final ValueNotifier<double> _toastLift = ValueNotifier<double>(0);
+  final FocusNode _frameFocus = FocusNode(
+    debugLabel: 'AppFrame',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
   bool _collapsed = false;
 
   @override
@@ -160,7 +165,25 @@ class _AppFrameState extends State<AppFrame> {
   void dispose() {
     _fullScreen.dispose();
     _toastLift.dispose();
+    _frameFocus.dispose();
     super.dispose();
+  }
+
+  /// Tab and Shift+Tab as usual; but a page with nothing to stop on (its
+  /// route holds the focus and has no focusable part) would keep the keyboard
+  /// there, so the focus goes on to the frame's first (or last) stop.
+  void _moveFocus({required bool forward}) {
+    final node = FocusManager.instance.primaryFocus;
+    if (node == null) return;
+    if (node is! FocusScopeNode || node.traversalDescendants.isNotEmpty) {
+      forward ? node.nextFocus() : node.previousFocus();
+      return;
+    }
+    final stops = _frameFocus.traversalDescendants
+        .where((stop) => stop.canRequestFocus && stop is! FocusScopeNode)
+        .toList();
+    if (stops.isEmpty) return;
+    (forward ? stops.first : stops.last).requestFocus();
   }
 
   AppFrameWorld get _world =>
@@ -245,7 +268,7 @@ class _AppFrameState extends State<AppFrame> {
     final copy = FoundationLocalizations.of(context);
     final world = _world;
     final atHome = widget.location == kFoundationRootRoute;
-    return AppToastLift(
+    final frame = AppToastLift(
       lift: _toastLift,
       child: AppFullScreenScope(
         requests: _fullScreen,
@@ -362,6 +385,17 @@ class _AppFrameState extends State<AppFrame> {
           ),
         ),
       ),
+    );
+    return Actions(
+      actions: <Type, Action<Intent>>{
+        NextFocusIntent: CallbackAction<NextFocusIntent>(
+          onInvoke: (_) => _moveFocus(forward: true),
+        ),
+        PreviousFocusIntent: CallbackAction<PreviousFocusIntent>(
+          onInvoke: (_) => _moveFocus(forward: false),
+        ),
+      },
+      child: Focus(focusNode: _frameFocus, child: frame),
     );
   }
 

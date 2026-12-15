@@ -324,6 +324,33 @@ void main() {
     });
   });
 
+  testWidgets('keyboard: Tab leaves a page with nothing to stop on for the '
+      'frame', (tester) async {
+    final router = await _pump(tester);
+    // The «إنجاز» overview here is a plain text: its route has no stop.
+    router.go(kAchieveRoute);
+    await tester.pumpAndSettle();
+    expect(find.text('overview page'), findsOneWidget);
+    final stuck = FocusManager.instance.primaryFocus;
+    expect(stuck, isA<FocusScopeNode>());
+    expect(stuck!.traversalDescendants, isEmpty);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    final forward = FocusManager.instance.primaryFocus;
+    expect(forward, isNot(same(stuck)));
+    expect(forward, isNot(isA<FocusScopeNode>()));
+
+    // Shift+Tab leaves it too.
+    FocusScope.of(tester.element(find.text('overview page'))).requestFocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+    expect(FocusManager.instance.primaryFocus, isNot(isA<FocusScopeNode>()));
+  });
+
   test('points read with Latin digits and a short form', () {
     expect(AppFramePointsFormat.full(1240), '1,240');
     expect(AppFramePointsFormat.full(999), '999');

@@ -144,6 +144,10 @@ final class FakeHabitRepository implements HabitRepository {
   /// While set, a habit write waits for it, so a test can look at «جارٍ الحفظ…».
   Completer<void>? habitWriteGate;
 
+  /// While set, a day write waits for it, as a slow store does, so the page
+  /// shows its own count until the write lands.
+  Completer<void>? dayWriteGate;
+
   /// Refuses a day write when this returns true for it.
   bool Function(HabitDayWriteRequest request)? failDayWhen;
 
@@ -252,6 +256,7 @@ final class FakeHabitRepository implements HabitRepository {
 
   @override
   Future<AppResult<void>> commitDay(HabitDayWriteRequest request) async {
+    await dayWriteGate?.future;
     if (failDayWhen?.call(request) ?? false) {
       return AppResult.failure(habitsTestFailure());
     }
