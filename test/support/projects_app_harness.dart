@@ -85,6 +85,7 @@ final class ProjectsAppHarness {
         secureStoreOverride: vault,
         databasePathOverride: _dbPath,
         focusNotificationsClientOverride: const NoopFocusNotificationsClient(),
+        silentSounds: true,
       );
       if (firstTime) {
         final achieveIntro = AppIntroContent.of(AppWorld.achieve)!;

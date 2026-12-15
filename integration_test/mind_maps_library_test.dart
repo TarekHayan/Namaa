@@ -248,6 +248,13 @@ void main() {
         isEmpty,
       );
       await selectMapAction(second.id, 'delete');
+      // On a short window the search bar can cover the question; bring the
+      // confirm button to the middle first.
+      await Scrollable.ensureVisible(
+        tester.element(find.byKey(kMapLibraryConfirmDeleteKey)),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(kMapLibraryConfirmDeleteKey));
       await waitFor(
         (ready) =>

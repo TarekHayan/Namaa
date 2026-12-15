@@ -35,6 +35,7 @@ import 'package:namma_project/app/composition/prayer_preview_xp_adapter.dart';
 import 'package:namma_project/app/composition/prayer_qiyam_night_adapter.dart';
 import 'package:namma_project/app/composition/project_task_readers.dart';
 import 'package:namma_project/app/composition/qiyam_preview_adapters.dart';
+import 'package:namma_project/app/composition/silent_sounds.dart';
 import 'package:namma_project/app/composition/tasks_preview_adapters.dart';
 import 'package:namma_project/app/composition/today_scope_resolver.dart';
 import 'package:namma_project/app/composition/unconfigured_adapters.dart';
@@ -295,6 +296,7 @@ Future<void> configureDependencies({
   String? databasePathOverride,
   @visibleForTesting FocusNotificationsClient? focusNotificationsClientOverride,
   @visibleForTesting FocusDisplayPort? focusDisplayOverride,
+  @visibleForTesting bool silentSounds = false,
 }) async {
   useLatinDigits();
   final getIt = GetIt.instance;
@@ -723,7 +725,9 @@ Future<void> configureDependencies({
         },
       ),
     );
-    getIt.registerLazySingleton<HabitSoundPort>(AssetHabitSound.new);
+    getIt.registerLazySingleton<HabitSoundPort>(
+      silentSounds ? SilentHabitSound.new : AssetHabitSound.new,
+    );
     getIt.registerLazySingleton<HabitSoundService>(
       () => HabitSoundService(
         sound: getIt<HabitSoundPort>(),
@@ -919,7 +923,9 @@ Future<void> configureDependencies({
         tasks: getIt<FocusTasksPort>(),
       ),
     );
-    getIt.registerLazySingleton<FocusChimePort>(AssetFocusChime.new);
+    getIt.registerLazySingleton<FocusChimePort>(
+      silentSounds ? SilentFocusChime.new : AssetFocusChime.new,
+    );
     // Seed titles with the persisted app language before FocusTimerService
     // restores any running timer at startup, so rescheduled alerts match it.
     final initialLocaleResult = await RestoreLocalePreferenceUseCase(
@@ -1286,7 +1292,11 @@ Future<void> configureDependencies({
       // Nothing to do: it runs again after the next complete pull.
     }
 
-    _registerUseCasesAndCubits(getIt, enableTaskSync: !preview);
+    _registerUseCasesAndCubits(
+      getIt,
+      enableTaskSync: !preview,
+      silentSounds: silentSounds,
+    );
   } catch (error) {
     // If vault access, database opening, migration, or cloud configuration fails,
     // safe-fail doubles are registered with an initialization failure so the
@@ -1381,6 +1391,7 @@ void _registerUseCasesAndCubits(
   GetIt getIt, {
   AppFailure? initializationFailure,
   bool enableTaskSync = true,
+  bool silentSounds = false,
 }) {
   getIt.registerLazySingleton<TaskCommands>(
     () => TaskCommands(
@@ -1395,7 +1406,11 @@ void _registerUseCasesAndCubits(
       session: getIt<CloudSessionPort>(),
     ),
   );
-  _registerProjects(getIt, enableSync: enableTaskSync);
+  _registerProjects(
+    getIt,
+    enableSync: enableTaskSync,
+    silentSounds: silentSounds,
+  );
   getIt.registerLazySingleton<BootstrapUseCase>(
     () => BootstrapUseCase(
       cloudSession: getIt<CloudSessionPort>(),
@@ -1452,14 +1467,20 @@ void _registerProjectNames(GetIt getIt) {
 
 /// Projects (011): commands, the completion sound and the two cubits. A debug
 /// preview keeps its projects in the local database and starts no sync.
-void _registerProjects(GetIt getIt, {required bool enableSync}) {
+void _registerProjects(
+  GetIt getIt, {
+  required bool enableSync,
+  bool silentSounds = false,
+}) {
   getIt.registerLazySingleton<ProjectCommands>(
     () => ProjectCommands(
       repository: getIt<ProjectRepository>(),
       session: getIt<CloudSessionPort>(),
     ),
   );
-  getIt.registerLazySingleton<CompletionSoundPort>(AssetCompletionSound.new);
+  getIt.registerLazySingleton<CompletionSoundPort>(
+    silentSounds ? SilentCompletionSound.new : AssetCompletionSound.new,
+  );
   getIt.registerLazySingleton<CompletionSoundPreferencePort>(
     () => LocalCompletionSoundPreference(getIt<LocalStorePort>()),
   );

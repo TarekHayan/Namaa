@@ -379,6 +379,7 @@ void main() {
       secureStoreOverride: vault,
       databasePathOverride: file,
       focusNotificationsClientOverride: const NoopFocusNotificationsClient(),
+      silentSounds: true,
     );
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());

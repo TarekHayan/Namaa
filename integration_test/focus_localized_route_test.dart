@@ -75,6 +75,7 @@ void main() {
           'foundation_encrypted.db',
         ].join(Platform.pathSeparator),
         focusNotificationsClientOverride: const NoopFocusNotificationsClient(),
+        silentSounds: true,
       );
       final achieveIntro = AppIntroContent.of(AppWorld.achieve)!;
       await GetIt.instance<IntroStorePort>().dismiss([

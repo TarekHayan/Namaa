@@ -1461,7 +1461,6 @@ void main() {
         ),
       );
       expect(stored!.valueOrNull!.isCompleted, isTrue);
-      await h.letSoundsEnd(tester);
     },
   );
 
@@ -1566,7 +1565,6 @@ void main() {
         ),
       );
       expect(stored!.valueOrNull!.isCompleted, isTrue);
-      await h.letSoundsEnd(tester);
     },
   );
 }
@@ -1773,15 +1771,6 @@ final class _FullAppFlowHarness {
   late final Directory _temp;
   late final FocusTimerService service;
 
-  /// The chime and the finishing sound really play on a device; a test that
-  /// ends on one waits for it, so no player still ticks frames at the end.
-  Future<void> letSoundsEnd(WidgetTester tester) async {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(seconds: 3)),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-
   Future<void> openApp(WidgetTester tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 900);
@@ -1813,6 +1802,7 @@ final class _FullAppFlowHarness {
           'foundation_encrypted.db',
         ].join(Platform.pathSeparator),
         focusNotificationsClientOverride: const NoopFocusNotificationsClient(),
+        silentSounds: true,
         // The real window must not go full screen in CI.
         focusDisplayOverride: display,
       );
