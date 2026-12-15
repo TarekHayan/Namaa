@@ -34,11 +34,14 @@ void main() {
       await fx.mount(tester, size: const Size(1200, 800));
       expect(find.byKey(kMindMapEditorKey), findsOneWidget);
       expect(find.text('Site plan'), findsWidgets);
-      expect(find.text('0 of 4 · 0%'), findsOneWidget);
-      expect(find.text('Arrange · Radial'), findsOneWidget);
-      expect(find.text('Map appearance'), findsOneWidget);
-      expect(find.text('All maps'), findsOneWidget);
-      expect(find.byKey(kMindMapMoreKey), findsNothing);
+      expect(
+        tester.widget<Text>(find.byKey(kMindMapProgressKey)).data,
+        'No tasks yet',
+      );
+      expect(find.byKey(kMindMapApplyLayoutKey), findsOneWidget);
+      expect(find.text('All maps'), findsNothing);
+      expect(find.byKey(kMindMapBackKey), findsOneWidget);
+      expect(find.byKey(kMindMapMoreKey), findsOneWidget);
       expect(
         tester
             .widget<IconButton>(
@@ -52,19 +55,18 @@ void main() {
       );
     });
 
-    testWidgets('phone: back and a ⋮ that holds arrange and appearance', (
-      tester,
-    ) async {
+    testWidgets('phone: back, arrange button and a ⋮ menu', (tester) async {
       await fx.mount(tester);
-      expect(find.byKey(kMindMapApplyLayoutKey), findsNothing);
-      expect(find.byKey(kMindMapSettingsKey), findsNothing);
-      await tester.tap(find.byKey(kMindMapMoreKey));
+      expect(find.byKey(kMindMapBackKey), findsOneWidget);
+      expect(find.byKey(kMindMapApplyLayoutKey), findsOneWidget);
+      expect(find.byKey(kMindMapMoreKey), findsOneWidget);
+      await tester.tap(find.byKey(kMindMapApplyLayoutKey));
       await tester.pumpAndSettle();
-      expect(find.byKey(kMindMapArrangeMenuKey), findsOneWidget);
-      for (final name in ['Radial', 'Tree', 'Horizontal', 'Vertical', 'Free']) {
+      expect(find.byKey(kMindMapArrangePanelKey), findsOneWidget);
+      for (final name in ['Radial', 'Tree', 'Horizontal', 'Vertical']) {
         expect(find.text(name), findsOneWidget);
       }
-      expect(find.byKey(kMindMapMenuAppearanceKey), findsOneWidget);
+      expect(find.text('Auto-arrange'), findsOneWidget);
     });
 
     testWidgets('choosing an arrangement applies it and marks it', (
@@ -75,9 +77,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('mind_map_arrange_tree')));
       await tester.pumpAndSettle();
-      expect(find.byKey(kMindMapArrangeMenuKey), findsNothing);
       expect(fx.state.graph.map.settings.layout, MapLayout.tree);
-      expect(find.text('Arrange · Tree'), findsOneWidget);
+      await tester.tapAt(const Offset(40, 400));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapArrangePanelKey), findsNothing);
     });
 
     testWidgets('the arrange menu closes on a tap away and on Escape', (
@@ -86,12 +89,14 @@ void main() {
       await fx.mount(tester, size: const Size(1200, 800));
       await tester.tap(find.byKey(kMindMapApplyLayoutKey));
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(kMindMapArrangeBarrierKey),
-        warnIfMissed: false,
-      );
+      await tester.tapAt(const Offset(40, 400));
       await tester.pumpAndSettle();
-      expect(find.byKey(kMindMapArrangeMenuKey), findsNothing);
+      expect(find.byKey(kMindMapArrangePanelKey), findsNothing);
+      await tester.tap(find.byKey(kMindMapApplyLayoutKey));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byKey(kMindMapArrangePanelKey), findsNothing);
     });
 
     testWidgets('undo and redo follow the map edits', (tester) async {
@@ -134,9 +139,9 @@ void main() {
       'saves the background and spacing, and keeps the stored defaults',
       (tester) async {
         await fx.mount(tester, size: const Size(1200, 900));
-        await tester.tap(find.byKey(kMindMapSettingsKey));
+        await tester.tap(find.byKey(kMindMapApplyLayoutKey));
         await tester.pumpAndSettle();
-        expect(find.byKey(kMapAppearanceSheetKey), findsOneWidget);
+        expect(find.byKey(kMindMapArrangePanelKey), findsOneWidget);
         final before = fx.state.graph.map.settings;
         await tester.tap(
           find.byKey(const ValueKey('mind_map_background_grid')),
@@ -148,7 +153,7 @@ void main() {
           const Offset(80, 0),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(kMapAppearanceSaveKey));
+        await tester.tapAt(const Offset(40, 400));
         await tester.pumpAndSettle();
         final settings = fx.state.graph.map.settings;
         expect(settings.backgroundPattern, MapCanvasPattern.grid);
@@ -159,7 +164,7 @@ void main() {
           before.defaultConnection.width,
         );
         expect(settings.spacing, greaterThan(120));
-        expect(find.byKey(kMapAppearanceSheetKey), findsNothing);
+        expect(find.byKey(kMindMapArrangePanelKey), findsNothing);
       },
     );
 
@@ -167,9 +172,9 @@ void main() {
       tester,
     ) async {
       await fx.mount(tester, size: const Size(1200, 900));
-      await tester.tap(find.byKey(kMindMapSettingsKey));
+      await tester.tap(find.byKey(kMindMapApplyLayoutKey));
       await tester.pumpAndSettle();
-      expect(find.byKey(kMapAppearanceSheetKey), findsOneWidget);
+      expect(find.byKey(kMindMapArrangePanelKey), findsOneWidget);
       expect(find.text('Color of new ideas'), findsNothing);
       expect(find.text('Style of new links'), findsNothing);
       expect(find.text('Solid'), findsNothing);
@@ -188,58 +193,58 @@ void main() {
       expect(find.text('Line shape'), findsOneWidget);
       expect(find.byKey(kMapSpacingSliderKey), findsOneWidget);
     });
-
-    testWidgets('does not offer the arrangement, and asks before discarding', (
-      tester,
-    ) async {
-      await fx.mount(tester, size: const Size(1200, 900));
-      await tester.tap(find.byKey(kMindMapSettingsKey));
-      await tester.pumpAndSettle();
-      expect(find.text('Radial'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('mind_map_background_dots')));
-      await tester.tap(find.byKey(kMapAppearanceCancelKey));
-      await tester.pumpAndSettle();
-      expect(find.text('Discard changes?'), findsOneWidget);
-      await tester.tap(find.byKey(kMapAppearanceDiscardKey));
-      await tester.pumpAndSettle();
-      expect(find.byKey(kMapAppearanceSheetKey), findsNothing);
-      expect(
-        fx.state.graph.map.settings.backgroundPattern,
-        MapCanvasPattern.theme,
-      );
-    });
   });
 
   group('selection', () {
-    testWidgets('phone: only «add main idea» until something is selected', (
+    testWidgets('phone: no selection bar until an idea is selected', (
       tester,
     ) async {
       await fx.mount(tester);
-      expect(find.byKey(kMindMapSelectionBarKey), findsOneWidget);
-      expect(find.text('Add main idea'), findsOneWidget);
-      expect(find.byKey(kMindMapEditKey), findsNothing);
-      expect(find.byKey(kMindMapLinkKey), findsNothing);
+      expect(find.byKey(kMindMapSelectionBarKey), findsNothing);
     });
 
-    testWidgets('phone: the central idea has add, edit and link only', (
+    testWidgets('phone: the central idea has add and edit; link is disabled', (
       tester,
     ) async {
       await fx.mount(tester);
       await tester.tap(fx.node(fx.site.centralId));
       await tester.pumpAndSettle();
-      expect(find.text('Add main idea'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(kMindMapSelectionBarKey),
+          matching: find.text('Add'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byKey(kMindMapEditKey), findsOneWidget);
       expect(find.byKey(kMindMapLinkKey), findsOneWidget);
+      expect(
+        tester
+            .widget<InkWell>(
+              find.descendant(
+                of: find.byKey(kMindMapLinkKey),
+                matching: find.byType(InkWell),
+              ),
+            )
+            .onTap,
+        isNull,
+      );
       expect(find.byIcon(AppIcons.more), findsNothing);
     });
 
-    testWidgets('phone: another idea gets «add branch» and no ⋮ menu', (
+    testWidgets('phone: another idea gets add, edit, link and no ⋮ menu', (
       tester,
     ) async {
       await fx.mount(tester);
       await tester.tap(fx.node(fx.site.designId));
       await tester.pumpAndSettle();
-      expect(find.text('Add branch'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(kMindMapSelectionBarKey),
+          matching: find.text('Add'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byKey(kMindMapEditKey), findsOneWidget);
       expect(find.byKey(kMindMapLinkKey), findsOneWidget);
       expect(find.byIcon(AppIcons.more), findsNothing);
@@ -250,12 +255,15 @@ void main() {
       tester,
     ) async {
       await fx.mount(tester);
-      await tester.tap(fx.node(fx.site.contentId));
+      await tester.tap(fx.node(fx.site.designId));
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.delete);
       await tester.pumpAndSettle();
+      expect(find.text('Delete this idea?'), findsOneWidget);
       expect(
-        find.text('Delete this idea? Its children stay as independent ideas.'),
+        find.text(
+          'It has ideas under it. If you delete it alone, they stay as independent ideas.',
+        ),
         findsOneWidget,
       );
       expect(find.byType(AlertDialog), findsNothing);
@@ -264,7 +272,7 @@ void main() {
       expect(fx.state.graph.nodes, hasLength(4));
       await tester.sendKeyEvent(LogicalKeyboardKey.delete);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(kMindMapDeleteConfirmKey));
+      await tester.tap(find.byKey(kMindMapDeleteAloneKey));
       await tester.pumpAndSettle();
       expect(fx.state.graph.nodes, hasLength(3));
     });
@@ -284,12 +292,12 @@ void main() {
     ) async {
       await fx.mount(tester, size: const Size(1200, 800));
       expect(find.byKey(kMindMapToolbarKey), findsNothing);
-      await tester.tap(fx.node(fx.site.designId));
+      await tester.tap(fx.node(fx.site.contentId));
       await tester.pumpAndSettle();
       expect(find.byKey(kMindMapToolbarKey), findsOneWidget);
       expect(find.byKey(kMindMapHandleKey), findsOneWidget);
       final toolbar = tester.getRect(find.byKey(kMindMapToolbarKey));
-      final idea = tester.getRect(fx.node(fx.site.designId));
+      final idea = tester.getRect(fx.node(fx.site.contentId));
       expect(toolbar.bottom, lessThan(idea.top));
       // The handle sits on the outer edge, in the direction children grow.
       final handle = tester.getCenter(find.byKey(kMindMapHandleKey));
@@ -318,7 +326,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(kMindMapDeleteConfirmKey));
       await tester.pumpAndSettle();
-      expect(fx.state.graph.nodes, hasLength(3));
+      expect(fx.state.graph.nodes, hasLength(2));
     });
 
     testWidgets('wide: the handle is on the other side in Arabic', (
@@ -329,9 +337,9 @@ void main() {
         size: const Size(1200, 800),
         locale: const Locale('ar'),
       );
-      await tester.tap(fx.node(fx.site.designId));
+      await tester.tap(fx.node(fx.site.centralId));
       await tester.pumpAndSettle();
-      final idea = tester.getRect(fx.node(fx.site.designId));
+      final idea = tester.getRect(fx.node(fx.site.centralId));
       expect(
         tester.getCenter(find.byKey(kMindMapHandleKey)).dx,
         lessThan(idea.left),
@@ -355,12 +363,14 @@ void main() {
       // The free slot of the field is under test, not the arrangement.
       fx.keepPositions = true;
       await fx.mount(tester);
+      await tester.tap(fx.node(fx.site.centralId));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(kMindMapAddNodeKey));
       await tester.pumpAndSettle();
       expect(find.byKey(kMindMapQuickAddDockKey), findsOneWidget);
       expect(find.text('Main idea'), findsOneWidget);
       expect(find.text('Task'), findsOneWidget);
-      expect(find.text('Note'), findsOneWidget);
+      expect(find.text('Note'), findsNothing);
       expect(find.text('Under “Site plan”'), findsOneWidget);
       expect(find.byKey(kMindMapPlaceholderKey), findsOneWidget);
       await type(tester, 'Marketing');
@@ -376,7 +386,7 @@ void main() {
       expect(fx.state.selectedId, first.id);
       // The field stays open for another child of the same parent.
       expect(find.byKey(kMindMapNodeTitleFieldKey), findsOneWidget);
-      expect(find.text('Next idea title…'), findsOneWidget);
+      expect(find.text('Next idea title…'), findsWidgets);
       await type(tester, 'Launch');
       final second = byTitle('Launch');
       expect(
@@ -407,7 +417,9 @@ void main() {
       expect(byTitle('Colors').x, greaterThan(250));
     });
 
-    testWidgets('the task and note chips set the kind', (tester) async {
+    testWidgets('the task chip sets the kind, and a note goes under the task', (
+      tester,
+    ) async {
       await fx.mount(tester);
       await tester.tap(fx.node(fx.site.designId));
       await tester.pumpAndSettle();
@@ -416,9 +428,18 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('mind_map_quick_kind_task')));
       await tester.pumpAndSettle();
       await type(tester, 'Buy fonts');
-      expect(byTitle('Buy fonts').kind, MindMapNodeKind.task);
-      await tester.tap(find.byKey(const ValueKey('mind_map_quick_kind_note')));
+      final taskNode = byTitle('Buy fonts');
+      expect(taskNode.kind, MindMapNodeKind.task);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
+      await tester.tap(fx.node(taskNode.id));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kMindMapAddNodeKey));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('mind_map_quick_kind_note')),
+        findsOneWidget,
+      );
       await type(tester, 'Ask the client');
       expect(byTitle('Ask the client').kind, MindMapNodeKind.note);
     });
@@ -427,6 +448,8 @@ void main() {
       tester,
     ) async {
       await fx.mount(tester);
+      await tester.tap(fx.node(fx.site.centralId));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(kMindMapAddNodeKey));
       await tester.pumpAndSettle();
       await type(tester, '   ');
@@ -436,6 +459,8 @@ void main() {
 
     testWidgets('Escape and a tap away close it', (tester) async {
       await fx.mount(tester);
+      await tester.tap(fx.node(fx.site.centralId));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(kMindMapAddNodeKey));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(kMindMapNodeTitleFieldKey), 'Half');
@@ -456,12 +481,10 @@ void main() {
       await fx.mount(tester, size: const Size(1200, 800));
       await tester.tap(fx.node(fx.site.contentId));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(kMindMapAddNodeKey));
+      await tester.tap(find.byKey(kMindMapHandleKey));
       await tester.pumpAndSettle();
       expect(find.byKey(kMindMapQuickAddCardKey), findsOneWidget);
-      final spot = tester.getRect(find.byKey(kMindMapPlaceholderKey));
-      final card = tester.getRect(find.byKey(kMindMapQuickAddCardKey));
-      expect(card.left, greaterThan(spot.center.dx));
+      expect(find.byKey(kMindMapPlaceholderKey), findsOneWidget);
       await type(tester, 'Photos');
       expect(byTitle('Photos').kind, MindMapNodeKind.branch);
     });
@@ -506,6 +529,8 @@ void main() {
         'back', (tester) async {
       await fx.mount(tester);
       final before = positions();
+      await tester.tap(fx.node(fx.site.centralId));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(kMindMapAddNodeKey));
       await tester.pumpAndSettle();
       await type(tester, 'Marketing');
@@ -523,6 +548,8 @@ void main() {
       await fx.mount(tester);
       await fx.cubit.setAutoArrange(false);
       final before = positions();
+      await tester.tap(fx.node(fx.site.centralId));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(kMindMapAddNodeKey));
       await tester.pumpAndSettle();
       await type(tester, 'Marketing');
@@ -643,10 +670,19 @@ void main() {
     });
 
     testWidgets('a failed save shows the calm toast', (tester) async {
+      await fx.seed();
+      final task = await fx.harness.addNode(
+        fx.site.mapId,
+        'Write copy',
+        kind: MindMapNodeKind.task,
+        parentId: fx.site.contentId,
+        x: 500,
+        y: 90,
+      );
       await fx.mount(tester);
       fx.harness.repo.failCommits = true;
       await tester.tap(
-        find.byKey(ValueKey('mind-map-node-status-badge-${fx.site.contentId}')),
+        find.byKey(ValueKey('mind-map-node-status-badge-${task.id}')),
       );
       await tester.pumpAndSettle();
       expect(
@@ -731,9 +767,20 @@ void main() {
       await fx.mount(tester, size: const Size(1200, 800));
       expect(
         await fx.cubit.addNode(
+          kind: MindMapNodeKind.task,
+          title: 'Work item',
+          parentId: fx.site.designId,
+        ),
+        isTrue,
+      );
+      final task = fx.state.graph.nodes.singleWhere(
+        (node) => node.title == 'Work item',
+      );
+      expect(
+        await fx.cubit.addNode(
           kind: MindMapNodeKind.note,
           title: 'Reminder',
-          parentId: fx.site.designId,
+          parentId: task.id,
         ),
         isTrue,
       );
@@ -769,7 +816,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       // A sibling of «Home page» is a child of «Design».
-      expect(find.text('Under “Design”'), findsNothing);
+      expect(find.text('Under “Design”'), findsOneWidget);
       expect(find.byKey(kMindMapQuickAddCardKey), findsOneWidget);
     });
 
@@ -873,11 +920,11 @@ void main() {
       expect(spread(tester), closeTo(before, 0.01));
     });
 
-    testWidgets('phone: only «fit map»', (tester) async {
+    testWidgets('phone: zoom controls and «fit map»', (tester) async {
       await fx.mount(tester);
       expect(find.byKey(kMindMapFitKey), findsOneWidget);
-      expect(find.byKey(kMindMapZoomInKey), findsNothing);
-      expect(find.byKey(kMindMapZoomOutKey), findsNothing);
+      expect(find.byKey(kMindMapZoomInKey), findsOneWidget);
+      expect(find.byKey(kMindMapZoomOutKey), findsOneWidget);
     });
 
     testWidgets('descriptions hide below 60% zoom', (tester) async {

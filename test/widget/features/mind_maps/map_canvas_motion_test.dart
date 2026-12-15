@@ -63,7 +63,7 @@ void main() {
   }
 
   group('a new idea', () {
-    testWidgets('grows from its parent, 200 ms after 40 ms, and draws its '
+    testWidgets('grows from its parent, 260 ms after 120 ms, and draws its '
         'line', (tester) async {
       // The motion under test is the idea's own; the others stay put.
       fx.keepPositions = true;
@@ -75,17 +75,26 @@ void main() {
       // The first frame: at the parent's centre, small and invisible.
       expect((centerOf(tester, ads) - parent).distance, lessThan(1));
       expect(opacityOf(tester, ads), closeTo(0, 0.001));
-      expect(scaleOf(tester, ads), closeTo(AppMotion.mapAddFromScale, 0.001));
+      expect(
+        scaleOf(tester, ads),
+        closeTo(AppMotion.mapAddSlideFromScale, 0.001),
+      );
       expect(lines(tester)[ads]!.draw, closeTo(0, 0.001));
 
-      // 40 ms: the delay is over, the idea has not started; the line has.
-      await ms(tester, 40);
+      // 120 ms: the delay is over, the idea has not started; the line is half drawn.
+      await ms(tester, 120);
       expect(opacityOf(tester, ads), closeTo(0, 0.001));
-      final line40 = AppMotion.standard.transform(40 / 200);
-      expect(lines(tester)[ads]!.draw, closeTo(line40, 0.01));
+      expect(scaleOf(tester, ads), closeTo(AppMotion.mapAddFromScale, 0.01));
+      final line120 = AppMotion.standard.transform(120 / 240);
+      expect(lines(tester)[ads]!.draw, closeTo(line120, 0.01));
 
-      // 140 ms: the idea is half way through its own 200 ms.
-      await ms(tester, 100);
+      // 170 ms: half way through the 340 ms slide from parent.
+      await ms(tester, 50);
+      final slideHalf = AppMotion.standard.transform(0.5);
+      final middle = centerOf(tester, ads);
+
+      // 250 ms: half way through the idea's 260 ms grow (120 + 130).
+      await ms(tester, 80);
       final half = AppMotion.standard.transform(0.5);
       expect(opacityOf(tester, ads), closeTo(half, 0.01));
       expect(
@@ -95,17 +104,13 @@ void main() {
           0.01,
         ),
       );
-      final middle = centerOf(tester, ads);
-      expect(
-        lines(tester)[ads]!.draw,
-        closeTo(AppMotion.standard.transform(140 / 200), 0.01),
-      );
+      expect(lines(tester)[ads]!.draw, closeTo(1, 0.01));
 
       await tester.pumpAndSettle();
       final place = centerOf(tester, ads);
       expect(opacityOf(tester, ads), 1);
       expect(
-        (middle - Offset.lerp(parent, place, half)!).distance,
+        (middle - Offset.lerp(parent, place, slideHalf)!).distance,
         lessThan(1.5),
       );
       expect(lines(tester), isEmpty);
@@ -135,7 +140,7 @@ void main() {
   });
 
   group('a deleted idea', () {
-    testWidgets('shrinks into its parent, 160 ms, and its line is erased', (
+    testWidgets('shrinks into its parent, 200 ms, and its line is erased', (
       tester,
     ) async {
       // The motion under test is the idea's own; the others stay put.
@@ -152,8 +157,8 @@ void main() {
       expect(scaleOf(tester, home), 1);
       expect(lines(tester)[home]!.draw, 1);
 
-      await ms(tester, 80);
-      final half = AppMotion.accelerate.transform(0.5);
+      await ms(tester, 100);
+      final half = AppMotion.standard.transform(0.5);
       expect(opacityOf(tester, home), closeTo(1 - half, 0.01));
       expect(
         scaleOf(tester, home),
@@ -165,7 +170,7 @@ void main() {
       );
       expect(lines(tester)[home]!.draw, closeTo(1 - half, 0.01));
 
-      await ms(tester, 81);
+      await ms(tester, 101);
       await tester.pump();
       expect(fx.node(home), findsNothing);
       expect(lines(tester), isEmpty);
@@ -186,7 +191,9 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('with reduced motion it fades in place, 80 ms', (tester) async {
+    testWidgets('with reduced motion it fades in place, 100 ms', (
+      tester,
+    ) async {
       reduceMotion(tester);
       // The motion under test is the idea's own; the others stay put.
       fx.keepPositions = true;
@@ -195,18 +202,18 @@ void main() {
       final from = centerOf(tester, home);
       await fx.cubit.deleteNode(home);
       await tester.pump();
-      await ms(tester, 40);
+      await ms(tester, 50);
       expect(opacityOf(tester, home), closeTo(0.5, 0.02));
       expect(scaleOf(tester, home), 1);
       expect(centerOf(tester, home), from);
-      await ms(tester, 41);
+      await ms(tester, 51);
       await tester.pump();
       expect(fx.node(home), findsNothing);
     });
   });
 
   group('a new arrangement', () {
-    testWidgets('moves every idea in a straight line, 320 ms, with its '
+    testWidgets('moves every idea in a straight line, 420 ms, with its '
         'size unchanged', (tester) async {
       await fx.mount(tester, size: const Size(1200, 900));
       final ids = [fx.site.designId, fx.site.contentId, fx.site.homeId];
@@ -216,14 +223,14 @@ void main() {
       // The view re-fits after the first frame; measure from the next one.
       await ms(tester, 1);
       final start = {for (final id in ids) id: centerOf(tester, id)};
-      await ms(tester, 159);
+      await ms(tester, 209);
       final middle = {for (final id in ids) id: centerOf(tester, id)};
-      await ms(tester, 161);
+      await ms(tester, 211);
       final end = {for (final id in ids) id: centerOf(tester, id)};
       await tester.pumpAndSettle();
       final place = {for (final id in ids) id: centerOf(tester, id)};
 
-      final left = 1 - AppMotion.standard.transform(160 / 320);
+      final left = 1 - AppMotion.standard.transform(210 / 420);
       var moved = 0;
       for (final id in ids) {
         final from = start[id]! - place[id]!;
@@ -254,19 +261,19 @@ void main() {
   });
 
   group('auto-arrange', () {
-    testWidgets('after a delete the others glide to the arranged places, '
-        '320 ms', (tester) async {
+    testWidgets('after a delete the others fold then glide to the arranged '
+        'places, 200 ms + 260 ms', (tester) async {
       await fx.mount(tester, size: const Size(1200, 900));
       final ids = [fx.site.designId, fx.site.contentId];
       await fx.cubit.deleteNode(fx.site.homeId);
       await tester.pump();
       await ms(tester, 1);
       final start = {for (final id in ids) id: centerOf(tester, id)};
-      await ms(tester, 159);
+      await ms(tester, 329);
       final middle = {for (final id in ids) id: centerOf(tester, id)};
       await tester.pumpAndSettle();
       final place = {for (final id in ids) id: centerOf(tester, id)};
-      final left = 1 - AppMotion.standard.transform(160 / 320);
+      final left = 1 - AppMotion.standard.transform(130 / 260);
       var moved = 0;
       for (final id in ids) {
         final from = start[id]! - place[id]!;
@@ -284,6 +291,8 @@ void main() {
   group('dragging', () {
     testWidgets('an idea moved by hand stays instant', (tester) async {
       await fx.mount(tester, size: const Size(1200, 900));
+      await fx.cubit.setAutoArrange(false);
+      await tester.pump();
       final id = fx.site.contentId;
       final gesture = await tester.startGesture(centerOf(tester, id));
       for (var i = 0; i < 6; i++) {

@@ -228,11 +228,13 @@ class _MapArrangePanelState extends State<MapArrangePanel> {
             const SizedBox(height: AppSpacing.s4),
             Row(
               children: [
-                Text(
-                  strings.spacingLabel,
-                  style: AppTypography.role(
-                    AppTextRole.captionStrong,
-                    colors.textSecondary,
+                Flexible(
+                  child: Text(
+                    strings.spacingLabel,
+                    style: AppTypography.role(
+                      AppTextRole.captionStrong,
+                      colors.textSecondary,
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.s2),

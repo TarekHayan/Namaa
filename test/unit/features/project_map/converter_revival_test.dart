@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:namma_project/core/application/ports/foundation_ports.dart';
+import 'package:namma_project/features/mind_maps/application/map_repository.dart';
+import 'package:namma_project/features/mind_maps/domain/map_connection.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/project_map/application/project_map_converter.dart';
 
@@ -53,7 +56,7 @@ void main() {
       m.centralNodeId,
     );
     final t = await add(env, m.id, MindMapNodeKind.task, 't', a);
-    final n = await add(env, m.id, MindMapNodeKind.note, 'n', a);
+    final n = await add(env, m.id, MindMapNodeKind.note, 'n', t);
     final p0 = await convert(env, m.id);
     await env.completionService.completeTask(t);
     env.tick();
@@ -164,7 +167,50 @@ void main() {
       status: MindMapNodeStatus.completed,
     );
     env.tick();
-    await add(env, m.id, MindMapNodeKind.task, 'c', b);
+    // Seed a legacy task-under-task graph below the command layer.
+    final now = env.clock.utcNow();
+    final childId = env.fresh();
+    final commit = await env.innerMaps.commit(
+      MapWriteBatch(
+        ownerId: owner,
+        queuedAt: now,
+        verifyOwner: () async => true,
+        nodes: [
+          MapChange(
+            value: MindMapNode(
+              ownerId: owner,
+              mapId: m.id,
+              id: childId,
+              kind: MindMapNodeKind.task,
+              title: 'c',
+              x: 0,
+              y: 0,
+              revisionId: env.fresh(),
+              createdAt: now,
+              updatedAt: now,
+            ),
+            operationId: env.fresh(),
+            kind: ChangeKind.create,
+          ),
+        ],
+        parentSlots: [
+          MapChange(
+            value: ParentSlot(
+              ownerId: owner,
+              mapId: m.id,
+              childNodeId: childId,
+              parentNodeId: b,
+              revisionId: env.fresh(),
+              updatedAt: now,
+            ),
+            operationId: env.fresh(),
+            kind: ChangeKind.create,
+          ),
+        ],
+      ),
+    );
+    expect(commit.failureOrNull, isNull);
+    env.tick();
     final p1 = await convert(env, m.id);
     expect(p1, p0);
     final aTask = (await env.innerTasks.readTask(

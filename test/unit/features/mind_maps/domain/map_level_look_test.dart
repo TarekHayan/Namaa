@@ -97,30 +97,30 @@ void main() {
       final l2 = MapLevelLook.forLevel(2);
       final l5 = MapLevelLook.forLevel(5);
       expect(l5.maxWidth, l2.maxWidth);
-      expect(l0.maxWidth, 214);
-      expect(l0.minWidth, 148);
-      expect((l1.minWidth, l1.maxWidth, l1.minHeight), (96, 180, 48));
-      expect((l2.minWidth, l2.maxWidth, l2.minHeight), (72, 150, 36));
+      expect(l0.maxWidth, 252);
+      expect(l0.minWidth, 252);
+      expect((l1.minWidth, l1.maxWidth, l1.minHeight), (188, 188, 56));
+      expect((l2.minWidth, l2.maxWidth, l2.minHeight), (164, 164, 42));
       expect(l0.titleSize, greaterThan(l1.titleSize));
       expect(l1.titleSize, greaterThan(l2.titleSize));
       expect(l2.minHeight, greaterThanOrEqualTo(36));
     },
   );
 
-  test('circle and square grow 96 to 156 at level 1, 76 to 128 deeper', () {
-    expect(MapLevelLook.forLevel(0).squareRange, (148.0, 214.0));
-    expect(MapLevelLook.forLevel(1).squareRange, (96.0, 156.0));
-    expect(MapLevelLook.forLevel(2).squareRange, (76.0, 128.0));
-    expect(MapLevelLook.forLevel(4).squareRange, (76.0, 128.0));
+  test('square ranges reflect the kind sizes', () {
+    expect(MapLevelLook.forLevel(0).squareRange, (96.0, 252.0));
+    expect(MapLevelLook.forLevel(1).squareRange, (56.0, 188.0));
+    expect(MapLevelLook.forLevel(2).squareRange, (42.0, 164.0));
+    expect(MapLevelLook.forLevel(4).squareRange, (42.0, 164.0));
   });
 
   test('the shape comes from the kind, whatever the level', () {
     const expected = {
-      MindMapNodeKind.central: MapNodeShape.circle,
-      MindMapNodeKind.mainIdea: MapNodeShape.rectangle,
+      MindMapNodeKind.central: MapNodeShape.roundedRectangle,
+      MindMapNodeKind.mainIdea: MapNodeShape.roundedRectangle,
       MindMapNodeKind.branch: MapNodeShape.pill,
       MindMapNodeKind.task: MapNodeShape.roundedRectangle,
-      MindMapNodeKind.note: MapNodeShape.square,
+      MindMapNodeKind.note: MapNodeShape.roundedRectangle,
     };
     for (final entry in expected.entries) {
       for (final level in [0, 1, 2, 5]) {
@@ -130,60 +130,73 @@ void main() {
     }
   });
 
-  test('a note keeps its own small square-ish card size at every level', () {
+  test('a note keeps its own small card size at every level', () {
     final note = node('n', kind: MindMapNodeKind.note);
     final task = node('t', kind: MindMapNodeKind.task);
-    for (final level in [1, 2, 5]) {
+    for (final level in [0, 1, 2, 5]) {
       final noteLook = MapLevelLook.effective(note, level).look;
       final taskLook = MapLevelLook.effective(task, level).look;
-      expect(noteLook.minWidth, noteLook.minHeight, reason: 'square-ish');
+      expect(noteLook.minWidth, 136);
+      expect(noteLook.minHeight, 56);
       expect(noteLook.maxWidth, lessThan(taskLook.maxWidth));
-      expect(noteLook.titleSize, taskLook.titleSize, reason: 'text by level');
+      expect(noteLook.titleSize, 12);
     }
-    // The central level is never a note.
-    expect(MapLevelLook.effective(note, 0).look.level, 0);
+    expect(MapLevelLook.effective(note, 0).level, 0);
   });
 
-  test('a stored shape is ignored; the level only sizes the node', () {
+  test('a stored shape is ignored; the kind only sizes the node', () {
     final stored = node('s', shape: MapNodeShape.glass);
     final l2 = MapLevelLook.effective(stored, 2);
     expect(l2.shape, MapNodeShape.pill);
-    expect(l2.look.maxWidth, MapLevelLook.forLevel(2).maxWidth);
+    expect(
+      l2.look.maxWidth,
+      MapLevelLook.forNodeKind(MindMapNodeKind.branch).maxWidth,
+    );
     final l1 = MapLevelLook.effective(stored, 1);
     expect(l1.shape, MapNodeShape.pill);
-    expect(l1.look.maxWidth, MapLevelLook.forLevel(1).maxWidth);
+    expect(
+      l1.look.maxWidth,
+      MapLevelLook.forNodeKind(MindMapNodeKind.branch).maxWidth,
+    );
   });
 
-  test('moving under another parent changes the size, not the shape', () {
-    final nodes = [
-      center,
-      node('a'),
-      node('b'),
-      node('t', kind: MindMapNodeKind.task),
-    ];
-    final before = graph(nodes, [
-      slot('a', 'c'),
-      slot('b', 'c'),
-      slot('t', 'c'),
-    ]);
-    final after = graph(nodes, [
-      slot('a', 'c'),
-      slot('b', 'c'),
-      slot('t', 'a'),
-    ]);
-    MapNodeLook lookOf(MapGraph g, String id) {
-      final levels = MapLevelLook.levelsOf(g);
-      return MapLevelLook.effective(
-        g.nodes.singleWhere((n) => n.id == id),
-        levels[id]!,
+  test(
+    'moving under another parent changes the level, not the shape or size',
+    () {
+      final nodes = [
+        center,
+        node('a'),
+        node('b'),
+        node('t', kind: MindMapNodeKind.task),
+      ];
+      final before = graph(nodes, [
+        slot('a', 'c'),
+        slot('b', 'c'),
+        slot('t', 'c'),
+      ]);
+      final after = graph(nodes, [
+        slot('a', 'c'),
+        slot('b', 'c'),
+        slot('t', 'a'),
+      ]);
+      MapNodeLook lookOf(MapGraph g, String id) {
+        final levels = MapLevelLook.levelsOf(g);
+        return MapLevelLook.effective(
+          g.nodes.singleWhere((n) => n.id == id),
+          levels[id]!,
+        );
+      }
+
+      expect(lookOf(before, 't').shape, MapNodeShape.roundedRectangle);
+      expect(lookOf(after, 't').shape, MapNodeShape.roundedRectangle);
+      expect(lookOf(before, 't').level, 1);
+      expect(lookOf(after, 't').level, 2);
+      expect(
+        lookOf(before, 't').look.maxWidth,
+        lookOf(after, 't').look.maxWidth,
       );
-    }
-
-    expect(lookOf(before, 't').shape, MapNodeShape.roundedRectangle);
-    expect(lookOf(after, 't').shape, MapNodeShape.roundedRectangle);
-    expect(lookOf(before, 't').look.level, 1);
-    expect(lookOf(after, 't').look.level, 2);
-  });
+    },
+  );
 
   test('a Task-linked node keeps its link whatever its kind', () {
     for (final kind in MindMapNodeKind.values) {

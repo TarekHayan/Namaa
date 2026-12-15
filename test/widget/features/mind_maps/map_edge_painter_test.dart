@@ -349,50 +349,45 @@ void main() {
     int piecesOf(List<_Stroke> strokes, double dash) =>
         strokes.where((stroke) => (length(stroke) - dash).abs() < 0.2).length;
 
-    test(
-      'main ideas and branches are solid, a task dashed, a note has no line',
-      () {
-        final solid = parentStrokes(
-          _map(MapLayout.tree, MapLineStyle.straight),
-        );
-        expect(piecesOf(solid, AppMapSizes.dashedLine), 0);
-        expect(piecesOf(solid, AppMapSizes.dottedLine), 0);
-        final mainIdeas = parentStrokes(
-          _map(
-            MapLayout.tree,
-            MapLineStyle.straight,
-            kinds: {
-              'm1': MindMapNodeKind.mainIdea,
-              'm2': MindMapNodeKind.mainIdea,
-            },
-          ),
-        );
-        expect(mainIdeas.length, solid.length, reason: 'still one path each');
+    test('main ideas, branches and tasks are solid; a note has no line', () {
+      final solid = parentStrokes(_map(MapLayout.tree, MapLineStyle.straight));
+      expect(piecesOf(solid, AppMapSizes.dashedLine), 0);
+      expect(piecesOf(solid, AppMapSizes.dottedLine), 0);
+      final mainIdeas = parentStrokes(
+        _map(
+          MapLayout.tree,
+          MapLineStyle.straight,
+          kinds: {
+            'm1': MindMapNodeKind.mainIdea,
+            'm2': MindMapNodeKind.mainIdea,
+          },
+        ),
+      );
+      expect(mainIdeas.length, solid.length, reason: 'still one path each');
 
-        final task = parentStrokes(
-          _map(
-            MapLayout.tree,
-            MapLineStyle.straight,
-            kinds: {'m1_1': MindMapNodeKind.task},
-          ),
-        );
-        expect(task.length, greaterThan(solid.length), reason: 'dashes');
-        expect(piecesOf(task, AppMapSizes.dashedLine), greaterThan(0));
-        expect(piecesOf(task, AppMapSizes.dottedLine), 0);
+      final task = parentStrokes(
+        _map(
+          MapLayout.tree,
+          MapLineStyle.straight,
+          kinds: {'m1_1': MindMapNodeKind.task},
+        ),
+      );
+      expect(task.length, solid.length, reason: 'task lines are solid');
+      expect(piecesOf(task, AppMapSizes.dashedLine), 0);
+      expect(piecesOf(task, AppMapSizes.dottedLine), 0);
 
-        // A note is a card beside its parent: no line leads to it at all.
-        final note = parentStrokes(
-          _map(
-            MapLayout.tree,
-            MapLineStyle.straight,
-            kinds: {'m1_1': MindMapNodeKind.note},
-          ),
-        );
-        expect(note.length, solid.length - 1, reason: 'its line is gone');
-        expect(piecesOf(note, AppMapSizes.dottedLine), 0);
-        expect(piecesOf(note, AppMapSizes.dashedLine), 0);
-      },
-    );
+      // A note is a card beside its parent: no line leads to it at all.
+      final note = parentStrokes(
+        _map(
+          MapLayout.tree,
+          MapLineStyle.straight,
+          kinds: {'m1_1': MindMapNodeKind.note},
+        ),
+      );
+      expect(note.length, solid.length - 1, reason: 'its line is gone');
+      expect(piecesOf(note, AppMapSizes.dottedLine), 0);
+      expect(piecesOf(note, AppMapSizes.dashedLine), 0);
+    });
 
     test('the pattern and width saved on a link are ignored', () {
       const stored = MapConnectionAppearance(
@@ -406,8 +401,7 @@ void main() {
       expect(strokes, isNotEmpty);
     });
 
-    test('every line has the same fixed width', () {
-      expect(AppMapSizes.lineWidth, 2.5);
+    test('line widths follow the level and ignore saved link width', () {
       for (final link in const [
         MapConnectionAppearance(),
         MapConnectionAppearance(width: 4),
@@ -421,9 +415,15 @@ void main() {
             kinds: {'m1_1': MindMapNodeKind.task, 'm1_2': MindMapNodeKind.note},
           ),
         );
-        for (final stroke in strokes) {
-          expect(stroke.paint.strokeWidth, AppMapSizes.lineWidth);
-        }
+        final widths = strokes.map((s) => s.paint.strokeWidth).toSet().toList();
+        expect(
+          widths,
+          unorderedEquals([
+            closeTo(AppMapSizes.lineWidthLevel1, 1e-5),
+            closeTo(AppMapSizes.lineWidthLevel2, 1e-5),
+            closeTo(AppMapSizes.lineWidthLevel3, 1e-5),
+          ]),
+        );
       }
     });
   });

@@ -28,7 +28,7 @@ void main() {
     updatedAt: at,
     deletedAt: deletedAt,
   );
-  test('central included; tombstones excluded', () {
+  test('tasks counted; central and tombstones excluded', () {
     final graph = MapGraph(
       map: MindMap(
         ownerId: 'o',
@@ -41,9 +41,14 @@ void main() {
       ),
       nodes: [
         node('center', MindMapNodeStatus.completed),
-        node('a', MindMapNodeStatus.completed),
-        node('b', MindMapNodeStatus.completed),
-        node('old', MindMapNodeStatus.completed, deletedAt: at),
+        node('a', MindMapNodeStatus.completed, kind: MindMapNodeKind.task),
+        node('b', MindMapNodeStatus.completed, kind: MindMapNodeKind.task),
+        node(
+          'old',
+          MindMapNodeStatus.completed,
+          kind: MindMapNodeKind.task,
+          deletedAt: at,
+        ),
       ],
       parentSlots: [
         ParentSlot(
@@ -67,8 +72,8 @@ void main() {
       ],
     );
     final summary = MapQueries.summary(graph);
-    expect(summary.nodeCount, 3);
-    expect(summary.completedCount, 3);
+    expect(summary.nodeCount, 2);
+    expect(summary.completedCount, 2);
     expect(summary.progressPercent, 100);
     expect(MapQueries.graph(graph).parentSlots, isEmpty);
     expect(MapQueries.graph(graph).sideLinks, isEmpty);
@@ -87,15 +92,15 @@ void main() {
       ),
       nodes: [
         node('center', MindMapNodeStatus.completed),
-        node('a', MindMapNodeStatus.notStarted),
+        node('a', MindMapNodeStatus.notStarted, kind: MindMapNodeKind.task),
         node('n', MindMapNodeStatus.completed, kind: MindMapNodeKind.note),
       ],
       parentSlots: const [],
       sideLinks: const [],
     );
     final summary = MapQueries.summary(graph);
-    expect(summary.nodeCount, 2);
-    expect(summary.completedCount, 1);
-    expect(summary.progressPercent, 50);
+    expect(summary.nodeCount, 1);
+    expect(summary.completedCount, 0);
+    expect(summary.progressPercent, 0);
   });
 }

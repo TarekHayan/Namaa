@@ -47,7 +47,10 @@ void main() {
       locale: locale,
       textScale: textScale,
     );
-    await tester.tap(find.byKey(kHabitAddButtonKey));
+    final add = find.byKey(kHabitAddButtonKey);
+    await tester.tap(
+      add.evaluate().isNotEmpty ? add : find.byKey(kHabitsEmptyCreateKey),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -217,11 +220,11 @@ void main() {
       expect(find.byKey(kHabitWeekdayValidationKey), findsOneWidget);
       expect(find.text('Choose at least one day'), findsOneWidget);
       expect(harness.repository.habits, isEmpty);
-      // English: Sunday (7) is first.
+      // Saturday (6) is first in Saturday-start order.
       final focus = FocusManager.instance.primaryFocus!.context!;
       expect(
         focus.findAncestorWidgetOfExactType<InkWell>()?.key,
-        const ValueKey('habit-weekday-7'),
+        const ValueKey('habit-weekday-6'),
       );
       await tester.tap(find.byKey(const ValueKey('habit-weekday-3')));
       await tester.pump();
@@ -274,7 +277,7 @@ void main() {
       await save(tester);
       final habit = harness.repository.habits.single;
       expect(habit.dailyTarget, 8);
-      expect(find.text('0 / 8'), findsOneWidget);
+      expect(find.text('0 of 8 today'), findsOneWidget);
     });
 
     habitTest('Arabic-Indic digits become Latin digits', (tester) async {
@@ -460,7 +463,7 @@ void main() {
       final session = MutableSession(kHabitsPreviewAccountId);
       addTearDown(session.close);
       await harness.pump(tester, size: _tallPhone, sessionOverride: session);
-      await tester.tap(find.byKey(kHabitAddButtonKey));
+      await tester.tap(find.byKey(kHabitsEmptyCreateKey));
       await tester.pumpAndSettle();
       expect(find.byKey(kHabitSheetKey), findsOneWidget);
       session.switchTo('another-account');
@@ -587,15 +590,15 @@ void main() {
       await openEdit(tester, 'w');
       expect(find.byKey(kHabitTodaySectionKey), findsOneWidget);
       expect(key('habit-sheet-count-w'), findsOneWidget);
-      expect(find.text('Each change is saved at once.'), findsOneWidget);
+      expect(find.text('of 8'), findsOneWidget);
       int count() => harness.repository.day('w', kHabitsToday)?.count ?? 0;
       String shown() => tester.widget<Text>(key('habit-sheet-count-w')).data!;
-      expect(shown(), '3 / 8');
+      expect(shown(), '3');
 
       await tester.tap(key('habit-sheet-increment-w'));
       await tester.pumpAndSettle();
       expect(count(), 4);
-      expect(shown(), '4 / 8');
+      expect(shown(), '4');
 
       await tester.tap(key('habit-decrement-w'));
       await tester.pumpAndSettle();
@@ -615,7 +618,7 @@ void main() {
       await tester.tap(key('habit-reset-w'));
       await tester.pumpAndSettle();
       expect(count(), 0);
-      expect(shown(), '0 / 8');
+      expect(shown(), '0');
       // At zero −1 and «تصفير» wait.
       final after = harness.repository.dayWrites.length;
       await tester.tap(key('habit-decrement-w'), warnIfMissed: false);
@@ -641,7 +644,7 @@ void main() {
       harness.repository.failDayWhen = (_) => true;
       await tester.tap(key('habit-sheet-increment-w'));
       await tester.pumpAndSettle();
-      expect(tester.widget<Text>(key('habit-sheet-count-w')).data, '3 / 8');
+      expect(tester.widget<Text>(key('habit-sheet-count-w')).data, '3');
       expect(find.text('Could not save. Try again.'), findsOneWidget);
     });
 
@@ -656,12 +659,24 @@ void main() {
       await tester.tap(key('habit-sheet-complete-r'));
       await tester.pumpAndSettle();
       expect(harness.repository.day('r', kHabitsToday)?.isCompleted, isTrue);
-      expect(find.text('Done today'), findsOneWidget);
-      expect(find.text('Undo today’s check-in'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(kHabitTodaySectionKey),
+          matching: find.text('Done today'),
+        ),
+        findsOneWidget,
+      );
+      expect(key('habit-sheet-undo-r'), findsOneWidget);
       await tester.tap(key('habit-sheet-undo-r'));
       await tester.pumpAndSettle();
       expect(harness.repository.day('r', kHabitsToday)?.isCompleted, isFalse);
-      expect(find.text('Done today'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(kHabitTodaySectionKey),
+          matching: find.text('Done today'),
+        ),
+        findsNothing,
+      );
       expect(key('habit-sheet-complete-r'), findsOneWidget);
     });
 
@@ -724,10 +739,22 @@ void main() {
       await openEdit(tester, 'h');
       expect(find.byKey(kHabitHistorySectionKey), findsOneWidget);
       expect(find.text('History and streak'), findsOneWidget);
-      expect(find.text('2-day streak'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(kHabitSheetKey),
+          matching: find.text('2-day streak'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byKey(kHabitHistoryEmptyKey), findsNothing);
       // Legend.
-      expect(find.text('Done'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(kHabitHistorySectionKey),
+          matching: find.text('Done'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Due, not done'), findsOneWidget);
       expect(find.text('Not due'), findsOneWidget);
 
@@ -775,7 +802,14 @@ void main() {
         habits: [testHabit(id: 'h', name: 'Gym')],
       );
       await openEdit(tester, 'h');
-      expect(find.text('0-day streak'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(kHabitSheetKey),
+          matching: find.text('Starts today'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<Text>(find.byKey(kHabitStreakKey)).data, '0');
       expect(find.byKey(kHabitHistoryEmptyKey), findsOneWidget);
       expect(find.text('No completed days yet'), findsOneWidget);
     });
@@ -813,24 +847,18 @@ void main() {
         find.descendant(
           of: change0,
           matching: find.text(
-            'Days changed to every day (was Saturday to Thursday)',
+            'From Thu 8 Oct · Days changed to every day (was Saturday to Thursday)',
           ),
         ),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: change0, matching: find.text('From Thu 8 Oct')),
-        findsOneWidget,
-      );
-      expect(
         find.descendant(
           of: change1,
-          matching: find.text('Habit started: Saturday to Thursday, 8 a day'),
+          matching: find.text(
+            'From Thu 1 Oct · Habit started: Saturday to Thursday, 8 a day',
+          ),
         ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: change1, matching: find.text('From Thu 1 Oct')),
         findsOneWidget,
       );
       expect(
@@ -852,11 +880,21 @@ void main() {
       harness.repository.seed(habits: [habit]);
       await openEdit(tester, 'h', locale: const Locale('ar'));
       expect(
-        find.text('تغيّرت الأيام إلى كل يوم (كانت السبت إلى الخميس)'),
+        find.descendant(
+          of: key('habit-schedule-change-0'),
+          matching: find.textContaining(
+            'تغيّرت الأيام إلى كل يوم (كانت السبت إلى الخميس)',
+          ),
+        ),
         findsOneWidget,
       );
       expect(
-        find.text('بدأت العادة: السبت إلى الخميس، 8 في اليوم'),
+        find.descendant(
+          of: key('habit-schedule-change-1'),
+          matching: find.textContaining(
+            'بدأت العادة: السبت إلى الخميس، 8 في اليوم',
+          ),
+        ),
         findsOneWidget,
       );
     });
@@ -871,7 +909,12 @@ void main() {
       );
       await openEdit(tester, 'h');
       expect(
-        find.text('Habit started: Saturday to Thursday, once a day'),
+        find.descendant(
+          of: key('habit-schedule-change-0'),
+          matching: find.textContaining(
+            'Habit started: Saturday to Thursday, once a day',
+          ),
+        ),
         findsOneWidget,
       );
     });
@@ -891,11 +934,7 @@ void main() {
       await tester.tap(find.byKey(kHabitSheetDeleteKey));
       await tester.pumpAndSettle();
       expect(find.byKey(kHabitSheetDeleteConfirmationKey), findsOneWidget);
-      expect(find.text('Delete this habit?'), findsOneWidget);
-      expect(
-        find.text('The habit leaves your list, and its record is kept.'),
-        findsOneWidget,
-      );
+      expect(find.text('Delete this habit and its history?'), findsOneWidget);
       expect(find.byType(AlertDialog), findsNothing);
       await tester.tap(find.byKey(kHabitSheetDeleteCancelKey));
       await tester.pumpAndSettle();
@@ -936,12 +975,12 @@ void main() {
       expect(find.byType(AppSheetHandle), findsNothing);
     });
 
-    habitTest('on a phone it is a bottom sheet of 92% of the window', (
+    habitTest('on a phone it is a bottom sheet of 88% of the window', (
       tester,
     ) async {
       await openCreate(tester, size: const Size(390, 800));
       final sheet = tester.getSize(find.byKey(kHabitSheetKey));
-      expect(sheet.height, inInclusiveRange(800 * 0.9, 800 * 0.92));
+      expect(sheet.height, inInclusiveRange(800 * 0.87, 800 * 0.88));
       expect(find.byType(AppSheetHandle), findsOneWidget);
     });
 
@@ -998,7 +1037,6 @@ void main() {
       for (final finder in [
         find.byKey(kHabitSheetCloseKey),
         find.byKey(kHabitSaveButtonKey),
-        find.byKey(kHabitCancelButtonKey),
         find.byKey(kHabitSheetDeleteKey),
         find.byKey(kHabitReminderButtonKey),
         find.byKey(const ValueKey('habit-weekday-1')),
@@ -1006,6 +1044,14 @@ void main() {
         final size = tester.getSize(finder);
         expect(size.height, greaterThanOrEqualTo(40), reason: '$finder');
       }
+      await tester.tap(find.byKey(kHabitSheetCloseKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kHabitAddButtonKey));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byKey(kHabitCancelButtonKey)).height,
+        greaterThanOrEqualTo(40),
+      );
       // The weekday toggles are round and 40 px or more on a phone.
       expect(
         tester.getSize(find.byKey(const ValueKey('habit-weekday-1'))).width,

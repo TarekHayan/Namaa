@@ -128,6 +128,11 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
   String? _renamingId;
   final TextEditingController _renameText = TextEditingController();
   final FocusNode _renameFocus = FocusNode(debugLabel: 'Mind map rename');
+  // Holds the editor's keys when nothing inside it has focus.
+  final FocusNode _keysFocus = FocusNode(
+    debugLabel: 'Mind map editor keys',
+    skipTraversal: true,
+  );
   String? _renameError;
   String? _linkSource;
   String? _highlightLink;
@@ -186,6 +191,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     _quick?.dispose();
     _renameText.dispose();
     _renameFocus.dispose();
+    _keysFocus.dispose();
     _cubit.arrangeContext = null;
     _canvas.dispose();
     if (widget.ownsCubit) unawaited(_cubit.close());
@@ -355,8 +361,18 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
         };
       },
     );
-    if (Router.maybeOf(context) == null) return page;
-    return BackButtonListener(onBackButtonPressed: _onBack, child: page);
+    // Esc closes the arrange menu even while focus is on a bar button,
+    // outside the canvas's own keys.
+    final keyed = CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          if (_arrangeOpen) _escape();
+        },
+      },
+      child: Focus(focusNode: _keysFocus, child: page),
+    );
+    if (Router.maybeOf(context) == null) return keyed;
+    return BackButtonListener(onBackButtonPressed: _onBack, child: keyed);
   }
 
   void _back() => widget.onBack?.call();

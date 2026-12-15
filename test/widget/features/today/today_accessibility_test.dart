@@ -18,7 +18,6 @@ import 'package:namma_project/features/habits/domain/habit.dart';
 import 'package:namma_project/features/habits/domain/habit_day.dart';
 import 'package:namma_project/features/habits/presentation/habits_cubit.dart';
 import 'package:namma_project/features/habits/presentation/habits_screen.dart';
-import 'package:namma_project/features/habits/presentation/widgets/habit_row.dart';
 import 'package:namma_project/features/tasks/application/task_commands.dart';
 import 'package:namma_project/features/tasks/application/task_completion_service.dart';
 import 'package:namma_project/features/tasks/application/task_completion_unit_of_work.dart';
@@ -521,10 +520,11 @@ void main() {
             await _finishRouteTransition(tester);
             expect(find.byKey(kHabitsMobileLayoutKey), findsOneWidget);
             expect(find.text(_habitTitle), findsOneWidget);
-            // A habit row is one keyboard stop: Space checks it in.
+            // The primary action button of a habit card is a keyboard stop:
+            // Space checks it in.
             await _activateByKeyboard(
               tester,
-              find.byType(HabitRow),
+              find.byKey(const ValueKey<String>('habit-complete-habit')),
               activation: LogicalKeyboardKey.space,
             );
             await waitForHabitCompletion();

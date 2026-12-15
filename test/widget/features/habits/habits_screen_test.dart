@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/routing/owner_entry_intent.dart';
-import 'package:namma_project/app/widgets/app_new_button.dart';
+import 'package:namma_project/app/widgets/app_linear_progress.dart';
 import 'package:namma_project/app/widgets/app_progress_ring.dart';
 import 'package:namma_project/features/habits/application/habit_reconciliation.dart';
 import 'package:namma_project/features/habits/presentation/habits_screen.dart';
-import 'package:namma_project/features/habits/presentation/widgets/habit_row.dart';
+import 'package:namma_project/features/habits/presentation/widgets/habit_card.dart';
 
 import '../../../support/habits_widget_harness.dart';
 
@@ -37,7 +37,7 @@ void main() {
 
   ValueKey<String> row(String id) => ValueKey<String>('habit-$id');
   ValueKey<String> check(String id) => ValueKey<String>('habit-complete-$id');
-  ValueKey<String> undo(String id) => ValueKey<String>('habit-undo-$id');
+  ValueKey<String> undoOne(String id) => ValueKey<String>('habit-undo-$id');
   ValueKey<String> plus(String id) => ValueKey<String>('habit-increment-$id');
 
   /// Reading (due, done), Water (due, 3 of 8), Stretch (due) and Review (only
@@ -77,15 +77,21 @@ void main() {
       expect(find.text('1 of 3 habits due today done'), findsOneWidget);
       expect(find.byKey(kHabitsProgressKey), findsOneWidget);
       expect(find.text('Due today'), findsOneWidget);
-      expect(find.text('Not due today'), findsOneWidget);
       double top(String id) => tester.getTopLeft(find.byKey(row(id))).dy;
       // Creation order inside the group; a done habit stays where it is.
       expect(top('reading'), lessThan(top('water')));
+      await tester.ensureVisible(find.byKey(row('stretch')));
+      await tester.pump();
       expect(top('water'), lessThan(top('stretch')));
+      await tester.ensureVisible(find.byKey(kHabitsNotDueGroupKey));
+      await tester.pump();
+      expect(find.text('Not due today'), findsOneWidget);
       expect(
         tester.getTopLeft(find.byKey(kHabitsNotDueGroupKey)).dy,
         greaterThan(top('stretch')),
       );
+      await tester.ensureVisible(find.byKey(row('review')));
+      await tester.pump();
       expect(top('review'), greaterThan(top('stretch')));
     });
 
@@ -97,7 +103,7 @@ void main() {
       expect(find.byKey(kHabitsNotDueGroupKey), findsNothing);
     });
 
-    habitTest('with nothing due the summary says so and has no bar', (
+    habitTest('with nothing due the summary says so and shows an empty bar', (
       tester,
     ) async {
       harness.repository.seed(
@@ -107,12 +113,20 @@ void main() {
       );
       await harness.pump(tester);
       expect(find.text('No habits due today'), findsOneWidget);
-      expect(find.byKey(kHabitsProgressKey), findsNothing);
+      final bar = tester.widget<AppLinearProgress>(
+        find.descendant(
+          of: find.byKey(kHabitsProgressKey),
+          matching: find.byType(AppLinearProgress),
+        ),
+      );
+      expect(bar.progress, 0);
       expect(find.text('Due today'), findsNothing);
       expect(find.text('Not due today'), findsOneWidget);
     });
 
-    habitTest('a streak shows in the row and zero does not', (tester) async {
+    habitTest('a streak shows in the card and zero says starts today', (
+      tester,
+    ) async {
       final habit = testHabit(id: 'run', name: 'Run');
       harness.repository.seed(
         habits: [
@@ -126,9 +140,8 @@ void main() {
         ],
       );
       await harness.pump(tester);
-      expect(find.text('Every day · 3-day streak'), findsOneWidget);
-      // The other habit has nothing completed: its line is only its days.
-      expect(find.text('Every day'), findsOneWidget);
+      expect(find.text('3-day streak'), findsOneWidget);
+      expect(find.text('Starts today'), findsOneWidget);
     });
 
     habitTest('both layout keys follow the width', (tester) async {
@@ -156,34 +169,34 @@ void main() {
       await tester.tap(find.byKey(check('a')));
       await tester.pumpAndSettle();
       expect(harness.repository.day('a', kHabitsToday)?.isCompleted, isTrue);
-      expect(find.byKey(undo('a')), findsOneWidget);
+      expect(find.byKey(undoOne('a')), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
-      expect(find.text('1 of 1 habit due today done'), findsOneWidget);
-      await tester.tap(find.byKey(undo('a')));
+      expect(find.text('All of today’s habits are done'), findsOneWidget);
+      expect(find.text('1 of 1'), findsOneWidget);
+      await tester.tap(find.byKey(undoOne('a')));
       await tester.pumpAndSettle();
       expect(harness.repository.day('a', kHabitsToday)?.isCompleted, isFalse);
       expect(find.byKey(check('a')), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
     });
 
-    habitTest('a counter goes up by one and +1 is disabled at the target', (
+    habitTest('a counter goes up by one and switches to done/undo at target', (
       tester,
     ) async {
       harness.repository.seed(
         habits: [testHabit(id: 'w', name: 'Water', target: 3)],
       );
       await harness.pump(tester);
-      expect(find.text('0 / 3'), findsOneWidget);
+      expect(find.text('0 of 3 today'), findsOneWidget);
       for (var n = 1; n <= 3; n++) {
         await tester.tap(find.byKey(plus('w')));
         await tester.pumpAndSettle();
-        expect(find.text('$n / 3'), findsOneWidget);
+        expect(find.text('$n of 3 today'), findsOneWidget);
       }
       expect(harness.repository.day('w', kHabitsToday)?.isCompleted, isTrue);
-      final writes = harness.repository.dayWrites.length;
-      await tester.tap(find.byKey(plus('w')), warnIfMissed: false);
-      await tester.pumpAndSettle();
-      expect(harness.repository.dayWrites, hasLength(writes));
+      expect(find.byKey(plus('w')), findsNothing);
+      expect(find.byKey(undoOne('w')), findsOneWidget);
+      expect(find.text('Done'), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
     });
 
@@ -203,11 +216,10 @@ void main() {
       );
       await harness.pump(tester);
       expect(find.byKey(check('r')), findsNothing);
-      expect(find.byKey(undo('r')), findsNothing);
+      expect(find.byKey(undoOne('r')), findsNothing);
       expect(find.byKey(plus('p')), findsNothing);
       expect(find.byKey(check('p')), findsNothing);
-      // The counter shows quietly.
-      expect(find.text('2 / 20'), findsOneWidget);
+      expect(find.text('Not due today · Friday'), findsNWidgets(2));
     });
 
     habitTest('a failed check-in shows the real value and a calm toast', (
@@ -222,7 +234,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Could not save. Try again.'), findsOneWidget);
       expect(find.byKey(check('a')), findsOneWidget);
-      expect(find.byKey(undo('a')), findsNothing);
+      expect(find.byKey(undoOne('a')), findsNothing);
       expect(harness.repository.day('a', kHabitsToday), isNull);
     });
 
@@ -236,7 +248,7 @@ void main() {
       harness.repository.failDayWhen = (_) => true;
       await tester.tap(find.byKey(plus('w')));
       await tester.pumpAndSettle();
-      expect(find.text('0 / 5'), findsOneWidget);
+      expect(find.text('0 of 5 today'), findsOneWidget);
       expect(find.text('Could not save. Try again.'), findsOneWidget);
     });
   });
@@ -245,6 +257,8 @@ void main() {
     habitTest('a tap on a row opens the edit sheet', (tester) async {
       seedMix();
       await harness.pump(tester);
+      await tester.ensureVisible(find.text('Stretch'));
+      await tester.pump();
       await tester.tap(find.text('Stretch'));
       await tester.pumpAndSettle();
       expect(find.byKey(kHabitSheetKey), findsOneWidget);
@@ -291,7 +305,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(kHabitsSidePanelKey), findsNothing);
       final focus = FocusManager.instance.primaryFocus!.context!;
-      expect(focus.findAncestorWidgetOfExactType<HabitRow>()?.id, 'stretch');
+      expect(focus.findAncestorWidgetOfExactType<HabitCard>()?.id, 'stretch');
     });
 
     habitTest('below 1100 px the sheet is a bottom sheet or a dialog', (
@@ -444,28 +458,60 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       var focus = FocusManager.instance.primaryFocus!.context!;
-      expect(focus.findAncestorWidgetOfExactType<AppNewButton>(), isNotNull);
+      expect(
+        focus.findAncestorWidgetOfExactType<InkWell>()?.key,
+        kHabitAddButtonKey,
+      );
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       focus = FocusManager.instance.primaryFocus!.context!;
-      expect(focus.findAncestorWidgetOfExactType<HabitRow>()?.id, 'reading');
+      expect(focus.findAncestorWidgetOfExactType<HabitCard>()?.id, 'reading');
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       focus = FocusManager.instance.primaryFocus!.context!;
-      expect(focus.findAncestorWidgetOfExactType<HabitRow>()?.id, 'water');
+      expect(
+        focus.findAncestorWidgetOfExactType<InkWell>()?.key,
+        undoOne('reading'),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      focus = FocusManager.instance.primaryFocus!.context!;
+      expect(focus.findAncestorWidgetOfExactType<HabitCard>()?.id, 'water');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      focus = FocusManager.instance.primaryFocus!.context!;
+      expect(
+        focus.findAncestorWidgetOfExactType<InkWell>()?.key,
+        plus('water'),
+      );
       // Space adds one to the counter.
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await tester.pumpAndSettle();
-      expect(find.text('4 / 8'), findsOneWidget);
-      // Next: Stretch checks in with Space.
+      expect(find.text('4 of 8 today'), findsOneWidget);
+      // Next: Stretch card, then its action button checks in with Space.
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      focus = FocusManager.instance.primaryFocus!.context!;
+      expect(focus.findAncestorWidgetOfExactType<HabitCard>()?.id, 'stretch');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      focus = FocusManager.instance.primaryFocus!.context!;
+      expect(
+        focus.findAncestorWidgetOfExactType<InkWell>()?.key,
+        check('stretch'),
+      );
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await tester.pumpAndSettle();
       expect(
         harness.repository.day('stretch', kHabitsToday)?.isCompleted,
         isTrue,
       );
-      // Enter opens the sheet; Esc closes it and the focus comes back.
+      // Shift+Tab back to the Stretch card: Enter opens the sheet; Esc closes
+      // it and the focus comes back.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(find.byKey(kHabitSheetKey), findsOneWidget);
@@ -473,7 +519,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(kHabitSheetKey), findsNothing);
       focus = FocusManager.instance.primaryFocus!.context!;
-      expect(focus.findAncestorWidgetOfExactType<HabitRow>()?.id, 'stretch');
+      expect(focus.findAncestorWidgetOfExactType<HabitCard>()?.id, 'stretch');
     });
   });
 
@@ -488,12 +534,16 @@ void main() {
       expect(find.text('عادة جديدة'), findsOneWidget);
       expect(find.text('أنجزت 1 من 3 عادات مطلوبة اليوم'), findsOneWidget);
       expect(find.text('مطلوبة اليوم'), findsOneWidget);
-      expect(find.text('غير مطلوبة اليوم'), findsOneWidget);
-      // Latin digits in the counter.
-      expect(find.text('3 / 8'), findsOneWidget);
-      // The leading edge of the row is its right edge.
+      // Latin digits in the counter status line.
+      expect(find.text('3 من 8 اليوم'), findsOneWidget);
+      // The leading edge of the card is its right edge.
+      await tester.ensureVisible(find.byKey(check('stretch')));
+      await tester.pump();
       final circle = tester.getTopRight(find.byKey(check('stretch')));
       expect(circle.dx, greaterThan(300));
+      await tester.ensureVisible(find.byKey(kHabitsNotDueGroupKey));
+      await tester.pump();
+      expect(find.text('غير مطلوبة اليوم'), findsOneWidget);
     });
 
     habitTest('English is left to right', (tester) async {

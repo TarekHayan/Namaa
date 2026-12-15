@@ -30,7 +30,7 @@ void main() {
         tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
         tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
         tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
-        await tester.tap(find.byKey(kHabitAddButtonKey));
+        await tester.tap(find.byKey(kHabitsEmptyCreateKey));
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);

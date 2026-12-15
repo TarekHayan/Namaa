@@ -150,6 +150,10 @@ abstract final class AppSizes {
   /// The soft glow of the open part's color at the top of its page.
   static const double matrixGlow = 220;
 
+  /// The most of the open quadrant page its head may take; past it the head
+  /// scrolls (large text on a short screen).
+  static const double matrixHeadMaxShare = 0.55;
+
   /// The text tabs of an open part: their height.
   static const double matrixTabs = 48;
 

@@ -74,16 +74,19 @@ final Finder _label = find.byKey(
 AppColors _colors(WidgetTester tester) =>
     AppColors.of(tester.element(find.byType(TaskRow)));
 
-Color _background(WidgetTester tester) => tester
-    .widget<Container>(
-      find
-          .ancestor(
-            of: find.byKey(const ValueKey<String>('task-t1')),
-            matching: find.byType(Container),
-          )
-          .first,
-    )
-    .color!;
+Color _background(WidgetTester tester) =>
+    (tester
+                .widget<AnimatedContainer>(
+                  find
+                      .ancestor(
+                        of: find.byKey(const ValueKey<String>('task-t1')),
+                        matching: find.byType(AnimatedContainer),
+                      )
+                      .first,
+                )
+                .decoration!
+            as BoxDecoration)
+        .color!;
 
 Color _titleColor(WidgetTester tester) =>
     tester.widget<Text>(find.text('Report')).style!.color!;

@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
+import 'package:namma_project/features/mind_maps/application/map_repository.dart';
+import 'package:namma_project/features/mind_maps/domain/map_connection.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/projects/application/project_repository.dart';
 import 'package:namma_project/features/projects/domain/project.dart';
@@ -77,7 +79,50 @@ void main() {
           'T',
           m.central,
         ); // has a task under
-        final tUnder = await add(m.map, MindMapNodeKind.task, 'tUnder', t);
+        // Seed a legacy task-under-task edge below the command layer.
+        final now = env.clock.utcNow();
+        final tUnder = env.fresh();
+        final seeded = await env.innerMaps.commit(
+          MapWriteBatch(
+            ownerId: owner,
+            queuedAt: now,
+            verifyOwner: () async => true,
+            nodes: [
+              MapChange(
+                value: MindMapNode(
+                  ownerId: owner,
+                  mapId: m.map,
+                  id: tUnder,
+                  kind: MindMapNodeKind.task,
+                  title: 'tUnder',
+                  x: 0,
+                  y: 0,
+                  revisionId: env.fresh(),
+                  createdAt: now,
+                  updatedAt: now,
+                ),
+                operationId: env.fresh(),
+                kind: ChangeKind.create,
+              ),
+            ],
+            parentSlots: [
+              MapChange(
+                value: ParentSlot(
+                  ownerId: owner,
+                  mapId: m.map,
+                  childNodeId: tUnder,
+                  parentNodeId: t,
+                  revisionId: env.fresh(),
+                  updatedAt: now,
+                ),
+                operationId: env.fresh(),
+                kind: ChangeKind.create,
+              ),
+            ],
+          ),
+        );
+        expect(seeded.failureOrNull, isNull);
+        env.tick();
         final u = await add(
           m.map,
           MindMapNodeKind.task,

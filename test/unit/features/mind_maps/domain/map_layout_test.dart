@@ -107,7 +107,7 @@ void main() {
       spacing: 120,
     );
     expect(horizontal['child']!.x, greaterThan(horizontal['a']!.x));
-    expect(horizontal['detached']!.x, horizontal['center']!.x);
+    expect(horizontal['detached']!.x, closeTo(164 / 2, 1e-6));
   });
 
   test('RTL reverses horizontal depth without changing graph identity', () {
@@ -409,27 +409,16 @@ void _arrangementRules() {
             for (final other in p.boxes.values) {
               if (other.id == a.id || other.id == b.id) continue;
               var hit = false;
-              if (layout == MapLayout.vertical) {
-                // The line leaves a column 22 inside the parent's edge (30 from
-                // the central idea's center) and runs down, then across.
-                final sign = rtl ? -1.0 : 1.0;
-                final colX = entry.value == 'center'
-                    ? a.cx + sign * -30
-                    : (rtl ? a.right : a.left) + sign * 22 * 1.0;
-                final edgeX = rtl ? b.right : b.left;
-                hit =
-                    _segmentHits(colX, a.cy, colX, b.cy, other) ||
-                    _segmentHits(colX, b.cy, edgeX, b.cy, other);
-              } else if (layout == MapLayout.radial) {
+              if (layout == MapLayout.radial) {
                 hit = _segmentHits(a.cx, a.cy, b.cx, b.cy, other);
               } else {
-                // Tree and horizontal lines leave the parent, run through the
-                // gap between the two rows (or columns) and enter the child.
-                final tree = layout == MapLayout.tree;
+                // Tree, vertical and horizontal lines leave the parent, run
+                // through the gap between the two rows (or columns) and enter
+                // the child.
                 final ids = p.tree;
                 final here = ids.where((i) => p.depth(i) == p.depth(a.id));
                 final next = ids.where((i) => p.depth(i) == p.depth(b.id));
-                if (tree) {
+                if (layout == MapLayout.tree) {
                   final from = p.vspan(here).$2;
                   final to = p.vspan(next).$1;
                   final mid = (from + to) / 2;
@@ -437,6 +426,26 @@ void _arrangementRules() {
                       _segmentHits(a.cx, a.bottom, a.cx, mid, other) ||
                       _segmentHits(a.cx, mid, b.cx, mid, other) ||
                       _segmentHits(b.cx, mid, b.cx, b.top, other);
+                } else if (layout == MapLayout.vertical) {
+                  final down = b.cy > a.cy;
+                  final sameSide = ids.where(
+                    (i) => p.box(i).cy.sign == b.cy.sign,
+                  );
+                  final hereSide = here.where(
+                    (i) => i == 'center' || sameSide.contains(i),
+                  );
+                  final nextSide = next.where(sameSide.contains);
+                  final from = down
+                      ? p.vspan(hereSide).$2
+                      : p.vspan(hereSide).$1;
+                  final to = down ? p.vspan(nextSide).$1 : p.vspan(nextSide).$2;
+                  final mid = (from + to) / 2;
+                  final startY = down ? a.bottom : a.top;
+                  final endY = down ? b.top : b.bottom;
+                  hit =
+                      _segmentHits(a.cx, startY, a.cx, mid, other) ||
+                      _segmentHits(a.cx, mid, b.cx, mid, other) ||
+                      _segmentHits(b.cx, mid, b.cx, endY, other);
                 } else {
                   final outward = b.cx > a.cx;
                   final sameSide = ids.where(
@@ -477,48 +486,55 @@ void _arrangementRules() {
 
         switch (layout) {
           case MapLayout.tree:
-            test('rows 56 apart, parents centered, branches 36 apart', () {
-              final byDepth = <int, List<String>>{};
-              for (final id in p.tree) {
-                (byDepth[p.depth(id)] ??= []).add(id);
-              }
-              for (var d = 0; d < byDepth.length - 1; d++) {
-                final (_, above) = p.vspan(byDepth[d]!);
-                final (below, _) = p.vspan(byDepth[d + 1]!);
-                expect(below - above, closeTo(56, 1e-6), reason: 'row $d');
-              }
-              for (final entry in p.kids.entries) {
-                final first = p.box(entry.value.first).cx;
-                final last = p.box(entry.value.last).cx;
-                expect(
-                  p.box(entry.key).cx,
-                  closeTo((first + last) / 2, 1e-6),
-                  reason: entry.key,
-                );
-                // Children go from the right in Arabic, from the left in
-                // English.
-                expect(
-                  rtl ? first >= last : first <= last,
-                  isTrue,
-                  reason: entry.key,
-                );
-              }
-              final mains = p.kids['center']!;
-              for (var i = 0; i + 1 < mains.length; i++) {
-                final a = p.span(p.subtree(mains[i]));
-                final b = p.span(p.subtree(mains[i + 1]));
-                final gap = rtl ? a.$1 - b.$2 : b.$1 - a.$2;
-                expect(gap, closeTo(36, 1e-6), reason: mains[i]);
-              }
-              // Siblings are 14 apart inside a branch (subtree edge to edge).
-              final sib = p.kids['m3']!;
-              for (var i = 0; i + 1 < sib.length; i++) {
-                final a = p.span(p.subtree(sib[i]));
-                final b = p.span(p.subtree(sib[i + 1]));
-                final gap = rtl ? a.$1 - b.$2 : b.$1 - a.$2;
-                expect(gap, closeTo(14, 1e-6), reason: sib[i]);
-              }
-            });
+            test(
+              'rows 70 then 58 apart, parents centered, branches 26 apart',
+              () {
+                final byDepth = <int, List<String>>{};
+                for (final id in p.tree) {
+                  (byDepth[p.depth(id)] ??= []).add(id);
+                }
+                for (var d = 0; d < byDepth.length - 1; d++) {
+                  final (_, above) = p.vspan(byDepth[d]!);
+                  final (below, _) = p.vspan(byDepth[d + 1]!);
+                  expect(
+                    below - above,
+                    closeTo(d == 0 ? 70 : 58, 1e-6),
+                    reason: 'row $d',
+                  );
+                }
+                for (final entry in p.kids.entries) {
+                  final first = p.box(entry.value.first).cx;
+                  final last = p.box(entry.value.last).cx;
+                  expect(
+                    p.box(entry.key).cx,
+                    closeTo((first + last) / 2, 1e-6),
+                    reason: entry.key,
+                  );
+                  // Children go from the right in Arabic, from the left in
+                  // English.
+                  expect(
+                    rtl ? first >= last : first <= last,
+                    isTrue,
+                    reason: entry.key,
+                  );
+                }
+                final mains = p.kids['center']!;
+                for (var i = 0; i + 1 < mains.length; i++) {
+                  final a = p.span(p.subtree(mains[i]));
+                  final b = p.span(p.subtree(mains[i + 1]));
+                  final gap = rtl ? a.$1 - b.$2 : b.$1 - a.$2;
+                  expect(gap, closeTo(26, 1e-6), reason: mains[i]);
+                }
+                // Siblings are 12 apart inside a branch (subtree edge to edge).
+                final sib = p.kids['m3']!;
+                for (var i = 0; i + 1 < sib.length; i++) {
+                  final a = p.span(p.subtree(sib[i]));
+                  final b = p.span(p.subtree(sib[i + 1]));
+                  final gap = rtl ? a.$1 - b.$2 : b.$1 - a.$2;
+                  expect(gap, closeTo(12, 1e-6), reason: sib[i]);
+                }
+              },
+            );
             test('the detached idea sits at the last end', () {
               final (lo, hi) = p.span(p.tree);
               if (rtl) {
@@ -563,7 +579,7 @@ void _arrangementRules() {
                 );
               }
             });
-            test('first level 70 away, columns 46 apart, rows 10 and 22', () {
+            test('first level 70 away, columns 58 apart, rows 12 and 26', () {
               final central = p.box('center');
               for (final side in [1.0, -1.0]) {
                 final ids = [
@@ -590,7 +606,7 @@ void _arrangementRules() {
                             here.map((id) => p.box(id).right).reduce(math.max)
                       : here.map((id) => p.box(id).left).reduce(math.min) -
                             next.map((id) => p.box(id).right).reduce(math.max);
-                  expect(gap, closeTo(46, 1e-6), reason: 'column $d');
+                  expect(gap, closeTo(58, 1e-6), reason: 'column $d');
                 }
               }
               // Vertical gaps between the leaves of one branch and between
@@ -604,43 +620,79 @@ void _arrangementRules() {
               for (var i = 0; i + 1 < onSide.length; i++) {
                 final a = p.vspan(p.subtree(onSide[i]));
                 final b = p.vspan(p.subtree(onSide[i + 1]));
-                expect(b.$1 - a.$2, closeTo(22, 1e-6), reason: onSide[i]);
+                expect(b.$1 - a.$2, closeTo(26, 1e-6), reason: onSide[i]);
               }
               final sib = p.kids['m3']!;
               for (var i = 0; i + 1 < sib.length; i++) {
                 final a = p.vspan(p.subtree(sib[i]));
                 final b = p.vspan(p.subtree(sib[i + 1]));
-                expect(b.$1 - a.$2, closeTo(10, 1e-6), reason: sib[i]);
+                expect(b.$1 - a.$2, closeTo(12, 1e-6), reason: sib[i]);
               }
             });
           case MapLayout.vertical:
             test(
-              'indented tree: parent above, 44 per level, rows 10/18/26',
+              'balanced above and below: 70 from center, rows 58, gaps 12 and 26',
               () {
-                double start(String id) =>
-                    rtl ? p.box(id).right : p.box(id).left;
-                final sign = rtl ? -1.0 : 1.0;
-                for (final entry in p.parent.entries) {
-                  if (entry.key == 'det') continue;
-                  expect(p.box(entry.value).cy, lessThan(p.box(entry.key).cy));
-                  if (entry.value == 'center') {
-                    expect(start(entry.key), closeTo(sign * 44, 1e-6));
-                  } else {
-                    expect(
-                      start(entry.key),
-                      closeTo(start(entry.value) + sign * 44, 1e-6),
-                      reason: entry.key,
-                    );
+                final central = p.box('center');
+                for (final side in [1.0, -1.0]) {
+                  final ids = [
+                    for (final id in p.tree)
+                      if (id != 'center' && p.box(id).cy.sign == side) id,
+                  ];
+                  if (ids.isEmpty) continue;
+                  final near = ids
+                      .where((id) => p.depth(id) == 1)
+                      .map(
+                        (id) => side > 0
+                            ? p.box(id).top - central.bottom
+                            : central.top - p.box(id).bottom,
+                      )
+                      .reduce(math.min);
+                  expect(near, closeTo(70, 1e-6));
+                  final maxDepth = ids.map(p.depth).reduce(math.max);
+                  for (var d = 1; d < maxDepth; d++) {
+                    final here = ids.where((id) => p.depth(id) == d);
+                    final next = ids.where((id) => p.depth(id) == d + 1);
+                    final gap = side > 0
+                        ? next.map((id) => p.box(id).top).reduce(math.min) -
+                              here
+                                  .map((id) => p.box(id).bottom)
+                                  .reduce(math.max)
+                        : here.map((id) => p.box(id).top).reduce(math.min) -
+                              next
+                                  .map((id) => p.box(id).bottom)
+                                  .reduce(math.max);
+                    expect(gap, closeTo(58, 1e-6), reason: 'row $d');
                   }
                 }
-                final order = p.tree
-                  ..sort((a, b) => p.box(a).cy.compareTo(p.box(b).cy));
-                for (var i = 1; i < order.length; i++) {
-                  final gap = p.box(order[i]).top - p.box(order[i - 1]).bottom;
-                  final expected = p.parent[order[i]] == 'center'
-                      ? (i == 1 ? 26.0 : 18.0)
-                      : 10.0;
-                  expect(gap, closeTo(expected, 1e-6), reason: order[i]);
+                final mains = p.kids['center']!;
+                expect(p.box(mains.first).cy, greaterThan(0));
+                for (final entry in p.kids.entries) {
+                  if (entry.key == 'center') continue;
+                  final first = p.box(entry.value.first).cx;
+                  final last = p.box(entry.value.last).cx;
+                  expect(
+                    p.box(entry.key).cx,
+                    closeTo((first + last) / 2, 1e-6),
+                    reason: entry.key,
+                  );
+                }
+                final onSide = [
+                  for (final id in mains)
+                    if (p.box(id).cy.sign == p.box(mains.first).cy.sign) id,
+                ];
+                for (var i = 0; i + 1 < onSide.length; i++) {
+                  final a = p.span(p.subtree(onSide[i]));
+                  final b = p.span(p.subtree(onSide[i + 1]));
+                  final gap = rtl ? a.$1 - b.$2 : b.$1 - a.$2;
+                  expect(gap, closeTo(26, 1e-6), reason: onSide[i]);
+                }
+                final sib = p.kids['m3']!;
+                for (var i = 0; i + 1 < sib.length; i++) {
+                  final a = p.span(p.subtree(sib[i]));
+                  final b = p.span(p.subtree(sib[i + 1]));
+                  final gap = rtl ? a.$1 - b.$2 : b.$1 - a.$2;
+                  expect(gap, closeTo(12, 1e-6), reason: sib[i]);
                 }
               },
             );
@@ -658,8 +710,8 @@ void _arrangementRules() {
               final total = weights.reduce((a, b) => a + b);
               double angleOf(String id) {
                 final b = p.box(id);
-                // The horizontal axis is 1.5 times longer.
-                final a = math.atan2(b.cy, p.ltrX(b.cx) / 1.5);
+                // The horizontal axis is 1.25 times longer.
+                final a = math.atan2(b.cy, p.ltrX(b.cx) / 1.25);
                 return a;
               }
 
@@ -689,7 +741,7 @@ void _arrangementRules() {
               for (final entry in p.parent.entries) {
                 if (entry.key == 'det' || entry.value == 'center') continue;
                 double dist(String id) => math.sqrt(
-                  math.pow(p.box(id).cx / 1.5, 2) + math.pow(p.box(id).cy, 2),
+                  math.pow(p.box(id).cx / 1.25, 2) + math.pow(p.box(id).cy, 2),
                 );
                 expect(dist(entry.key), greaterThan(dist(entry.value)));
               }
@@ -847,6 +899,6 @@ void _arrangementRules() {
     );
     expect(points, hasLength(61));
     final far = points.values.map((p) => math.max(p.x.abs(), p.y.abs()));
-    expect(far.reduce(math.max), lessThan(4000));
+    expect(far.reduce(math.max), lessThan(8000));
   });
 }

@@ -32,36 +32,53 @@ void main() {
   }
 
   group('level looks on the canvas', () {
-    testWidgets('the three levels are drawn distinct, by the board', (
+    testWidgets('the five kinds are drawn distinct, by the board', (
       tester,
     ) async {
       await fx.mount(tester, size: const Size(1440, 900));
       final colors = AppColors.of(tester.element(viewOf(fx.site.centralId)));
 
       final central = tester.getSize(viewOf(fx.site.centralId));
-      expect(central.width, central.height, reason: 'a circle');
-      expect(central.width, inInclusiveRange(148, 214));
+      expect(
+        central.width,
+        greaterThanOrEqualTo(AppMapSizes.centralKind.width),
+      );
+      expect(
+        central.height,
+        greaterThanOrEqualTo(AppMapSizes.centralKind.height),
+      );
       final centralDeco = decorationOf(tester, viewOf(fx.site.centralId));
       expect(centralDeco.color, colors.primary);
-      expect(centralDeco.border, isNull);
       expect(
         centralDeco.borderRadius,
-        BorderRadius.circular(central.width / 2),
+        BorderRadius.circular(AppMapSizes.centralKind.radius),
       );
 
       final main = tester.getSize(viewOf(fx.site.designId));
-      expect(main.height, greaterThanOrEqualTo(48));
-      expect(main.width, inInclusiveRange(96, 180));
+      expect(
+        main.height,
+        greaterThanOrEqualTo(AppMapSizes.mainIdeaKind.height),
+      );
+      expect(main.width, greaterThanOrEqualTo(AppMapSizes.mainIdeaKind.width));
       final mainDeco = decorationOf(tester, viewOf(fx.site.designId));
-      expect(mainDeco.borderRadius, BorderRadius.circular(4));
-      expect((mainDeco.border! as Border).top.width, 2);
+      expect(
+        mainDeco.borderRadius,
+        BorderRadius.circular(AppMapSizes.mainIdeaKind.radius),
+      );
+      expect(
+        (mainDeco.border! as Border).top.width,
+        AppMapSizes.mainBorderWidth,
+      );
 
       final deep = tester.getSize(viewOf(fx.site.homeId));
-      expect(deep.height, greaterThanOrEqualTo(36));
-      expect(deep.width, inInclusiveRange(72, 150));
+      expect(deep.height, greaterThanOrEqualTo(AppMapSizes.branchKind.height));
+      expect(deep.width, greaterThanOrEqualTo(AppMapSizes.branchKind.width));
       final deepDeco = decorationOf(tester, viewOf(fx.site.homeId));
       expect(deepDeco.borderRadius, BorderRadius.circular(deep.height / 2));
-      expect((deepDeco.border! as Border).top.width, 1.5);
+      expect(
+        (deepDeco.border! as Border).top.width,
+        AppMapSizes.branchBorderWidth,
+      );
       expect(mainDeco.color, isNot(deepDeco.color));
     });
 
@@ -90,27 +107,36 @@ void main() {
         fx.site.mapId,
         'Note idea',
         kind: MindMapNodeKind.note,
-        parentId: fx.site.designId,
-        x: 500,
+        parentId: task.id,
+        x: 700,
         y: 160,
       );
       await fx.mount(tester, size: const Size(1440, 900));
 
       final taskDeco = decorationOf(tester, viewOf(task.id));
       final taskSize = tester.getSize(viewOf(task.id));
-      expect(taskDeco.borderRadius, BorderRadius.circular(12));
-      expect(taskDeco.border, isNotNull, reason: 'a task has a solid border');
-      expect(tester.getSize(viewOf(task.id)).height, greaterThanOrEqualTo(36));
-      expect(taskSize.width, inInclusiveRange(72, 150), reason: 'level 2');
-
-      // A note is a square with a task's corners and border: no fold, no
-      // dashes.
-      final noteDeco = decorationOf(tester, viewOf(note.id));
-      expect(noteDeco.borderRadius, taskDeco.borderRadius);
       expect(
-        (noteDeco.border! as Border).top.width,
+        taskDeco.borderRadius,
+        BorderRadius.circular(AppMapSizes.taskKind.radius),
+      );
+      expect(taskDeco.border, isNotNull, reason: 'a task has a solid border');
+      expect(
         (taskDeco.border! as Border).top.width,
-        reason: 'the same border as a task',
+        AppMapSizes.taskBorderWidth,
+      );
+      expect(
+        taskSize.height,
+        greaterThanOrEqualTo(AppMapSizes.taskKind.height),
+      );
+      expect(taskSize.width, greaterThanOrEqualTo(AppMapSizes.taskKind.width));
+
+      // A note draws as a speech-bubble CustomPaint without a dashed border.
+      expect(
+        find.descendant(
+          of: viewOf(note.id),
+          matching: find.byType(CustomPaint),
+        ),
+        findsWidgets,
       );
       expect(
         find.descendant(
@@ -127,57 +153,69 @@ void main() {
         findsNothing,
       );
       final noteSize = tester.getSize(viewOf(note.id));
-      expect(noteSize.width, inInclusiveRange(80, 124));
-      expect(noteSize.height, greaterThanOrEqualTo(80));
+      expect(noteSize.width, greaterThanOrEqualTo(AppMapSizes.noteKind.width));
       expect(
         noteSize.height,
-        lessThan(noteSize.width * 1.6),
-        reason: 'squarish',
+        greaterThanOrEqualTo(AppMapSizes.noteKind.height),
       );
-      expect(noteSize.width, lessThan(taskSize.width + 60));
 
-      // Main idea: sharp rectangle; branch: pill; central: circle.
+      // Main idea: rounded rectangle (16); branch: pill; central: rounded (28).
       expect(
         decorationOf(tester, viewOf(fx.site.designId)).borderRadius,
-        BorderRadius.circular(4),
+        BorderRadius.circular(AppMapSizes.mainIdeaKind.radius),
       );
       final home = tester.getSize(viewOf(fx.site.homeId));
       expect(
         decorationOf(tester, viewOf(fx.site.homeId)).borderRadius,
         BorderRadius.circular(home.height / 2),
       );
-      final central = tester.getSize(viewOf(fx.site.centralId));
-      expect(central.width, central.height);
+      expect(
+        decorationOf(tester, viewOf(fx.site.centralId)).borderRadius,
+        BorderRadius.circular(AppMapSizes.centralKind.radius),
+      );
     });
 
-    testWidgets('a note has no folded corner: its decoration is a plain box '
-        'and the corners all share one radius', (tester) async {
+    testWidgets('a note draws as a speech-bubble CustomPaint without dashes', (
+      tester,
+    ) async {
       await fx.seed();
+      final task = await fx.harness.addNode(
+        fx.site.mapId,
+        'Task parent',
+        kind: MindMapNodeKind.task,
+        parentId: fx.site.designId,
+        x: 500,
+      );
       final note = await fx.harness.addNode(
         fx.site.mapId,
         'Note idea',
         kind: MindMapNodeKind.note,
-        parentId: fx.site.designId,
-        x: 500,
+        parentId: task.id,
+        x: 700,
       );
       await fx.mount(tester, size: const Size(1440, 900));
-      final box = tester.widget<DecoratedBox>(
-        find
-            .descendant(
-              of: viewOf(note.id),
-              matching: find.byType(DecoratedBox),
-            )
-            .first,
-      );
-      expect(box.decoration, isA<BoxDecoration>());
-      final deco = box.decoration as BoxDecoration;
       expect(
-        deco.borderRadius,
-        BorderRadius.circular(AppMapSizes.kindRoundedRadius),
+        find.descendant(
+          of: viewOf(note.id),
+          matching: find.byType(CustomPaint),
+        ),
+        findsWidgets,
       );
+      expect(
+        find.descendant(
+          of: viewOf(note.id),
+          matching: find.byType(AppDashedBorder),
+        ),
+        findsNothing,
+      );
+      final size = tester.getSize(viewOf(note.id));
+      expect(size.width, AppMapSizes.noteKind.width);
+      expect(size.height, greaterThanOrEqualTo(AppMapSizes.noteKind.height));
     });
 
-    testWidgets('size follows the level, not the kind', (tester) async {
+    testWidgets('size and border follow the kind, not the level', (
+      tester,
+    ) async {
       await fx.seed();
       final deepTask = await fx.harness.addNode(
         fx.site.mapId,
@@ -197,15 +235,15 @@ void main() {
       await fx.mount(tester, size: const Size(1440, 900));
       final deep = tester.getSize(viewOf(deepTask.id));
       final main = tester.getSize(viewOf(mainTask.id));
-      expect(main.height, greaterThanOrEqualTo(48));
-      expect(deep.height, lessThan(main.height));
+      expect(deep.height, main.height);
+      expect(deep.width, main.width);
       expect(
         (decorationOf(tester, viewOf(mainTask.id)).border! as Border).top.width,
-        2,
+        AppMapSizes.taskBorderWidth,
       );
       expect(
         (decorationOf(tester, viewOf(deepTask.id)).border! as Border).top.width,
-        1.5,
+        AppMapSizes.taskBorderWidth,
       );
     });
   });
@@ -255,11 +293,10 @@ void main() {
     testWidgets('three options restyle the map at once and the hint says '
         'so', (tester) async {
       await fx.mount(tester, size: const Size(1200, 900));
-      await tester.tap(find.byKey(kMindMapSettingsKey));
+      await tester.tap(find.byKey(kMindMapApplyLayoutKey));
       await tester.pumpAndSettle();
-      expect(find.byKey(kMapAppearanceSheetKey), findsOneWidget);
+      expect(find.byKey(kMindMapArrangePanelKey), findsOneWidget);
       expect(find.text('Line shape'), findsOneWidget);
-      expect(find.text('Changes every line in this map'), findsOneWidget);
       for (final name in const ['curved', 'straight', 'elbow']) {
         expect(
           find.byKey(ValueKey('mind_map_line_shape_$name')),
@@ -271,9 +308,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(fx.state.graph.map.settings.lineStyle, MapLineStyle.elbow);
 
-      // Saving the rest of the sheet keeps the choice.
       await tester.tap(find.byKey(const ValueKey('mind_map_background_grid')));
-      await tester.tap(find.byKey(kMapAppearanceSaveKey));
       await tester.pumpAndSettle();
       expect(fx.state.graph.map.settings.lineStyle, MapLineStyle.elbow);
       expect(
@@ -412,7 +447,13 @@ void main() {
                 inInclusiveRange(look.squareRange.$1, look.squareRange.$2),
               );
             } else {
-              expect(box.width, inInclusiveRange(look.minWidth, look.maxWidth));
+              expect(
+                box.width,
+                inInclusiveRange(
+                  look.minWidth,
+                  scale > 1.0 ? look.maxWidth * scale : look.maxWidth,
+                ),
+              );
               expect(box.height, greaterThanOrEqualTo(look.minHeight));
             }
           }
@@ -488,20 +529,23 @@ void main() {
     testWidgets('the preview draws the idea kind and follows the color', (
       tester,
     ) async {
-      Future<void> pumpNote(MapNodeAppearance appearance) => tester.pumpWidget(
+      Future<void> pumpKindPreview(
+        MindMapNodeKind kind,
+        MapNodeAppearance appearance,
+      ) => tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.namaa,
           home: Scaffold(
             body: MapNodePreview(
-              title: 'Note',
+              title: 'Idea',
               appearance: appearance,
-              level: 2,
-              kind: MindMapNodeKind.note,
+              level: kind == MindMapNodeKind.mainIdea ? 1 : 2,
+              kind: kind,
             ),
           ),
         ),
       );
-      BoxDecoration noteDecoration() =>
+      BoxDecoration cardDecoration() =>
           tester
                   .widget<DecoratedBox>(
                     find
@@ -513,16 +557,34 @@ void main() {
                   )
                   .decoration
               as BoxDecoration;
-      await pumpNote(MapNodeAppearance(argb: AppMapColors.storedArgb(0)));
-      expect(find.byType(AppDashedBorder), findsNothing);
+      await pumpKindPreview(
+        MindMapNodeKind.mainIdea,
+        MapNodeAppearance(argb: AppMapColors.storedArgb(0)),
+      );
       final colors = AppColors.of(tester.element(find.byType(MapNodeView)));
       Color fill(int index) => Color.alphaBlend(
-        colors.mapNodes[index].withValues(alpha: AppMapLevelLooks.fillShare(2)),
+        colors.mapNodes[index].withValues(alpha: AppMapSizes.mainFillOpacity),
         colors.surface,
       );
-      expect(noteDecoration().color, fill(0));
-      await pumpNote(MapNodeAppearance(argb: AppMapColors.storedArgb(4)));
-      expect(noteDecoration().color, fill(4));
+      expect(cardDecoration().color, fill(0));
+      await pumpKindPreview(
+        MindMapNodeKind.mainIdea,
+        MapNodeAppearance(argb: AppMapColors.storedArgb(4)),
+      );
+      expect(cardDecoration().color, fill(4));
+
+      await pumpKindPreview(
+        MindMapNodeKind.note,
+        MapNodeAppearance(argb: AppMapColors.storedArgb(0)),
+      );
+      expect(find.byType(AppDashedBorder), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(MapNodeView),
+          matching: find.byType(CustomPaint),
+        ),
+        findsWidgets,
+      );
     });
   });
 
@@ -562,18 +624,51 @@ void main() {
             .top
             .color;
 
+    Color branchBar(WidgetTester tester) => tester
+        .widget<ColoredBox>(
+          find
+              .descendant(
+                of: find.byType(MapNodeView),
+                matching: find.byType(ColoredBox),
+              )
+              .first,
+        )
+        .color;
+
     testWidgets('a main idea is blue, a branch purple, a task green, a note '
         'yellow and the central idea the theme accent', (tester) async {
       const none = MapNodeAppearance();
+      final stamp = DateTime.utc(2026, 12, 11);
+      MindMapNode idea(MindMapNodeKind kind) => MindMapNode(
+        ownerId: 'o',
+        mapId: 'm',
+        id: 'n',
+        kind: kind,
+        title: 'Idea',
+        x: 0,
+        y: 0,
+        revisionId: 'v',
+        createdAt: stamp,
+        updatedAt: stamp,
+      );
       await pumpKind(tester, MindMapNodeKind.mainIdea, none);
       final colors = AppColors.of(tester.element(find.byType(MapNodeView)));
-      expect(outline(tester), colors.mapNodes[AppMapColors.blue]);
+      expect(
+        outline(tester),
+        colors.mapNodes[AppMapColors.blue].withValues(
+          alpha: AppMapSizes.mainBorderOpacity,
+        ),
+      );
       await pumpKind(tester, MindMapNodeKind.branch, none, level: 2);
-      expect(outline(tester), colors.mapNodes[AppMapColors.purple]);
-      await pumpKind(tester, MindMapNodeKind.task, none, level: 2);
-      expect(outline(tester), colors.mapNodes[AppMapColors.green]);
-      await pumpKind(tester, MindMapNodeKind.note, none, level: 2);
-      expect(outline(tester), colors.mapNodes[AppMapColors.yellow]);
+      expect(branchBar(tester), colors.mapNodes[AppMapColors.purple]);
+      expect(
+        MapNodePalette(colors, idea(MindMapNodeKind.task), 2).accent,
+        colors.mapNodes[AppMapColors.green],
+      );
+      expect(
+        MapNodePalette(colors, idea(MindMapNodeKind.note), 2).accent,
+        colors.mapNodes[AppMapColors.yellow],
+      );
       await pumpKind(tester, MindMapNodeKind.central, none, level: 0);
       expect((firstDecoration(tester) as BoxDecoration).color, colors.primary);
     });
@@ -582,20 +677,23 @@ void main() {
       tester,
     ) async {
       final red = MapNodeAppearance(argb: AppMapColors.storedArgb(2));
-      await pumpKind(tester, MindMapNodeKind.task, red, level: 2);
-      final colors = AppColors.of(tester.element(find.byType(MapNodeView)));
-      expect(outline(tester), colors.mapNodes[AppMapColors.red]);
-      // The same idea of another kind keeps the chosen color, and an idea
-      // with none chosen follows its kind.
       await pumpKind(tester, MindMapNodeKind.branch, red, level: 2);
-      expect(outline(tester), colors.mapNodes[AppMapColors.red]);
+      final colors = AppColors.of(tester.element(find.byType(MapNodeView)));
+      expect(branchBar(tester), colors.mapNodes[AppMapColors.red]);
       await pumpKind(
         tester,
         MindMapNodeKind.branch,
         const MapNodeAppearance(),
         level: 2,
       );
-      expect(outline(tester), colors.mapNodes[AppMapColors.purple]);
+      expect(branchBar(tester), colors.mapNodes[AppMapColors.purple]);
+      await pumpKind(tester, MindMapNodeKind.mainIdea, red);
+      expect(
+        outline(tester),
+        colors.mapNodes[AppMapColors.red].withValues(
+          alpha: AppMapSizes.mainBorderOpacity,
+        ),
+      );
     });
 
     testWidgets('changing the kind of an idea with no chosen color changes '

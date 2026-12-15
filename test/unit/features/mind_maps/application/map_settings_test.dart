@@ -189,8 +189,8 @@ void main() {
       );
       final branch = (await graph.addNode(
         mapId: map.id,
-        kind: MindMapNodeKind.branch,
-        title: 'Branch',
+        kind: MindMapNodeKind.task,
+        title: 'Task',
         parentId: map.centralNodeId,
       )).valueOrNull!.nodes.single.after;
       final note = (await graph.addNode(

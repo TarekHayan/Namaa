@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
 import 'package:namma_project/app/widgets/app_full_screen.dart';
+import 'package:namma_project/app/widgets/app_linear_progress.dart';
 import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
@@ -48,12 +49,14 @@ void main() {
     String title, {
     String? description,
     int ideas = 0,
+    MindMapNodeKind kind = MindMapNodeKind.task,
   }) async {
     final map = await harness.createMap(title, description: description);
     for (var i = 0; i < ideas; i++) {
       await harness.addNode(
         map.id,
         '$title idea $i',
+        kind: kind,
         parentId: map.centralNodeId,
         status: i == 0
             ? MindMapNodeStatus.completed
@@ -75,7 +78,7 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
     });
 
-    testWidgets('a card shows title, description, progress, counts and day', (
+    testWidgets('a card shows title, thumbnail, progress, counts and day', (
       tester,
     ) async {
       final id = await seed(
@@ -90,19 +93,26 @@ void main() {
         find.descendant(of: card, matching: find.text('Website plan')),
         findsOneWidget,
       );
-      expect(find.text('Pages and launch'), findsOneWidget);
-      // The central idea counts: four ideas, one done.
-      expect(find.text('4 ideas · 1 done'), findsOneWidget);
-      expect(find.text('25%'), findsOneWidget);
+      // Only task ideas count toward progress: 3 tasks, 1 done.
+      expect(find.text('1 of 3'), findsOneWidget);
+      expect(
+        tester
+            .widget<AppLinearProgress>(
+              find.descendant(
+                of: card,
+                matching: find.byType(AppLinearProgress),
+              ),
+            )
+            .progress,
+        closeTo(0.33, 0.01),
+      );
       expect(find.textContaining('Edited'), findsOneWidget);
     });
 
-    testWidgets('counts and labels are Arabic with plural forms', (
-      tester,
-    ) async {
+    testWidgets('counts and labels are Arabic', (tester) async {
       await seed('خريطة', ideas: 2);
       await open(tester, locale: const Locale('ar'));
-      expect(find.text('3 عقد · 1 مكتملة'), findsOneWidget);
+      expect(find.text('1 من 2'), findsOneWidget);
       expect(tester.takeException()?.toString(), isNull);
     });
 
@@ -216,7 +226,8 @@ void main() {
       );
       await tester.tap(find.byKey(kMapLibrarySaveKey));
       await tester.pumpAndSettle();
-      expect(find.text('A new description'), findsOneWidget);
+      final ready = cubit.state as MapLibraryReady;
+      expect(ready.maps.single.map.description, 'A new description');
     });
 
     testWidgets('duplicate is instant and shows a toast', (tester) async {
@@ -403,10 +414,10 @@ void main() {
 
   group('columns', () {
     Future<int> columnsAt(WidgetTester tester, double width) async {
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 4; i++) {
         await seed('Map $i-$width');
       }
-      await open(tester, size: Size(width, 1000));
+      await open(tester, size: Size(width, 1600));
       final lefts = <int>{};
       for (final summary in (cubit.state as MapLibraryReady).maps) {
         lefts.add(
@@ -419,14 +430,14 @@ void main() {
       return lefts.length;
     }
 
-    testWidgets('one below 720 px', (tester) async {
-      expect(await columnsAt(tester, 600), 1);
+    testWidgets('one below 360 px', (tester) async {
+      expect(await columnsAt(tester, 340), 1);
     });
-    testWidgets('two from 720 px', (tester) async {
+    testWidgets('two from 360 px', (tester) async {
       expect(await columnsAt(tester, 800), 2);
     });
-    testWidgets('three from 1100 px', (tester) async {
-      expect(await columnsAt(tester, 1200), 3);
+    testWidgets('four from 900 px', (tester) async {
+      expect(await columnsAt(tester, 1200), 4);
     });
   });
 

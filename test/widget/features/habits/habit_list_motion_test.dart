@@ -83,8 +83,8 @@ void main() {
     expect(tester.getSize(slot(id)).height, greaterThan(1));
     await ms(tester, 300);
     expect(
-      tester.getSize(slot(id)).height,
-      closeTo(tester.getSize(slot('h1')).height, 1),
+      tester.getSize(tile(id)).height,
+      closeTo(tester.getSize(tile('h1')).height, 1),
     );
     expect(opacityOf(tester, id), 1);
   });

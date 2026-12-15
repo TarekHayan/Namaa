@@ -108,7 +108,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'A project\'s map does not allow this: only a task is ticked, and nothing goes under a task or a note.',
+        "A project's map does not allow this: only a task is ticked, and only a note goes under a task.",
       ),
       findsOneWidget,
     );
@@ -127,27 +127,69 @@ void main() {
     );
   });
 
-  testWidgets('nothing is added under a task, and a branch takes ideas', (
-    tester,
-  ) async {
-    await mount(tester);
-    await tester.tap(fx.node(copyId));
-    await tester.pumpAndSettle();
-    expect(find.byKey(kMindMapAddNodeKey), findsNothing);
-    expect(
-      await fx.cubit.addNode(
-        kind: MindMapNodeKind.task,
-        title: 'x',
-        parentId: copyId,
-      ),
-      isFalse,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(fx.node(fx.site.contentId));
-    await tester.pumpAndSettle();
-    expect(find.byKey(kMindMapAddNodeKey), findsOneWidget);
-    expect(await fx.cubit.setParent(fx.site.homeId, copyId), isFalse);
-  });
+  testWidgets(
+    'a task takes one note only, nothing else; a branch takes ideas',
+    (tester) async {
+      await mount(tester);
+      await tester.tap(fx.node(copyId));
+      await tester.pumpAndSettle();
+      // A task with no note allows adding its one note, never a task/branch.
+      expect(find.byKey(kMindMapAddNodeKey), findsOneWidget);
+      expect(
+        await fx.cubit.addNode(
+          kind: MindMapNodeKind.task,
+          title: 'x',
+          parentId: copyId,
+        ),
+        isFalse,
+      );
+      expect(
+        await fx.cubit.addNode(
+          kind: MindMapNodeKind.note,
+          title: 'first note',
+          parentId: copyId,
+        ),
+        isTrue,
+      );
+      await tester.pumpAndSettle();
+      // Once the task holds a note, the Add button is disabled and a second
+      // note is refused.
+      expect(
+        tester
+            .widget<InkWell>(
+              find.descendant(
+                of: find.byKey(kMindMapAddNodeKey),
+                matching: find.byType(InkWell),
+              ),
+            )
+            .onTap,
+        isNull,
+      );
+      expect(
+        await fx.cubit.addNode(
+          kind: MindMapNodeKind.note,
+          title: 'second note',
+          parentId: copyId,
+        ),
+        isFalse,
+      );
+      await tester.pumpAndSettle();
+      fx.cubit.select(fx.site.contentId);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<InkWell>(
+              find.descendant(
+                of: find.byKey(kMindMapAddNodeKey),
+                matching: find.byType(InkWell),
+              ),
+            )
+            .onTap,
+        isNotNull,
+      );
+      expect(await fx.cubit.setParent(fx.site.homeId, copyId), isFalse);
+    },
+  );
 
   testWidgets('deleting a branch asks with the count and takes its tasks', (
     tester,
@@ -157,12 +199,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.delete);
     await tester.pumpAndSettle();
+    expect(find.text('Delete this idea?'), findsOneWidget);
     expect(
-      find.text('Delete this idea and everything under it?'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('1 task under it will be deleted from the project too.'),
+      find.text(
+        'It has 1 project task under it. If you delete it alone, what is under it takes its place.',
+      ),
       findsOneWidget,
     );
     await tester.tap(find.byKey(kMindMapDeleteConfirmKey));
@@ -175,16 +216,17 @@ void main() {
     expect(live, contains(fx.site.designId));
   });
 
-  testWidgets('a free map keeps the old question and loose children', (
-    tester,
-  ) async {
+  testWidgets('a free map keeps the loose-children question', (tester) async {
     await mount(tester, linked: false);
     await tester.tap(fx.node(fx.site.contentId));
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.delete);
     await tester.pumpAndSettle();
+    expect(find.text('Delete this idea?'), findsOneWidget);
     expect(
-      find.text('Delete this idea? Its children stay as independent ideas.'),
+      find.text(
+        'It has ideas under it. If you delete it alone, they stay as independent ideas.',
+      ),
       findsOneWidget,
     );
   });

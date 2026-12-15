@@ -414,11 +414,15 @@ class _HabitTodayCardState extends State<HabitTodayCard>
                       color: colors.accentText,
                     ),
                     const SizedBox(width: AppSizes.habitCalendarGap),
-                    Text(
-                      widget.strings.create,
-                      style: AppTypography.role(
-                        AppTextRole.labelStrong,
-                        colors.accentText,
+                    // Large text wraps inside the pill instead of overflowing.
+                    Flexible(
+                      child: Text(
+                        widget.strings.create,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.role(
+                          AppTextRole.labelStrong,
+                          colors.accentText,
+                        ),
                       ),
                     ),
                   ],

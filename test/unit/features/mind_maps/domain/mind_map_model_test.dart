@@ -10,7 +10,7 @@ void main() {
   final now = DateTime.utc(2026, 10, 18);
   final ids = MindMapsTestIds();
 
-  test('title validation, default layout and central-inclusive summary', () {
+  test('title validation, default layout and task-only summary', () {
     expect(
       () => MindMap(
         ownerId: kMindMapsTestAccountA,
@@ -67,7 +67,7 @@ void main() {
     );
     expect(
       (summary.nodeCount, summary.completedCount, summary.progressPercent),
-      (1, 0, 0),
+      (0, 0, 0),
     );
   });
 

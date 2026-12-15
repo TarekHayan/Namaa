@@ -99,12 +99,21 @@ class _MatrixTileState extends State<_MatrixTile> {
                           lifted: hovering,
                           anchor: ('icon', quadrant),
                         ),
-                        const Spacer(),
-                        MatrixAnchor(
-                          id: ('tile-count', quadrant),
-                          child: MatrixCount(
-                            count: tasks.length,
-                            color: look.color,
+                        // The count shrinks rather than overflow a narrow
+                        // tile at large text sizes.
+                        Expanded(
+                          child: Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: MatrixAnchor(
+                                id: ('tile-count', quadrant),
+                                child: MatrixCount(
+                                  count: tasks.length,
+                                  color: look.color,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ],

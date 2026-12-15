@@ -49,6 +49,8 @@ extension _MapEditorSheets on _MapEditorScreenState {
         _arrangeOpen = !_arrangeOpen;
         if (_arrangeOpen) _panelOpen = false;
       });
+      // Esc must reach the editor even when nothing in it has focus.
+      if (_arrangeOpen && !_keysFocus.hasFocus) _keysFocus.requestFocus();
       return;
     }
     final strings = _s;

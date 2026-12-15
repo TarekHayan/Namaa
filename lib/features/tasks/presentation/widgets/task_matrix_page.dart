@@ -120,58 +120,77 @@ class _MatrixOpenPageState extends State<MatrixOpenPage> {
             ),
           ),
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: side,
-              child: _Head(
-                env: env,
-                quadrant: quadrant,
-                onBack: widget.onBack,
-                reveal: widget.reveal,
-              ),
-            ),
-            Padding(
-              padding: side,
-              child: _Faded(
-                reveal: widget.reveal,
-                child: _Tabs(
-                  env: env,
-                  open: quadrant,
-                  onSelect: widget.onSelect,
+        LayoutBuilder(
+          builder: (context, constraints) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // With large text on a short screen the head scrolls in its
+              // share instead of pushing the list out of the page.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight:
+                      constraints.maxHeight * AppSizes.matrixHeadMaxShare,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: side,
+                        child: _Head(
+                          env: env,
+                          quadrant: quadrant,
+                          onBack: widget.onBack,
+                          reveal: widget.reveal,
+                        ),
+                      ),
+                      Padding(
+                        padding: side,
+                        child: _Faded(
+                          reveal: widget.reveal,
+                          child: _Tabs(
+                            env: env,
+                            open: quadrant,
+                            onSelect: widget.onSelect,
+                          ),
+                        ),
+                      ),
+                      MatrixReveal(
+                        show: env.adding == (quadrant ?? kMatrixAllTarget),
+                        child: Padding(
+                          padding: side.copyWith(bottom: AppSpacing.s2),
+                          child: MatrixQuickAdd(
+                            env: env,
+                            quadrant: quadrant ?? TaskDefaults.quadrant,
+                            hint: quadrant == null
+                                ? env.l10n.tasksQuickAdd
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            MatrixReveal(
-              show: env.adding == (quadrant ?? kMatrixAllTarget),
-              child: Padding(
-                padding: side.copyWith(bottom: AppSpacing.s2),
-                child: MatrixQuickAdd(
-                  env: env,
-                  quadrant: quadrant ?? TaskDefaults.quadrant,
-                  hint: quadrant == null ? env.l10n.tasksQuickAdd : null,
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: reduced
+                      ? AppMotion.matrixReducedFade
+                      : AppMotion.matrixTabList,
+                  switchInCurve: AppMotion.standard,
+                  switchOutCurve: AppMotion.accelerate,
+                  transitionBuilder: _transition,
+                  child: _Body(
+                    key: ValueKey<EisenhowerQuadrant?>(quadrant),
+                    env: env,
+                    quadrant: quadrant,
+                    padding: padding,
+                    reveal: widget.reveal,
+                  ),
                 ),
               ),
-            ),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: reduced
-                    ? AppMotion.matrixReducedFade
-                    : AppMotion.matrixTabList,
-                switchInCurve: AppMotion.standard,
-                switchOutCurve: AppMotion.accelerate,
-                transitionBuilder: _transition,
-                child: _Body(
-                  key: ValueKey<EisenhowerQuadrant?>(quadrant),
-                  env: env,
-                  quadrant: quadrant,
-                  padding: padding,
-                  reveal: widget.reveal,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
         PositionedDirectional(
           start: AppSpacing.s3,

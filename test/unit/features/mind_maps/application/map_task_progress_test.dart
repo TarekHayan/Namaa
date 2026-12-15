@@ -48,11 +48,11 @@ void main() {
     sideLinks: const [],
   );
 
-  test('a free map counts every idea but notes', () {
+  test('a free map counts only its tasks', () {
     final summary = MapQueries.summary(graph);
-    expect(summary.nodeCount, 6);
+    expect(summary.nodeCount, 4);
     expect(summary.completedCount, 2);
-    expect(summary.progressPercent, 33);
+    expect(summary.progressPercent, 50);
   });
 
   test('a map a project holds counts only its tasks', () {
@@ -89,7 +89,7 @@ void main() {
           'other': {'t1'},
         },
       ).single.nodeCount,
-      6,
+      4,
     );
   });
 }

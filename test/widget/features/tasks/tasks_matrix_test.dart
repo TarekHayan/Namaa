@@ -4,11 +4,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:namma_project/app/theme/app_colors.dart';
 import 'package:namma_project/app/theme/app_motion.dart';
-import 'package:namma_project/app/widgets/app_card.dart';
 import 'package:namma_project/features/tasks/domain/legacy_task_step.dart';
 import 'package:namma_project/features/tasks/domain/task.dart';
 import 'package:namma_project/features/tasks/presentation/tasks_screen.dart';
+import 'package:namma_project/features/tasks/presentation/widgets/task_matrix_parts.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_priority_mark.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_states.dart';
 
@@ -162,13 +163,12 @@ void main() {
 
       final delegate = matrixTileKey(_delegate);
       expect(inside(delegate, find.text('0')), findsOneWidget);
-      expect(
-        inside(delegate, find.text('No tasks in “Delegate”')),
-        findsOneWidget,
-      );
+      expect(inside(delegate, find.text('No tasks')), findsOneWidget);
     });
 
-    matrixTest('a long title keeps to one line in the preview', (tester) async {
+    matrixTest('a long title keeps to two lines in the preview', (
+      tester,
+    ) async {
       harness.repository.replace(<Task>[
         testTask(id: 'long', title: 'A very long title ' * 12),
       ]);
@@ -177,7 +177,7 @@ void main() {
       final text = tester.widget<Text>(
         inside(matrixTileKey(_doFirst), find.textContaining('A very long')),
       );
-      expect(text.maxLines, 1);
+      expect(text.maxLines, 2);
       expect(text.overflow, TextOverflow.ellipsis);
     });
 
@@ -206,7 +206,7 @@ void main() {
   });
 
   group('an open priority on the phone', () {
-    matrixTest('shows its rows, the chips with counts and no priority tag', (
+    matrixTest('shows its rows, the tabs, the head count and no priority tag', (
       tester,
     ) async {
       harness.repository.replace(spread());
@@ -215,44 +215,51 @@ void main() {
       await openQuadrant(tester, _doFirst);
 
       expect(find.byKey(kMatrixAllChipKey), findsOneWidget);
-      expect(inside(matrixChipKey(_doFirst), find.text('3')), findsOneWidget);
-      expect(inside(matrixChipKey(_schedule), find.text('1')), findsOneWidget);
-      expect(inside(matrixChipKey(_delegate), find.text('0')), findsOneWidget);
-      expect(inside(matrixChipKey(_eliminate), find.text('0')), findsOneWidget);
+      for (final quadrant in EisenhowerQuadrant.values) {
+        expect(find.byKey(matrixChipKey(quadrant)), findsOneWidget);
+      }
+      expect(find.text('3'), findsOneWidget);
       for (final id in ['a1', 'a2', 'a3']) {
         expect(find.byKey(ValueKey('matrix-task-$id')), findsOneWidget);
       }
       expect(find.byKey(const ValueKey('matrix-task-p1')), findsNothing);
       expect(find.byType(TaskPriorityTag), findsNothing);
       expect(find.byKey(matrixAddKey(_doFirst)), findsOneWidget);
-      // The tiles are gone: the chips take their place.
+      // The tiles are gone: the tabs take their place.
       expect(find.byKey(matrixTileKey(_doFirst)), findsNothing);
     });
 
-    matrixTest('a chip switches priority, «All» returns to the tiles', (
+    matrixTest(
+      'tabs switch priority, «All» groups all, back returns to tiles',
+      (tester) async {
+        harness.repository.replace(spread());
+        await pumpMatrix(tester);
+        await openQuadrant(tester, _doFirst);
+
+        await tester.ensureVisible(find.byKey(matrixChipKey(_schedule)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(matrixChipKey(_schedule)));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('matrix-task-p1')), findsOneWidget);
+        expect(find.byKey(const ValueKey('matrix-task-a1')), findsNothing);
+
+        await tester.ensureVisible(find.byKey(kMatrixAllChipKey));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(kMatrixAllChipKey));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('matrix-task-a1')), findsOneWidget);
+        expect(find.byKey(const ValueKey('matrix-task-p1')), findsOneWidget);
+
+        await tester.tap(find.byKey(kMatrixBackKey));
+        await tester.pumpAndSettle();
+        expect(find.byKey(matrixTileKey(_doFirst)), findsOneWidget);
+        expect(find.byKey(matrixChipKey(_doFirst)), findsNothing);
+      },
+    );
+
+    matrixTest('an empty priority opens quick add and the sheet from details', (
       tester,
     ) async {
-      harness.repository.replace(spread());
-      await pumpMatrix(tester);
-      await openQuadrant(tester, _doFirst);
-
-      // The chips slide sideways when they do not all fit.
-      await tester.ensureVisible(find.byKey(matrixChipKey(_schedule)));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(matrixChipKey(_schedule)));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('matrix-task-p1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('matrix-task-a1')), findsNothing);
-
-      await tester.ensureVisible(find.byKey(kMatrixAllChipKey));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(kMatrixAllChipKey));
-      await tester.pumpAndSettle();
-      expect(find.byKey(matrixTileKey(_doFirst)), findsOneWidget);
-      expect(find.byKey(matrixChipKey(_doFirst)), findsNothing);
-    });
-
-    matrixTest('an empty priority offers «Add a task here»', (tester) async {
       harness.repository.replace(spread());
       await pumpMatrix(tester);
       await openQuadrant(tester, _eliminate);
@@ -261,6 +268,9 @@ void main() {
       expect(find.byKey(kMatrixEmptyAddKey), findsOneWidget);
 
       await tester.tap(find.byKey(kMatrixEmptyAddKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTaskQuickAddFieldKey), findsOneWidget);
+      await tester.tap(find.byKey(kTaskAddButtonKey));
       await tester.pumpAndSettle();
       expect(find.byKey(kTaskSheetKey), findsOneWidget);
     });
@@ -290,7 +300,7 @@ void main() {
   });
 
   group('adding in a priority', () {
-    matrixTest('«+» opens a new task with that priority and today', (
+    matrixTest('«+» adds a task inline with that priority and today', (
       tester,
     ) async {
       harness.repository.replace(spread());
@@ -299,10 +309,13 @@ void main() {
 
       await tester.tap(find.byKey(matrixAddKey(_delegate)));
       await tester.pumpAndSettle();
-      expect(find.byKey(kTaskSheetKey), findsOneWidget);
+      expect(find.byKey(kTaskQuickAddFieldKey), findsOneWidget);
 
-      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Call the bank');
-      await tester.tap(find.byKey(kTaskSaveButtonKey));
+      await tester.enterText(
+        find.byKey(kTaskQuickAddFieldKey),
+        'Call the bank',
+      );
+      await tester.tap(find.byKey(kTaskQuickAddButtonKey));
       await tester.pumpAndSettle();
 
       final saved = harness.repository.tasks.singleWhere(
@@ -317,7 +330,9 @@ void main() {
       expect(find.byKey(ValueKey('matrix-task-${saved.id}')), findsOneWidget);
     });
 
-    matrixTest('«+» on a wide card presets the priority too', (tester) async {
+    matrixTest('«+» on a wide card presets the priority in details too', (
+      tester,
+    ) async {
       harness.repository.replace(spread());
       await pumpMatrix(tester, size: _tablet);
 
@@ -327,7 +342,10 @@ void main() {
       );
       await tester.tap(find.byKey(matrixAddKey(_eliminate)));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(kTaskTitleFieldKey), 'Drop this');
+      await tester.enterText(find.byKey(kTaskQuickAddFieldKey), 'Drop this');
+      await tester.tap(find.byKey(kTaskAddButtonKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kTaskSheetKey), findsOneWidget);
       await tester.tap(find.byKey(kTaskSaveButtonKey));
       await tester.pumpAndSettle();
 
@@ -345,7 +363,9 @@ void main() {
 
       await tester.tap(find.byKey(matrixAddKey(_delegate)));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(kTaskCancelButtonKey));
+      await tester.tap(find.byKey(kTaskAddButtonKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kTaskSheetCloseKey));
       await tester.pumpAndSettle();
 
       expect(harness.repository.tasks, hasLength(4));
@@ -392,7 +412,10 @@ void main() {
       await tester.tap(find.byKey(matrixMoreKey(_doFirst)));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(matrixMoreKey(_doFirst)), findsNothing);
+      expect(
+        inside(matrixMoreKey(_doFirst), find.text('Show less')),
+        findsOneWidget,
+      );
       expect(
         tester.getSize(find.byKey(matrixCardKey(_doFirst))).height,
         greaterThan(before),
@@ -425,19 +448,22 @@ void main() {
       expect(find.byKey(matrixAddKey(_delegate)), findsOneWidget);
     });
 
-    matrixTest('a card is a normal surface: the colour is in the dot', (
+    matrixTest('a card has a tinted surface and the priority icon', (
       tester,
     ) async {
       harness.repository.replace(spread());
       await pumpMatrix(tester, size: _tablet);
 
-      final card = tester.widget<AppCard>(
-        inside(matrixCardKey(_doFirst), find.byType(AppCard)).first,
+      final colors = AppColors.of(
+        tester.element(find.byKey(matrixCardKey(_doFirst))),
       );
-      expect(card.tone, AppCardTone.surface);
-      expect(card.dropTarget, isFalse);
+      final surface = tester.widget<AnimatedContainer>(
+        inside(matrixCardKey(_doFirst), find.byType(AnimatedContainer)).first,
+      );
+      final deco = surface.decoration! as BoxDecoration;
+      expect(deco.color, TaskPriorityLook.of(colors, _doFirst).tone.fill);
       expect(
-        inside(matrixCardKey(_doFirst), find.byType(TaskPriorityIcon)),
+        inside(matrixCardKey(_doFirst), find.byType(MatrixIconTile)),
         findsOneWidget,
       );
     });
@@ -500,10 +526,9 @@ void main() {
       expect(find.byKey(const ValueKey('matrix-task-a1')), findsOneWidget);
 
       await tester.pump(AppMotion.completedRowHold);
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('matrix-task-a1')), findsNothing);
       expect(find.byKey(const ValueKey('matrix-task-a2')), findsOneWidget);
-      await tester.pumpAndSettle();
     });
 
     matrixTest('undo brings the row back for good', (tester) async {
@@ -670,28 +695,29 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    matrixTest('a finger drags a row after resting, onto a chip', (
+    matrixTest('a finger drags a row after resting, onto the dock', (
       tester,
     ) async {
       harness.repository.replace(spread());
       await pumpMatrix(tester);
       await openQuadrant(tester, _doFirst);
-      await tester.ensureVisible(find.byKey(matrixChipKey(_schedule)));
-      await tester.pumpAndSettle();
 
-      final gesture = await dragOver(
-        tester,
-        row('a1'),
-        find.byKey(matrixChipKey(_schedule)),
-        kind: PointerDeviceKind.touch,
+      final gesture = await tester.startGesture(tester.getCenter(row('a1')));
+      await tester.pump(
+        AppMotion.dragLongPress + const Duration(milliseconds: 50),
       );
-      expect(find.text('Drop on a quadrant to move it there'), findsOneWidget);
+      await gesture.moveBy(const Offset(0, 24));
+      await tester.pump();
+      await tester.pump(
+        AppMotion.matrixDragState + const Duration(milliseconds: 50),
+      );
+      await gesture.moveTo(tester.getCenter(find.text('Schedule').last));
+      await tester.pump();
       await drop(tester, gesture);
 
       expect(harness.repository.task('a1').quadrant, _schedule);
       expect(find.byKey(const ValueKey('matrix-task-a1')), findsNothing);
-      expect(find.text('Drop on a quadrant to move it there'), findsNothing);
-      expect(inside(matrixChipKey(_schedule), find.text('2')), findsOneWidget);
+      expect(find.text('2'), findsWidgets);
     });
 
     matrixTest('a finger drags a previewed title onto another tile', (
@@ -757,12 +783,10 @@ void main() {
   });
 
   group('states', () {
-    matrixTest('no open tasks at all: the empty state creates a task', (
+    matrixTest('no tasks at all: the empty state creates a task', (
       tester,
     ) async {
-      harness.repository.replace(<Task>[
-        testTask(id: 'done', completedAt: DateTime.utc(2026, 10, 8, 8)),
-      ]);
+      harness.repository.replace(const <Task>[]);
       await pumpMatrix(tester);
 
       expect(find.text('No open tasks'), findsOneWidget);

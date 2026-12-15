@@ -69,7 +69,7 @@ void main() {
     )).valueOrNull!.nodes.single.after.id;
     final c = (await commands.addNode(
       mapId: mapId,
-      kind: MindMapNodeKind.note,
+      kind: MindMapNodeKind.task,
       title: 'C',
       parentId: b,
     )).valueOrNull!.nodes.single.after.id;

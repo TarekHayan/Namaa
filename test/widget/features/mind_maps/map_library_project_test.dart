@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/l10n/mind_maps_strings_adapter.dart';
+import 'package:namma_project/app/widgets/app_linear_progress.dart';
 import 'package:namma_project/core/application/navigation/owner_entry_intent.dart';
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
@@ -122,14 +123,36 @@ void main() {
       final linkedCard = find.byKey(ValueKey('mind-map-card-${linked.id}'));
       final freeCard = find.byKey(ValueKey('mind-map-card-${free.id}'));
       // One of the project's three tasks is done: 33%, whatever else is in the
-      // map. The free map counts its central idea and its two ideas: 1 of 3.
+      // map. The free map counts only its two tasks: 1 of 2 -> 50%.
       expect(
-        find.descendant(of: linkedCard, matching: find.text('33%')),
+        find.descendant(of: linkedCard, matching: find.text('1 of 3')),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: freeCard, matching: find.text('33%')),
+        tester
+            .widget<AppLinearProgress>(
+              find.descendant(
+                of: linkedCard,
+                matching: find.byType(AppLinearProgress),
+              ),
+            )
+            .progress,
+        closeTo(0.33, 0.01),
+      );
+      expect(
+        find.descendant(of: freeCard, matching: find.text('1 of 2')),
         findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<AppLinearProgress>(
+              find.descendant(
+                of: freeCard,
+                matching: find.byType(AppLinearProgress),
+              ),
+            )
+            .progress,
+        closeTo(0.50, 0.01),
       );
 
       // Deleting the map of a project says that the project stays.
@@ -138,7 +161,9 @@ void main() {
       await tester.tap(find.byKey(ValueKey('mind-map-delete-${linked.id}')));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('The project and all its tasks stay'),
+        find.textContaining(
+          'Delete it alone and the project keeps all its tasks',
+        ),
         findsOneWidget,
       );
     },

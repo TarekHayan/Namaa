@@ -46,6 +46,9 @@ void main() {
         find.byKey(kMindMapIdeaTitleFieldKey),
         'Visual design',
       );
+      await tester.ensureVisible(find.byKey(kMindMapAppearanceToggleKey));
+      await tester.tap(find.byKey(kMindMapAppearanceToggleKey));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(kMindMapIdeaDescriptionKey),
         'Colors and type',
@@ -115,6 +118,9 @@ void main() {
     ) async {
       await fx.mount(tester);
       await openSheet(tester, fx.site.designId);
+      await tester.ensureVisible(find.byKey(kMindMapAppearanceToggleKey));
+      await tester.tap(find.byKey(kMindMapAppearanceToggleKey));
+      await tester.pumpAndSettle();
       expect(find.text('Linked task'), findsNothing);
       expect(find.text('Link a task'), findsNothing);
       expect(find.text('Links'), findsOneWidget);
@@ -123,6 +129,9 @@ void main() {
     testWidgets('the parent chooser offers only valid parents', (tester) async {
       await fx.mount(tester);
       await openSheet(tester, fx.site.designId);
+      await tester.ensureVisible(find.byKey(kMindMapAppearanceToggleKey));
+      await tester.tap(find.byKey(kMindMapAppearanceToggleKey));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(kMindMapParentPickerKey));
       expect(find.text('Site plan'), findsWidgets);
       await tester.tap(find.byKey(kMindMapParentPickerKey));
@@ -160,6 +169,9 @@ void main() {
     testWidgets('«مستقلة» detaches the idea from its parent', (tester) async {
       await fx.mount(tester);
       await openSheet(tester, fx.site.designId);
+      await tester.ensureVisible(find.byKey(kMindMapAppearanceToggleKey));
+      await tester.tap(find.byKey(kMindMapAppearanceToggleKey));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(kMindMapParentPickerKey));
       await tester.tap(find.byKey(kMindMapParentPickerKey));
       await tester.pumpAndSettle();
@@ -180,6 +192,9 @@ void main() {
       );
       await fx.mount(tester);
       await openSheet(tester, fx.site.designId);
+      await tester.ensureVisible(find.byKey(kMindMapAppearanceToggleKey));
+      await tester.tap(find.byKey(kMindMapAppearanceToggleKey));
+      await tester.pumpAndSettle();
       final remove = find.byKey(
         ValueKey('mind-map-unlink-${fx.site.contentId}'),
       );
@@ -282,6 +297,9 @@ void main() {
     testWidgets('asks inside the sheet and deletes at once', (tester) async {
       await fx.mount(tester);
       await openSheet(tester, fx.site.contentId);
+      await tester.ensureVisible(find.byKey(kMindMapAppearanceToggleKey));
+      await tester.tap(find.byKey(kMindMapAppearanceToggleKey));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(kMindMapSheetDeleteKey));
       await tester.tap(find.byKey(kMindMapSheetDeleteKey));
       await tester.pumpAndSettle();
@@ -302,14 +320,16 @@ void main() {
   });
 
   group('wide screens', () {
-    testWidgets('a dialog from 720 px', (tester) async {
+    testWidgets('a sheet below 720 px and a popover from 720 px', (
+      tester,
+    ) async {
       await fx.mount(tester, size: const Size(900, 800));
       await tester.tap(fx.node(fx.site.designId));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(kMindMapEditKey));
       await tester.pumpAndSettle();
       expect(find.byKey(kMindMapIdeaSheetKey), findsOneWidget);
-      expect(find.byKey(kMindMapIdeaPanelKey), findsNothing);
+      expect(find.byKey(kMindMapIdeaPanelKey), findsOneWidget);
     });
 
     testWidgets('a side panel from 1100 px that follows the selection', (
@@ -321,7 +341,10 @@ void main() {
       await tester.tap(find.byKey(kMindMapEditKey));
       await tester.pumpAndSettle();
       expect(find.byKey(kMindMapIdeaPanelKey), findsOneWidget);
-      expect(tester.getSize(find.byKey(kMindMapIdeaPanelKey)).width, 440);
+      expect(
+        tester.getSize(find.byKey(kMindMapIdeaPanelKey)).width,
+        AppMapSizes.ideaPopoverWidth,
+      );
       expect(
         tester
             .widget<TextField>(find.byKey(kMindMapIdeaTitleFieldKey))
