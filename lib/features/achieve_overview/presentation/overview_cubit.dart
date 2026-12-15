@@ -4,50 +4,53 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:namma_project/core/domain/failures/app_failure.dart';
-import 'package:namma_project/core/domain/results/app_result.dart';
 
 import '../application/overview_ports.dart';
+import '../domain/overview_calculator.dart';
 import '../domain/overview_models.dart';
 import 'overview_state.dart';
 
-/// The «إنجاز» overview: today's tasks, today's habits, the latest map and
-/// today's Focus, each read through its own port and projected for the current
-/// local day. Checking a task or a habit off goes through the owner's own
-/// commands.
+/// The «إنجاز» overview v2: a read-only daily secretary reading Tasks,
+/// Projects, Habits, Focus and XP through explicit ports and recomputing
+/// whenever any stream emits or the local day rolls over at midnight.
 final class OverviewCubit extends Cubit<OverviewState> {
   OverviewCubit({
     required OverviewTasksPort tasks,
+    required OverviewProjectsPort projects,
     required OverviewHabitsPort habits,
-    required OverviewMapsPort maps,
     required OverviewFocusPort focus,
+    required OverviewXpPort xp,
     DateTime Function()? now,
   }) : _tasks = tasks,
+       _projects = projects,
        _habits = habits,
-       _maps = maps,
        _focus = focus,
+       _xp = xp,
        _now = now ?? DateTime.now,
        super(const OverviewLoading());
 
   final OverviewTasksPort _tasks;
+  final OverviewProjectsPort _projects;
   final OverviewHabitsPort _habits;
-  final OverviewMapsPort _maps;
   final OverviewFocusPort _focus;
+  final OverviewXpPort _xp;
   final DateTime Function() _now;
 
   OverviewScope? _scope;
   StreamSubscription<List<OverviewTask>>? _taskSub;
+  StreamSubscription<List<OverviewProject>>? _projectSub;
   StreamSubscription<OverviewHabitSnapshot>? _habitSub;
-  StreamSubscription<OverviewMap?>? _mapSub;
-  StreamSubscription<OverviewFocus>? _focusSub;
+  StreamSubscription<List<OverviewFocusSession>>? _focusSub;
+  StreamSubscription<List<OverviewXpAward>>? _xpSub;
   Timer? _dayTimer;
 
   List<OverviewTask>? _allTasks;
+  List<OverviewProject>? _allProjects;
   OverviewHabitSnapshot? _habitSnapshot;
-  bool _mapsLoaded = false;
-  OverviewMap? _latestMap;
   bool _focusLoaded = false;
-  OverviewFocus _focusData = OverviewFocus.empty;
-  String? _focusDateKey;
+  List<OverviewFocusSession> _focusSessions = const [];
+  bool _xpLoaded = false;
+  List<OverviewXpAward> _xpAwards = const [];
 
   /// Starts watching [scope]. A second call for the same scope does nothing
   /// unless [force] is set (the retry after a failed load).
@@ -56,28 +59,41 @@ final class OverviewCubit extends Cubit<OverviewState> {
     await _cancel();
     _scope = scope;
     _allTasks = null;
+    _allProjects = null;
     _habitSnapshot = null;
-    _mapsLoaded = false;
-    _latestMap = null;
     _focusLoaded = false;
-    _focusData = OverviewFocus.empty;
-    final dateKey = overviewDateKey(_today);
-    _focusDateKey = dateKey;
+    _focusSessions = const [];
+    _xpLoaded = false;
+    _xpAwards = const [];
     emit(const OverviewLoading());
+
     _taskSub = _tasks.watchTasks(scope.taskOwnerId).listen((value) {
       _allTasks = value;
       _project();
     }, onError: _observedError);
+
+    _projectSub = _projects.watchProjects(scope.projectOwnerId).listen((value) {
+      _allProjects = value;
+      _project();
+    }, onError: _observedError);
+
     _habitSub = _habits.watchHabits(scope.habitOwnerId).listen((value) {
       _habitSnapshot = value;
       _project();
     }, onError: _observedError);
-    _mapSub = _maps.watchLatest(scope.mapOwnerId).listen((value) {
-      _latestMap = value;
-      _mapsLoaded = true;
+
+    _focusSub = _focus.watchSessions(scope.focusOwnerId).listen((value) {
+      _focusSessions = value;
+      _focusLoaded = true;
+      _project();
+    }, onError: _onFocusError);
+
+    _xpSub = _xp.watchAwards(scope.xpOwnerId).listen((value) {
+      _xpAwards = value;
+      _xpLoaded = true;
       _project();
     }, onError: _observedError);
-    _subscribeFocus(scope.focusOwnerId, dateKey);
+
     _scheduleDayChange();
   }
 
@@ -88,10 +104,10 @@ final class OverviewCubit extends Cubit<OverviewState> {
   }
 
   /// Projects for the current day and restarts the midnight timer after
-  /// [pause] or an app resume (the device clock may have moved on meanwhile).
+  /// [pause] or an app resume.
   void resume() {
     if (isClosed || _scope == null) return;
-    refresh();
+    _project();
     _scheduleDayChange();
   }
 
@@ -100,93 +116,13 @@ final class OverviewCubit extends Cubit<OverviewState> {
     return scope == null ? Future.value() : load(scope, force: true);
   }
 
-  /// Projects again for the current day (a completion refused because the
-  /// day changed).
-  void refresh() {
-    _syncFocusDay();
-    _project();
-  }
+  void refresh() => _project();
 
-  Future<AppResult<OverviewCompletion>> completeTask(OverviewTask task) {
-    final scope = _scope;
-    return _tasks.complete(
-      ownerId: scope!.taskOwnerId,
-      taskId: task.id,
-      day: _today,
-    );
-  }
-
-  Future<AppResult<void>> reopenTask(String taskId) {
-    final scope = _scope;
-    return _tasks.reopen(
-      ownerId: scope!.taskOwnerId,
-      taskId: taskId,
-      day: _today,
-    );
-  }
-
-  /// The check circle of a habit with a target of one: a tap checks in and a
-  /// second tap undoes it.
-  Future<AppResult<void>> toggleHabit(OverviewHabit habit) {
-    final scope = _scope!;
-    return habit.done
-        ? _habits.undo(
-            ownerId: scope.habitOwnerId,
-            habitId: habit.id,
-            dateKey: overviewDateKey(_today),
-          )
-        : _habits.checkIn(
-            ownerId: scope.habitOwnerId,
-            habitId: habit.id,
-            dateKey: overviewDateKey(_today),
-          );
-  }
-
-  /// «+1» on a counter habit.
-  Future<AppResult<void>> incrementHabit(OverviewHabit habit) =>
-      _habits.increment(
-        ownerId: _scope!.habitOwnerId,
-        habitId: habit.id,
-        dateKey: overviewDateKey(_today),
-      );
-
-  DateTime get _today {
-    final now = _now();
-    return DateTime(now.year, now.month, now.day);
-  }
-
-  void _subscribeFocus(String ownerId, String localDate) {
-    _focusSub = _focus.watchFocus(ownerId, localDate: localDate).listen((
-      value,
-    ) {
-      _focusData = value;
-      _focusLoaded = true;
-      _project();
-    }, onError: _onFocusError);
-  }
-
-  void _syncFocusDay() {
-    final scope = _scope;
-    final nextKey = overviewDateKey(_today);
-    if (scope == null || nextKey == _focusDateKey) return;
-    _focusDateKey = nextKey;
-    // Drop the previous day's totals immediately while preserving any live
-    // timer until the new day's stream emits.
-    _focusData = OverviewFocus(
-      todaySessions: 0,
-      todayMinutes: 0,
-      live: _focusData.live,
-    );
-    unawaited(_focusSub?.cancel());
-    _focusSub = null;
-    _subscribeFocus(scope.focusOwnerId, nextKey);
-  }
-
-  /// A Focus failure degrades only the Focus card to the empty summary instead
-  /// of blocking the rest of the overview.
+  /// A Focus failure degrades only Focus data to empty instead of blocking the
+  /// rest of the overview.
   void _onFocusError(Object error, StackTrace stackTrace) {
     if (isClosed) return;
-    _focusData = OverviewFocus.empty;
+    _focusSessions = const [];
     _focusLoaded = true;
     _project();
   }
@@ -206,44 +142,29 @@ final class OverviewCubit extends Cubit<OverviewState> {
 
   void _project() {
     final tasks = _allTasks;
+    final projects = _allProjects;
     final snapshot = _habitSnapshot;
     if (isClosed ||
         tasks == null ||
+        projects == null ||
         snapshot == null ||
-        !_mapsLoaded ||
-        !_focusLoaded) {
+        !_focusLoaded ||
+        !_xpLoaded) {
       return;
     }
-    final today = _today;
-    final todays = [
-      for (final task in tasks)
-        if (task.isOn(today)) task,
-    ];
-    // Timed tasks first, by time; then the «افعل أولاً» ones; then the rest in
-    // the owner's order. A stable sort keeps the owner's order within a rank.
-    final indexed = [for (var i = 0; i < todays.length; i++) (i, todays[i])];
-    indexed.sort((a, b) {
-      final x = a.$2;
-      final y = b.$2;
-      final xt = x.scheduledMinuteOfDay;
-      final yt = y.scheduledMinuteOfDay;
-      if (xt != null && yt != null && xt != yt) return xt.compareTo(yt);
-      if ((xt == null) != (yt == null)) return xt == null ? 1 : -1;
-      if (x.isUrgentImportant != y.isUrgentImportant) {
-        return x.isUrgentImportant ? -1 : 1;
-      }
-      return a.$1.compareTo(b.$1);
-    });
-    emit(
-      OverviewReady(
-        today: today,
-        todayTasks: [for (final entry in indexed) entry.$2],
-        habits: snapshot.project(overviewDateKey(today)),
-        latestMap: _latestMap,
-        totalTasks: tasks.length,
-        focus: _focusData,
+    final now = _now();
+    final today = overviewDateOnly(now);
+    final computed = computeOverview(
+      OverviewInput(
+        now: now,
+        tasks: tasks,
+        projects: projects,
+        habits: snapshot.project(today),
+        focusEntries: _focusSessions,
+        pointAwards: _xpAwards,
       ),
     );
+    emit(OverviewReady(computed));
   }
 
   void _scheduleDayChange() {
@@ -251,7 +172,6 @@ final class OverviewCubit extends Cubit<OverviewState> {
     final now = _now();
     final next = DateTime(now.year, now.month, now.day + 1);
     _dayTimer = Timer(next.difference(now) + const Duration(seconds: 1), () {
-      _syncFocusDay();
       _project();
       _scheduleDayChange();
     });
@@ -261,13 +181,15 @@ final class OverviewCubit extends Cubit<OverviewState> {
     _dayTimer?.cancel();
     _dayTimer = null;
     await _taskSub?.cancel();
+    await _projectSub?.cancel();
     await _habitSub?.cancel();
-    await _mapSub?.cancel();
     await _focusSub?.cancel();
+    await _xpSub?.cancel();
     _taskSub = null;
+    _projectSub = null;
     _habitSub = null;
-    _mapSub = null;
     _focusSub = null;
+    _xpSub = null;
   }
 
   @override

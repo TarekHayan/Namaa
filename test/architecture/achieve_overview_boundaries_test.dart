@@ -24,11 +24,8 @@ final _awardWrite = RegExp(
   r'commitAward\s*\(|insertOnce\s*\()',
 );
 
-/// The two Habits files the screen may reuse as they are.
-const _allowedPresentationReuse = {
-  'lib/features/habits/presentation/habits_strings.dart',
-  'lib/features/habits/presentation/widgets/habit_row.dart',
-};
+/// The overview v2 presentation imports no other feature's UI or logic.
+const _allowedPresentationReuse = <String>{};
 
 String _normalize(String path) => path.replaceAll('\\', '/');
 
@@ -178,7 +175,7 @@ void main() {
         'lib/features/achieve_overview/presentation/widgets/overview_cards.dart',
         "import 'package:namma_project/features/habits/presentation/widgets/habit_row.dart';",
       ),
-      isEmpty,
+      isNotEmpty,
     );
     expect(
       _violations(
@@ -207,12 +204,17 @@ void main() {
       'lib/app/composition/configure_dependencies.dart',
     ).readAsStringSync();
     expect(composition, contains('registerLazySingleton<OverviewTasksPort>'));
+    expect(
+      composition,
+      contains('registerLazySingleton<OverviewProjectsPort>'),
+    );
     expect(composition, contains('registerLazySingleton<OverviewHabitsPort>'));
-    expect(composition, contains('registerLazySingleton<OverviewMapsPort>'));
     expect(composition, contains('registerLazySingleton<OverviewFocusPort>'));
+    expect(composition, contains('registerLazySingleton<OverviewXpPort>'));
     expect(composition, contains('TasksOverviewAdapter('));
+    expect(composition, contains('ProjectsOverviewAdapter('));
     expect(composition, contains('HabitsOverviewAdapter('));
-    expect(composition, contains('MapsOverviewAdapter('));
     expect(composition, contains('FocusOverviewAdapter('));
+    expect(composition, contains('XpOverviewAdapter('));
   });
 }

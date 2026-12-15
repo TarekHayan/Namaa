@@ -1233,43 +1233,226 @@
   "soonCountersBody": "عدّادات التسبيح والأذكار الحرة. لا شيء لتفعله هنا الآن.",
   "soonBalanceTitle": "ميزان قريبًا",
   "soonBalanceBody": "المصروفات والدخل والميزانيات في مكان واحد. لا شيء لتفعله هنا الآن.",
-  "overviewCoverLabel": "اليوم في «إنجاز»",
   "overviewGreetingMorning": "صباح الخير",
   "overviewGreetingEvening": "مساء الخير",
   "overviewDatePattern": "EEEE d MMMM",
-  "overviewTasksChip": "{total, plural, =1{{done} من مهمة واحدة اليوم} =2{{done} من مهمتين اليوم} few{{done} من {total} مهام اليوم} many{{done} من {total} مهمة اليوم} other{{done} من {total} مهمة اليوم}}",
-  "@overviewTasksChip": {
+  "overviewTodayTitle": "مهام اليوم",
+  "overviewLoading": "جارٍ تحميل النظرة العامة",
+  "overviewLoadFailed": "تعذّر تحميل نظرة عامة",
+  "overviewLoadFailedBody": "تأكد من الاتصال ثم حاول مرة أخرى.",
+  "overviewRetry": "حاول مرة أخرى",
+  "overviewBriefNewUser": "أهلًا بك. ستجد هنا ما عليك اليوم وأرقام عملك بمجرد أن تضيف أول مهمة أو عادة.",
+  "overviewBriefNothingToday": "ليس عليك شيء اليوم.",
+  "overviewBriefAllDone": "أنهيت كل ما عليك اليوم.",
+  "overviewBriefDeadlinesOnly": "لا مهام اليوم، وأمامك مواعيد قريبة.",
+  "overviewBriefTasksAndHabits": "عليك اليوم {tasks} و{habits}.",
+  "@overviewBriefTasksAndHabits": {
+    "placeholders": {"tasks": {"type": "String"}, "habits": {"type": "String"}}
+  },
+  "overviewBriefTasksOnly": "عليك اليوم {tasks}.",
+  "@overviewBriefTasksOnly": {
+    "placeholders": {"tasks": {"type": "String"}}
+  },
+  "overviewBriefHabitsOnly": "عليك اليوم {habits}.",
+  "@overviewBriefHabitsOnly": {
+    "placeholders": {"habits": {"type": "String"}}
+  },
+  "overviewBriefNextAppointment": "أقرب موعد: {title} {time}.",
+  "@overviewBriefNextAppointment": {
+    "placeholders": {"title": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "overviewBriefLateYesterday": "{count, plural, =1{مهمة واحدة متأخرة من أمس.} =2{مهمتان متأخرتان من أمس.} few{{count} مهام متأخرة من أمس.} many{{count} مهمة متأخرة من أمس.} other{{count} مهمة متأخرة من أمس.}}",
+  "@overviewBriefLateYesterday": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewBriefLate": "{count, plural, =1{مهمة واحدة متأخرة.} =2{مهمتان متأخرتان.} few{{count} مهام متأخرة.} many{{count} مهمة متأخرة.} other{{count} مهمة متأخرة.}}",
+  "@overviewBriefLate": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewProgressFraction": "{done} من {total}",
+  "@overviewProgressFraction": {
     "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}
   },
-  "overviewTodayTitle": "مهام اليوم",
-  "overviewAllTasks": "كل المهام",
-  "overviewNoOpenTasks": "لا مهام مفتوحة لليوم.",
-  "overviewCompleteTask": "إنجاز «{title}»",
-  "@overviewCompleteTask": {
-    "placeholders": {"title": {"type": "String"}}
-  },
-  "overviewAllHabits": "كل العادات",
-  "overviewAllMaps": "كل الخرائط",
-  "overviewOpenFocus": "افتح التركيز",
-  "overviewLastMap": "آخر خريطة",
-  "overviewMapProgress": "{done} من {total} · {percent}%",
-  "@overviewMapProgress": {
+  "overviewProgressSemantics": "تقدّم اليوم: {done} من {total}، {percent}%",
+  "@overviewProgressSemantics": {
     "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}, "percent": {"type": "int"}}
   },
-  "overviewMapLabel": "آخر خريطة: {title}، {done} من {total}",
-  "@overviewMapLabel": {
-    "placeholders": {"title": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}}
+  "overviewPluralTasks": "{count, plural, zero{0 مهمة} one{مهمة واحدة} two{مهمتان} few{{count} مهام} many{{count} مهمة} other{{count} مهمة}}",
+  "@overviewPluralTasks": {
+    "placeholders": {"count": {"type": "int"}}
   },
-  "overviewFocus": "التركيز",
-  "overviewNewTitle": "خطوتك الأولى",
-  "overviewNewBody": "مكان هادئ لمهامك وعاداتك. ابدأ بخطوة واحدة.",
-  "overviewFirstTask": "أضف مهمتك الأولى",
-  "overviewWhatHere": "ما ستجده في «إنجاز»",
-  "overviewIntroTasks": "ما تريد إنجازه اليوم وبعده.",
-  "overviewIntroHabits": "خطوات صغيرة تتكرر.",
-  "overviewIntroMaps": "أفكار كبيرة مقسّمة إلى فروع.",
-  "overviewLoading": "جارٍ تحميل النظرة العامة",
-  "overviewLoadFailed": "تعذر تحميل النظرة العامة.",
+  "overviewPluralHabits": "{count, plural, zero{0 عادة} one{عادة واحدة} two{عادتان} few{{count} عادات} many{{count} عادة} other{{count} عادة}}",
+  "@overviewPluralHabits": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewPluralDays": "{count, plural, zero{0 يوم} one{يوم واحد} two{يومان} few{{count} أيام} many{{count} يومًا} other{{count} يوم}}",
+  "@overviewPluralDays": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewPluralDaysGenitive": "{count, plural, zero{0 يوم} one{يوم واحد} two{يومين} few{{count} أيام} many{{count} يومًا} other{{count} يوم}}",
+  "@overviewPluralDaysGenitive": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewPluralPoints": "{count, plural, zero{0 نقطة} one{نقطة واحدة} two{نقطتان} few{{count} نقاط} many{{count} نقطة} other{{count} نقطة}}",
+  "@overviewPluralPoints": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewPluralSessions": "{count, plural, zero{0 جلسة} one{جلسة واحدة} two{جلستان} few{{count} جلسات} many{{count} جلسة} other{{count} جلسة}}",
+  "@overviewPluralSessions": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewPluralHours": "{count, plural, zero{0 ساعة} one{ساعة واحدة} two{ساعتان} few{{count} ساعات} many{{count} ساعة} other{{count} ساعة}}",
+  "@overviewPluralHours": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewPluralMinutes": "{count, plural, zero{0 دقيقة} one{دقيقة واحدة} two{دقيقتان} few{{count} دقائق} many{{count} دقيقة} other{{count} دقيقة}}",
+  "@overviewPluralMinutes": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewOnYouToday": "ما عليك اليوم",
+  "overviewGroupLate": "متأخرة",
+  "overviewGroupHabitsLeft": "عادات لم تكتمل",
+  "overviewGroupDeadlines": "مواعيد قريبة",
+  "overviewMoreRows": "و{count} أخرى",
+  "@overviewMoreRows": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewMoreRowsSemantics": "و{count} أخرى، يفتح الصفحة",
+  "@overviewMoreRowsSemantics": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewLateDays": "متأخرة {days}",
+  "@overviewLateDays": {
+    "placeholders": {"days": {"type": "String"}}
+  },
+  "overviewDueToday": "اليوم",
+  "overviewDueTomorrow": "غدًا",
+  "overviewDueInTwoDays": "بعد يومين",
+  "overviewDueInDays": "بعد {days}",
+  "@overviewDueInDays": {
+    "placeholders": {"days": {"type": "String"}}
+  },
+  "overviewTaskDeadline": "الموعد: {when}",
+  "@overviewTaskDeadline": {
+    "placeholders": {"when": {"type": "String"}}
+  },
+  "overviewTaskDeadlineToday": "اليوم {time}",
+  "@overviewTaskDeadlineToday": {
+    "placeholders": {"time": {"type": "String"}}
+  },
+  "overviewHabitNotLogged": "لم تُسجَّل بعد",
+  "overviewAllDoneBoth": "أُنجز {tasks} و{habits} اليوم.",
+  "@overviewAllDoneBoth": {
+    "placeholders": {"tasks": {"type": "String"}, "habits": {"type": "String"}}
+  },
+  "overviewAllDoneTasksOnly": "أُنجز {tasks} اليوم.",
+  "@overviewAllDoneTasksOnly": {
+    "placeholders": {"tasks": {"type": "String"}}
+  },
+  "overviewAllDoneHabitsOnly": "أُنجز {habits} اليوم.",
+  "@overviewAllDoneHabitsOnly": {
+    "placeholders": {"habits": {"type": "String"}}
+  },
+  "overviewQuietDay": "يوم هادئ. لا مهام ولا عادات ولا مواعيد قريبة.",
+  "overviewNewTodayBody": "ستجد هنا المتأخر ومهام اليوم والعادات المتبقية والمواعيد القريبة، مرتبة بحسب الوقت والأولوية.",
+  "overviewNumbersTitle": "أرقامك",
+  "overviewNewNumbersBody": "بعد أول يوم من العمل ستظهر هنا المهام المنجزة ووقت التركيز والعادات والنقاط، مع آخر 7 أيام.",
+  "overviewCardTasksTitle": "مهام منجزة",
+  "overviewCardTasksSub": "مهام اليوم",
+  "overviewCardTasksNone": "لا مهام اليوم",
+  "overviewCardFocusTitle": "وقت التركيز",
+  "overviewCardFocusNone": "لا جلسات اليوم",
+  "overviewCardHabitsTitle": "العادات",
+  "overviewCardHabitsCommitment": "الالتزام اليوم {percent}%",
+  "@overviewCardHabitsCommitment": {
+    "placeholders": {"percent": {"type": "int"}}
+  },
+  "overviewCardHabitsNone": "لا عادات اليوم",
+  "overviewCardHabitsStreak": "أطول سلسلة: {days}",
+  "@overviewCardHabitsStreak": {
+    "placeholders": {"days": {"type": "String"}}
+  },
+  "overviewCardHabitsAvg": "متوسط الالتزام: {percent}%",
+  "@overviewCardHabitsAvg": {
+    "placeholders": {"percent": {"type": "int"}}
+  },
+  "overviewCardXpTitle": "نقاط الخبرة",
+  "overviewCardXpUnit": "نقطة",
+  "overviewCardXpToday": "اليوم",
+  "overviewCardXpNone": "لا نقاط اليوم",
+  "overviewUnitOfTotal": "من {total}",
+  "@overviewUnitOfTotal": {
+    "placeholders": {"total": {"type": "int"}}
+  },
+  "overviewHoursShort": "س",
+  "overviewMinutesShort": "د",
+  "overviewDurationPair": "{hours} و{minutes}",
+  "@overviewDurationPair": {
+    "placeholders": {"hours": {"type": "String"}, "minutes": {"type": "String"}}
+  },
+  "overviewWeekReadout": "الأسبوع: {value}",
+  "@overviewWeekReadout": {
+    "placeholders": {"value": {"type": "String"}}
+  },
+  "overviewDayReadout": "{weekday}: {value}",
+  "@overviewDayReadout": {
+    "placeholders": {"weekday": {"type": "String"}, "value": {"type": "String"}}
+  },
+  "overviewBarTodayMarker": "{weekday} (اليوم)",
+  "@overviewBarTodayMarker": {
+    "placeholders": {"weekday": {"type": "String"}}
+  },
+  "overviewBarNoData": "لا بيانات",
+  "overviewDeltaFirstTwoWeeks": "تظهر المقارنة بعد أسبوعين من العمل",
+  "overviewDeltaSame": "مثل الأسبوع السابق",
+  "overviewDeltaMore": "أكثر بـ {value} من الأسبوع السابق",
+  "@overviewDeltaMore": {
+    "placeholders": {"value": {"type": "String"}}
+  },
+  "overviewDeltaLess": "أقل بـ {value} من الأسبوع السابق",
+  "@overviewDeltaLess": {
+    "placeholders": {"value": {"type": "String"}}
+  },
+  "overviewDeltaHigherPercent": "أعلى بـ {percent}% من الأسبوع السابق",
+  "@overviewDeltaHigherPercent": {
+    "placeholders": {"percent": {"type": "int"}}
+  },
+  "overviewDeltaLowerPercent": "أقل بـ {percent}% من الأسبوع السابق",
+  "@overviewDeltaLowerPercent": {
+    "placeholders": {"percent": {"type": "int"}}
+  },
+  "overviewWeekdayShortMon": "اثن",
+  "overviewWeekdayShortTue": "ثلا",
+  "overviewWeekdayShortWed": "أرب",
+  "overviewWeekdayShortThu": "خمي",
+  "overviewWeekdayShortFri": "جمع",
+  "overviewWeekdayShortSat": "سبت",
+  "overviewWeekdayShortSun": "أحد",
+  "overviewAchievementsTitle": "إنجازاتك هذا الأسبوع",
+  "overviewNewAchievementsTitle": "إنجازاتك",
+  "overviewNewAchievementsBody": "أفضل أيامك وأطول سلسلة عادة ومشروع أنهيته وأكثر مهمة نالت تركيزًا، حين تصبح صحيحة فقط.",
+  "overviewAchBestDay": "أفضل يوم هذا الأسبوع: {weekday}، أنجزت {tasks}.",
+  "@overviewAchBestDay": {
+    "placeholders": {"weekday": {"type": "String"}, "tasks": {"type": "String"}}
+  },
+  "overviewAchStreak": "أطول سلسلة عادة: {habit}، {days} متتالية.",
+  "@overviewAchStreak": {
+    "placeholders": {"habit": {"type": "String"}, "days": {"type": "String"}}
+  },
+  "overviewAchProject": "اكتمل مشروع «{project}» هذا الأسبوع.",
+  "@overviewAchProject": {
+    "placeholders": {"project": {"type": "String"}}
+  },
+  "overviewAchFocus": "أكثر مهمة نالت تركيزًا: {task}، {duration}.",
+  "@overviewAchFocus": {
+    "placeholders": {"task": {"type": "String"}, "duration": {"type": "String"}}
+  },
+  "overviewProjectsTitle": "مشاريع قيد التنفيذ",
+  "overviewProjectNext": "التالي: {title}",
+  "@overviewProjectNext": {
+    "placeholders": {"title": {"type": "String"}}
+  },
+  "overviewProjectsAll": "كل المشاريع",
   "introClose": "إغلاق",
   "introSkip": "تخطٍّ",
   "introNext": "التالي",
@@ -1479,27 +1662,6 @@
   "focusFullscreenSemantics": "{mode}، {time} متبقية",
   "@focusFullscreenSemantics": {
     "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
-  },
-  "overviewFocusNone": "لا جلسات تركيز اليوم",
-  "overviewFocusToday": "{sessions, plural, zero{{sessions} جلسة} one{{sessions} جلسة} two{{sessions} جلسات} few{{sessions} جلسات} many{{sessions} جلسة} other{{sessions} جلسة}} · {minutes, plural, zero{{minutes} دقيقة} one{{minutes} دقيقة} two{{minutes} دقائق} few{{minutes} دقائق} many{{minutes} دقيقة} other{{minutes} دقيقة}} اليوم",
-  "@overviewFocusToday": {
-    "placeholders": {"sessions": {"type": "int"}, "minutes": {"type": "int"}}
-  },
-  "overviewFocusLive": "{mode} · {time} متبقية",
-  "@overviewFocusLive": {
-    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
-  },
-  "overviewFocusPaused": "{mode} · متوقف مؤقتًا · {time}",
-  "@overviewFocusPaused": {
-    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
-  },
-  "overviewFocusSemantics": "التركيز: {summary}. فتح التركيز",
-  "@overviewFocusSemantics": {
-    "placeholders": {"summary": {"type": "String"}}
-  },
-  "overviewFocusSemanticsLive": "التركيز: {live}، {summary}. فتح التركيز",
-  "@overviewFocusSemanticsLive": {
-    "placeholders": {"live": {"type": "String"}, "summary": {"type": "String"}}
   },
   "projectsRetry": "إعادة المحاولة",
   "projectsClose": "إغلاق",

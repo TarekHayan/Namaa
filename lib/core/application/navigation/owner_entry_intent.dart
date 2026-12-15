@@ -1,5 +1,11 @@
 /// A fixed navigation request with no owner identity or business payload.
-enum OwnerEntryIntent { newTask, taskMatrix, taskOverdue, newHabit }
+enum OwnerEntryIntent {
+  newTask,
+  taskMatrix,
+  taskOverdue,
+  tasksProjects,
+  newHabit,
+}
 
 /// A request to open a map in the editor. Without [mapId] it is the owner's
 /// most recently edited map (the overview's «آخر خريطة»): the library opens

@@ -896,23 +896,23 @@ class _OverviewRouteScopeState extends State<_OverviewRouteScope> {
       cubit: _cubit,
       scope: OverviewScope(
         taskOwnerId: widget.accountId,
+        projectOwnerId: widget.accountId,
         habitOwnerId: GetIt.instance.isRegistered<HabitsPreviewSession>()
             ? kHabitsPreviewAccountId
             : widget.accountId,
-        mapOwnerId: widget.accountId,
         focusOwnerId: GetIt.instance.isRegistered<FocusPreviewSession>()
             ? kFocusPreviewAccountId
             : widget.accountId,
+        xpOwnerId: widget.accountId,
       ),
       stringsResolver: resolveOverviewStrings,
-      habitsStringsResolver: resolveHabitsStrings,
       onOpenTasks: () => router.go(kTasksRoute),
+      onOpenProject: (projectId) =>
+          router.go(kTasksRoute, extra: OpenProjectRequest(projectId)),
+      onOpenAllProjects: () =>
+          router.go(kTasksRoute, extra: OwnerEntryIntent.tasksProjects),
       onOpenHabits: () => router.go(kHabitsRoute),
-      onOpenLatestMap: () =>
-          router.go(kMindMapsRoute, extra: OpenLatestMapRequest()),
       onOpenFocus: () => router.go(kFocusRoute),
-      onAddFirstTask: () =>
-          router.go(kTasksRoute, extra: OwnerEntryIntent.newTask),
     );
   }
 }

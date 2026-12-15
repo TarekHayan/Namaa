@@ -2,8 +2,6 @@ library;
 
 import 'dart:async';
 
-import 'package:namma_project/core/domain/results/app_result.dart';
-import 'package:namma_project/features/habits/application/habit_commands.dart';
 import 'package:namma_project/features/habits/application/habit_queries.dart';
 import 'package:namma_project/features/habits/application/habit_repository.dart';
 import 'package:namma_project/features/habits/application/habit_sync_service.dart';
@@ -13,18 +11,12 @@ import 'package:namma_project/features/habits/domain/habit_day.dart';
 import '../application/overview_ports.dart';
 import '../domain/overview_models.dart';
 
-/// Reads the owner's habits with their day records and records a check-in
-/// through the Habits commands, the same path the Habits tab uses.
+/// Reads the owner's habits and day records for the read-only overview.
 final class HabitsOverviewAdapter implements OverviewHabitsPort {
-  const HabitsOverviewAdapter(
-    this._repository, {
-    required HabitCommands commands,
-    HabitSyncService? syncService,
-  }) : _commands = commands,
-       _syncService = syncService;
+  const HabitsOverviewAdapter(this._repository, {HabitSyncService? syncService})
+    : _syncService = syncService;
 
   final HabitRepository _repository;
-  final HabitCommands _commands;
   final HabitSyncService? _syncService;
 
   @override
@@ -73,55 +65,6 @@ final class HabitsOverviewAdapter implements OverviewHabitsPort {
     );
     return controller.stream;
   }
-
-  @override
-  Future<AppResult<void>> checkIn({
-    required String ownerId,
-    required String habitId,
-    required String dateKey,
-  }) => _after(
-    _commands.completeHabitToday(
-      habitId,
-      expectedAccountId: ownerId,
-      expectedLocalDate: dateKey,
-    ),
-  );
-
-  @override
-  Future<AppResult<void>> undo({
-    required String ownerId,
-    required String habitId,
-    required String dateKey,
-  }) => _after(
-    _commands.undoHabitToday(
-      habitId,
-      expectedAccountId: ownerId,
-      expectedLocalDate: dateKey,
-    ),
-  );
-
-  @override
-  Future<AppResult<void>> increment({
-    required String ownerId,
-    required String habitId,
-    required String dateKey,
-  }) => _after(
-    _commands.adjustHabitToday(
-      habitId,
-      delta: 1,
-      expectedAccountId: ownerId,
-      expectedLocalDate: dateKey,
-    ),
-  );
-
-  Future<AppResult<void>> _after(Future<AppResult<HabitDay>> write) async {
-    final result = await write;
-    final failure = result.failureOrNull;
-    if (failure != null) return AppResult<void>.failure(failure);
-    final service = _syncService;
-    if (service != null) unawaited(service.synchronize());
-    return const AppResult.success(null);
-  }
 }
 
 final class _Snapshot implements OverviewHabitSnapshot {
@@ -138,25 +81,89 @@ final class _Snapshot implements OverviewHabitSnapshot {
   final List<HabitDay> _days;
 
   @override
-  List<OverviewHabit> project(String dateKey) {
-    final today = HabitQueries.today(
+  List<OverviewHabit> project(DateTime today) {
+    final normalizedToday = overviewDateOnly(today);
+    final dateKey = overviewDateKey(normalizedToday);
+    final todayItems = HabitQueries.today(
       accountId: _ownerId,
       localDate: dateKey,
       habits: _habits,
       days: _days,
     );
+
+    final latestByHabitAndDate = <String, Map<String, HabitDay>>{};
+    final earliestDayByHabit = <String, DateTime>{};
+    for (final day in _days) {
+      final byDate = latestByHabitAndDate.putIfAbsent(day.habitId, () => {});
+      final previous = byDate[day.localDate];
+      if (previous == null || day.updatedAt.isAfter(previous.updatedAt)) {
+        byDate[day.localDate] = day;
+      }
+      final parsed = parseHabitLocalDate(day.localDate);
+      final dayLocal = DateTime(parsed.year, parsed.month, parsed.day);
+      final currentEarliest = earliestDayByHabit[day.habitId];
+      if (currentEarliest == null || dayLocal.isBefore(currentEarliest)) {
+        earliestDayByHabit[day.habitId] = dayLocal;
+      }
+    }
+
+    final windowDays = [
+      for (var i = kOverviewWeekDays * 2 - 1; i >= 0; i--)
+        overviewAddDays(normalizedToday, -i),
+    ];
+    final windowKeys = [for (final d in windowDays) overviewDateKey(d)];
+
     return List.unmodifiable([
-      for (final item in today)
-        OverviewHabit(
-          id: item.habit.id,
-          name: item.habit.name,
-          weekdays: item.habit.currentRevision.weekdays.toSet(),
-          streak: item.currentStreak,
-          target: item.habit.dailyTarget,
-          count: item.day?.count ?? 0,
-          done: item.isCompleted,
-          due: item.isDue,
+      for (final item in todayItems)
+        _mapHabit(
+          item,
+          windowDays: windowDays,
+          windowKeys: windowKeys,
+          byDate: latestByHabitAndDate[item.habit.id] ?? const {},
+          earliestLoggedDay: earliestDayByHabit[item.habit.id],
         ),
     ]);
+  }
+
+  static OverviewHabit _mapHabit(
+    HabitToday item, {
+    required List<DateTime> windowDays,
+    required List<String> windowKeys,
+    required Map<String, HabitDay> byDate,
+    required DateTime? earliestLoggedDay,
+  }) {
+    final habit = item.habit;
+    var earliest = overviewDateOnly(habit.createdAt.toLocal());
+    for (final rev in habit.scheduleRevisions) {
+      final parsed = parseHabitLocalDate(rev.effectiveLocalDate);
+      final revDay = DateTime(parsed.year, parsed.month, parsed.day);
+      if (revDay.isBefore(earliest)) earliest = revDay;
+    }
+    if (earliestLoggedDay != null && earliestLoggedDay.isBefore(earliest)) {
+      earliest = earliestLoggedDay;
+    }
+
+    final recentDays = <OverviewHabitDayStatus>[];
+    for (var i = 0; i < windowDays.length; i++) {
+      final d = windowDays[i];
+      final key = windowKeys[i];
+      final record = byDate[key];
+      final done =
+          record != null && record.isCompleted && record.earnedWhileDue;
+      final due = habit.isDueOn(key) || done;
+      recentDays.add(OverviewHabitDayStatus(date: d, due: due, done: done));
+    }
+
+    return OverviewHabit(
+      id: habit.id,
+      name: habit.name,
+      target: habit.dailyTarget,
+      todayCount: item.day?.count ?? 0,
+      todayDone: item.isCompleted,
+      todayDue: item.isDue,
+      streak: item.currentStreak,
+      earliestDate: earliest,
+      recentDays: List.unmodifiable(recentDays),
+    );
   }
 }

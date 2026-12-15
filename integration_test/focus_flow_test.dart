@@ -1923,14 +1923,15 @@ final class _FullAppFlowHarness {
         ),
       );
       getIt.registerLazySingleton<OverviewFocusPort>(
-        () => FocusOverviewAdapter(getIt<FocusSessionRepository>(), service),
+        () => FocusOverviewAdapter(getIt<FocusSessionRepository>()),
       );
       getIt.registerFactory<OverviewCubit>(
         () => OverviewCubit(
           tasks: getIt<OverviewTasksPort>(),
+          projects: getIt<OverviewProjectsPort>(),
           habits: getIt<OverviewHabitsPort>(),
-          maps: getIt<OverviewMapsPort>(),
           focus: getIt<OverviewFocusPort>(),
+          xp: getIt<OverviewXpPort>(),
         ),
       );
       await waitForReady(service, owner: kFocusPreviewAccountId);

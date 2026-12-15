@@ -59,16 +59,27 @@ abstract final class AppLayout {
   static const double worldHeaderHeight = 56;
   static const double worldTabsHeight = 48;
 
-  /// The «إنجاز» overview: its widest column, its cover's height on a phone,
-  /// on a phone's first visit, in the middle and wide layouts, and the share
-  /// of the cover its text may take on a phone and when wide.
+  /// The «إنجاز» overview v2: widest container, compact stacking threshold,
+  /// page paddings (phone, 1024, desktop), grid gaps and column flex weights.
   static const double overviewMaxWidth = 1040;
-  static const double overviewCoverPhone = 224;
-  static const double overviewCoverFirst = 300;
-  static const double overviewCoverMiddle = 248;
-  static const double overviewCoverWide = 268;
-  static const double overviewCoverTextPhone = 0.62;
-  static const double overviewCoverTextWide = 0.48;
+  static const double overviewCompactWidth = 360;
+  static const double overviewScaledCompactWidth = 480;
+  static const double overviewPaddingPhoneH = 16;
+  static const double overviewPaddingPhoneTop = 16;
+  static const double overviewPaddingPhoneBottom = 32;
+  static const double overviewPadding1024H = 24;
+  static const double overviewPadding1024Top = 20;
+  static const double overviewPadding1024Bottom = 32;
+  static const double overviewPaddingDesktopH = 32;
+  static const double overviewPaddingDesktopTop = 24;
+  static const double overviewPaddingDesktopBottom = 40;
+  static const double overviewColumnGapDesktop = 28;
+  static const double overviewColumnGap1024 = 22;
+  static const double overviewSectionGap = 22;
+  static const double overviewSectionGapDesktop = 26;
+  static const int overviewTodayFlex = 11;
+  static const int overviewSecondaryFlex = 10;
+  static const double overviewNumbersGridGap = 12;
 
   /// A small confirmation dialog's largest width.
   static const double compactDialogMaxWidth = 340;

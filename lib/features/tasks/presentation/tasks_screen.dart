@@ -288,7 +288,10 @@ class _TasksScreenState extends State<TasksScreen>
   Future<void> _restoreSide() async {
     final saved = await widget.sideStore?.read();
     if (saved == null || !mounted || _side == saved) return;
-    if (_handledProjectRequest != null) return;
+    if (_handledProjectRequest != null ||
+        widget.entryIntent == OwnerEntryIntent.tasksProjects) {
+      return;
+    }
     setState(() => _side = saved);
   }
 
@@ -423,6 +426,11 @@ class _TasksScreenState extends State<TasksScreen>
           // Today's overdue link: late work is not a Tasks filter, it lives
           // among all tasks.
           widget.cubit.selectFilter(TaskListFilter.all);
+        case OwnerEntryIntent.tasksProjects:
+          if (widget.projectsSide != null) {
+            _chooseSide(TasksSide.projects);
+            _closeProject();
+          }
         case OwnerEntryIntent.taskMatrix:
         case OwnerEntryIntent.newHabit:
           break;

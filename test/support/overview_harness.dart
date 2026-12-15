@@ -3,13 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
-import 'package:namma_project/app/l10n/habits_strings_adapter.dart';
 import 'package:namma_project/app/l10n/overview_strings_adapter.dart';
 import 'package:namma_project/app/theme/app_theme.dart';
 import 'package:namma_project/app/theme/app_world.dart';
 import 'package:namma_project/app/theme/app_world_theme.dart';
-import 'package:namma_project/core/domain/failures/app_failure.dart';
-import 'package:namma_project/core/domain/results/app_result.dart';
 import 'package:namma_project/features/achieve_overview/application/overview_ports.dart';
 import 'package:namma_project/features/achieve_overview/domain/overview_models.dart';
 import 'package:namma_project/features/achieve_overview/presentation/overview_cubit.dart';
@@ -21,8 +18,8 @@ const OverviewScope kOverviewTestScope = OverviewScope.account(
   kOverviewTestOwner,
 );
 
-/// The day the overview tests run on.
-final DateTime kOverviewToday = DateTime(2026, 11, 19);
+/// The day the overview tests run on (Tuesday 15 December 2026).
+final DateTime kOverviewToday = DateTime(2026, 12, 15);
 
 OverviewTask overviewTask(
   String id, {
@@ -30,14 +27,24 @@ OverviewTask overviewTask(
   DateTime? day,
   int? minute,
   bool done = false,
-  bool first = false,
+  OverviewPriority priority = OverviewPriority.schedule,
+  DateTime? completedAtUtc,
+  DateTime? createdAtUtc,
+  DateTime? deadlineUtc,
+  String? projectId,
+  String? projectName,
 }) => OverviewTask(
   id: id,
   title: title ?? 'Task $id',
   scheduledDate: day ?? kOverviewToday,
   scheduledMinuteOfDay: minute,
   isCompleted: done,
-  isUrgentImportant: first,
+  priority: priority,
+  completedAtUtc: completedAtUtc,
+  createdAtUtc: createdAtUtc ?? kOverviewToday.toUtc(),
+  deadlineUtc: deadlineUtc,
+  projectId: projectId,
+  projectName: projectName,
 );
 
 OverviewHabit overviewHabit(
@@ -48,15 +55,44 @@ OverviewHabit overviewHabit(
   int target = 1,
   int count = 0,
   int streak = 0,
+  DateTime? earliestDate,
+  List<OverviewHabitDayStatus> recentDays = const [],
 }) => OverviewHabit(
   id: id,
   name: name ?? 'Habit $id',
-  weekdays: const {1, 2, 3, 4, 5, 6, 7},
-  streak: streak,
   target: target,
-  count: count,
-  done: done,
-  due: due,
+  todayCount: count,
+  todayDone: done,
+  todayDue: due,
+  streak: streak,
+  earliestDate: earliestDate ?? kOverviewToday,
+  recentDays: recentDays.isNotEmpty
+      ? recentDays
+      : [OverviewHabitDayStatus(date: kOverviewToday, due: due, done: done)],
+);
+
+OverviewProject overviewProject(
+  String id, {
+  String? name,
+  int doneTasks = 1,
+  int totalTasks = 3,
+  bool isFinished = false,
+  DateTime? createdAtUtc,
+  DateTime? finishedAtUtc,
+  DateTime? deadlineDay,
+  String? nextOpenTaskTitle,
+  List<DateTime> openDates = const [],
+}) => OverviewProject(
+  id: id,
+  name: name ?? 'Project $id',
+  doneTasks: doneTasks,
+  totalTasks: totalTasks,
+  isFinished: isFinished,
+  createdAtUtc: createdAtUtc ?? kOverviewToday.toUtc(),
+  finishedAtUtc: finishedAtUtc,
+  deadlineDay: deadlineDay,
+  nextOpenTaskTitle: nextOpenTaskTitle,
+  openDates: openDates,
 );
 
 class _Snapshot implements OverviewHabitSnapshot {
@@ -65,12 +101,10 @@ class _Snapshot implements OverviewHabitSnapshot {
   final List<OverviewHabit> habits;
 
   @override
-  List<OverviewHabit> project(String dateKey) => habits;
+  List<OverviewHabit> project(DateTime today) => habits;
 }
 
-/// A broadcast source that hands each new listener the last value first, like
-/// a repository stream, without async generators (they need the event loop
-/// to cancel, which a widget test's tear-down does not have).
+/// Broadcast source that replays its last value to each new listener.
 class ReplaySource<T> {
   final StreamController<T> controller = StreamController<T>.broadcast();
   bool hasValue = false;
@@ -103,132 +137,76 @@ class ReplaySource<T> {
 class FakeOverviewTasks implements OverviewTasksPort {
   final ReplaySource<List<OverviewTask>> source =
       ReplaySource<List<OverviewTask>>();
-  final List<String> completed = [];
-  final List<String> reopened = [];
-  final List<DateTime> days = [];
-  AppFailure? failWith;
-  int xp = 20;
 
-  /// Emits a new list, as the repository does after a change.
   void emit(List<OverviewTask> tasks) => source.emit(tasks);
 
   @override
   Stream<List<OverviewTask>> watchTasks(String ownerId) => source.stream();
+}
+
+class FakeOverviewProjects implements OverviewProjectsPort {
+  final ReplaySource<List<OverviewProject>> source =
+      ReplaySource<List<OverviewProject>>();
+
+  void emit(List<OverviewProject> projects) => source.emit(projects);
 
   @override
-  Future<AppResult<OverviewCompletion>> complete({
-    required String ownerId,
-    required String taskId,
-    required DateTime day,
-  }) async {
-    final failure = failWith;
-    if (failure != null) return AppResult.failure(failure);
-    completed.add(taskId);
-    days.add(day);
-    return AppResult.success(OverviewCompletion(xp: xp));
-  }
-
-  @override
-  Future<AppResult<void>> reopen({
-    required String ownerId,
-    required String taskId,
-    required DateTime day,
-  }) async {
-    reopened.add(taskId);
-    return const AppResult.success(null);
-  }
+  Stream<List<OverviewProject>> watchProjects(String ownerId) =>
+      source.stream();
 }
 
 class FakeOverviewHabits implements OverviewHabitsPort {
   final ReplaySource<OverviewHabitSnapshot> source =
       ReplaySource<OverviewHabitSnapshot>();
-  final List<String> checkedIn = [];
-  final List<String> undone = [];
-  final List<String> incremented = [];
 
   void emit(List<OverviewHabit> habits) => source.emit(_Snapshot(habits));
 
+  void emitSnapshot(OverviewHabitSnapshot snapshot) => source.emit(snapshot);
+
   @override
   Stream<OverviewHabitSnapshot> watchHabits(String ownerId) => source.stream();
-
-  @override
-  Future<AppResult<void>> checkIn({
-    required String ownerId,
-    required String habitId,
-    required String dateKey,
-  }) async {
-    checkedIn.add('$habitId@$dateKey');
-    return const AppResult.success(null);
-  }
-
-  @override
-  Future<AppResult<void>> undo({
-    required String ownerId,
-    required String habitId,
-    required String dateKey,
-  }) async {
-    undone.add(habitId);
-    return const AppResult.success(null);
-  }
-
-  @override
-  Future<AppResult<void>> increment({
-    required String ownerId,
-    required String habitId,
-    required String dateKey,
-  }) async {
-    incremented.add(habitId);
-    return const AppResult.success(null);
-  }
-}
-
-class FakeOverviewMaps implements OverviewMapsPort {
-  final ReplaySource<OverviewMap?> source = ReplaySource<OverviewMap?>();
-
-  void emit(OverviewMap? map) => source.emit(map);
-
-  @override
-  Stream<OverviewMap?> watchLatest(String ownerId) => source.stream();
 }
 
 class FakeOverviewFocus implements OverviewFocusPort {
-  final ReplaySource<OverviewFocus> source = ReplaySource<OverviewFocus>();
-  final List<({String ownerId, String localDate})> watched = [];
-  final Map<String, OverviewFocus> byDay = {};
+  final ReplaySource<List<OverviewFocusSession>> source =
+      ReplaySource<List<OverviewFocusSession>>();
 
-  void emit(OverviewFocus focus) => source.emit(focus);
+  void emit(List<OverviewFocusSession> sessions) => source.emit(sessions);
 
   @override
-  Stream<OverviewFocus> watchFocus(
-    String ownerId, {
-    required String localDate,
-  }) {
-    watched.add((ownerId: ownerId, localDate: localDate));
-    final seeded = byDay[localDate];
-    if (seeded != null) {
-      source.emit(seeded);
-    }
-    return source.stream();
-  }
+  Stream<List<OverviewFocusSession>> watchSessions(String ownerId) =>
+      source.stream();
+}
+
+class FakeOverviewXp implements OverviewXpPort {
+  final ReplaySource<List<OverviewXpAward>> source =
+      ReplaySource<List<OverviewXpAward>>();
+
+  void emit(List<OverviewXpAward> awards) => source.emit(awards);
+
+  @override
+  Stream<List<OverviewXpAward>> watchAwards(String ownerId) => source.stream();
 }
 
 /// One overview with fake ports, mounted in the app theme.
 class OverviewHarness {
-  OverviewHarness({DateTime? now}) : now = now ?? DateTime(2026, 11, 19, 20) {
+  OverviewHarness({DateTime? now}) : now = now ?? DateTime(2026, 12, 15, 20) {
     cubit = OverviewCubit(
       tasks: tasks,
+      projects: projects,
       habits: habits,
-      maps: maps,
       focus: focus,
+      xp: xp,
       now: () => this.now,
     );
   }
 
-  final DateTime now;
+  DateTime now;
   final FakeOverviewTasks tasks = FakeOverviewTasks();
+  final FakeOverviewProjects projects = FakeOverviewProjects();
   final FakeOverviewHabits habits = FakeOverviewHabits();
-  final FakeOverviewMaps maps = FakeOverviewMaps();
   final FakeOverviewFocus focus = FakeOverviewFocus();
+  final FakeOverviewXp xp = FakeOverviewXp();
   late final OverviewCubit cubit;
 
   final List<String> opened = [];
@@ -236,14 +214,24 @@ class OverviewHarness {
   /// Gives every source its first value.
   void seed({
     List<OverviewTask> tasks = const [],
+    List<OverviewProject> projects = const [],
     List<OverviewHabit> habits = const [],
-    OverviewMap? map,
-    OverviewFocus focus = OverviewFocus.empty,
+    List<OverviewFocusSession> focusEntries = const [],
+    List<OverviewXpAward> pointAwards = const [],
   }) {
     this.tasks.emit(tasks);
+    this.projects.emit(projects);
     this.habits.emit(habits);
-    maps.emit(map);
-    this.focus.emit(focus);
+    focus.emit(focusEntries);
+    xp.emit(pointAwards);
+  }
+
+  void closeSources() {
+    tasks.source.close();
+    projects.source.close();
+    habits.source.close();
+    focus.source.close();
+    xp.source.close();
   }
 
   Future<void> pump(
@@ -251,6 +239,7 @@ class OverviewHarness {
     Locale locale = const Locale('ar'),
     Size size = const Size(390, 844),
     double textScale = 1,
+    bool disableAnimations = false,
     bool settle = true,
   }) async {
     tester.view.physicalSize = size;
@@ -260,36 +249,38 @@ class OverviewHarness {
       tester.view.reset();
       tester.platformDispatcher.clearAllTestValues();
     });
-    // Nothing here is awaited: a widget test's tear-down has no event loop to
-    // finish a cancel with, and awaiting one would hang the test.
     addTearDown(() {
       cubit.pause();
       unawaited(cubit.close());
-      tasks.source.close();
-      habits.source.close();
-      maps.source.close();
-      focus.source.close();
+      closeSources();
     });
     await tester.pumpWidget(
-      MaterialApp(
-        locale: locale,
-        theme: AppTheme.namaa,
-        supportedLocales: FoundationLocalizations.supportedLocales,
-        localizationsDelegates: FoundationLocalizations.localizationsDelegates,
-        home: AppWorldTheme(
-          world: AppWorld.achieve,
-          child: Scaffold(
-            body: OverviewScreen(
-              cubit: cubit,
-              scope: kOverviewTestScope,
-              stringsResolver: resolveOverviewStrings,
-              habitsStringsResolver: resolveHabitsStrings,
-              clock: () => now,
-              onOpenTasks: () => opened.add('tasks'),
-              onOpenHabits: () => opened.add('habits'),
-              onOpenLatestMap: () => opened.add('map'),
-              onOpenFocus: () => opened.add('focus'),
-              onAddFirstTask: () => opened.add('first task'),
+      MediaQuery(
+        data: MediaQueryData(
+          size: size,
+          disableAnimations: disableAnimations,
+          textScaler: TextScaler.linear(textScale),
+        ),
+        child: MaterialApp(
+          locale: locale,
+          theme: AppTheme.namaa,
+          supportedLocales: FoundationLocalizations.supportedLocales,
+          localizationsDelegates:
+              FoundationLocalizations.localizationsDelegates,
+          home: AppWorldTheme(
+            world: AppWorld.achieve,
+            child: Scaffold(
+              body: OverviewScreen(
+                cubit: cubit,
+                scope: kOverviewTestScope,
+                stringsResolver: resolveOverviewStrings,
+                clock: () => now,
+                onOpenTasks: () => opened.add('tasks'),
+                onOpenProject: (id) => opened.add('project:$id'),
+                onOpenAllProjects: () => opened.add('allProjects'),
+                onOpenHabits: () => opened.add('habits'),
+                onOpenFocus: () => opened.add('focus'),
+              ),
             ),
           ),
         ),

@@ -5,8 +5,8 @@ import 'package:namma_project/app/composition/habits_preview_adapters.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/application/synchronization_engine.dart';
 import 'package:namma_project/core/domain/results/app_result.dart';
+import 'package:namma_project/features/achieve_overview/application/overview_ports.dart';
 import 'package:namma_project/features/achieve_overview/data/habits_overview_adapter.dart';
-import 'package:namma_project/features/habits/application/habit_commands.dart';
 import 'package:namma_project/features/habits/application/habit_reconciliation.dart';
 import 'package:namma_project/features/habits/application/habit_remote_reader.dart';
 import 'package:namma_project/features/habits/application/habit_repository.dart';
@@ -90,19 +90,63 @@ void main() {
       reconciler: _Reconciler(),
     );
     addTearDown(service.dispose);
-    final adapter = HabitsOverviewAdapter(
-      repository,
-      commands: HabitCommands(
-        repository: repository,
-        session: const HabitsPreviewSession(),
-      ),
-      syncService: service,
-    );
+    final adapter = HabitsOverviewAdapter(repository, syncService: service);
     final stream = adapter.watchHabits('owner');
     expect(outbound.runs, 0);
     final sub = stream.listen((_) {});
     await Future<void>.delayed(Duration.zero);
     expect(outbound.runs, 1);
     await sub.cancel();
+  });
+
+  test('projects streak and 14-day due/done history', () async {
+    final repository = _Repository();
+    addTearDown(() async {
+      await repository.habits.close();
+      await repository.days.close();
+    });
+    final adapter = HabitsOverviewAdapter(repository);
+    OverviewHabitSnapshot? latest;
+    final sub = adapter.watchHabits(kHabitsPreviewAccountId).listen((s) {
+      latest = s;
+    });
+    addTearDown(sub.cancel);
+
+    final created = DateTime.utc(2026, 12, 10, 8);
+    final h = Habit.create(
+      id: 'h1',
+      accountId: kHabitsPreviewAccountId,
+      name: 'Water',
+      weekdays: const [1, 2, 3, 4, 5, 6, 7],
+      revisionId: 'r1',
+      createdAt: created,
+      effectiveLocalDate: '2026-12-10',
+      utcOffsetMinutes: 0,
+      dailyTarget: 4,
+    );
+    repository.habits.add([h]);
+    repository.days.add([
+      HabitDay.completed(
+        accountId: kHabitsPreviewAccountId,
+        habitId: 'h1',
+        localDate: '2026-12-14',
+        completedAt: DateTime.utc(2026, 12, 14, 18),
+        earnedAgainstRevisionId: 'r1',
+        recordedUtcOffsetMinutes: 0,
+        count: 4,
+      ),
+    ]);
+    await Future<void>.delayed(Duration.zero);
+
+    final projected = latest!.project(DateTime(2026, 12, 15));
+    expect(projected, hasLength(1));
+    final item = projected.single;
+    expect(item.streak, 1);
+    expect(item.todayDue, isTrue);
+    expect(item.todayDone, isFalse);
+    expect(item.recentDays, hasLength(14));
+    expect(item.recentDays[12].done, isTrue); // Dec 14
+    expect(item.recentDays[13].due, isTrue); // Dec 15
+    expect(item.recentDays[13].done, isFalse);
   });
 }

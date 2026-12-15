@@ -199,11 +199,60 @@ abstract final class AppSizes {
   static const double worldTile = 36;
   static const double worldTileLg = 48;
 
-  /// The check disc inside a cover's progress chip.
-  static const double chipDot = 22;
+  /// The heights of the overview v2 skeleton cards while it loads.
+  static const List<double> overviewSkeleton = [116, 220, 200, 140];
 
-  /// The heights of the overview's skeleton cards while it loads.
-  static const List<double> overviewSkeleton = [236, 200, 120];
+  /// Achieve overview v2 metrics (OverviewSpec.dc.html).
+  static const double overviewBriefPadding = 18;
+  static const double overviewBriefRing = 88;
+  static const double overviewBriefRingCompact = 64;
+  static const double overviewBriefRingStroke = 8;
+  static const double overviewRowMinHeight = 64;
+  static const double overviewRowPaddingV = 10;
+  static const double overviewRowPaddingH = 14;
+  static const double overviewMoreMinHeight = 52;
+  static const double overviewMarkTile = 36;
+  static const double overviewMarkRadius = 10;
+  static const double overviewMarkIcon = 16;
+  static const double overviewHabitMarkMinShare = 0.08;
+  static const double overviewNumberCardPaddingH = 14;
+  static const double overviewNumberCardPaddingTop = 14;
+  static const double overviewNumberCardPaddingBottom = 12;
+  static const double overviewBarTrackHeight = 52;
+  static const double overviewBarColumnMinHeight = 60;
+  static const double overviewBarWidthShare = 0.62;
+  static const double overviewBarMaxWidth = 30;
+  static const double overviewBarMinWidth = 6;
+  static const double overviewBarZeroHeight = 3;
+  static const double overviewBarMinFillShare = 0.10;
+  static const double overviewBarGhostShare = 0.22;
+  static const double overviewBarGhostStroke = 1.5;
+  static const double overviewBarSelectedBorder = 2;
+  static const double overviewBarTodayDot = 4;
+  static const double overviewBarColumnGap = 2;
+  static const double overviewBarTopRadius = 5;
+  static const double overviewBarBottomRadius = 2;
+  static const double overviewProjectBarHeight = 4;
+  static const double overviewAchievementTile = 24;
+  static const double overviewAchievementRadius = 8;
+  static const double overviewHeroNumberSize = 33;
+  static const double overviewHeroUnitSize = 14;
+  static const double overviewBriefGreetingSize = 19;
+  static const double overviewBriefTextSize = 16;
+  static const double overviewBriefPercentSize = 18;
+  static const double overviewBriefPercentCompactSize = 14;
+  static const double overviewSectionHeadingSize = 18;
+  static const double overviewGroupTitleSize = 15;
+  static const double overviewWeekdayLabelSize = 11;
+  static const double overviewTrackAlpha = 0.10;
+  static const double overviewCountBadgeAlpha = 0.08;
+  static const double overviewHabitFillAlpha = 0.75;
+  static const double overviewBarPastAlpha = 0.42;
+  static const double overviewBarSelectedBgAlpha = 0.13;
+  static const double overviewBarHoverAlpha = 0.05;
+  static const double overviewBarZeroAlpha = 0.30;
+  static const double overviewBarGhostAlpha = 0.28;
+  static const double overviewPriorityFillAlpha = 0.16;
 
   /// The scene of an empty state (an empty list, a finished day), in place of
   /// an icon badge.

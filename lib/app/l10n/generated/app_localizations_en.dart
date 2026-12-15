@@ -2922,9 +2922,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
       'Expenses, income and budgets in one place. Nothing to do here yet.';
 
   @override
-  String get overviewCoverLabel => 'Today in Achieve';
-
-  @override
   String get overviewGreetingMorning => 'Good morning';
 
   @override
@@ -2934,83 +2931,416 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   String get overviewDatePattern => 'EEEE, d MMMM';
 
   @override
-  String overviewTasksChip(int done, int total) {
-    String _temp0 = intl.Intl.pluralLogic(
-      total,
-      locale: localeName,
-      other: '$total tasks',
-      one: '1 task',
-    );
-    return '$done of $_temp0 today';
-  }
-
-  @override
   String get overviewTodayTitle => 'Today’s tasks';
-
-  @override
-  String get overviewAllTasks => 'All tasks';
-
-  @override
-  String get overviewNoOpenTasks => 'No open tasks for today.';
-
-  @override
-  String overviewCompleteTask(String title) {
-    return 'Complete “$title”';
-  }
-
-  @override
-  String get overviewAllHabits => 'All habits';
-
-  @override
-  String get overviewAllMaps => 'All maps';
-
-  @override
-  String get overviewOpenFocus => 'Open Focus';
-
-  @override
-  String get overviewLastMap => 'Latest map';
-
-  @override
-  String overviewMapProgress(int done, int total, int percent) {
-    return '$done of $total · $percent%';
-  }
-
-  @override
-  String overviewMapLabel(String title, int done, int total) {
-    return 'Latest map: $title, $done of $total';
-  }
-
-  @override
-  String get overviewFocus => 'Focus';
-
-  @override
-  String get overviewNewTitle => 'Your first step';
-
-  @override
-  String get overviewNewBody =>
-      'A calm place for your tasks and habits. Start with one step.';
-
-  @override
-  String get overviewFirstTask => 'Add your first task';
-
-  @override
-  String get overviewWhatHere => 'What you will find in Achieve';
-
-  @override
-  String get overviewIntroTasks =>
-      'What you want to get done, today and later.';
-
-  @override
-  String get overviewIntroHabits => 'Small steps that repeat.';
-
-  @override
-  String get overviewIntroMaps => 'Big ideas broken into branches.';
 
   @override
   String get overviewLoading => 'Loading the overview';
 
   @override
-  String get overviewLoadFailed => 'The overview could not be loaded.';
+  String get overviewLoadFailed => 'The overview could not load';
+
+  @override
+  String get overviewLoadFailedBody => 'Check your connection and try again.';
+
+  @override
+  String get overviewRetry => 'Try again';
+
+  @override
+  String get overviewBriefNewUser =>
+      'Welcome. Once you add your first task or habit, this page will show what is on you today and the numbers of your work.';
+
+  @override
+  String get overviewBriefNothingToday => 'Nothing is on you today.';
+
+  @override
+  String get overviewBriefAllDone => 'You finished everything for today.';
+
+  @override
+  String get overviewBriefDeadlinesOnly =>
+      'No tasks today, and some deadlines are close.';
+
+  @override
+  String overviewBriefTasksAndHabits(String tasks, String habits) {
+    return 'You have $tasks and $habits to do today.';
+  }
+
+  @override
+  String overviewBriefTasksOnly(String tasks) {
+    return 'You have $tasks to do today.';
+  }
+
+  @override
+  String overviewBriefHabitsOnly(String habits) {
+    return 'You have $habits to do today.';
+  }
+
+  @override
+  String overviewBriefNextAppointment(String title, String time) {
+    return 'Next appointment: $title $time.';
+  }
+
+  @override
+  String overviewBriefLateYesterday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tasks are late from yesterday.',
+      one: '1 task is late from yesterday.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewBriefLate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tasks are late.',
+      one: '1 task is late.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewProgressFraction(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String overviewProgressSemantics(int done, int total, int percent) {
+    return 'Today’s progress: $done of $total, $percent%';
+  }
+
+  @override
+  String overviewPluralTasks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tasks',
+      one: '1 task',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewPluralHabits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count habits',
+      one: '1 habit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewPluralDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewPluralDaysGenitive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewPluralPoints(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count points',
+      one: '1 point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewPluralSessions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions',
+      one: '1 session',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewPluralHours(int count) {
+    return '$count h';
+  }
+
+  @override
+  String overviewPluralMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String get overviewOnYouToday => 'On you today';
+
+  @override
+  String get overviewGroupLate => 'Late';
+
+  @override
+  String get overviewGroupHabitsLeft => 'Habits left';
+
+  @override
+  String get overviewGroupDeadlines => 'Coming deadlines';
+
+  @override
+  String overviewMoreRows(int count) {
+    return '+$count more';
+  }
+
+  @override
+  String overviewMoreRowsSemantics(int count) {
+    return '$count more, opens the page';
+  }
+
+  @override
+  String overviewLateDays(String days) {
+    return 'Late $days';
+  }
+
+  @override
+  String get overviewDueToday => 'Today';
+
+  @override
+  String get overviewDueTomorrow => 'Tomorrow';
+
+  @override
+  String get overviewDueInTwoDays => 'In 2 days';
+
+  @override
+  String overviewDueInDays(String days) {
+    return 'In $days';
+  }
+
+  @override
+  String overviewTaskDeadline(String when) {
+    return 'Due: $when';
+  }
+
+  @override
+  String overviewTaskDeadlineToday(String time) {
+    return 'Today $time';
+  }
+
+  @override
+  String get overviewHabitNotLogged => 'Not logged yet';
+
+  @override
+  String overviewAllDoneBoth(String tasks, String habits) {
+    return 'Done today: $tasks and $habits.';
+  }
+
+  @override
+  String overviewAllDoneTasksOnly(String tasks) {
+    return 'Done today: $tasks.';
+  }
+
+  @override
+  String overviewAllDoneHabitsOnly(String habits) {
+    return 'Done today: $habits.';
+  }
+
+  @override
+  String get overviewQuietDay =>
+      'A quiet day. No tasks, habits or close deadlines.';
+
+  @override
+  String get overviewNewTodayBody =>
+      'Here you will find late items, today’s tasks, habits left and close deadlines, ordered by time and priority.';
+
+  @override
+  String get overviewNumbersTitle => 'Your numbers';
+
+  @override
+  String get overviewNewNumbersBody =>
+      'After your first day of work this will show tasks done, focus time, habits and points, with the last 7 days.';
+
+  @override
+  String get overviewCardTasksTitle => 'Tasks done';
+
+  @override
+  String get overviewCardTasksSub => 'Today’s tasks';
+
+  @override
+  String get overviewCardTasksNone => 'No tasks today';
+
+  @override
+  String get overviewCardFocusTitle => 'Focus time';
+
+  @override
+  String get overviewCardFocusNone => 'No sessions today';
+
+  @override
+  String get overviewCardHabitsTitle => 'Habits';
+
+  @override
+  String overviewCardHabitsCommitment(int percent) {
+    return 'Today’s commitment $percent%';
+  }
+
+  @override
+  String get overviewCardHabitsNone => 'No habits today';
+
+  @override
+  String overviewCardHabitsStreak(String days) {
+    return 'Longest streak: $days';
+  }
+
+  @override
+  String overviewCardHabitsAvg(int percent) {
+    return 'Average commitment: $percent%';
+  }
+
+  @override
+  String get overviewCardXpTitle => 'XP points';
+
+  @override
+  String get overviewCardXpUnit => 'pts';
+
+  @override
+  String get overviewCardXpToday => 'Today';
+
+  @override
+  String get overviewCardXpNone => 'No points today';
+
+  @override
+  String overviewUnitOfTotal(int total) {
+    return 'of $total';
+  }
+
+  @override
+  String get overviewHoursShort => 'h';
+
+  @override
+  String get overviewMinutesShort => 'm';
+
+  @override
+  String overviewDurationPair(String hours, String minutes) {
+    return '$hours $minutes';
+  }
+
+  @override
+  String overviewWeekReadout(String value) {
+    return 'This week: $value';
+  }
+
+  @override
+  String overviewDayReadout(String weekday, String value) {
+    return '$weekday: $value';
+  }
+
+  @override
+  String overviewBarTodayMarker(String weekday) {
+    return '$weekday (today)';
+  }
+
+  @override
+  String get overviewBarNoData => 'no data';
+
+  @override
+  String get overviewDeltaFirstTwoWeeks =>
+      'The comparison appears after two weeks of work';
+
+  @override
+  String get overviewDeltaSame => 'Same as the previous week';
+
+  @override
+  String overviewDeltaMore(String value) {
+    return 'More by $value than the previous week';
+  }
+
+  @override
+  String overviewDeltaLess(String value) {
+    return 'Less by $value than the previous week';
+  }
+
+  @override
+  String overviewDeltaHigherPercent(int percent) {
+    return 'Higher by $percent% than the previous week';
+  }
+
+  @override
+  String overviewDeltaLowerPercent(int percent) {
+    return 'Lower by $percent% than the previous week';
+  }
+
+  @override
+  String get overviewWeekdayShortMon => 'Mon';
+
+  @override
+  String get overviewWeekdayShortTue => 'Tue';
+
+  @override
+  String get overviewWeekdayShortWed => 'Wed';
+
+  @override
+  String get overviewWeekdayShortThu => 'Thu';
+
+  @override
+  String get overviewWeekdayShortFri => 'Fri';
+
+  @override
+  String get overviewWeekdayShortSat => 'Sat';
+
+  @override
+  String get overviewWeekdayShortSun => 'Sun';
+
+  @override
+  String get overviewAchievementsTitle => 'Your week’s achievements';
+
+  @override
+  String get overviewNewAchievementsTitle => 'Your achievements';
+
+  @override
+  String get overviewNewAchievementsBody =>
+      'Your best day, longest streak, finished project and most focused task, only when they are true.';
+
+  @override
+  String overviewAchBestDay(String weekday, String tasks) {
+    return 'Best day this week: $weekday, $tasks done.';
+  }
+
+  @override
+  String overviewAchStreak(String habit, String days) {
+    return 'Longest habit streak: $habit, $days in a row.';
+  }
+
+  @override
+  String overviewAchProject(String project) {
+    return 'You finished the project “$project” this week.';
+  }
+
+  @override
+  String overviewAchFocus(String task, String duration) {
+    return 'Most focused task: $task, $duration.';
+  }
+
+  @override
+  String get overviewProjectsTitle => 'Projects in progress';
+
+  @override
+  String overviewProjectNext(String title) {
+    return 'Next: $title';
+  }
+
+  @override
+  String get overviewProjectsAll => 'All projects';
 
   @override
   String get introClose => 'Close';
@@ -3588,46 +3918,6 @@ class FoundationLocalizationsEn extends FoundationLocalizations {
   @override
   String focusFullscreenSemantics(String mode, String time) {
     return '$mode, $time left';
-  }
-
-  @override
-  String get overviewFocusNone => 'No focus sessions today';
-
-  @override
-  String overviewFocusToday(int sessions, int minutes) {
-    String _temp0 = intl.Intl.pluralLogic(
-      sessions,
-      locale: localeName,
-      other: '$sessions sessions',
-      one: '1 session',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
-      minutes,
-      locale: localeName,
-      other: '$minutes minutes',
-      one: '1 minute',
-    );
-    return '$_temp0 · $_temp1 today';
-  }
-
-  @override
-  String overviewFocusLive(String mode, String time) {
-    return '$mode · $time left';
-  }
-
-  @override
-  String overviewFocusPaused(String mode, String time) {
-    return '$mode · paused · $time';
-  }
-
-  @override
-  String overviewFocusSemantics(String summary) {
-    return 'Focus: $summary. Open Focus';
-  }
-
-  @override
-  String overviewFocusSemanticsLive(String live, String summary) {
-    return 'Focus: $live, $summary. Open Focus';
   }
 
   @override

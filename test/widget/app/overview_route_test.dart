@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/app/composition/tasks_preview_adapters.dart';
 import 'package:namma_project/app/l10n/generated/app_localizations.dart';
-import 'package:namma_project/app/l10n/habits_strings_adapter.dart';
 import 'package:namma_project/app/l10n/overview_strings_adapter.dart';
 import 'package:namma_project/app/routing/app_router.dart';
 import 'package:namma_project/app/routing/owner_entry_intent.dart';
@@ -13,14 +12,13 @@ import 'package:namma_project/features/achieve_overview/domain/overview_models.d
 import 'package:namma_project/features/achieve_overview/presentation/overview_screen.dart';
 import 'package:namma_project/features/achieve_overview/presentation/overview_state.dart';
 import 'package:namma_project/features/achieve_overview/presentation/widgets/overview_cards.dart';
-import 'package:namma_project/features/achieve_overview/presentation/widgets/overview_cover.dart';
 
 import '../../support/overview_harness.dart';
 
 /// The overview inside the real router: the Achieve root is the overview, and
-/// each of its links opens the right tab with the right entry request.
+/// each of its taps opens the right tab with the right entry request.
 void main() {
-  testWidgets('the Achieve root is the overview and its links open the tabs', (
+  testWidgets('the Achieve root is the overview and its taps open the tabs', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 1600);
@@ -29,33 +27,35 @@ void main() {
     final harness = OverviewHarness();
     harness.seed(
       tasks: [overviewTask('a', title: 'مهمة اليوم')],
+      projects: [
+        overviewProject(
+          'p1',
+          name: 'مشروع نماء',
+          nextOpenTaskTitle: 'الخطوة ١',
+        ),
+      ],
       habits: [overviewHabit('h', name: 'عادة')],
-      map: const OverviewMap(
-        id: 'm',
-        title: 'خريطة',
-        nodeCount: 4,
-        completedCount: 1,
-        progressPercent: 25,
-      ),
+      focusEntries: [
+        OverviewFocusSession(
+          sessionId: 's1',
+          durationMinutes: 25,
+          localDate: kOverviewToday,
+        ),
+      ],
     );
     addTearDown(() {
       harness.cubit.pause();
       unawaited(harness.cubit.close());
-      harness.tasks.source.close();
-      harness.habits.source.close();
-      harness.maps.source.close();
-      harness.focus.source.close();
+      harness.closeSources();
     });
     OwnerEntryIntent? taskIntent;
-    OpenLatestMapRequest? mapRequest;
+    OpenProjectRequest? projectRequest;
     late final FoundationAppRouter router;
     Widget marker(String name) => Builder(
       builder: (context) {
         if (name == 'tasks') {
           taskIntent = OwnerEntryIntentScope.maybeOf(context);
-        }
-        if (name == 'maps') {
-          mapRequest = OwnerEntryIntentScope.mapRequestOf(context);
+          projectRequest = OwnerEntryIntentScope.projectRequestOf(context);
         }
         return Text('page $name');
       },
@@ -67,15 +67,16 @@ void main() {
         cubit: harness.cubit,
         scope: OverviewScope.account(accountId),
         stringsResolver: resolveOverviewStrings,
-        habitsStringsResolver: resolveHabitsStrings,
         clock: () => harness.now,
         onOpenTasks: () => router.go(kTasksRoute),
+        onOpenProject: (id) =>
+            router.router.go(kTasksRoute, extra: OpenProjectRequest(id)),
+        onOpenAllProjects: () => router.router.go(
+          kTasksRoute,
+          extra: OwnerEntryIntent.tasksProjects,
+        ),
         onOpenHabits: () => router.go(kHabitsRoute),
-        onOpenLatestMap: () =>
-            router.router.go(kMindMapsRoute, extra: OpenLatestMapRequest()),
         onOpenFocus: () => router.go(kFocusRoute),
-        onAddFirstTask: () =>
-            router.router.go(kTasksRoute, extra: OwnerEntryIntent.newTask),
       ),
       cloudSession: const TasksPreviewSession(),
       tasksBuilder: (_, _) => marker('tasks'),
@@ -102,42 +103,44 @@ void main() {
     router.go(kAchieveRoute);
     await tester.pumpAndSettle();
     expect(find.byKey(kOverviewScreenKey), findsOneWidget);
-    expect(find.byKey(kOverviewCoverKey), findsOneWidget);
+    expect(find.byKey(kOverviewBriefCardKey), findsOneWidget);
     expect(find.text('مهمة اليوم'), findsOneWidget);
 
-    // «كل المهام».
-    await tester.tap(find.byKey(kOverviewAllTasksKey));
+    // Tapping a standalone task row opens Tasks.
+    await tester.tap(find.byKey(overviewRowKey('a')));
     await tester.pumpAndSettle();
     expect(find.text('page tasks'), findsOneWidget);
     expect(taskIntent, isNull);
 
-    // The latest map: every tap is a new request.
+    // Tapping a project opens Tasks with OpenProjectRequest.
     router.go(kAchieveRoute);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(kOverviewMapCardKey));
+    await tester.tap(find.byKey(overviewProjectKey('p1')));
     await tester.pumpAndSettle();
-    expect(find.text('page maps'), findsOneWidget);
-    final first = mapRequest;
-    expect(first, isNotNull);
+    expect(find.text('page tasks'), findsOneWidget);
+    expect(projectRequest?.projectId, 'p1');
 
+    // Tapping «كل المشاريع» opens Tasks with tasksProjects intent.
     router.go(kAchieveRoute);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(kOverviewMapCardKey));
+    await tester.ensureVisible(find.byKey(kOverviewAllProjectsKey));
     await tester.pumpAndSettle();
-    expect(mapRequest, isNotNull);
-    expect(identical(mapRequest, first), isFalse);
+    await tester.tap(find.byKey(kOverviewAllProjectsKey));
+    await tester.pumpAndSettle();
+    expect(find.text('page tasks'), findsOneWidget);
+    expect(taskIntent, OwnerEntryIntent.tasksProjects);
 
-    // «فتح العادات».
+    // Tapping a habit row opens Habits.
     router.go(kAchieveRoute);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(kOverviewOpenHabitsKey));
+    await tester.tap(find.byKey(overviewRowKey('h')));
     await tester.pumpAndSettle();
     expect(find.text('page habits'), findsOneWidget);
 
-    // «التركيز».
+    // Tapping the Focus number card header opens Focus.
     router.go(kAchieveRoute);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(kOverviewFocusCardKey));
+    await tester.tap(find.text('وقت التركيز'));
     await tester.pumpAndSettle();
     expect(find.text('page focus'), findsOneWidget);
   });

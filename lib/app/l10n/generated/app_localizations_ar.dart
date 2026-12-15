@@ -2942,9 +2942,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
       'المصروفات والدخل والميزانيات في مكان واحد. لا شيء لتفعله هنا الآن.';
 
   @override
-  String get overviewCoverLabel => 'اليوم في «إنجاز»';
-
-  @override
   String get overviewGreetingMorning => 'صباح الخير';
 
   @override
@@ -2954,84 +2951,465 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   String get overviewDatePattern => 'EEEE d MMMM';
 
   @override
-  String overviewTasksChip(int done, int total) {
-    String _temp0 = intl.Intl.pluralLogic(
-      total,
-      locale: localeName,
-      other: '$done من $total مهمة اليوم',
-      many: '$done من $total مهمة اليوم',
-      few: '$done من $total مهام اليوم',
-      two: '$done من مهمتين اليوم',
-      one: '$done من مهمة واحدة اليوم',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get overviewTodayTitle => 'مهام اليوم';
-
-  @override
-  String get overviewAllTasks => 'كل المهام';
-
-  @override
-  String get overviewNoOpenTasks => 'لا مهام مفتوحة لليوم.';
-
-  @override
-  String overviewCompleteTask(String title) {
-    return 'إنجاز «$title»';
-  }
-
-  @override
-  String get overviewAllHabits => 'كل العادات';
-
-  @override
-  String get overviewAllMaps => 'كل الخرائط';
-
-  @override
-  String get overviewOpenFocus => 'افتح التركيز';
-
-  @override
-  String get overviewLastMap => 'آخر خريطة';
-
-  @override
-  String overviewMapProgress(int done, int total, int percent) {
-    return '$done من $total · $percent%';
-  }
-
-  @override
-  String overviewMapLabel(String title, int done, int total) {
-    return 'آخر خريطة: $title، $done من $total';
-  }
-
-  @override
-  String get overviewFocus => 'التركيز';
-
-  @override
-  String get overviewNewTitle => 'خطوتك الأولى';
-
-  @override
-  String get overviewNewBody => 'مكان هادئ لمهامك وعاداتك. ابدأ بخطوة واحدة.';
-
-  @override
-  String get overviewFirstTask => 'أضف مهمتك الأولى';
-
-  @override
-  String get overviewWhatHere => 'ما ستجده في «إنجاز»';
-
-  @override
-  String get overviewIntroTasks => 'ما تريد إنجازه اليوم وبعده.';
-
-  @override
-  String get overviewIntroHabits => 'خطوات صغيرة تتكرر.';
-
-  @override
-  String get overviewIntroMaps => 'أفكار كبيرة مقسّمة إلى فروع.';
 
   @override
   String get overviewLoading => 'جارٍ تحميل النظرة العامة';
 
   @override
-  String get overviewLoadFailed => 'تعذر تحميل النظرة العامة.';
+  String get overviewLoadFailed => 'تعذّر تحميل نظرة عامة';
+
+  @override
+  String get overviewLoadFailedBody => 'تأكد من الاتصال ثم حاول مرة أخرى.';
+
+  @override
+  String get overviewRetry => 'حاول مرة أخرى';
+
+  @override
+  String get overviewBriefNewUser =>
+      'أهلًا بك. ستجد هنا ما عليك اليوم وأرقام عملك بمجرد أن تضيف أول مهمة أو عادة.';
+
+  @override
+  String get overviewBriefNothingToday => 'ليس عليك شيء اليوم.';
+
+  @override
+  String get overviewBriefAllDone => 'أنهيت كل ما عليك اليوم.';
+
+  @override
+  String get overviewBriefDeadlinesOnly =>
+      'لا مهام اليوم، وأمامك مواعيد قريبة.';
+
+  @override
+  String overviewBriefTasksAndHabits(String tasks, String habits) {
+    return 'عليك اليوم $tasks و$habits.';
+  }
+
+  @override
+  String overviewBriefTasksOnly(String tasks) {
+    return 'عليك اليوم $tasks.';
+  }
+
+  @override
+  String overviewBriefHabitsOnly(String habits) {
+    return 'عليك اليوم $habits.';
+  }
+
+  @override
+  String overviewBriefNextAppointment(String title, String time) {
+    return 'أقرب موعد: $title $time.';
+  }
+
+  @override
+  String overviewBriefLateYesterday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مهمة متأخرة من أمس.',
+      many: '$count مهمة متأخرة من أمس.',
+      few: '$count مهام متأخرة من أمس.',
+      two: 'مهمتان متأخرتان من أمس.',
+      one: 'مهمة واحدة متأخرة من أمس.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewBriefLate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مهمة متأخرة.',
+      many: '$count مهمة متأخرة.',
+      few: '$count مهام متأخرة.',
+      two: 'مهمتان متأخرتان.',
+      one: 'مهمة واحدة متأخرة.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewProgressFraction(int done, int total) {
+    return '$done من $total';
+  }
+
+  @override
+  String overviewProgressSemantics(int done, int total, int percent) {
+    return 'تقدّم اليوم: $done من $total، $percent%';
+  }
+
+  @override
+  String overviewPluralTasks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مهمة',
+      many: '$count مهمة',
+      few: '$count مهام',
+      two: 'مهمتان',
+      one: 'مهمة واحدة',
+      zero: '0 مهمة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewPluralHabits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عادة',
+      many: '$count عادة',
+      few: '$count عادات',
+      two: 'عادتان',
+      one: 'عادة واحدة',
+      zero: '0 عادة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewPluralDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count يوم',
+      many: '$count يومًا',
+      few: '$count أيام',
+      two: 'يومان',
+      one: 'يوم واحد',
+      zero: '0 يوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewPluralDaysGenitive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count يوم',
+      many: '$count يومًا',
+      few: '$count أيام',
+      two: 'يومين',
+      one: 'يوم واحد',
+      zero: '0 يوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewPluralPoints(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count نقطة',
+      many: '$count نقطة',
+      few: '$count نقاط',
+      two: 'نقطتان',
+      one: 'نقطة واحدة',
+      zero: '0 نقطة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewPluralSessions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count جلسة',
+      many: '$count جلسة',
+      few: '$count جلسات',
+      two: 'جلستان',
+      one: 'جلسة واحدة',
+      zero: '0 جلسة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewPluralHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ساعة',
+      many: '$count ساعة',
+      few: '$count ساعات',
+      two: 'ساعتان',
+      one: 'ساعة واحدة',
+      zero: '0 ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewPluralMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دقيقة',
+      many: '$count دقيقة',
+      few: '$count دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+      zero: '0 دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewOnYouToday => 'ما عليك اليوم';
+
+  @override
+  String get overviewGroupLate => 'متأخرة';
+
+  @override
+  String get overviewGroupHabitsLeft => 'عادات لم تكتمل';
+
+  @override
+  String get overviewGroupDeadlines => 'مواعيد قريبة';
+
+  @override
+  String overviewMoreRows(int count) {
+    return 'و$count أخرى';
+  }
+
+  @override
+  String overviewMoreRowsSemantics(int count) {
+    return 'و$count أخرى، يفتح الصفحة';
+  }
+
+  @override
+  String overviewLateDays(String days) {
+    return 'متأخرة $days';
+  }
+
+  @override
+  String get overviewDueToday => 'اليوم';
+
+  @override
+  String get overviewDueTomorrow => 'غدًا';
+
+  @override
+  String get overviewDueInTwoDays => 'بعد يومين';
+
+  @override
+  String overviewDueInDays(String days) {
+    return 'بعد $days';
+  }
+
+  @override
+  String overviewTaskDeadline(String when) {
+    return 'الموعد: $when';
+  }
+
+  @override
+  String overviewTaskDeadlineToday(String time) {
+    return 'اليوم $time';
+  }
+
+  @override
+  String get overviewHabitNotLogged => 'لم تُسجَّل بعد';
+
+  @override
+  String overviewAllDoneBoth(String tasks, String habits) {
+    return 'أُنجز $tasks و$habits اليوم.';
+  }
+
+  @override
+  String overviewAllDoneTasksOnly(String tasks) {
+    return 'أُنجز $tasks اليوم.';
+  }
+
+  @override
+  String overviewAllDoneHabitsOnly(String habits) {
+    return 'أُنجز $habits اليوم.';
+  }
+
+  @override
+  String get overviewQuietDay =>
+      'يوم هادئ. لا مهام ولا عادات ولا مواعيد قريبة.';
+
+  @override
+  String get overviewNewTodayBody =>
+      'ستجد هنا المتأخر ومهام اليوم والعادات المتبقية والمواعيد القريبة، مرتبة بحسب الوقت والأولوية.';
+
+  @override
+  String get overviewNumbersTitle => 'أرقامك';
+
+  @override
+  String get overviewNewNumbersBody =>
+      'بعد أول يوم من العمل ستظهر هنا المهام المنجزة ووقت التركيز والعادات والنقاط، مع آخر 7 أيام.';
+
+  @override
+  String get overviewCardTasksTitle => 'مهام منجزة';
+
+  @override
+  String get overviewCardTasksSub => 'مهام اليوم';
+
+  @override
+  String get overviewCardTasksNone => 'لا مهام اليوم';
+
+  @override
+  String get overviewCardFocusTitle => 'وقت التركيز';
+
+  @override
+  String get overviewCardFocusNone => 'لا جلسات اليوم';
+
+  @override
+  String get overviewCardHabitsTitle => 'العادات';
+
+  @override
+  String overviewCardHabitsCommitment(int percent) {
+    return 'الالتزام اليوم $percent%';
+  }
+
+  @override
+  String get overviewCardHabitsNone => 'لا عادات اليوم';
+
+  @override
+  String overviewCardHabitsStreak(String days) {
+    return 'أطول سلسلة: $days';
+  }
+
+  @override
+  String overviewCardHabitsAvg(int percent) {
+    return 'متوسط الالتزام: $percent%';
+  }
+
+  @override
+  String get overviewCardXpTitle => 'نقاط الخبرة';
+
+  @override
+  String get overviewCardXpUnit => 'نقطة';
+
+  @override
+  String get overviewCardXpToday => 'اليوم';
+
+  @override
+  String get overviewCardXpNone => 'لا نقاط اليوم';
+
+  @override
+  String overviewUnitOfTotal(int total) {
+    return 'من $total';
+  }
+
+  @override
+  String get overviewHoursShort => 'س';
+
+  @override
+  String get overviewMinutesShort => 'د';
+
+  @override
+  String overviewDurationPair(String hours, String minutes) {
+    return '$hours و$minutes';
+  }
+
+  @override
+  String overviewWeekReadout(String value) {
+    return 'الأسبوع: $value';
+  }
+
+  @override
+  String overviewDayReadout(String weekday, String value) {
+    return '$weekday: $value';
+  }
+
+  @override
+  String overviewBarTodayMarker(String weekday) {
+    return '$weekday (اليوم)';
+  }
+
+  @override
+  String get overviewBarNoData => 'لا بيانات';
+
+  @override
+  String get overviewDeltaFirstTwoWeeks => 'تظهر المقارنة بعد أسبوعين من العمل';
+
+  @override
+  String get overviewDeltaSame => 'مثل الأسبوع السابق';
+
+  @override
+  String overviewDeltaMore(String value) {
+    return 'أكثر بـ $value من الأسبوع السابق';
+  }
+
+  @override
+  String overviewDeltaLess(String value) {
+    return 'أقل بـ $value من الأسبوع السابق';
+  }
+
+  @override
+  String overviewDeltaHigherPercent(int percent) {
+    return 'أعلى بـ $percent% من الأسبوع السابق';
+  }
+
+  @override
+  String overviewDeltaLowerPercent(int percent) {
+    return 'أقل بـ $percent% من الأسبوع السابق';
+  }
+
+  @override
+  String get overviewWeekdayShortMon => 'اثن';
+
+  @override
+  String get overviewWeekdayShortTue => 'ثلا';
+
+  @override
+  String get overviewWeekdayShortWed => 'أرب';
+
+  @override
+  String get overviewWeekdayShortThu => 'خمي';
+
+  @override
+  String get overviewWeekdayShortFri => 'جمع';
+
+  @override
+  String get overviewWeekdayShortSat => 'سبت';
+
+  @override
+  String get overviewWeekdayShortSun => 'أحد';
+
+  @override
+  String get overviewAchievementsTitle => 'إنجازاتك هذا الأسبوع';
+
+  @override
+  String get overviewNewAchievementsTitle => 'إنجازاتك';
+
+  @override
+  String get overviewNewAchievementsBody =>
+      'أفضل أيامك وأطول سلسلة عادة ومشروع أنهيته وأكثر مهمة نالت تركيزًا، حين تصبح صحيحة فقط.';
+
+  @override
+  String overviewAchBestDay(String weekday, String tasks) {
+    return 'أفضل يوم هذا الأسبوع: $weekday، أنجزت $tasks.';
+  }
+
+  @override
+  String overviewAchStreak(String habit, String days) {
+    return 'أطول سلسلة عادة: $habit، $days متتالية.';
+  }
+
+  @override
+  String overviewAchProject(String project) {
+    return 'اكتمل مشروع «$project» هذا الأسبوع.';
+  }
+
+  @override
+  String overviewAchFocus(String task, String duration) {
+    return 'أكثر مهمة نالت تركيزًا: $task، $duration.';
+  }
+
+  @override
+  String get overviewProjectsTitle => 'مشاريع قيد التنفيذ';
+
+  @override
+  String overviewProjectNext(String title) {
+    return 'التالي: $title';
+  }
+
+  @override
+  String get overviewProjectsAll => 'كل المشاريع';
 
   @override
   String get introClose => 'إغلاق';
@@ -3628,54 +4006,6 @@ class FoundationLocalizationsAr extends FoundationLocalizations {
   @override
   String focusFullscreenSemantics(String mode, String time) {
     return '$mode، $time متبقية';
-  }
-
-  @override
-  String get overviewFocusNone => 'لا جلسات تركيز اليوم';
-
-  @override
-  String overviewFocusToday(int sessions, int minutes) {
-    String _temp0 = intl.Intl.pluralLogic(
-      sessions,
-      locale: localeName,
-      other: '$sessions جلسة',
-      many: '$sessions جلسة',
-      few: '$sessions جلسات',
-      two: '$sessions جلسات',
-      one: '$sessions جلسة',
-      zero: '$sessions جلسة',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
-      minutes,
-      locale: localeName,
-      other: '$minutes دقيقة',
-      many: '$minutes دقيقة',
-      few: '$minutes دقائق',
-      two: '$minutes دقائق',
-      one: '$minutes دقيقة',
-      zero: '$minutes دقيقة',
-    );
-    return '$_temp0 · $_temp1 اليوم';
-  }
-
-  @override
-  String overviewFocusLive(String mode, String time) {
-    return '$mode · $time متبقية';
-  }
-
-  @override
-  String overviewFocusPaused(String mode, String time) {
-    return '$mode · متوقف مؤقتًا · $time';
-  }
-
-  @override
-  String overviewFocusSemantics(String summary) {
-    return 'التركيز: $summary. فتح التركيز';
-  }
-
-  @override
-  String overviewFocusSemanticsLive(String live, String summary) {
-    return 'التركيز: $live، $summary. فتح التركيز';
   }
 
   @override

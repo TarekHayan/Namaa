@@ -28,6 +28,7 @@ import 'package:namma_project/app/composition/adhkar_preview_adapters.dart';
 import 'package:namma_project/app/composition/adhkar_qiyam_supplications_adapter.dart';
 import 'package:namma_project/app/composition/focus_preview_adapters.dart';
 import 'package:namma_project/app/composition/habits_preview_adapters.dart';
+import 'package:namma_project/app/composition/overview_preview_xp_adapter.dart';
 import 'package:namma_project/app/composition/prayer_adhkar_times_adapter.dart';
 import 'package:namma_project/app/composition/prayer_preview_adapters.dart';
 import 'package:namma_project/app/composition/prayer_preview_xp_adapter.dart';
@@ -64,8 +65,9 @@ import 'package:namma_project/core/platform/secure_credential_vault.dart';
 import 'package:namma_project/features/achieve_overview/application/overview_ports.dart';
 import 'package:namma_project/features/achieve_overview/data/focus_overview_adapter.dart';
 import 'package:namma_project/features/achieve_overview/data/habits_overview_adapter.dart';
-import 'package:namma_project/features/achieve_overview/data/maps_overview_adapter.dart';
+import 'package:namma_project/features/achieve_overview/data/projects_overview_adapter.dart';
 import 'package:namma_project/features/achieve_overview/data/tasks_overview_adapter.dart';
+import 'package:namma_project/features/achieve_overview/data/xp_overview_adapter.dart';
 import 'package:namma_project/features/achieve_overview/presentation/overview_cubit.dart';
 import 'package:namma_project/features/adhkar/application/adhkar_catalog_port.dart';
 import 'package:namma_project/features/adhkar/application/adhkar_clock_port.dart';
@@ -1039,40 +1041,32 @@ Future<void> configureDependencies({
       ),
     );
     getIt.registerLazySingleton<OverviewTasksPort>(
-      () => TasksOverviewAdapter(
-        getIt<TaskRepository>(),
-        completionService: getIt<TaskCompletionService>(),
-        awardLedger: getIt<AwardLedgerPort>(),
-        syncService: preview ? null : getIt<TaskSyncService>(),
-      ),
+      () => TasksOverviewAdapter(getIt<TaskRepository>()),
+    );
+    getIt.registerLazySingleton<OverviewProjectsPort>(
+      () => ProjectsOverviewAdapter(getIt<ProjectRepository>()),
     );
     getIt.registerLazySingleton<OverviewHabitsPort>(
       () => HabitsOverviewAdapter(
         getIt<HabitRepository>(),
-        commands: getIt<HabitCommands>(),
         syncService: preview ? null : getIt<HabitSyncService>(),
       ),
     );
-    getIt.registerLazySingleton<OverviewMapsPort>(
-      () => MapsOverviewAdapter(
-        getIt<MapRepository>(),
-        project: getIt.isRegistered<MapProjectPort>()
-            ? getIt<MapProjectPort>()
-            : null,
-      ),
-    );
     getIt.registerLazySingleton<OverviewFocusPort>(
-      () => FocusOverviewAdapter(
-        getIt<FocusSessionRepository>(),
-        getIt<FocusTimerService>(),
-      ),
+      () => FocusOverviewAdapter(getIt<FocusSessionRepository>()),
+    );
+    getIt.registerLazySingleton<OverviewXpPort>(
+      () => preview
+          ? OverviewPreviewXpAdapter(getIt<SharedAwardLedgerPort>())
+          : XpOverviewAdapter(getIt<SharedAwardLedgerPort>()),
     );
     getIt.registerFactory<OverviewCubit>(
       () => OverviewCubit(
         tasks: getIt<OverviewTasksPort>(),
+        projects: getIt<OverviewProjectsPort>(),
         habits: getIt<OverviewHabitsPort>(),
-        maps: getIt<OverviewMapsPort>(),
         focus: getIt<OverviewFocusPort>(),
+        xp: getIt<OverviewXpPort>(),
       ),
     );
     getIt.registerLazySingleton<TodayCalendarPort>(SystemTodayCalendar.new);

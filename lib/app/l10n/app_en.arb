@@ -1239,43 +1239,226 @@
   "soonCountersBody": "Tasbih and free dhikr counters. Nothing to do here yet.",
   "soonBalanceTitle": "Balance is coming soon",
   "soonBalanceBody": "Expenses, income and budgets in one place. Nothing to do here yet.",
-  "overviewCoverLabel": "Today in Achieve",
   "overviewGreetingMorning": "Good morning",
   "overviewGreetingEvening": "Good evening",
   "overviewDatePattern": "EEEE, d MMMM",
-  "overviewTasksChip": "{done} of {total, plural, =1{1 task} other{{total} tasks}} today",
-  "@overviewTasksChip": {
+  "overviewTodayTitle": "Today’s tasks",
+  "overviewLoading": "Loading the overview",
+  "overviewLoadFailed": "The overview could not load",
+  "overviewLoadFailedBody": "Check your connection and try again.",
+  "overviewRetry": "Try again",
+  "overviewBriefNewUser": "Welcome. Once you add your first task or habit, this page will show what is on you today and the numbers of your work.",
+  "overviewBriefNothingToday": "Nothing is on you today.",
+  "overviewBriefAllDone": "You finished everything for today.",
+  "overviewBriefDeadlinesOnly": "No tasks today, and some deadlines are close.",
+  "overviewBriefTasksAndHabits": "You have {tasks} and {habits} to do today.",
+  "@overviewBriefTasksAndHabits": {
+    "placeholders": {"tasks": {"type": "String"}, "habits": {"type": "String"}}
+  },
+  "overviewBriefTasksOnly": "You have {tasks} to do today.",
+  "@overviewBriefTasksOnly": {
+    "placeholders": {"tasks": {"type": "String"}}
+  },
+  "overviewBriefHabitsOnly": "You have {habits} to do today.",
+  "@overviewBriefHabitsOnly": {
+    "placeholders": {"habits": {"type": "String"}}
+  },
+  "overviewBriefNextAppointment": "Next appointment: {title} {time}.",
+  "@overviewBriefNextAppointment": {
+    "placeholders": {"title": {"type": "String"}, "time": {"type": "String"}}
+  },
+  "overviewBriefLateYesterday": "{count, plural, =1{1 task is late from yesterday.} other{{count} tasks are late from yesterday.}}",
+  "@overviewBriefLateYesterday": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewBriefLate": "{count, plural, =1{1 task is late.} other{{count} tasks are late.}}",
+  "@overviewBriefLate": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewProgressFraction": "{done} of {total}",
+  "@overviewProgressFraction": {
     "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}
   },
-  "overviewTodayTitle": "Today’s tasks",
-  "overviewAllTasks": "All tasks",
-  "overviewNoOpenTasks": "No open tasks for today.",
-  "overviewCompleteTask": "Complete “{title}”",
-  "@overviewCompleteTask": {
-    "placeholders": {"title": {"type": "String"}}
-  },
-  "overviewAllHabits": "All habits",
-  "overviewAllMaps": "All maps",
-  "overviewOpenFocus": "Open Focus",
-  "overviewLastMap": "Latest map",
-  "overviewMapProgress": "{done} of {total} · {percent}%",
-  "@overviewMapProgress": {
+  "overviewProgressSemantics": "Today’s progress: {done} of {total}, {percent}%",
+  "@overviewProgressSemantics": {
     "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}, "percent": {"type": "int"}}
   },
-  "overviewMapLabel": "Latest map: {title}, {done} of {total}",
-  "@overviewMapLabel": {
-    "placeholders": {"title": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}}
+  "overviewPluralTasks": "{count, plural, =1{1 task} other{{count} tasks}}",
+  "@overviewPluralTasks": {
+    "placeholders": {"count": {"type": "int"}}
   },
-  "overviewFocus": "Focus",
-  "overviewNewTitle": "Your first step",
-  "overviewNewBody": "A calm place for your tasks and habits. Start with one step.",
-  "overviewFirstTask": "Add your first task",
-  "overviewWhatHere": "What you will find in Achieve",
-  "overviewIntroTasks": "What you want to get done, today and later.",
-  "overviewIntroHabits": "Small steps that repeat.",
-  "overviewIntroMaps": "Big ideas broken into branches.",
-  "overviewLoading": "Loading the overview",
-  "overviewLoadFailed": "The overview could not be loaded.",
+  "overviewPluralHabits": "{count, plural, =1{1 habit} other{{count} habits}}",
+  "@overviewPluralHabits": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewPluralDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@overviewPluralDays": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewPluralDaysGenitive": "{count, plural, =1{1 day} other{{count} days}}",
+  "@overviewPluralDaysGenitive": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewPluralPoints": "{count, plural, =1{1 point} other{{count} points}}",
+  "@overviewPluralPoints": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewPluralSessions": "{count, plural, =1{1 session} other{{count} sessions}}",
+  "@overviewPluralSessions": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewPluralHours": "{count} h",
+  "@overviewPluralHours": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewPluralMinutes": "{count} min",
+  "@overviewPluralMinutes": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewOnYouToday": "On you today",
+  "overviewGroupLate": "Late",
+  "overviewGroupHabitsLeft": "Habits left",
+  "overviewGroupDeadlines": "Coming deadlines",
+  "overviewMoreRows": "+{count} more",
+  "@overviewMoreRows": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewMoreRowsSemantics": "{count} more, opens the page",
+  "@overviewMoreRowsSemantics": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "overviewLateDays": "Late {days}",
+  "@overviewLateDays": {
+    "placeholders": {"days": {"type": "String"}}
+  },
+  "overviewDueToday": "Today",
+  "overviewDueTomorrow": "Tomorrow",
+  "overviewDueInTwoDays": "In 2 days",
+  "overviewDueInDays": "In {days}",
+  "@overviewDueInDays": {
+    "placeholders": {"days": {"type": "String"}}
+  },
+  "overviewTaskDeadline": "Due: {when}",
+  "@overviewTaskDeadline": {
+    "placeholders": {"when": {"type": "String"}}
+  },
+  "overviewTaskDeadlineToday": "Today {time}",
+  "@overviewTaskDeadlineToday": {
+    "placeholders": {"time": {"type": "String"}}
+  },
+  "overviewHabitNotLogged": "Not logged yet",
+  "overviewAllDoneBoth": "Done today: {tasks} and {habits}.",
+  "@overviewAllDoneBoth": {
+    "placeholders": {"tasks": {"type": "String"}, "habits": {"type": "String"}}
+  },
+  "overviewAllDoneTasksOnly": "Done today: {tasks}.",
+  "@overviewAllDoneTasksOnly": {
+    "placeholders": {"tasks": {"type": "String"}}
+  },
+  "overviewAllDoneHabitsOnly": "Done today: {habits}.",
+  "@overviewAllDoneHabitsOnly": {
+    "placeholders": {"habits": {"type": "String"}}
+  },
+  "overviewQuietDay": "A quiet day. No tasks, habits or close deadlines.",
+  "overviewNewTodayBody": "Here you will find late items, today’s tasks, habits left and close deadlines, ordered by time and priority.",
+  "overviewNumbersTitle": "Your numbers",
+  "overviewNewNumbersBody": "After your first day of work this will show tasks done, focus time, habits and points, with the last 7 days.",
+  "overviewCardTasksTitle": "Tasks done",
+  "overviewCardTasksSub": "Today’s tasks",
+  "overviewCardTasksNone": "No tasks today",
+  "overviewCardFocusTitle": "Focus time",
+  "overviewCardFocusNone": "No sessions today",
+  "overviewCardHabitsTitle": "Habits",
+  "overviewCardHabitsCommitment": "Today’s commitment {percent}%",
+  "@overviewCardHabitsCommitment": {
+    "placeholders": {"percent": {"type": "int"}}
+  },
+  "overviewCardHabitsNone": "No habits today",
+  "overviewCardHabitsStreak": "Longest streak: {days}",
+  "@overviewCardHabitsStreak": {
+    "placeholders": {"days": {"type": "String"}}
+  },
+  "overviewCardHabitsAvg": "Average commitment: {percent}%",
+  "@overviewCardHabitsAvg": {
+    "placeholders": {"percent": {"type": "int"}}
+  },
+  "overviewCardXpTitle": "XP points",
+  "overviewCardXpUnit": "pts",
+  "overviewCardXpToday": "Today",
+  "overviewCardXpNone": "No points today",
+  "overviewUnitOfTotal": "of {total}",
+  "@overviewUnitOfTotal": {
+    "placeholders": {"total": {"type": "int"}}
+  },
+  "overviewHoursShort": "h",
+  "overviewMinutesShort": "m",
+  "overviewDurationPair": "{hours} {minutes}",
+  "@overviewDurationPair": {
+    "placeholders": {"hours": {"type": "String"}, "minutes": {"type": "String"}}
+  },
+  "overviewWeekReadout": "This week: {value}",
+  "@overviewWeekReadout": {
+    "placeholders": {"value": {"type": "String"}}
+  },
+  "overviewDayReadout": "{weekday}: {value}",
+  "@overviewDayReadout": {
+    "placeholders": {"weekday": {"type": "String"}, "value": {"type": "String"}}
+  },
+  "overviewBarTodayMarker": "{weekday} (today)",
+  "@overviewBarTodayMarker": {
+    "placeholders": {"weekday": {"type": "String"}}
+  },
+  "overviewBarNoData": "no data",
+  "overviewDeltaFirstTwoWeeks": "The comparison appears after two weeks of work",
+  "overviewDeltaSame": "Same as the previous week",
+  "overviewDeltaMore": "More by {value} than the previous week",
+  "@overviewDeltaMore": {
+    "placeholders": {"value": {"type": "String"}}
+  },
+  "overviewDeltaLess": "Less by {value} than the previous week",
+  "@overviewDeltaLess": {
+    "placeholders": {"value": {"type": "String"}}
+  },
+  "overviewDeltaHigherPercent": "Higher by {percent}% than the previous week",
+  "@overviewDeltaHigherPercent": {
+    "placeholders": {"percent": {"type": "int"}}
+  },
+  "overviewDeltaLowerPercent": "Lower by {percent}% than the previous week",
+  "@overviewDeltaLowerPercent": {
+    "placeholders": {"percent": {"type": "int"}}
+  },
+  "overviewWeekdayShortMon": "Mon",
+  "overviewWeekdayShortTue": "Tue",
+  "overviewWeekdayShortWed": "Wed",
+  "overviewWeekdayShortThu": "Thu",
+  "overviewWeekdayShortFri": "Fri",
+  "overviewWeekdayShortSat": "Sat",
+  "overviewWeekdayShortSun": "Sun",
+  "overviewAchievementsTitle": "Your week’s achievements",
+  "overviewNewAchievementsTitle": "Your achievements",
+  "overviewNewAchievementsBody": "Your best day, longest streak, finished project and most focused task, only when they are true.",
+  "overviewAchBestDay": "Best day this week: {weekday}, {tasks} done.",
+  "@overviewAchBestDay": {
+    "placeholders": {"weekday": {"type": "String"}, "tasks": {"type": "String"}}
+  },
+  "overviewAchStreak": "Longest habit streak: {habit}, {days} in a row.",
+  "@overviewAchStreak": {
+    "placeholders": {"habit": {"type": "String"}, "days": {"type": "String"}}
+  },
+  "overviewAchProject": "You finished the project “{project}” this week.",
+  "@overviewAchProject": {
+    "placeholders": {"project": {"type": "String"}}
+  },
+  "overviewAchFocus": "Most focused task: {task}, {duration}.",
+  "@overviewAchFocus": {
+    "placeholders": {"task": {"type": "String"}, "duration": {"type": "String"}}
+  },
+  "overviewProjectsTitle": "Projects in progress",
+  "overviewProjectNext": "Next: {title}",
+  "@overviewProjectNext": {
+    "placeholders": {"title": {"type": "String"}}
+  },
+  "overviewProjectsAll": "All projects",
   "introClose": "Close",
   "introSkip": "Skip",
   "introNext": "Next",
@@ -1497,27 +1680,6 @@
   "focusFullscreenSemantics": "{mode}, {time} left",
   "@focusFullscreenSemantics": {
     "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
-  },
-  "overviewFocusNone": "No focus sessions today",
-  "overviewFocusToday": "{sessions, plural, =1{1 session} other{{sessions} sessions}} · {minutes, plural, =1{1 minute} other{{minutes} minutes}} today",
-  "@overviewFocusToday": {
-    "placeholders": {"sessions": {"type": "int"}, "minutes": {"type": "int"}}
-  },
-  "overviewFocusLive": "{mode} · {time} left",
-  "@overviewFocusLive": {
-    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
-  },
-  "overviewFocusPaused": "{mode} · paused · {time}",
-  "@overviewFocusPaused": {
-    "placeholders": {"mode": {"type": "String"}, "time": {"type": "String"}}
-  },
-  "overviewFocusSemantics": "Focus: {summary}. Open Focus",
-  "@overviewFocusSemantics": {
-    "placeholders": {"summary": {"type": "String"}}
-  },
-  "overviewFocusSemanticsLive": "Focus: {live}, {summary}. Open Focus",
-  "@overviewFocusSemanticsLive": {
-    "placeholders": {"live": {"type": "String"}, "summary": {"type": "String"}}
   },
   "projectsRetry": "Try again",
   "projectsClose": "Close",

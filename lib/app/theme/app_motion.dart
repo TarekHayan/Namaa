@@ -657,6 +657,58 @@ abstract final class AppMotion {
   static const double habitCardPressScale = 0.995;
   static const double habitButtonPressScale = 0.98;
 
+  // Achieve overview v2 (OverviewSpec.dc.html «جدول الحركة»). Reuses [standard]
+  // and [accelerate]. Nothing loops or bounces while reading; with reduced
+  // motion every transition is a fade <= [overviewReducedFade] and final
+  // numbers appear at once.
+
+  /// Reduced-motion fade shared across overview v2 transitions.
+  static const Duration overviewReducedFade = Duration(milliseconds: 100);
+
+  /// Page entrance once per visit: the brief and each section rise
+  /// [overviewEnterRise] px and fade in over [overviewEnterSection], staggered
+  /// by [overviewEnterDelayStep] up to [overviewEnterMaxDelay]; total <= 520 ms.
+  static const Duration overviewEnterSection = Duration(milliseconds: 200);
+  static const Duration overviewEnterDelayStep = Duration(milliseconds: 80);
+  static const Duration overviewEnterMaxDelay = Duration(milliseconds: 320);
+  static const Duration overviewEnterTotal = Duration(milliseconds: 520);
+  static const double overviewEnterRise = 8;
+
+  /// Number count-up on first appearance ([overviewCountUp]) and on later value
+  /// changes ([overviewCountUpdate]).
+  static const Duration overviewCountUp = Duration(milliseconds: 420);
+  static const Duration overviewCountUpdate = Duration(milliseconds: 300);
+
+  /// 7-day bars grow vertically over [overviewBarGrow], staggered by
+  /// [overviewBarDelayBase] + bar * [overviewBarDelayStep] + card *
+  /// [overviewBarCardDelayStep]; later value changes resize over [overviewBarChange].
+  static const Duration overviewBarGrow = Duration(milliseconds: 360);
+  static const Duration overviewBarDelayBase = Duration(milliseconds: 120);
+  static const Duration overviewBarDelayStep = Duration(milliseconds: 30);
+  static const Duration overviewBarCardDelayStep = Duration(milliseconds: 40);
+  static const Duration overviewBarChange = Duration(milliseconds: 240);
+
+  /// Brief progress ring on first appearance and updates.
+  static const Duration overviewRing = Duration(milliseconds: 320);
+
+  /// Returning after finishing a task: the finished row slides
+  /// [overviewReturnRowSlide] px toward the line end and fades over
+  /// [overviewReturnRowFade], its gap closes over [overviewReturnCollapse],
+  /// and at [overviewReturnNumbersDelay] the numbers and ring update over
+  /// [overviewReturnNumbers] (total [overviewReturnTotal]).
+  static const Duration overviewReturnRowFade = Duration(milliseconds: 160);
+  static const double overviewReturnRowSlide = 8;
+  static const Duration overviewReturnCollapse = Duration(milliseconds: 200);
+  static const Duration overviewReturnNumbersDelay = Duration(
+    milliseconds: 380,
+  );
+  static const Duration overviewReturnNumbers = Duration(milliseconds: 320);
+  static const Duration overviewReturnTotal = Duration(milliseconds: 700);
+
+  /// Selecting a day bar and crossfading its readout, plus desktop hover.
+  static const Duration overviewDaySelect = Duration(milliseconds: 120);
+  static const Duration overviewHover = Duration(milliseconds: 120);
+
   /// Whether the user asked the platform to reduce motion.
   static bool reduced(BuildContext context) =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false;

@@ -173,7 +173,8 @@ class FoundationAppRouter {
                     _GateKind.tasks,
                     intent: switch (state.extra) {
                       OwnerEntryIntent.newTask ||
-                      OwnerEntryIntent.taskOverdue =>
+                      OwnerEntryIntent.taskOverdue ||
+                      OwnerEntryIntent.tasksProjects =>
                         state.extra as OwnerEntryIntent,
                       _ => null,
                     },

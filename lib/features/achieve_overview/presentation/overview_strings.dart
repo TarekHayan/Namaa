@@ -2,66 +2,82 @@ import 'package:flutter/widgets.dart';
 
 import '../domain/overview_models.dart';
 
-/// Every text the «إنجاز» overview shows, already translated. The app adapter
-/// (`overview_strings_adapter.dart`) maps it onto the ARB files.
+/// Every localized string and formatter the «إنجاز» overview v2 shows.
 abstract interface class OverviewStrings {
-  // The cover.
-  String get coverLabel;
+  // Brief.
   String get greetingMorning;
   String get greetingEvening;
   String dateLine(DateTime day);
-  String tasksChip(int done, int total);
-  String get allDone;
+  String briefText(OverviewBrief brief);
+  String progressFraction(int done, int total);
+  String progressSemantics(int done, int total, int percent);
 
-  // Today's tasks.
-  String get todayTitle;
-  String get allTasks;
-  String get noOpenTasks;
-  String completeTask(String title);
-  String get doFirst;
-  String get today;
+  // «ما عليك اليوم».
+  String get onYouTodayTitle;
+  String groupTitle(OverviewTodayGroupKind kind);
+  String moreRows(int count);
+  String moreRowsSemantics(int count);
+  String priorityName(OverviewPriority priority);
   String time(int minuteOfDay);
+  String lateDaysMeta(int days);
+  String deadlineInDaysMeta(int days);
+  String taskDeadlineMeta(DateTime deadlineLocal, DateTime today);
+  String get habitNotLoggedYet;
+  String habitCounterMeta(int count, int target);
+  String allDoneMessage(int tasksDone, int habitsDone);
+  String get quietDayMessage;
+  String get newTodayTitle;
+  String get newTodayBody;
 
-  // Habits and maps.
-  String get habitsTitle;
-  String get allHabits;
-  String get lastMap;
-  String get allMaps;
-  String mapProgress(int done, int total, int percent);
-  String mapLabel(String title, int done, int total);
+  // «أرقامك».
+  String get numbersTitle;
+  String get newNumbersTitle;
+  String get newNumbersBody;
+  String cardTitle(OverviewNumberCardKind kind);
+  String ofTotalUnit(int total);
+  String get tasksTodaySub;
+  String get tasksNoneTodaySub;
+  String get hoursShort;
+  String get minutesShort;
+  String focusSessionsSub(int sessions);
+  String get focusNoneTodaySub;
+  String habitsCommitmentSub(int percent);
+  String get habitsNoneTodaySub;
+  String longestStreakLabel(int days);
+  String habitsWeekAverage(int percent);
+  String get xpUnit;
+  String get xpTodaySub;
+  String get xpNoneTodaySub;
+  String weekReadout(OverviewNumberCardKind kind, int value);
+  String dayReadout(OverviewNumberCardKind kind, DateTime date, int value);
+  String barSemantics({
+    required OverviewNumberCardKind kind,
+    required DateTime date,
+    required bool isToday,
+    required int? value,
+  });
+  String cardDelta(OverviewNumberCard card);
+  String get firstTwoWeeksNote;
+  String shortWeekday(int weekday);
+  String formatDuration(int minutes);
 
-  // Focus.
-  String get focusTitle;
-  String get openFocus;
-  String get focusNone;
-  String focusToday(int sessions, int minutes);
-  String focusModeName(OverviewFocusMode mode);
-  String focusLive(OverviewFocusMode mode, String time);
-  String focusPaused(OverviewFocusMode mode, String time);
-  String focusSemantics(String summary);
-  String focusSemanticsLive(String live, String summary);
+  // «إنجازاتك».
+  String get achievementsTitle;
+  String get newAchievementsTitle;
+  String get newAchievementsBody;
+  String achievementText(OverviewAchievement achievement);
 
-  // The first visit.
-  String get newTitle;
-  String get newBody;
-  String get firstTask;
-  String get whatHere;
-  String get tasksName;
-  String get introTasks;
-  String get habitsName;
-  String get introHabits;
-  String get mapsName;
-  String get introMaps;
+  // «مشاريع قيد التنفيذ».
+  String get projectsTitle;
+  String projectNextTask(String title);
+  String projectNearestDate(DateTime date, int daysUntil);
+  String get allProjects;
 
-  // States and feedback.
+  // States.
   String get loading;
   String get loadFailed;
+  String get loadFailedBody;
   String get retry;
-  String get taskCompleted;
-  String taskCompletedXp(int xp);
-  String get undo;
-  String get saveFailed;
-  String get staleDay;
 }
 
 typedef OverviewStringsResolver =

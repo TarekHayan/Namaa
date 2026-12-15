@@ -5158,12 +5158,6 @@ abstract class FoundationLocalizations {
   /// **'Expenses, income and budgets in one place. Nothing to do here yet.'**
   String get soonBalanceBody;
 
-  /// No description provided for @overviewCoverLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Today in Achieve'**
-  String get overviewCoverLabel;
-
   /// No description provided for @overviewGreetingMorning.
   ///
   /// In en, this message translates to:
@@ -5182,119 +5176,11 @@ abstract class FoundationLocalizations {
   /// **'EEEE, d MMMM'**
   String get overviewDatePattern;
 
-  /// No description provided for @overviewTasksChip.
-  ///
-  /// In en, this message translates to:
-  /// **'{done} of {total, plural, =1{1 task} other{{total} tasks}} today'**
-  String overviewTasksChip(int done, int total);
-
   /// No description provided for @overviewTodayTitle.
   ///
   /// In en, this message translates to:
   /// **'Today’s tasks'**
   String get overviewTodayTitle;
-
-  /// No description provided for @overviewAllTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'All tasks'**
-  String get overviewAllTasks;
-
-  /// No description provided for @overviewNoOpenTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'No open tasks for today.'**
-  String get overviewNoOpenTasks;
-
-  /// No description provided for @overviewCompleteTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Complete “{title}”'**
-  String overviewCompleteTask(String title);
-
-  /// No description provided for @overviewAllHabits.
-  ///
-  /// In en, this message translates to:
-  /// **'All habits'**
-  String get overviewAllHabits;
-
-  /// No description provided for @overviewAllMaps.
-  ///
-  /// In en, this message translates to:
-  /// **'All maps'**
-  String get overviewAllMaps;
-
-  /// No description provided for @overviewOpenFocus.
-  ///
-  /// In en, this message translates to:
-  /// **'Open Focus'**
-  String get overviewOpenFocus;
-
-  /// No description provided for @overviewLastMap.
-  ///
-  /// In en, this message translates to:
-  /// **'Latest map'**
-  String get overviewLastMap;
-
-  /// No description provided for @overviewMapProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'{done} of {total} · {percent}%'**
-  String overviewMapProgress(int done, int total, int percent);
-
-  /// No description provided for @overviewMapLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Latest map: {title}, {done} of {total}'**
-  String overviewMapLabel(String title, int done, int total);
-
-  /// No description provided for @overviewFocus.
-  ///
-  /// In en, this message translates to:
-  /// **'Focus'**
-  String get overviewFocus;
-
-  /// No description provided for @overviewNewTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your first step'**
-  String get overviewNewTitle;
-
-  /// No description provided for @overviewNewBody.
-  ///
-  /// In en, this message translates to:
-  /// **'A calm place for your tasks and habits. Start with one step.'**
-  String get overviewNewBody;
-
-  /// No description provided for @overviewFirstTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Add your first task'**
-  String get overviewFirstTask;
-
-  /// No description provided for @overviewWhatHere.
-  ///
-  /// In en, this message translates to:
-  /// **'What you will find in Achieve'**
-  String get overviewWhatHere;
-
-  /// No description provided for @overviewIntroTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'What you want to get done, today and later.'**
-  String get overviewIntroTasks;
-
-  /// No description provided for @overviewIntroHabits.
-  ///
-  /// In en, this message translates to:
-  /// **'Small steps that repeat.'**
-  String get overviewIntroHabits;
-
-  /// No description provided for @overviewIntroMaps.
-  ///
-  /// In en, this message translates to:
-  /// **'Big ideas broken into branches.'**
-  String get overviewIntroMaps;
 
   /// No description provided for @overviewLoading.
   ///
@@ -5305,8 +5191,536 @@ abstract class FoundationLocalizations {
   /// No description provided for @overviewLoadFailed.
   ///
   /// In en, this message translates to:
-  /// **'The overview could not be loaded.'**
+  /// **'The overview could not load'**
   String get overviewLoadFailed;
+
+  /// No description provided for @overviewLoadFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get overviewLoadFailedBody;
+
+  /// No description provided for @overviewRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get overviewRetry;
+
+  /// No description provided for @overviewBriefNewUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome. Once you add your first task or habit, this page will show what is on you today and the numbers of your work.'**
+  String get overviewBriefNewUser;
+
+  /// No description provided for @overviewBriefNothingToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is on you today.'**
+  String get overviewBriefNothingToday;
+
+  /// No description provided for @overviewBriefAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You finished everything for today.'**
+  String get overviewBriefAllDone;
+
+  /// No description provided for @overviewBriefDeadlinesOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks today, and some deadlines are close.'**
+  String get overviewBriefDeadlinesOnly;
+
+  /// No description provided for @overviewBriefTasksAndHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {tasks} and {habits} to do today.'**
+  String overviewBriefTasksAndHabits(String tasks, String habits);
+
+  /// No description provided for @overviewBriefTasksOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {tasks} to do today.'**
+  String overviewBriefTasksOnly(String tasks);
+
+  /// No description provided for @overviewBriefHabitsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {habits} to do today.'**
+  String overviewBriefHabitsOnly(String habits);
+
+  /// No description provided for @overviewBriefNextAppointment.
+  ///
+  /// In en, this message translates to:
+  /// **'Next appointment: {title} {time}.'**
+  String overviewBriefNextAppointment(String title, String time);
+
+  /// No description provided for @overviewBriefLateYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 task is late from yesterday.} other{{count} tasks are late from yesterday.}}'**
+  String overviewBriefLateYesterday(int count);
+
+  /// No description provided for @overviewBriefLate.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 task is late.} other{{count} tasks are late.}}'**
+  String overviewBriefLate(int count);
+
+  /// No description provided for @overviewProgressFraction.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String overviewProgressFraction(int done, int total);
+
+  /// No description provided for @overviewProgressSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s progress: {done} of {total}, {percent}%'**
+  String overviewProgressSemantics(int done, int total, int percent);
+
+  /// No description provided for @overviewPluralTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 task} other{{count} tasks}}'**
+  String overviewPluralTasks(int count);
+
+  /// No description provided for @overviewPluralHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 habit} other{{count} habits}}'**
+  String overviewPluralHabits(int count);
+
+  /// No description provided for @overviewPluralDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String overviewPluralDays(int count);
+
+  /// No description provided for @overviewPluralDaysGenitive.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String overviewPluralDaysGenitive(int count);
+
+  /// No description provided for @overviewPluralPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 point} other{{count} points}}'**
+  String overviewPluralPoints(int count);
+
+  /// No description provided for @overviewPluralSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 session} other{{count} sessions}}'**
+  String overviewPluralSessions(int count);
+
+  /// No description provided for @overviewPluralHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} h'**
+  String overviewPluralHours(int count);
+
+  /// No description provided for @overviewPluralMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String overviewPluralMinutes(int count);
+
+  /// No description provided for @overviewOnYouToday.
+  ///
+  /// In en, this message translates to:
+  /// **'On you today'**
+  String get overviewOnYouToday;
+
+  /// No description provided for @overviewGroupLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get overviewGroupLate;
+
+  /// No description provided for @overviewGroupHabitsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits left'**
+  String get overviewGroupHabitsLeft;
+
+  /// No description provided for @overviewGroupDeadlines.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming deadlines'**
+  String get overviewGroupDeadlines;
+
+  /// No description provided for @overviewMoreRows.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} more'**
+  String overviewMoreRows(int count);
+
+  /// No description provided for @overviewMoreRowsSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more, opens the page'**
+  String overviewMoreRowsSemantics(int count);
+
+  /// No description provided for @overviewLateDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Late {days}'**
+  String overviewLateDays(String days);
+
+  /// No description provided for @overviewDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get overviewDueToday;
+
+  /// No description provided for @overviewDueTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get overviewDueTomorrow;
+
+  /// No description provided for @overviewDueInTwoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'In 2 days'**
+  String get overviewDueInTwoDays;
+
+  /// No description provided for @overviewDueInDays.
+  ///
+  /// In en, this message translates to:
+  /// **'In {days}'**
+  String overviewDueInDays(String days);
+
+  /// No description provided for @overviewTaskDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Due: {when}'**
+  String overviewTaskDeadline(String when);
+
+  /// No description provided for @overviewTaskDeadlineToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today {time}'**
+  String overviewTaskDeadlineToday(String time);
+
+  /// No description provided for @overviewHabitNotLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Not logged yet'**
+  String get overviewHabitNotLogged;
+
+  /// No description provided for @overviewAllDoneBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Done today: {tasks} and {habits}.'**
+  String overviewAllDoneBoth(String tasks, String habits);
+
+  /// No description provided for @overviewAllDoneTasksOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Done today: {tasks}.'**
+  String overviewAllDoneTasksOnly(String tasks);
+
+  /// No description provided for @overviewAllDoneHabitsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Done today: {habits}.'**
+  String overviewAllDoneHabitsOnly(String habits);
+
+  /// No description provided for @overviewQuietDay.
+  ///
+  /// In en, this message translates to:
+  /// **'A quiet day. No tasks, habits or close deadlines.'**
+  String get overviewQuietDay;
+
+  /// No description provided for @overviewNewTodayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Here you will find late items, today’s tasks, habits left and close deadlines, ordered by time and priority.'**
+  String get overviewNewTodayBody;
+
+  /// No description provided for @overviewNumbersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your numbers'**
+  String get overviewNumbersTitle;
+
+  /// No description provided for @overviewNewNumbersBody.
+  ///
+  /// In en, this message translates to:
+  /// **'After your first day of work this will show tasks done, focus time, habits and points, with the last 7 days.'**
+  String get overviewNewNumbersBody;
+
+  /// No description provided for @overviewCardTasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks done'**
+  String get overviewCardTasksTitle;
+
+  /// No description provided for @overviewCardTasksSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s tasks'**
+  String get overviewCardTasksSub;
+
+  /// No description provided for @overviewCardTasksNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks today'**
+  String get overviewCardTasksNone;
+
+  /// No description provided for @overviewCardFocusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus time'**
+  String get overviewCardFocusTitle;
+
+  /// No description provided for @overviewCardFocusNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions today'**
+  String get overviewCardFocusNone;
+
+  /// No description provided for @overviewCardHabitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits'**
+  String get overviewCardHabitsTitle;
+
+  /// No description provided for @overviewCardHabitsCommitment.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s commitment {percent}%'**
+  String overviewCardHabitsCommitment(int percent);
+
+  /// No description provided for @overviewCardHabitsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No habits today'**
+  String get overviewCardHabitsNone;
+
+  /// No description provided for @overviewCardHabitsStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest streak: {days}'**
+  String overviewCardHabitsStreak(String days);
+
+  /// No description provided for @overviewCardHabitsAvg.
+  ///
+  /// In en, this message translates to:
+  /// **'Average commitment: {percent}%'**
+  String overviewCardHabitsAvg(int percent);
+
+  /// No description provided for @overviewCardXpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'XP points'**
+  String get overviewCardXpTitle;
+
+  /// No description provided for @overviewCardXpUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'pts'**
+  String get overviewCardXpUnit;
+
+  /// No description provided for @overviewCardXpToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get overviewCardXpToday;
+
+  /// No description provided for @overviewCardXpNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No points today'**
+  String get overviewCardXpNone;
+
+  /// No description provided for @overviewUnitOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'of {total}'**
+  String overviewUnitOfTotal(int total);
+
+  /// No description provided for @overviewHoursShort.
+  ///
+  /// In en, this message translates to:
+  /// **'h'**
+  String get overviewHoursShort;
+
+  /// No description provided for @overviewMinutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'m'**
+  String get overviewMinutesShort;
+
+  /// No description provided for @overviewDurationPair.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} {minutes}'**
+  String overviewDurationPair(String hours, String minutes);
+
+  /// No description provided for @overviewWeekReadout.
+  ///
+  /// In en, this message translates to:
+  /// **'This week: {value}'**
+  String overviewWeekReadout(String value);
+
+  /// No description provided for @overviewDayReadout.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekday}: {value}'**
+  String overviewDayReadout(String weekday, String value);
+
+  /// No description provided for @overviewBarTodayMarker.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekday} (today)'**
+  String overviewBarTodayMarker(String weekday);
+
+  /// No description provided for @overviewBarNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'no data'**
+  String get overviewBarNoData;
+
+  /// No description provided for @overviewDeltaFirstTwoWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'The comparison appears after two weeks of work'**
+  String get overviewDeltaFirstTwoWeeks;
+
+  /// No description provided for @overviewDeltaSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the previous week'**
+  String get overviewDeltaSame;
+
+  /// No description provided for @overviewDeltaMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More by {value} than the previous week'**
+  String overviewDeltaMore(String value);
+
+  /// No description provided for @overviewDeltaLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less by {value} than the previous week'**
+  String overviewDeltaLess(String value);
+
+  /// No description provided for @overviewDeltaHigherPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher by {percent}% than the previous week'**
+  String overviewDeltaHigherPercent(int percent);
+
+  /// No description provided for @overviewDeltaLowerPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower by {percent}% than the previous week'**
+  String overviewDeltaLowerPercent(int percent);
+
+  /// No description provided for @overviewWeekdayShortMon.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get overviewWeekdayShortMon;
+
+  /// No description provided for @overviewWeekdayShortTue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get overviewWeekdayShortTue;
+
+  /// No description provided for @overviewWeekdayShortWed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get overviewWeekdayShortWed;
+
+  /// No description provided for @overviewWeekdayShortThu.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get overviewWeekdayShortThu;
+
+  /// No description provided for @overviewWeekdayShortFri.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get overviewWeekdayShortFri;
+
+  /// No description provided for @overviewWeekdayShortSat.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get overviewWeekdayShortSat;
+
+  /// No description provided for @overviewWeekdayShortSun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get overviewWeekdayShortSun;
+
+  /// No description provided for @overviewAchievementsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your week’s achievements'**
+  String get overviewAchievementsTitle;
+
+  /// No description provided for @overviewNewAchievementsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your achievements'**
+  String get overviewNewAchievementsTitle;
+
+  /// No description provided for @overviewNewAchievementsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your best day, longest streak, finished project and most focused task, only when they are true.'**
+  String get overviewNewAchievementsBody;
+
+  /// No description provided for @overviewAchBestDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Best day this week: {weekday}, {tasks} done.'**
+  String overviewAchBestDay(String weekday, String tasks);
+
+  /// No description provided for @overviewAchStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest habit streak: {habit}, {days} in a row.'**
+  String overviewAchStreak(String habit, String days);
+
+  /// No description provided for @overviewAchProject.
+  ///
+  /// In en, this message translates to:
+  /// **'You finished the project “{project}” this week.'**
+  String overviewAchProject(String project);
+
+  /// No description provided for @overviewAchFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Most focused task: {task}, {duration}.'**
+  String overviewAchFocus(String task, String duration);
+
+  /// No description provided for @overviewProjectsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects in progress'**
+  String get overviewProjectsTitle;
+
+  /// No description provided for @overviewProjectNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {title}'**
+  String overviewProjectNext(String title);
+
+  /// No description provided for @overviewProjectsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All projects'**
+  String get overviewProjectsAll;
 
   /// No description provided for @introClose.
   ///
@@ -6189,42 +6603,6 @@ abstract class FoundationLocalizations {
   /// In en, this message translates to:
   /// **'{mode}, {time} left'**
   String focusFullscreenSemantics(String mode, String time);
-
-  /// No description provided for @overviewFocusNone.
-  ///
-  /// In en, this message translates to:
-  /// **'No focus sessions today'**
-  String get overviewFocusNone;
-
-  /// No description provided for @overviewFocusToday.
-  ///
-  /// In en, this message translates to:
-  /// **'{sessions, plural, =1{1 session} other{{sessions} sessions}} · {minutes, plural, =1{1 minute} other{{minutes} minutes}} today'**
-  String overviewFocusToday(int sessions, int minutes);
-
-  /// No description provided for @overviewFocusLive.
-  ///
-  /// In en, this message translates to:
-  /// **'{mode} · {time} left'**
-  String overviewFocusLive(String mode, String time);
-
-  /// No description provided for @overviewFocusPaused.
-  ///
-  /// In en, this message translates to:
-  /// **'{mode} · paused · {time}'**
-  String overviewFocusPaused(String mode, String time);
-
-  /// No description provided for @overviewFocusSemantics.
-  ///
-  /// In en, this message translates to:
-  /// **'Focus: {summary}. Open Focus'**
-  String overviewFocusSemantics(String summary);
-
-  /// No description provided for @overviewFocusSemanticsLive.
-  ///
-  /// In en, this message translates to:
-  /// **'Focus: {live}, {summary}. Open Focus'**
-  String overviewFocusSemanticsLive(String live, String summary);
 
   /// No description provided for @projectsRetry.
   ///
