@@ -275,29 +275,33 @@ class MapEditorSkeleton extends StatelessWidget {
       container: true,
       child: ExcludeSemantics(
         child: Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              block(
-                AppMapSizes.centralKind.width / 2,
-                AppMapSizes.centralKind.height,
-                AppMapSizes.centralKind.radius,
-              ),
-              const SizedBox(width: AppSpacing.s10),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < 3; i++) ...[
-                    if (i > 0) const SizedBox(height: AppSpacing.s6),
-                    block(
-                      AppMapSizes.branchKind.width,
-                      AppMapSizes.branchKind.height,
-                      AppRadii.md,
-                    ),
+          // A narrow phone shrinks the placeholder map instead of cutting it.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                block(
+                  AppMapSizes.centralKind.width / 2,
+                  AppMapSizes.centralKind.height,
+                  AppMapSizes.centralKind.radius,
+                ),
+                const SizedBox(width: AppSpacing.s10),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < 3; i++) ...[
+                      if (i > 0) const SizedBox(height: AppSpacing.s6),
+                      block(
+                        AppMapSizes.branchKind.width,
+                        AppMapSizes.branchKind.height,
+                        AppRadii.md,
+                      ),
+                    ],
                   ],
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
