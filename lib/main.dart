@@ -7,6 +7,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'app/app.dart';
 import 'app/composition/configure_dependencies.dart';
+import 'app/error_reports.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,10 +40,14 @@ Future<void> main() async {
   final enableDevicePreview =
       !kReleaseMode && const bool.fromEnvironment('NAMAA_DEVICE_PREVIEW');
 
-  runApp(
-    DevicePreview(
-      enabled: enableDevicePreview,
-      builder: (context) => const FoundationApp(),
+  // A build with a Sentry DSN sends crash and error reports, without personal
+  // data (see error_reports.dart).
+  await runWithErrorReports(
+    () async => runApp(
+      DevicePreview(
+        enabled: enableDevicePreview,
+        builder: (context) => const FoundationApp(),
+      ),
     ),
   );
 }
