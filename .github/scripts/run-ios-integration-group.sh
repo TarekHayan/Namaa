@@ -19,7 +19,7 @@ case "${IOS_GROUP:-}" in
   tasks)
     suites=(tasks-offline-sync tasks-completion-sync tasks-checklist-history tasks-localized-route
       focus-flow focus-offline-sync focus-localized-route
-      projects-flow projects-map-pair projects-offline-sync)
+      projects-flow projects-map-pair projects-offline-sync overview-flow)
     ;;
   habits)
     suites=(habits-offline-sync habits-streak-history habits-edit-delete habits-localized-route)
@@ -80,7 +80,7 @@ suite_file() {
     migration|offline|platform|sync|staging-supabase)
       echo "integration_test/foundation_${1//-/_}_test.dart"
       ;;
-    tasks-*|habits-*|mind-maps-*|today-*|focus-*|projects-*|prayer-*|adhkar-qiyam-*)
+    tasks-*|habits-*|mind-maps-*|today-*|focus-*|projects-*|overview-*|prayer-*|adhkar-qiyam-*)
       echo "integration_test/${1//-/_}_test.dart"
       ;;
     *) echo "Unknown iOS integration suite: $1" >&2; return 2 ;;

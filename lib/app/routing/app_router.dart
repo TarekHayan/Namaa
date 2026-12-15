@@ -91,6 +91,7 @@ class FoundationAppRouter {
     AuthenticatedQiyamBuilder? qiyamBuilder,
     CloudSessionPort? focusSession,
     AuthenticatedFocusBuilder? focusBuilder,
+    bool achieveOnly = kAchieveOnly,
   }) {
     Widget gate(
       CloudSessionPort? session,
@@ -129,13 +130,13 @@ class FoundationAppRouter {
       BuildContext context,
       String Function(FoundationLocalizations) world,
       Widget Function() open,
-    ) => kAchieveOnly
+    ) => achieveOnly
         ? soon(context, world, (l) => l.soonTrialTitle, (l) => l.soonTrialBody)
         : open();
 
     router = GoRouter(
       observers: _reportSteps(),
-      initialLocation: kAchieveOnly ? kAchieveRoute : kFoundationRootRoute,
+      initialLocation: achieveOnly ? kAchieveRoute : kFoundationRootRoute,
       errorBuilder: (context, state) =>
           _FrameHost(frame: frame, location: null, child: const _NotFound()),
       routes: [

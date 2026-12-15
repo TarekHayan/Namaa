@@ -355,6 +355,7 @@ final class FakeMapProject implements MapProjectPort {
     this.linkedTasks = const {},
     this.withoutMap = const [],
     this.onMapFromProject,
+    this.free = false,
   }) : _link = MapProjectLink(
          projectId: projectId,
          projectName: projectName,
@@ -363,6 +364,9 @@ final class FakeMapProject implements MapProjectPort {
 
   final String projectId;
   final String projectName;
+
+  /// No project holds the map yet (it can still become one).
+  final bool free;
   MapProjectLink _link;
   final StreamController<MapProjectLink?> _changes =
       StreamController<MapProjectLink?>.broadcast();
@@ -394,7 +398,7 @@ final class FakeMapProject implements MapProjectPort {
 
   @override
   Stream<MapProjectLink?> watch(String ownerId, String mapId) async* {
-    yield _link;
+    yield free ? null : _link;
     yield* _changes.stream;
   }
 

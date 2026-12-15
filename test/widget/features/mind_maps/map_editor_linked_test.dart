@@ -64,6 +64,47 @@ void main() {
     expect(project.opened, 1);
   });
 
+  testWidgets('a task\'s dates on a free map offer a project; converting '
+      'saves the unsaved title first', (tester) async {
+    await fx.seed();
+    final node = await fx.harness.addNode(
+      fx.site.mapId,
+      'Write copy',
+      kind: MindMapNodeKind.task,
+      parentId: fx.site.contentId,
+      x: 500,
+      y: 90,
+    );
+    // A project port, but no project holds this map yet.
+    final free = FakeMapProject(
+      projectId: 'p2',
+      projectName: 'New',
+      free: true,
+    );
+    await fx.mount(tester, project: free);
+    await tester.tap(fx.node(node.id));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(kMindMapEditKey));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(kMindMapIdeaTitleFieldKey),
+      'Write the copy',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(kMindMapTaskConvertKey), findsNothing);
+    await tester.ensureVisible(find.byKey(kMindMapTaskStartKey));
+    await tester.tap(find.byKey(kMindMapTaskStartKey));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(kMindMapTaskConvertKey));
+    await tester.tap(find.byKey(kMindMapTaskConvertKey));
+    await tester.pumpAndSettle();
+    expect(free.opened, 1);
+    expect(
+      fx.state.graph.nodes.singleWhere((n) => n.id == node.id).title,
+      'Write the copy',
+    );
+  });
+
   testWidgets('a free map shows no strip and no project entry', (tester) async {
     await mount(tester, linked: false, opened: <String>[]);
     expect(find.byKey(kMindMapLinkedStripKey), findsNothing);

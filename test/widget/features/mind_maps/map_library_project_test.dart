@@ -6,6 +6,7 @@ import 'package:namma_project/core/application/navigation/owner_entry_intent.dar
 import 'package:namma_project/features/mind_maps/domain/mind_map_node.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_editor_screen.dart';
 import 'package:namma_project/features/mind_maps/presentation/map_library_screen.dart';
+import 'package:namma_project/features/mind_maps/presentation/widgets/map_library_card.dart';
 
 import '../../../support/mind_maps_test_support.dart';
 import '../../../support/mind_maps_widget_harness.dart';
@@ -53,6 +54,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Turn into a project'), findsOneWidget);
   });
+
+  for (final both in [true, false]) {
+    testWidgets(
+      'deleting a linked map asks which: ${both ? '«both» deletes the '
+                'project too' : '«this map only» keeps the project'}',
+      (tester) async {
+        final linked = await harness.createMap('Launch plan');
+        final project = FakeMapProject(
+          projectId: 'p9',
+          projectName: 'Launch',
+          linkedMaps: {linked.id},
+        );
+        await pumpMapsApp(
+          tester,
+          MapLibraryScreen(
+            cubit: harness.library(),
+            ownerId: kMindMapsTestAccountA,
+            stringsResolver: resolveMindMapsStrings,
+            project: project,
+            onOpenProject: (_) {},
+          ),
+        );
+        await tester.tap(find.byKey(ValueKey('mind-map-menu-${linked.id}')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey('mind-map-delete-${linked.id}')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(kMapLibraryDeleteMapOnlyKey), findsOneWidget);
+        await tester.tap(
+          find.byKey(
+            both ? kMapLibraryConfirmDeleteKey : kMapLibraryDeleteMapOnlyKey,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(project.deletedWithMap, both ? [linked.id] : isEmpty);
+        expect(
+          find.byKey(ValueKey('mind-map-menu-${linked.id}')),
+          findsNothing,
+        );
+      },
+    );
+  }
 
   testWidgets('without a way to projects the card has no project entry', (
     tester,

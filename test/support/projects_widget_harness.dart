@@ -92,6 +92,7 @@ Future<ProjectPageCubit> pumpProjectPage(
   double textScale = 1,
   ProjectsWidgetLog? log,
   bool maps = true,
+  String? linkedMapId,
 }) async {
   final cubit = env.pageCubit();
   addTearDown(cubit.close);
@@ -108,6 +109,13 @@ Future<ProjectPageCubit> pumpProjectPage(
       onConvertToMap: maps
           ? (Project p) => log?.maps.add('convert:${p.id}')
           : null,
+      liveMapOf: linkedMapId == null ? null : (Project _) async => linkedMapId,
+      onDeleteMap: linkedMapId == null
+          ? null
+          : (String mapId) async {
+              log?.maps.add('delete:$mapId');
+              return true;
+            },
       now: () => kProjectsTestNow,
     ),
     size: size,

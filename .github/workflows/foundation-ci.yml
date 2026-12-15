@@ -310,6 +310,7 @@ jobs:
               integration_test/projects_flow_test.dart
               integration_test/projects_map_pair_test.dart
               integration_test/projects_offline_sync_test.dart
+              integration_test/overview_flow_test.dart
             )
             for test_file in "${tests[@]}"; do
               flutter test --no-pub \
@@ -417,7 +418,8 @@ jobs:
             'integration_test/focus_localized_route_test.dart',
             'integration_test/projects_flow_test.dart',
             'integration_test/projects_map_pair_test.dart',
-            'integration_test/projects_offline_sync_test.dart'
+            'integration_test/projects_offline_sync_test.dart',
+            'integration_test/overview_flow_test.dart'
           )
           foreach ($test in $tests) {
             $testDefines = @()
@@ -547,6 +549,7 @@ jobs:
             integration_test/projects_flow_test.dart
             integration_test/projects_map_pair_test.dart
             integration_test/projects_offline_sync_test.dart
+            integration_test/overview_flow_test.dart
           )
           for test_file in "${tests[@]}"; do
             if [[ "$test_file" == integration_test/prayer_offline_sync_test.dart ||

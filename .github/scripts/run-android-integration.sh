@@ -24,6 +24,7 @@ case "${ANDROID_SUITE:-}" in
       integration_test/projects_flow_test.dart
       integration_test/projects_map_pair_test.dart
       integration_test/projects_offline_sync_test.dart
+      integration_test/overview_flow_test.dart
     )
     ;;
   habits)

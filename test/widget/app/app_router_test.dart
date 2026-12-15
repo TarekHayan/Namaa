@@ -73,6 +73,49 @@ void main() {
     },
   );
 
+  testWidgets('an «إنجاز» trial build opens on «إنجاز» and closes the other '
+      'worlds', (tester) async {
+    var prayerBuilt = 0;
+    final appRouter = FoundationAppRouter(
+      rootBuilder: (_) => const Scaffold(body: Text('foundation root')),
+      prayerSession: _CloudSessionFake('account-a'),
+      prayerBuilder: (_, _) {
+        prayerBuilt++;
+        return const Text('prayer page');
+      },
+      achieveOnly: true,
+    );
+    addTearDown(appRouter.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: appRouter.router,
+        supportedLocales: FoundationLocalizations.supportedLocales,
+        localizationsDelegates: FoundationLocalizations.localizationsDelegates,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      appRouter.router.routerDelegate.currentConfiguration.uri.path,
+      kAchieveRoute,
+    );
+
+    for (final route in [kFoundationRootRoute, kSerenityRoute, kPrayerRoute]) {
+      appRouter.go(route);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'This part opens in a coming version. Try the “Achieve” world for '
+          'now.',
+        ),
+        findsOneWidget,
+        reason: route,
+      );
+    }
+    expect(find.text('foundation root'), findsNothing);
+    expect(prayerBuilt, 0);
+  });
+
   testWidgets('an unknown route is handled by the Foundation route boundary', (
     tester,
   ) async {

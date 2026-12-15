@@ -4,9 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_project/features/projects/application/project_commands.dart';
 import 'package:namma_project/features/projects/presentation/project_page_state.dart';
-import 'package:namma_project/features/projects/presentation/widgets/project_page.dart';
+import 'package:namma_project/features/projects/presentation/widgets/project_parts.dart';
 import 'package:namma_project/features/projects/presentation/widgets/project_sheets.dart';
-import 'package:namma_project/features/projects/presentation/widgets/projects_list_view.dart';
 
 import '../../../support/projects_ui_support.dart';
 import '../../../support/projects_widget_harness.dart';
@@ -304,6 +303,51 @@ void main() {
       expect(find.textContaining('(4 مهام)'), findsOneWidget);
       await tester.tap(find.byKey(kProjectDeleteConfirmKey));
       await tester.pumpAndSettle();
+      expect(log.backs, 1);
+    });
+
+    testWidgets('a project with a map asks which to delete; «both» deletes '
+        'the map too', (tester) async {
+      final s = await _seed(env);
+      final log = ProjectsWidgetLog();
+      await pumpProjectPage(
+        tester,
+        env,
+        s.project,
+        log: log,
+        linkedMapId: 'map-1',
+      );
+      await tester.tap(find.byKey(kProjectMenuKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kProjectMenuDeleteKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kProjectDeleteBothKey), findsOneWidget);
+      expect(find.byKey(kProjectDeleteConfirmKey), findsOneWidget);
+      await tester.tap(find.byKey(kProjectDeleteBothKey));
+      await tester.pumpAndSettle();
+      expect(log.maps, ['delete:map-1']);
+      expect(log.backs, 1);
+    });
+
+    testWidgets('a project with a map: «from here only» keeps the map', (
+      tester,
+    ) async {
+      final s = await _seed(env);
+      final log = ProjectsWidgetLog();
+      await pumpProjectPage(
+        tester,
+        env,
+        s.project,
+        log: log,
+        linkedMapId: 'map-1',
+      );
+      await tester.tap(find.byKey(kProjectMenuKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kProjectMenuDeleteKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(kProjectDeleteConfirmKey));
+      await tester.pumpAndSettle();
+      expect(log.maps, isEmpty);
       expect(log.backs, 1);
     });
 

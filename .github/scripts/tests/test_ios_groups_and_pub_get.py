@@ -238,8 +238,8 @@ exit 0
     def test_failing_file_does_not_stop_the_rest(self):
         result, calls = self.run_group("tasks", fail_test=("tasks_completion_sync",))
         self.assertEqual(result.returncode, 1)
-        self.assertEqual(len([c for c in calls if c.startswith("test ")]), 10)
-        self.assertIn("1 of 10 files failed: tasks-completion-sync", result.stderr)
+        self.assertEqual(len([c for c in calls if c.startswith("test ")]), 11)
+        self.assertIn("1 of 11 files failed: tasks-completion-sync", result.stderr)
 
     def test_build_failure_skips_only_that_files_run(self):
         result, calls = self.run_group("habits", fail_build=("habits_edit_delete",))

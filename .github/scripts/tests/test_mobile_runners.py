@@ -228,7 +228,7 @@ echo 'All tests passed'
     def test_sigkill_before_test_retries_once_then_runs_suite(self):
         result, calls = self.run_probe("startup-kill")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(len(calls), 11)
+        self.assertEqual(len(calls), 12)
         self.assertEqual(calls[0], calls[1])
 
     def test_real_test_failure_is_not_retried(self):
@@ -239,7 +239,7 @@ echo 'All tests passed'
     def test_driver_drop_after_on_device_pass_is_accepted(self):
         result, calls = self.run_probe("driver-drop")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(len(calls), 10)
+        self.assertEqual(len(calls), 11)
         self.assertIn("accepting the on-device result", result.stdout)
 
     def test_driver_drop_after_on_device_failure_still_fails(self):
@@ -270,7 +270,7 @@ class TodaySuiteSelectionTest(unittest.TestCase):
         for suite in ("today-dashboard", "today-sync"):
             self.assertIn(suite, today)
         self.assertIn(
-            'tasks-*|habits-*|mind-maps-*|today-*|focus-*|projects-*|prayer-*|adhkar-qiyam-*)', group_runner)
+            'tasks-*|habits-*|mind-maps-*|today-*|focus-*|projects-*|overview-*|prayer-*|adhkar-qiyam-*)', group_runner)
         self.assertIn('run-ios-integration.py "$result_bundle"', group_runner)
         self.assertIn('CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-', group_runner)
         self.assertIn('stabilizeNativeIosSemantics(binding)', group_runner)
