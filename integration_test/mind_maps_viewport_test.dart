@@ -182,7 +182,18 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       await tester.pumpWidget(view());
-      // The editor loads the map from the database first.
+      // The editor loads the map from the database first; a slow simulator
+      // can still show the placeholder when the frames settle.
+      for (
+        var i = 0;
+        i < 100 && find.byKey(kMindMapFitKey).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
       await tester.pumpAndSettle();
       Future<void> check(
         String actionName,

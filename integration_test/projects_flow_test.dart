@@ -251,14 +251,19 @@ void main() {
     // all-done card can push the rows below the screen. A miss names what
     // the list holds.
     Future<void> showInList(Finder target, String what) async {
+      // The list is found once by its heading: the heading leaves the tree
+      // when it scrolls away.
+      ScrollPosition? list;
       for (var i = 0; i < 40 && target.evaluate().isEmpty; i++) {
         await h.settle(tester, 250);
-        final list = find.ancestor(
-          of: find.byType(AppListHeading),
-          matching: find.byType(Scrollable),
-        );
-        if (target.evaluate().isEmpty && list.evaluate().isNotEmpty) {
-          await tester.drag(list.first, const Offset(0, -120));
+        final heading = find.byType(AppListHeading);
+        if (list == null && heading.evaluate().isNotEmpty) {
+          list = Scrollable.of(tester.element(heading.first)).position;
+        }
+        if (target.evaluate().isEmpty && list != null) {
+          list.jumpTo(
+            (list.pixels + 120).clamp(0, list.maxScrollExtent).toDouble(),
+          );
         }
       }
       if (target.evaluate().isNotEmpty) return;
