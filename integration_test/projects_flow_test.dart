@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:namma_project/app/composition/tasks_preview_adapters.dart';
 import 'package:namma_project/app/routing/app_routes.dart';
+import 'package:namma_project/app/widgets/app_list_heading.dart';
 import 'package:namma_project/core/data/local/foundation_database.dart';
 import 'package:namma_project/features/focus/presentation/focus_screen.dart';
 import 'package:namma_project/features/projects/application/project_commands.dart';
@@ -14,6 +16,8 @@ import 'package:namma_project/features/projects/domain/project_tree.dart';
 import 'package:namma_project/features/projects/presentation/widgets/project_parts.dart';
 import 'package:namma_project/features/projects/presentation/widgets/project_sheets.dart';
 import 'package:namma_project/features/tasks/application/task_repository.dart';
+import 'package:namma_project/features/tasks/presentation/tasks_cubit.dart';
+import 'package:namma_project/features/tasks/presentation/tasks_state.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_filter_bar.dart';
 import 'package:namma_project/features/tasks/presentation/widgets/task_sheet.dart';
 import 'package:namma_project/features/today/presentation/today_dashboard_view.dart';
@@ -243,6 +247,33 @@ void main() {
       () => commands.addTask(projectId: project.id, title: 'بلا موعد'),
     )).valueOrNull!;
 
+    // Scrolls the task list until [target] is built; on a phone the
+    // all-done card can push the rows below the screen. A miss names what
+    // the list holds.
+    Future<void> showInList(Finder target, String what) async {
+      for (var i = 0; i < 40 && target.evaluate().isEmpty; i++) {
+        await h.settle(tester, 250);
+        final list = find.ancestor(
+          of: find.byType(AppListHeading),
+          matching: find.byType(Scrollable),
+        );
+        if (target.evaluate().isEmpty && list.evaluate().isNotEmpty) {
+          await tester.drag(list.first, const Offset(0, -120));
+        }
+      }
+      if (target.evaluate().isNotEmpty) return;
+      final state = tester
+          .element(find.byKey(kTasksTodayFilterKey))
+          .read<TasksCubit>()
+          .state;
+      fail(
+        '$what not shown; ${state is TasksReady ? 'filter ${state.filter}, '
+                  'today ${state.today}, visible '
+                  '${state.visibleTasks.map((t) => '${t.title}/${t.isCompleted}/${t.scheduledDate}').toList()}, '
+                  'project ${state.projectTasks.length}' : state}',
+      );
+    }
+
     Future<int> awards() async => (await real(
       tester,
       () => GetIt.instance<FoundationDatabase>()
@@ -281,15 +312,15 @@ void main() {
     // The finished task shows under «اليوم»; still one award.
     await h.openTasks(tester);
     await h.tap(tester, find.byKey(kTasksTodayFilterKey));
-    await h.pumpUntil(tester, find.text('مراجعة العقد'), 'under today');
+    await showInList(find.text('مراجعة العقد'), 'under today');
     // A dated project task also shows under «المكتملة» and «الكل» by its day,
     // once each (011 FR-017).
     final row = find.byKey(ValueKey<String>('task-${task.id}'));
     await h.tap(tester, find.byKey(kTasksCompletedFilterKey));
-    await h.pumpUntil(tester, row, 'under completed');
+    await showInList(row, 'under completed');
     expect(row, findsOneWidget);
     await h.tap(tester, find.byKey(kTasksAllFilterKey));
-    await h.pumpUntil(tester, row, 'under all');
+    await showInList(row, 'under all');
     expect(row, findsOneWidget);
     expect(await awards(), 1);
 
@@ -305,7 +336,7 @@ void main() {
       ),
     )).valueOrNull!;
     await h.tap(tester, find.byKey(kTasksTodayFilterKey));
-    await h.pumpUntil(tester, find.text('إرسال الفاتورة'), 'under today');
+    await showInList(find.text('إرسال الفاتورة'), 'under today');
     expect(find.byKey(ValueKey<String>('task-${second.id}')), findsOneWidget);
 
     // The Focus picker offers it.
