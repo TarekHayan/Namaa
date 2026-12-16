@@ -61,16 +61,18 @@ jobs:
             --dart-define=NAMAA_ACHIEVE_ONLY=true
             "--dart-define=NAMAA_SENTRY_DSN=${NAMAA_SENTRY_DSN}"
           )
+          # Profile, like the Android and Windows trials: a release build never
+          # opens without an account.
           mkdir -p trial
           if [[ "${{ matrix.target }}" == ios ]]; then
-            flutter build ios --release --no-codesign "${defines[@]}"
+            flutter build ios --profile --no-codesign "${defines[@]}"
             mkdir -p Payload
             cp -R build/ios/iphoneos/Runner.app Payload/
             zip -qry trial/namaa-achieve-iphone.ipa Payload
           else
-            flutter build macos --release "${defines[@]}"
+            flutter build macos --profile "${defines[@]}"
             ditto -c -k --sequesterRsrc --keepParent \
-              build/macos/Build/Products/Release/namma_project.app \
+              build/macos/Build/Products/Profile/namma_project.app \
               trial/namaa-achieve-mac.zip
           fi
           ls -lh trial
