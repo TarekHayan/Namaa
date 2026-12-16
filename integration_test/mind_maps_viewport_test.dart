@@ -236,21 +236,21 @@ void main() {
         );
         expect(transform.value.storage[12], isNot(before));
       });
+      // The edit is timed in the open editor, as the user makes it; reopening
+      // the map afterwards (not timed) checks that it was kept.
       await check('edit', () async {
-        final result = await MapGraphCommands(
-          repository: repo(),
-          session: session,
-          nextId: ids.nextOperationId,
-          nowUtc: clock.nextVersion,
-        ).editNode(mapId: map.id, nodeId: nodeIds[1], title: 'Edited offline');
-        expect(result.failureOrNull, isNull);
-        graph = (await repo().readGraph(
-          ownerId: kMindMapsTestAccountA,
-          mapId: map.id,
-        )).valueOrNull!;
-        await tester.pumpWidget(view());
-        await tester.pumpAndSettle();
+        final saved = await tester.runAsync(
+          () => cubit.editNode(nodeId: nodeIds[1], title: 'Edited offline'),
+        );
+        expect(saved, isTrue);
+        await tester.pump();
+        expect(find.text('Edited offline'), findsWidgets);
       });
+      graph = (await tester.runAsync(
+        () => repo().readGraph(ownerId: kMindMapsTestAccountA, mapId: map.id),
+      ))!.valueOrNull!;
+      await tester.pumpWidget(view());
+      await tester.pumpAndSettle();
       await waitForCanvas(tester);
       expect(find.byKey(kMindMapCanvasKey), findsOneWidget);
       expect(find.text('Edited offline'), findsWidgets);
