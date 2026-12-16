@@ -33,6 +33,7 @@ import 'package:namma_project/app/preferences/app_preferences_sheet.dart';
 import 'package:namma_project/app/routing/app_router.dart';
 import 'package:namma_project/app/routing/owner_entry_intent.dart';
 import 'package:namma_project/app/theme/app_theme.dart';
+import 'package:namma_project/app/widgets/app_status_bar_inset.dart';
 import 'package:namma_project/app/widgets/app_status_view.dart';
 import 'package:namma_project/core/application/ports/foundation_ports.dart';
 import 'package:namma_project/core/application/ports/intro_store_port.dart';
@@ -545,9 +546,11 @@ class _LocalizedFoundationAppState extends State<_LocalizedFoundationApp> {
         MediaQuery.sizeOf(context).width,
       ),
       child: Builder(
-        builder: (previewContext) => DevicePreview.appBuilder(
-          previewContext,
-          child ?? const SizedBox.shrink(),
+        builder: (previewContext) => AppStatusBarInset(
+          child: DevicePreview.appBuilder(
+            previewContext,
+            child ?? const SizedBox.shrink(),
+          ),
         ),
       ),
     ),
