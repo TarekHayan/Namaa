@@ -6,7 +6,7 @@ name: Trial builds (iPhone and Mac)
 # Mac app opens with right-click > Open the first time. The files hold no
 # data; they stay downloadable for seven days.
 # A manual start needs the file on the default branch, so until the merge a
-# change to this file starts it.
+# change to this file or to the app starts it.
 on:
   workflow_dispatch:
   push:
@@ -14,6 +14,7 @@ on:
       - namaa/011-projects
     paths:
       - '.github/workflows/trial-builds.yml'
+      - 'lib/**'
 
 permissions:
   contents: read

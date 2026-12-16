@@ -109,7 +109,11 @@ class _FramePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => ListView(
-      padding: EdgeInsets.all(AppLayout.pagePaddingFor(constraints.maxWidth)),
+      // A page under a world header has no top inset left; Home has no
+      // header, so its page keeps clear of the status bar itself.
+      padding:
+          EdgeInsets.all(AppLayout.pagePaddingFor(constraints.maxWidth)) +
+          EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
       children: [
         Center(
           child: ConstrainedBox(
