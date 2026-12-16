@@ -262,15 +262,20 @@ void main() {
         }
       }
       if (target.evaluate().isNotEmpty) return;
-      final state = tester
-          .element(find.byKey(kTasksTodayFilterKey))
-          .read<TasksCubit>()
-          .state;
+      final texts = find
+          .byType(Text)
+          .evaluate()
+          .map((e) => (e.widget as Text).data)
+          .whereType<String>()
+          .join(' | ');
+      final heading = find.byType(AppListHeading);
+      if (heading.evaluate().isEmpty) fail('$what: no task list; $texts');
+      final state = tester.element(heading.first).read<TasksCubit>().state;
       fail(
-        '$what not shown; ${state is TasksReady ? 'filter ${state.filter}, '
+        '$what not shown; ${state is TasksReady ? 'filter ${state.filter} ${state.selectedCategory}, '
                   'today ${state.today}, visible '
                   '${state.visibleTasks.map((t) => '${t.title}/${t.isCompleted}/${t.scheduledDate}').toList()}, '
-                  'project ${state.projectTasks.length}' : state}',
+                  'project ${state.projectTasks.length}' : state}; $texts',
       );
     }
 
