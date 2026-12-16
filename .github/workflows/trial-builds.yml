@@ -1,0 +1,83 @@
+name: Trial builds (iPhone and Mac)
+
+# Started by hand (owner, 2026-12-16): the «إنجاز» trial for an iPhone
+# and a Mac, built where Xcode is. Neither is signed: the iPhone file is
+# signed on the owner's own computer (Sideloadly, a free Apple ID), and the
+# Mac app opens with right-click > Open the first time. The files hold no
+# data; they stay downloadable for seven days.
+# A manual start needs the file on the default branch, so until the merge a
+# change to this file starts it.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - namaa/011-projects
+    paths:
+      - '.github/workflows/trial-builds.yml'
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.41.8'
+
+jobs:
+  build:
+    name: Trial build (${{ matrix.target }})
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [ios, macos]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Flutter
+        timeout-minutes: 10
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: false
+          pub-cache: true
+
+      - name: Resolve dependencies
+        timeout-minutes: 14
+        run: |
+          flutter config --enable-macos-desktop
+          python3 .github/scripts/pub-get-with-retry.py
+
+      - name: Build the trial
+        timeout-minutes: 40
+        shell: bash
+        env:
+          NAMAA_SENTRY_DSN: ${{ secrets.NAMAA_SENTRY_DSN }}
+        run: |
+          set -euo pipefail
+          defines=(
+            --dart-define=NAMAA_TASKS_PREVIEW=true
+            --dart-define=NAMAA_ACHIEVE_ONLY=true
+            "--dart-define=NAMAA_SENTRY_DSN=${NAMAA_SENTRY_DSN}"
+          )
+          mkdir -p trial
+          if [[ "${{ matrix.target }}" == ios ]]; then
+            flutter build ios --release --no-codesign "${defines[@]}"
+            mkdir -p Payload
+            cp -R build/ios/iphoneos/Runner.app Payload/
+            zip -qry trial/namaa-achieve-iphone.ipa Payload
+          else
+            flutter build macos --release "${defines[@]}"
+            ditto -c -k --sequesterRsrc --keepParent \
+              build/macos/Build/Products/Release/namma_project.app \
+              trial/namaa-achieve-mac.zip
+          fi
+          ls -lh trial
+
+      - name: Keep the trial file
+        uses: actions/upload-artifact@v4
+        with:
+          name: namaa-achieve-${{ matrix.target }}
+          path: trial/*
+          retention-days: 7
