@@ -93,6 +93,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          # Maven Central refuses runners that download too much (429); keep
+          # Gradle's downloads between runs instead of fetching them again.
+          cache: gradle
+          cache-dependency-path: |
+            android/*.gradle*
+            android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
