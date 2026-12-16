@@ -137,6 +137,17 @@ for test_file in "${tests[@]}"; do
       adb -s emulator-5554 logcat -d -t 100 -s AndroidRuntime:E flutter:E DartVM:E || true
     fi
 
+    # Maven Central or the Gradle plugin portal can refuse or drop a download
+    # (429 Too Many Requests, 5xx, a reset) before anything is built; that is
+    # the network, not the app: wait and build again.
+    if [[ "$attempt" -lt 3 ]] &&
+      grep -Eq "Could not (GET|HEAD) '.*'\\. (Received status code (429|5[0-9][0-9])|Connection reset)|Could not GET '.*' (timed out|Read timed out)" "$log_file" &&
+      ! grep -Fq 'VMServiceFlutterDriver: Connected to Flutter application.' "$log_file"; then
+      echo "Gradle could not download a build dependency for $test_file; retrying in $((attempt * 45)) s (attempt $attempt of 3)."
+      rm -f -- "$log_file"
+      sleep $((attempt * 45))
+      continue
+    fi
     if [[ "$attempt" -lt 3 ]] &&
       { [[ "$test_status" -eq 124 || "$test_status" -eq 137 ]] ||
         grep -Eq 'Service has disappeared|adb: device offline|device offline' "$log_file" ||

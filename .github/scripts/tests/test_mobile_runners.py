@@ -169,11 +169,18 @@ class AndroidRetryTest(unittest.TestCase):
                 # A booted emulator answers getprop sys.boot_completed with 1.
                 "adb": 'if [[ "$*" == *getprop* ]]; then echo 1; fi\nexit 0\n',
                 "timeout": 'while [[ "$1" == -* ]]; do shift; done\nshift\n"$@"\n',
+                # The download retry waits; the probe does not.
+                "sleep": "exit 0\n",
                 "flutter": '''echo "$*" >> "$PROBE_CALLS"
 if [[ ! -f "$PROBE_MARKER" ]]; then
   touch "$PROBE_MARKER"
-  if [[ "$PROBE_SCENARIO" != startup-kill ]]; then
+  if [[ "$PROBE_SCENARIO" != startup-kill && "$PROBE_SCENARIO" != maven-429 ]]; then
     echo 'VMServiceFlutterDriver: Connected to Flutter application.'
+  fi
+  if [[ "$PROBE_SCENARIO" == maven-429 ]]; then
+    echo "> Could not GET 'https://repo.maven.apache.org/maven2/x.pom'. Received status code 429 from server: Too Many Requests"
+    echo 'BUILD FAILED in 19s'
+    exit 1
   fi
   if [[ "$PROBE_SCENARIO" == assertion ]]; then
     echo 'Failure Details: assertion failed'
@@ -230,6 +237,13 @@ echo 'All tests passed'
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(len(calls), 12)
         self.assertEqual(calls[0], calls[1])
+
+    def test_refused_dependency_download_is_retried_then_runs_suite(self):
+        result, calls = self.run_probe("maven-429")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(len(calls), 12)
+        self.assertEqual(calls[0], calls[1])
+        self.assertIn("could not download a build dependency", result.stdout)
 
     def test_real_test_failure_is_not_retried(self):
         result, calls = self.run_probe("assertion")
