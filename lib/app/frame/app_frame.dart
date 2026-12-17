@@ -597,6 +597,15 @@ class _PageArea extends StatelessWidget {
                           removeTop: true,
                           child: child,
                         )
+                      // With no header the page itself keeps below the status
+                      // bar, while the atmosphere still runs behind it.
+                      : atmosphere
+                      ? SafeArea(
+                          bottom: false,
+                          left: false,
+                          right: false,
+                          child: child,
+                        )
                       : child,
                 ),
               ),

@@ -360,6 +360,35 @@ void main() {
     expect(AppFramePointsFormat.compact(999), '999');
   });
 
+  group('status bar', () {
+    const statusBar = 47.0;
+
+    Future<void> pumpPhone(WidgetTester tester) async {
+      tester.view.padding = const FakeViewPadding(top: statusBar, bottom: 34);
+      await _pump(tester);
+    }
+
+    testWidgets('the atmosphere runs behind the clock and a world header '
+        'starts below it', (tester) async {
+      await pumpPhone(tester);
+      await tester.tap(find.byKey(_achieve.slotKey));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byType(AppWorldAtmosphere).first).dy, 0);
+      expect(tester.getTopLeft(find.byKey(kFrameWorldHeaderKey)).dy, statusBar);
+    });
+
+    testWidgets('a page with no header starts below the clock', (tester) async {
+      await pumpPhone(tester);
+      expect(find.byKey(kFrameWorldHeaderKey), findsNothing);
+      expect(tester.getTopLeft(find.byType(AppWorldAtmosphere).first).dy, 0);
+      expect(tester.getTopLeft(find.byKey(_homePage)).dy, statusBar);
+      expect(
+        MediaQuery.paddingOf(tester.element(find.byKey(_homeList))).top,
+        0,
+      );
+    });
+  });
+
   group('atmosphere and the world base', () {
     AppWorldAtmosphere atmosphere(WidgetTester tester) => tester
         .widget<AppWorldAtmosphere>(find.byType(AppWorldAtmosphere).first);
